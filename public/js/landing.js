@@ -1,12 +1,12 @@
 // After the flight: the stub, how you feel, the line you leave yourself, and what happened behind the scenes.
-import { CAST, FLIGHTS } from './cast.js';
+import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
 import { addFlight, boardingCall, count, km, markLast, minutes, nights, paceWords } from './log.js';
 import { FELT, feltPicker } from './felt.js';
 import { Mic, toBase64 } from './mic.js';
-import { somebodyNew } from './ticket.js';
+import { fetchVoices, somebodyNew } from './ticket.js';
 import { stopEverything } from './talk.js';
 import { $, cap, later, post, show, state, view } from './state.js';
 
@@ -60,6 +60,7 @@ export function land() {
     feltPicker($('felt'), felt);
     $('l-felt').hidden = $('l-cal').hidden = true;
     whatNext(who, name, log.length === 1, said);
+    fetchVoices(flight(state.next.who, state.next.n)); // so that the next flight starts at once, also tomorrow and without a network
     threeWays(sum, who);
     $('b-long').hidden = state.long;
     $('l-facts').innerHTML = `<div><dt>Tonight</dt><dd>${km(sum.seconds)} km</dd></div><div><dt>This week</dt><dd>${count(minutes(log, Date.now(), 7), 'minute', 'minutes')}</dd></div><div><dt>Nights flown</dt><dd>${nights(log)}</dd></div>`;

@@ -31,9 +31,12 @@ export function ask(open) {
     };
     return b;
   }));
+  const reach = navigator.onLine !== false; // in airplane mode nobody can write a new answer, but the borrowed lines are recorded
+  $('ask-how').textContent = reach ? 'In your own words, or just breathe' : 'No network up here. Borrow a line, or just breathe';
+  $('ask-or').hidden = document.querySelector('#ask .own').hidden = !reach;
   $('said').value = '';
   $('said').placeholder = 'or type it';
-  $('b-mic').hidden = !Mic.ok();
+  $('b-mic').hidden = !reach || !Mic.ok();
 }
 
 /** What they say while the question is still open is written on the same card. */

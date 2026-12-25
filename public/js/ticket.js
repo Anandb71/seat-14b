@@ -3,6 +3,7 @@ import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, clipList, flight } from './cast.js';
 import { readLog, tonight } from './log.js';
+import { packEverybody, packed, recordingOf } from './pack.js';
 import { $, cap, state } from './state.js';
 
 export const pastWith = (id) => readLog().filter((f) => f.who === id);
@@ -83,21 +84,38 @@ export async function choose(id, n = nextFlight(id)) {
     return b;
   }));
   $('b-log').hidden = !readLog().length;
-  const m = await voiceList(id);
-  // on a slow line the first words matter most, so the rest waits until those have arrived
+  return fetchVoices(f);
+}
+
+/** All recordings of one flight. On a slow line the first words matter most, so the rest waits until those have arrived. */
+export async function fetchVoices(f) {
+  const m = await voiceList(f.id);
   const order = ['open', 'pride', 'copy', ...f.plan];
   const place = ({ line }) => (order.includes(line) ? order.indexOf(line) : order.length);
-  const files = clipList(id, n).filter(({ file }) => m.clips[file]).sort((a, b) => place(a) - place(b)).map(({ file }) => `${id}/${file}`);
-  const first = Promise.all(files.slice(0, 5).map((k) => voice(k)));
-  for (const k of files.slice(5)) voice(k, first);
+  const files = clipList(f.id, f.n).filter(({ file }) => m.clips[file]).sort((a, b) => place(a) - place(b)).map(({ file }) => [`${f.id}/${file}`, m.clips[file].v]);
+  const first = Promise.all(files.slice(0, 5).map(([k, v]) => voice(k, v)));
+  for (const [k, v] of files.slice(5)) voice(k, v, first);
   return m;
 }
 
-/** Fetch one recording, once. If it fails it can be asked for again. */
-function voice(k, after) {
+/** Fetch one recording, once. If it fails it can be asked for again. A new take has a new address, so nobody hears an old one. */
+function voice(k, v, after) {
   if (state.files.has(k)) return state.files.get(k);
-  const get = () => fetch(`/voice/${k}.mp3`).then((r) => { if (!r.ok) throw new Error(k); return r.arrayBuffer(); });
+  const get = () => recordingOf(`/voice/${k}.mp3?v=${v}`);
   const file = Promise.resolve(after).then(get).catch(() => { state.files.delete(k); return null; });
   state.files.set(k, file);
   return file;
+}
+
+/** For people who are really going to fly: everything in the browser, so that it works in airplane mode. */
+export function packButton() {
+  const b = $('b-pack');
+  if (!('caches' in window && 'serviceWorker' in navigator)) return;
+  b.hidden = false;
+  const ready = () => { b.textContent = 'Airplane mode: packed'; b.disabled = true; };
+  packed().then((yes) => yes && ready());
+  b.onclick = async () => {
+    b.disabled = true;
+    try { await packEverybody(voiceList, (n, all) => { b.textContent = `Packing ${n} of ${all}`; }); ready(); } catch { b.textContent = 'That did not work, try again'; b.disabled = false; }
+  };
 }

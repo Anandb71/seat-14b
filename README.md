@@ -2,6 +2,10 @@
 
 **The passenger next to you has never flown before. Breathe slowly and they will copy you.**
 
+### [Take your seat: seat-14b.vercel.app](https://seat-14b.vercel.app)
+
+About two minutes, sound on. No login, on a laptop or a phone. It works in airplane mode too.
+
 ![Four moments of one flight. Iqbal chacha is not scared, he is inspecting the chair. You tell him you have two samosas and one is his. Half asleep he mumbles about samosas. Then he sleeps.](docs/settling.jpg)
 
 Seat 14B is a breathing exercise that takes about two minutes. You sit next to someone who is frightened and too proud to say so. Hold the space bar to breathe in, let go to breathe out. They copy you. As you slow down their voice comes down with you, from panic to shaky talk to a sigh to a whisper, and then they fall asleep in the next seat.
@@ -13,7 +17,7 @@ On the way they tell you why they are flying.
 * **Leela teacher** taught physics. The pilot is her old student. He got 38 marks. (Malayalam)
 * **Naina** has her first job interview at nine tomorrow. (English)
 
-The picture above is from [a short film](docs/flight.mp4) of one whole flight and the start of the next one, with sound. The breathing and the typed line in it are scripted, his answers were live. GitHub will not play it on the page, so download it or, better, take your own seat.
+The picture above is from [a short film](docs/flight.mp4) of one whole flight and the start of the next one, with sound. The breathing and the typed line in it are scripted, his answers were live. GitHub will not play it on the page, so download it or, better, [take your own seat](https://seat-14b.vercel.app).
 
 Built for the Sarvam Year End Hackathon, Hit the Gym track.
 
@@ -26,6 +30,10 @@ Slow breathing is easy to do and hard to keep doing. In 2019 a study looked at 9
 Most breathing apps I found give you a shape to follow. I wanted to try giving people a person who needs them to slow down, and a story that moves with their breathing. Every passenger has three flights: the way out, the way home, and the night somebody else on the plane is scared and they want to help. They remember what you told them last time.
 
 Whether that really keeps people coming back is something I have not tested yet. It is the bet.
+
+## In airplane mode
+
+Of course it has to work there. After one visit the app opens without a network, with the voices of the flight you were on and the one after it. **Pack for airplane mode** on the ticket keeps everybody, about 11 MB. Up there you answer by borrowing a line, because nobody can write a new one without a network. On an iPhone, add it to your home screen first, so that Safari does not tidy it away.
 
 ## Run it in a minute
 
@@ -98,7 +106,7 @@ flowchart LR
 Run these again with `node scripts/measure.js ladder`, `manners` or `latency`. The first needs no key.
 
 * **Does the voice really come down?** The same 56 lines in the same voices, three ways. The hushed ones are real whispers: in each of the 56, a clear pitch is gone from more than 60 percent of the clip. Before we level the files, loudness also fell in 106 of 112 steps from shaky to plain to hushed. Part of the drop is by request. [docs/VOICE.md](docs/VOICE.md)
-* **How long does a live answer take?** A new line was judged, written, checked and performed in a median of 1.7 seconds, over 16 answers in four languages, from a machine on the other side of the world. The passenger says "hmm" at once, and your own breath hides the rest. [docs/LATENCY.md](docs/LATENCY.md)
+* **How long does a live answer take?** On the live site, a reply was judged, written twice, read and picked in a median of 328 ms (16 answers in four languages, on our server in Mumbai). A new line was ready to play after a median of 2.0 seconds, asked from the other side of the world. The passenger says "hmm" at once, and your own breath hides the rest. [docs/LATENCY.md](docs/LATENCY.md)
 * **Does Prism read the room?** It matched the expected mood on 37 of 40 replies. Two misses were Malayalam insults that it found too polite, and once it was more worried than it had to be. The cut offs were set while looking at the first 30, so treat it as a smoke test. [docs/MANNERS.md](docs/MANNERS.md)
 
 ## What it does not do
@@ -131,7 +139,7 @@ The studio records two to four takes of each new or changed line, and more if a 
 
 ## Putting it online
 
-It is a folder of static files and four small functions, set up for Vercel. Set `SARVAM_API_KEY` as an environment variable there. The key never reaches the browser. The functions turn other websites away and slow down heavy use on each server, and the voice function speaks a line only if our own server wrote and signed it a moment ago, and only once. None of that is a hard ceiling. The real one is the credit on the key.
+It is a folder of static files and four small functions, set up for Vercel, where https://seat-14b.vercel.app runs. For your own copy, run `vercel deploy` and set `SARVAM_API_KEY` as an environment variable. The key never reaches the browser. The functions turn other websites away and slow down heavy use on each server, and the voice function speaks a line only if our own server wrote and signed it a moment ago, and only once. None of that is a hard ceiling. The real one is the credit on the key.
 
 ## Sources
 

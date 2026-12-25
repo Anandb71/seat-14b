@@ -82,6 +82,9 @@ function finish(buf, m, mood, out) {
 /** Changes when the words, the voice or the mood change, and not when the model behind them does. */
 export const signature = (c, voice) => crypto.createHash('sha1').update(JSON.stringify([c.text, c.mood, voice])).digest('hex').slice(0, 10);
 
+/** A new take gets a new address, so browsers may keep recordings for ever and still never play an old one. */
+const address = (file) => crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 8);
+
 async function pool(jobs, size, fn) {
   let i = 0;
   await Promise.all(Array.from({ length: size }, async () => { while (i < jobs.length) await fn(jobs[i++]); }));
@@ -105,7 +108,7 @@ for (const id of ids.length ? ids : CAST_IDS) {
   const all = clipList(id);
   const said = new Set(all.map((c) => c.file));
   // the list is written after every line, so stopping half way never leaves it wrong about a file
-  const save = () => fs.writeFileSync(mf, JSON.stringify({ voice: who.voice.speaker, acted: Object.keys(directions()).length > 0 || (!!old.acted && !args.includes('--flat')), clips: Object.fromEntries([...said].filter((f) => (clips[f] || old.clips[f]) && fs.existsSync(path.join(dir, `${f}.mp3`))).map((f) => [f, clips[f] || old.clips[f]])) }, null, 1) + '\n');
+  const save = () => fs.writeFileSync(mf, JSON.stringify({ voice: who.voice.speaker, acted: Object.keys(directions()).length > 0 || (!!old.acted && !args.includes('--flat')), clips: Object.fromEntries([...said].filter((f) => (clips[f] || old.clips[f]) && fs.existsSync(path.join(dir, `${f}.mp3`))).map((f) => [f, { ...(clips[f] || old.clips[f]), v: address(path.join(dir, `${f}.mp3`)) }])) }, null, 1) + '\n');
   for (const c of all) {
     const M = MOODS[c.mood];
     const sig = signature(c, who.voice);

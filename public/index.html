@@ -6,9 +6,15 @@
 <title>Seat 14B</title>
 <meta name="description" content="A two minute breathing exercise. The frightened passenger in the next seat copies the way you breathe.">
 <meta name="theme-color" content="#5b7682">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://seat-14b.vercel.app/">
 <meta property="og:title" content="Seat 14B">
 <meta property="og:description" content="The passenger next to you has never flown before. Breathe slowly and they will copy you.">
-<meta property="og:image" content="/og.png">
+<meta property="og:image" content="https://seat-14b.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="An ink drawing of a frightened old man in an aeroplane seat at night. His hand and yours are on the armrest.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -49,7 +55,8 @@
       <label><input type="checkbox" id="s-listen"> Just listen</label>
       <label><input type="checkbox" id="s-long"> Five minutes</label>
     </div>
-    <p class="fine">Bumpy, but nothing bad happens. This is breathing practice, not medical care. Breathe softly and never force it. Dizzy? Stop, and breathe the way you normally do. Need a real person? Tele MANAS is free: <a href="tel:14416">14416</a>. <button id="b-notes" class="link">More about this</button> <button id="b-log" class="link" hidden>Your logbook</button></p>
+    <p class="fine">Bumpy, but nothing bad happens. This is practice, not medical care. Breathe softly and never force it. Dizzy? Stop, and breathe the way you normally do. Need a real person? Tele MANAS is free: <a href="tel:14416">14416</a>.</p>
+    <p class="fine links"><button id="b-notes" class="link">More about this</button><button id="b-log" class="link" hidden>Your logbook</button><button id="b-pack" class="link" hidden>Pack for airplane mode</button></p>
   </section>
 
   <section id="flight" hidden aria-label="The flight">
@@ -59,13 +66,13 @@
     <div id="hint" class="hand" hidden><p id="h-text"></p><p id="h-key" aria-hidden="true"><kbd>space</kbd></p><i id="h-tide"><b></b></i></div>
     <form id="ask" class="paper" hidden autocomplete="off" aria-labelledby="ask-q">
       <p id="ask-q"></p>
-      <p class="tiny">In your own words, or just breathe</p>
+      <p class="tiny" id="ask-how"></p>
       <button type="button" id="b-mic"><b>Speak</b><span>any language you like</span></button>
       <div class="own">
         <input id="said" maxlength="160" spellcheck="false" placeholder="or type it" aria-label="Your own answer">
         <button type="submit">Say it</button>
       </div>
-      <p class="tiny">Or borrow a line</p>
+      <p class="tiny" id="ask-or">Or borrow a line</p>
       <div id="slips"></div>
       <p class="person">Need a real person? Tele MANAS, free, any hour: <a href="tel:14416">14416</a></p>
     </form>

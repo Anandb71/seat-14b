@@ -3,6 +3,7 @@
 //   node scripts/measure.js ladder     does the voice really come down? reads the recordings, needs no key
 //   node scripts/measure.js manners    does Prism read replies the way a person would? 40 labelled replies
 //   node scripts/measure.js latency    how long does a live answer take, start to finish? about 80 small calls
+//                                      add an address to measure the app where it runs: latency https://seat-14b.vercel.app
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -71,24 +72,48 @@ async function manners() {
   for (const r of rows.filter((x) => x.want !== x.got)) console.log('miss', r.said, r.want, r.got, JSON.stringify(r.f));
 }
 
+const SAID = [['murugan', 'It is normal, planes do this every day'], ['murugan', 'மேகத்துக்குள்ள போறோம் அவ்வளவு தான்'], ['iqbal', 'बादलों की वजह से हिलता है'], ['iqbal', 'My father was the same the first time'], ['leela', 'ഇത് വെറും കാറ്റാ ടീച്ചറേ'], ['leela', 'Bernoulli has never let anyone down'], ['naina', 'You will be fine tomorrow'], ['naina', 'Everyone forgets their own name in interviews']];
+
+/** The same steps the app takes, run here, next to Sarvam's API and without a browser or a server in between. */
+async function here(who, said) {
+  const t = performance.now();
+  const [, tries] = await Promise.all([feel(who, 1, said), answer(who, 1, said)]);
+  const line = (await best(tries, said, askedBy(who, 1))).answer;
+  const words = performance.now() - t;
+  if (!line) return { words };
+  const p = CAST[who];
+  return { words, ...(await listen(t, await sayStream({ text: line.text, mood: 'warm', lang: p.lang, ...p.voice, ...MOODS.warm }))) };
+}
+
+/** The app where it really runs. inside is what its server spent, the rest includes the way there and back. */
+const there = (site) => async (who, said) => {
+  const post = (path, body) => fetch(site + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: site }, body: JSON.stringify(body) });
+  const t = performance.now();
+  const j = await (await post('/api/reply', { who, flight: 1, said })).json();
+  const words = performance.now() - t;
+  if (!j.answer) return { words };
+  const inside = Math.max(j.ms.judged, j.ms.written) + j.ms.checked;
+  const heard = await listen(t, await post('/api/voice', { who, as: 'answer', text: j.answer.text, sig: j.answer.sig }));
+  await new Promise((ok) => setTimeout(ok, 3500)); // the app slows eager visitors down
+  return { inside, words, ...heard };
+};
+
+async function listen(t, r) {
+  if (!r.ok) throw new Error(`no voice: ${r.status}`);
+  let first;
+  for await (const c of r.body) first ??= c && performance.now() - t;
+  return { first, all: performance.now() - t };
+}
+
 async function latency() {
-  const T = [['murugan', 'It is normal, planes do this every day'], ['murugan', 'மேகத்துக்குள்ள போறோம் அவ்வளவு தான்'], ['iqbal', 'बादलों की वजह से हिलता है'], ['iqbal', 'My father was the same the first time'], ['leela', 'ഇത് വെറും കാറ്റാ ടീച്ചറേ'], ['leela', 'Bernoulli has never let anyone down'], ['naina', 'You will be fine tomorrow'], ['naina', 'Everyone forgets their own name in interviews']];
+  const site = process.argv[3]?.replace(/\/$/, '');
+  const measure = site ? there(site) : here;
   const rows = [];
-  for (let round = 0; round < 2; round++) for (const [who, said] of T) {
-    const t = performance.now();
-    const [, tries] = await Promise.all([feel(who, 1, said), answer(who, 1, said)]);
-    const lines = await best(tries, said, askedBy(who, 1));
-    const words = performance.now() - t;
-    if (!lines.answer) { rows.push({ who, words, refused: true }); continue; }
-    const p = CAST[who];
-    const r = await sayStream({ text: lines.answer.text, mood: 'warm', lang: p.lang, ...p.voice, ...MOODS.warm });
-    let first;
-    for await (const c of r.body) first ??= c && performance.now() - t;
-    rows.push({ who, words, first, all: performance.now() - t });
-  }
+  for (let round = 0; round < 2; round++) for (const [who, said] of SAID) rows.push(await measure(who, said));
   const good = rows.filter((r) => r.all);
   const show = (k) => `${Math.round(median(good.map((r) => r[k])))} ms (${Math.round(Math.min(...good.map((r) => r[k])))} to ${Math.round(Math.max(...good.map((r) => r[k])))})`;
-  const md = `# How long does a live answer take?\n\n${good.length} typed answers from ${process.env.WHERE || 'one development machine'} to Sarvam and back on ${today}, spoken by ${process.env.TTS_MODEL ? "Sarvam's latest TTS model" : 'the public Bulbul v4 Flash'}. Median, then fastest to slowest.\n\n| From the moment our server gets your words | |\n|---|---|\n| Prism has judged them, Sarvam 105B has written two replies, and Prism has read them and picked one | ${show('words')} |\n| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n\n${rows.length - good.length} of ${rows.length} answers had no reply that passed our own checks (wrong script, too long, roles swapped, nonsense, not fit to say). In the app those get one more round before a recorded line is used.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so most of this hides behind your own breath. Your network comes on top, and a spoken answer adds the time Saaras needs to write it down.\n\nThe app itself does not run where this was measured, so expect other numbers there. This also runs next to the server and not in a browser. In the app, the flight recorder on the landing card shows the real times of your own flight.\n`;
+  const where = process.env.WHERE || 'one development machine';
+  const md = `# How long does a live answer take?\n\n${good.length} typed answers in four languages on ${today}, spoken by ${process.env.TTS_MODEL ? "Sarvam's latest TTS model" : 'the public Bulbul v4 Flash'}${site ? `, sent to the live app at ${site} from ${where}` : `, from ${where} to Sarvam and back`}. Median, then fastest to slowest.\n\n| | |\n|---|---|\n${site ? `| On our server in Mumbai: Prism has judged your words, Sarvam 105B has written two replies, and Prism has read them and picked one | ${show('inside')} |\n| The same, as seen from far away, with the way there and back | ${show('words')} |\n` : `| Prism has judged your words, Sarvam 105B has written two replies, and Prism has read them and picked one | ${show('words')} |\n`}| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n\n${good.length} of ${rows.length} got a reply that passed our own checks (right script, short enough, roles not swapped, makes sense, fit to say). For the others a recorded line is used.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so most of this hides behind your own breath. A spoken answer adds the time Saaras needs to write it down.\n\nThis was measured without a browser. In the app, the flight recorder on the landing card shows the real times of your own flight.\n`;
   fs.writeFileSync(path.join(DOCS, 'LATENCY.md'), md);
   console.log(md);
 }

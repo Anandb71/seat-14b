@@ -6,7 +6,7 @@ import { CAST, CAST_IDS, FLIGHTS, clipList } from './cast.js';
 import { Director } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
-import { castPicker, choose, waiting } from './ticket.js';
+import { castPicker, choose, packButton, waiting } from './ticket.js';
 import { ask, clearCabin, onCard, recall, speakUp, stopEverything, tell } from './talk.js';
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
@@ -335,10 +335,12 @@ const first = Object.hasOwn(CAST, wanted) ? wanted : waiting() || CAST_IDS.find(
 castPicker(first);
 choose(first, nth >= 1 && nth <= FLIGHTS ? nth : undefined);
 show('ticket');
+packButton();
 paper();
 const fitAll = () => { stage.size(); if (state.screen === 'landed') redrawChart(); };
 addEventListener('resize', fitAll);
 document.addEventListener('screen', fitAll);
 fitAll();
 requestAnimationFrame(frame);
+navigator.serviceWorker?.register('/sw.js').catch(() => {}); // it still works without, only not in airplane mode
 window.__seat = { state, view, now, stopEverything }; // for the browser test
