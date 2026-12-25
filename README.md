@@ -98,7 +98,7 @@ flowchart LR
 Run these again with `node scripts/measure.js ladder`, `manners` or `latency`. The first needs no key.
 
 * **Does the voice really come down?** The same 56 lines in the same voices, three ways. The hushed ones are real whispers: in each of the 56, a clear pitch is gone from more than 60 percent of the clip. Before we level the files, loudness also fell in 106 of 112 steps from shaky to plain to hushed. Part of the drop is by request. [docs/VOICE.md](docs/VOICE.md)
-* **How long does a live answer take?** A new line was judged, written, checked and performed in a median of 1.8 seconds, over 16 answers in four languages, from a machine on the other side of the world. The passenger says "hmm" at once, and your own breath hides the rest. [docs/LATENCY.md](docs/LATENCY.md)
+* **How long does a live answer take?** A new line was judged, written, checked and performed in a median of 1.7 seconds, over 16 answers in four languages, from a machine on the other side of the world. The passenger says "hmm" at once, and your own breath hides the rest. [docs/LATENCY.md](docs/LATENCY.md)
 * **Does Prism read the room?** It matched the expected mood on 37 of 40 replies. Two misses were Malayalam insults that it found too polite, and once it was more worried than it had to be. The cut offs were set while looking at the first 30, so treat it as a smoke test. [docs/MANNERS.md](docs/MANNERS.md)
 
 ## What it does not do
