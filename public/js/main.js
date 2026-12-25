@@ -151,6 +151,7 @@ function hint(kind) {
   if (kind === 'pressed') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, 16000); }
   if (kind === 'follow') put(`A little slower. Breathe with ${they === 'he' ? 'his' : 'her'} hand: up is in, down is out.`, { tide: !touch, gone: 15000 });
   if (kind === 'listen') put(state.feel ? 'I lost your breath for a moment. Just listen until I find it again.' : 'Just listen, and breathe along with the hands.', { gone: 6000 });
+  if (kind === 'belly') put('Lie down, or lean back. In a moment the crew will tell you where to put the phone.', { gone: 12000 });
   if (kind === 'lost') { noBelly(); put('I cannot feel your breath tonight. Just listen, or hold the screen to breathe.', { gone: 14000 }); }
   if (kind === 'long') put('Asleep. Keep breathing if you like. We land when five minutes are up.', { gone: 7000 });
 }

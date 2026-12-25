@@ -101,6 +101,7 @@ body.nowords #caption { opacity: 0; }
 #h-tide { display: block; height: 8px; margin: 9px 0 2px; background: rgba(247, 238, 219, .22); border-radius: 3px 5px 4px 6px; overflow: hidden; }
 #h-tide b { display: block; height: 100%; background: var(--paper); transform: scaleX(0); transform-origin: 0 50%; }
 #hint kbd { display: inline-block; font: 700 15px/1 var(--print); border: 2px solid var(--paper); border-bottom-width: 5px; border-radius: 6px; padding: 5px 16px; margin: 0 4px; translate: 0 -2px; }
+#b-hold:not([hidden]) ~ #hint { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 62px); }
 #h-key { display: none; }
 #hint.small { padding: 9px 13px 11px; }
 #hint.small #h-text { display: none; }

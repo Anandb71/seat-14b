@@ -86,6 +86,7 @@ export class Director {
       if (clip === 'open' && !this.belly) this.hintAt = at; // the one instruction comes early, while they are still talking
     }
     if (this.belly) {
+      this.on.hint?.('belly');
       this.chose = true; // until the phone can feel you, you only follow
       for (const clip of ['lie', 'put', 'close']) {
         this.queue.push({ at, clip });
