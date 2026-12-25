@@ -10,6 +10,8 @@
 <meta property="og:description" content="The passenger next to you has never flown before. Breathe slowly and they will copy you.">
 <meta property="og:image" content="/og.png">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preload" href="/fonts/b612mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/kalam.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
@@ -40,29 +42,31 @@
     </div>
     <p id="t-line" class="hand"></p>
     <button id="b-board" class="go">Take seat 14B</button>
-    <p class="hand small" id="t-calm">Bumpy, but nothing bad happens. Sound on, please.</p>
+    <p class="hand small" id="t-calm">Two minutes before sleep, an exam or an interview. Sound on, please.</p>
     <fieldset id="cast"><legend>Who is in 14A tonight?</legend></fieldset>
     <div class="switches">
       <label><input type="checkbox" id="s-calm"> Start calmer</label>
       <label><input type="checkbox" id="s-listen"> Just listen</label>
       <label><input type="checkbox" id="s-long"> Five minutes</label>
     </div>
-    <p class="fine">Breathing practice, not medical care. Breathe softly and never force it. Dizzy? Stop, and breathe the way you normally do. <button id="b-notes" class="link">More about this</button> <button id="b-log" class="link" hidden>Your logbook</button></p>
+    <p class="fine">Bumpy, but nothing bad happens. This is breathing practice, not medical care. Breathe softly and never force it. Dizzy? Stop, and breathe the way you normally do. Need a real person? Tele MANAS is free: <a href="tel:14416">14416</a>. <button id="b-notes" class="link">More about this</button> <button id="b-log" class="link" hidden>Your logbook</button></p>
   </section>
 
   <section id="flight" hidden aria-label="The flight">
     <div id="caption" class="paper" hidden><p id="c-line"></p><p id="c-en"></p></div>
     <canvas id="pad" aria-hidden="true"></canvas>
-    <div id="hint" class="hand" hidden><p id="h-text"></p><i id="h-tide"><b></b></i></div>
+    <div id="mine" class="paper hand" data-paper="#2f5673" hidden><p></p></div>
+    <div id="hint" class="hand" hidden><p id="h-text"></p><p id="h-key" aria-hidden="true"><kbd>space</kbd></p><i id="h-tide"><b></b></i></div>
     <form id="ask" class="paper" hidden autocomplete="off" aria-labelledby="ask-q">
       <p id="ask-q"></p>
-      <p class="tiny">Answer, or just keep breathing</p>
-      <div id="slips"></div>
+      <p class="tiny">In your own words, or just breathe</p>
+      <button type="button" id="b-mic"><b>Speak</b><span>any language you like</span></button>
       <div class="own">
-        <button type="button" id="b-mic">Speak</button>
         <input id="said" maxlength="160" spellcheck="false" placeholder="or type it" aria-label="Your own answer">
         <button type="submit">Say it</button>
       </div>
+      <p class="tiny">Or borrow a line</p>
+      <div id="slips"></div>
       <p class="person">Need a real person? Tele MANAS, free, any hour: <a href="tel:14416">14416</a></p>
     </form>
   </section>
@@ -74,17 +78,18 @@
     <canvas id="chart" height="170" aria-hidden="true"></canvas>
     <p id="l-pace"></p>
     <div id="l-talk" class="hand"></div>
+    <p id="l-live" hidden></p>
     <fieldset id="felt"><legend class="tiny">And you? Since take off you feel</legend></fieldset>
     <p id="l-felt" role="status" hidden></p>
     <p id="l-next" class="hand"></p>
     <div class="acts">
-      <button id="b-cal" class="go">Same seat tomorrow</button>
-      <button id="b-again">Take flight 2 now</button>
+      <button id="b-again" class="go">Take flight 2 now</button>
+      <button id="b-cal">Remind me tomorrow</button>
       <button id="b-long">Five minutes</button>
       <button id="b-other">Someone else</button>
       <button id="b-save">Save this stub</button>
     </div>
-    <p id="l-cal" role="status" hidden>That is a calendar file. Open it, and your phone or laptop will remind you at this time for two weeks.</p>
+    <p id="l-cal" role="status" hidden>A calendar entry has been saved to your downloads. Open it, and you will be reminded at this time for two weeks.</p>
     <div id="three" hidden>
       <p class="tiny">One line, recorded three ways</p>
       <p id="three-line" class="hand"></p>
@@ -99,7 +104,7 @@
         <button type="submit">Keep it</button>
       </div>
     </form>
-    <p id="kept" hidden>Kept: <q id="k-text" class="hand"></q> <button id="b-log2" class="link">Open your logbook</button></p>
+    <div id="kept" hidden><p>Kept: <q id="k-text" class="hand"></q> <button id="b-log2" class="link">Open your logbook</button></p><p id="k-care">If that was more than a hard day, Tele MANAS is free and somebody answers at any hour: <a href="tel:14416">14416</a>.</p></div>
     <dl id="l-facts"></dl>
     <details id="recorder"><summary>Flight recorder</summary><ol></ol></details>
     <p class="fine">Pace is counted from your presses, not measured from your lungs. The passenger is fictional and the voice is AI generated. Need a real person? Tele MANAS: <a href="tel:14416">14416</a>.</p>
@@ -107,11 +112,16 @@
   </section>
 </main>
 
-<dialog id="help" class="paper" role="alertdialog" aria-labelledby="h-title">
+<dialog id="help" class="paper" role="alertdialog" aria-labelledby="h-title" aria-describedby="h-body">
   <h2 id="h-title" class="hand" tabindex="-1">Let us stop the story here.</h2>
-  <p>Breathe the way you normally do. Look around and name five things you can see. If someone is nearby, talk to them.</p>
-  <p>If it does not pass, or you want to talk to a person, Tele MANAS is free, day and night, in many Indian languages: <a href="tel:14416">14416</a>. In an emergency call <a href="tel:112">112</a>.</p>
-  <button id="b-ok" class="go">I am all right, go back</button>
+  <div id="h-body">
+    <p id="h-local" class="hand"></p>
+    <p>Breathe the way you normally do. Look around and name five things you can see. If someone is nearby, talk to them.</p>
+    <p>If it does not pass, or you want to talk to a person, Tele MANAS is free, day and night, in many Indian languages.</p>
+  </div>
+  <a class="go" href="tel:14416">Call 14416, Tele MANAS</a>
+  <a class="box" href="tel:112">Call 112, emergency</a>
+  <button id="b-ok" class="link">I am all right, go back</button>
 </dialog>
 
 <dialog id="notes" class="paper">
@@ -120,7 +130,7 @@
   <p>You sit in 14B. The person in 14A is frightened and copies the way you breathe. Slow down and their voice slowly comes down with you.</p>
   <p>Breathe softly, about four seconds in and four or five out. There is no prize for going slower than that, and nobody is asked to hold their breath.</p>
   <p>Please do not use this while driving, in water, or when you have to stay alert. If you are pregnant, or have a heart, lung or seizure condition, ask your doctor before starting any breathing practice.</p>
-  <p>Your logbook, with your last answer to each passenger, stays in this browser. What you type or say is sent to Sarvam to be understood, and your last answer is sent again on the next flight so that the passenger can remember it. Tearing up the logbook deletes it from here.</p>
+  <p>Your logbook, with your last answer to each passenger, stays in this browser. What you type or say to a passenger is sent to Sarvam to be understood, and your last answer is sent again on the next flight so that they can remember it. If you speak a line for the logbook, that recording is sent to be written down. If you type it, it stays here. Tearing up the logbook deletes it from here.</p>
   <p>The app looks for signs of real distress in what you type or say, and stops the story if it notices any. It can miss things, so please do not rely on it.</p>
   </div>
   <form method="dialog"><button class="go">Back to the gate</button></form>

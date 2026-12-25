@@ -36,7 +36,7 @@ function draw(el) {
   pen.begin(0.08, seen.get(el) || 1);
   const pts = sheet(w, h);
   pen.wash(pts, 'rgba(23,19,15,.22)', { shift: [5, 6] });
-  pen.wash(pts, '#f7eedb');
+  pen.wash(pts, el.dataset.paper || '#f7eedb');
   pen.line(pts, 3.2, { closed: true });
   // a little tooth in the paper
   ctx.save();

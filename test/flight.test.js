@@ -4,7 +4,7 @@ import { Director, moodFor, START_FEAR } from '../public/js/director.js';
 import { CAST_IDS, FLIGHTS, clipList, flight } from '../public/js/cast.js';
 
 /** Fly a whole flight in fake time. pilot(t, d, state) returns true while the user is holding. */
-function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long }) {
+function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, onTime }) {
   const log = [];
   let ask = false;
   const f = flight(who, n);
@@ -18,7 +18,7 @@ function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk
     on: {
       say: (clip, m) => log.push({ t: d.t, clip, line: m.line, phase: d.breath.phase, stage: d.stage, fear: d.fear }),
       stage: (s) => log.push({ t: d.t, stage: s, event: 'stage' }),
-      ask: (open) => { ask = open; if (open) onAsk?.(d, d.t); },
+      ask: (open) => { ask = open; log.push({ t: d.t, event: 'ask', open }); if (open) onAsk?.(d, d.t); },
       bump: () => log.push({ t: d.t, event: 'bump' }),
       hint: (h) => log.push({ t: d.t, event: 'hint', h }),
     },
@@ -28,6 +28,7 @@ function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk
   const dt = 1 / 30;
   for (let t = 0; t < limit && d.stage !== 'landed'; t += dt) {
     d.tick(t, dt);
+    onTime?.(d, t);
     const want = pilot ? pilot(t, d, ask) : false;
     if (want && !holding) d.press(t);
     if (!want && holding) d.release(t);
@@ -93,18 +94,25 @@ test('rushed breathing keeps the passenger awake and earns a gentle word, never 
   assert.ok(lines.includes('rest'));
 });
 
-test('someone who never touches anything still gets the whole flight', () => {
-  const { d, spoken, log } = fly({ pilot: null });
-  assert.equal(d.stage, 'landed');
-  assert.ok(spoken.some((s) => s.line === 'idle'));
-  assert.ok(log.some((l) => l.h === 'listen'));
-  const s = d.summary();
-  assert.equal(s.listened, true);
+test('someone who never touches anything still gets a whole story, but not the credit for it', () => {
+  for (const who of CAST_IDS) {
+    const { d, spoken, log } = fly({ who, pilot: null });
+    assert.equal(d.stage, 'landed');
+    assert.ok(spoken.some((s) => s.line === 'idle'));
+    assert.ok(log.some((l) => l.h === 'listen'));
+    const s = d.summary();
+    assert.equal(s.alone, true);
+    assert.equal(s.passengerAsleep, false, 'alone they only get as far as resting');
+    assert.ok(!s.spoken.some((x) => x.mood === 'hush'), `${who} never whispers when nobody breathes with them`);
+    assert.ok(spoken.some((x) => x.line === 'rest'));
+    assert.ok(s.seconds < 125, `${s.seconds}s`);
+  }
 });
 
 test('listen mode breathes along by itself and lands calmly', () => {
   const { d } = fly({ listen: true });
   assert.equal(d.summary().passengerAsleep, true);
+  assert.equal(d.summary().alone, false, 'they said they would breathe along, so we believe them');
   assert.ok(d.summary().seconds < 130);
 });
 
@@ -138,8 +146,12 @@ test('a ready live answer is spoken, and comes back as the last thing said', () 
 test('on later flights they remember what you said, live if it is ready and recorded if it is not', () => {
   const memory = { seconds: 2, text: 'x' };
   const base = { n: 2, pilot: rhythm(3.5, 4.5) };
-  const a = fly({ ...base, onAsk: (d, t) => { d.memory = memory; d.answer({ line: 'funny' }, t); } });
+  const onAsk = (d, t) => d.answer({ line: 'funny' }, t);
+  const a = fly({ ...base, onAsk, onTime: (d) => { d.memory = memory; } });
   assert.equal(a.spoken.filter((s) => s.clip === 'live').length, 1);
+  assert.ok(a.spoken.find((s) => s.clip === 'live').t < 25, 'it is one of the first things they say');
+  const slow = fly({ ...base, onAsk, onTime: (d, t) => { d.recalling = t < 24; if (t > 24) d.memory = memory; } });
+  assert.equal(slow.spoken.filter((s) => s.clip === 'live').length, 1, 'a slow one is waited for while they tell something else');
   const b = fly({ ...base, onAsk: (d, t) => d.answer({ line: 'funny' }, t) });
   assert.ok(b.spoken.some((s) => s.line === 'memory'));
 });
@@ -183,18 +195,49 @@ test('every line the director can ask for exists, whatever the answer was', () =
   }
 });
 
-test('someone who never stops breathing still gets time to answer the question', () => {
+test('the question waits for somebody who keeps breathing, and the story does not wait for the question', () => {
   for (const who of CAST_IDS) {
-    let opened;
-    let closed;
-    const { d } = fly({ who, pilot: (t) => t > 9 && (t - 9) % 8 < 3.5, onAsk: (d, t) => { opened = t; const hush = d.hush.bind(d); d.hush = (x) => { closed = x; hush(x); }; } });
+    const { d, log, spoken } = fly({ who, pilot: (t) => t > 9 && (t - 9) % 8 < 3.5 });
+    const opened = log.find((l) => l.event === 'ask' && l.open).t;
+    const closed = log.find((l) => l.event === 'ask' && !l.open).t;
     assert.ok(closed - opened >= 10, `${who}: the question was open for ${(closed - opened).toFixed(1)}s`);
+    const times = spoken.filter((x) => x.stage === 'breathing').map((x) => x.t);
+    for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] < 8.6, `${who}: ${(times[i] - times[i - 1]).toFixed(1)}s of silence`);
     assert.equal(d.summary().passengerAsleep, true);
+  }
+});
+
+test('an answer that comes late is still answered', () => {
+  let asked;
+  const { spoken } = fly({ onAsk: (d, t) => { asked = t; }, pilot: (t, d) => { if (asked && t - asked > 9 && !d.reply) d.answer({ line: 'kind' }, t); return t > 9 && (t - 9) % 8 < 3.5; } });
+  const lines = spoken.map((s) => s.line);
+  assert.ok(lines.indexOf('quiet') < lines.indexOf('kind'));
+  assert.ok(lines.includes('laterKind'));
+});
+
+test('while you type, nobody hurries you', () => {
+  let asked;
+  let open = true;
+  const f = flight('naina', 1);
+  const d = new Director({ lines: f.lines, plan: f.plan, seconds: () => 2, on: { ask: (o) => { if (o) asked = d.t; open = o; } } });
+  d.begin(0);
+  for (let t = 0; t < 120; t += 1 / 30) {
+    d.tick(t, 1 / 30);
+    if (asked && t - asked < 40) { d.touch(t); assert.ok(open, 'the question closed on somebody who was typing'); }
+    else if (!asked) { if (t > 9 && (t - 9) % 8 < 3.5) d.press(t); else d.release(t); }
+  }
+});
+
+test('a live answer can be heard within a minute of taking the seat', () => {
+  for (const who of CAST_IDS) {
+    const { log } = fly({ who, pilot: rhythm(3.5, 4.5), onAsk: (d, t) => d.answer({ fallback: 'what', ready: true, seconds: 2 }, t) });
+    assert.ok(log.find((l) => l.clip === 'live').t < 60, who);
   }
 });
 
 test('breaths the app makes for you are never reported as yours', () => {
   const { d } = fly({ pilot: (t) => t > 9 && t < 13 && (t - 9) % 2 < 0.8 });
+  assert.equal(d.summary().alone, true);
   const s = d.summary();
   assert.equal(s.paceStart, null);
   assert.equal(s.paceEnd, null);

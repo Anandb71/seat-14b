@@ -7,7 +7,7 @@ import { Director } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
 import { castPicker, choose, waiting } from './ticket.js';
-import { ask, clearCabin, recall, speakUp, stopEverything, tell } from './talk.js';
+import { ask, clearCabin, onCard, recall, speakUp, stopEverything, tell } from './talk.js';
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
@@ -29,11 +29,11 @@ async function board() {
   cabin.start();
   cabin.chime();
   Object.assign(state, { calls: [], said: null, answered: null, reply: null, sum: null });
-  Object.assign(view, { sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, droop: 0, droopUntil: 0 });
+  Object.assign(view, { sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0 });
   trail.length = 0;
   ask(false);
   show('flight');
-  $('caption').hidden = $('hint').hidden = true;
+  $('caption').hidden = $('hint').hidden = $('mine').hidden = true;
 
   // the first lines are decoded now, the rest during the small talk. On a slow line the captions start without the voice
   const m = await Promise.race([state.manifest[f.id] ?? choose(f.id, f.n), pause(2500).then(() => ({ clips: {} }))]);
@@ -52,7 +52,7 @@ async function board() {
     seconds: (clip) => m.clips[clip]?.dur ?? 2.4,
     fear: $('s-calm').checked ? Math.min(f.fear, 58) : f.fear,
     listen: $('s-listen').checked,
-    long: state.long ? 300 : 0,
+    long: state.long ? 320 : 0, // five minutes of breathing, and a little small talk before it
     on: { say, hint, ask, bump, stage: onStage },
   }));
   later(() => cabin.bump(0.7), 700);
@@ -71,6 +71,7 @@ function say(clip, meta) {
   if (buffer) state.cabin.speak(buffer);
   if (live ? live === state.reply : HEARD_BACK.has(line)) state.answered = live || L[line]; // only what was really said aloud
   const drowsy = clip.endsWith('.hush') || L[line]?.feel === 'hush' || (live && live === state.reply?.callback);
+  if (state.director?.open) onCard(text, en, state.tonight.lang);
   caption(text, en, state.tonight.lang, drowsy);
   // small acting: where they look, and the ease that goes through a face with a good sigh
   const helping = state.n === 3 && line !== 'tale4';
@@ -109,15 +110,17 @@ function hint(kind) {
   const put = (html, { tide = false, gone } = {}) => {
     $('h-text').innerHTML = html;
     $('h-tide').hidden = !tide;
-    h.classList.remove('pulse');
+    h.classList.remove('pulse', 'small');
     h.hidden = false;
     $('live').textContent = $('h-text').textContent;
     clearTimeout(state.hintTimer);
-    if (gone) state.hintTimer = later(() => { h.hidden = true; }, gone);
+    if (gone) state.hintTimer = later(settle, gone);
   };
+  // on a laptop the key and the tide of your breath stay in the corner. A phone has the whole lower half for that
+  const settle = () => { if (touch || !state.director?.presses) h.hidden = true; else h.classList.add('small'); };
   if (kind === 'how') put(`Hold ${touch ? 'anywhere' : '<kbd>space</kbd>'} and breathe in, about four seconds. <br>Let go and breathe out, a little longer. ${cap(they)} copies you.`, { tide: !touch });
   if (kind === 'pulse') { h.classList.add('pulse'); h.hidden = false; }
-  if (kind === 'pressed') { clearTimeout(state.hintTimer); state.hintTimer = later(() => { h.hidden = true; }, 16000); }
+  if (kind === 'pressed') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, 16000); }
   if (kind === 'follow') put(`A little slower. Breathe with ${they === 'he' ? 'his' : 'her'} hand: up is in, down is out.`, { tide: !touch, gone: 15000 });
   if (kind === 'listen') put('Just listen, and breathe along with the hands.', { gone: 6000 });
   if (kind === 'long') put('Asleep. Keep breathing if you like. We land when five minutes are up.', { gone: 7000 });
@@ -172,15 +175,15 @@ $('b-long').onclick = async () => { state.long = true; await choose(state.next.w
 $('s-long').onchange = (e) => { $('t-time').textContent = e.target.checked ? '5 minutes' : '2 minutes'; };
 $('b-mic').onclick = speakUp;
 $('ask').onsubmit = (e) => { e.preventDefault(); const w = $('said').value.trim(); if (w) { document.activeElement?.blur(); tell(w); } };
-$('said').oninput = () => { const d = state.director; if (d) d.quietSince = d.askedAt = now(); }; // the question waits while you type
+for (const k of ['input', 'pointermove', 'focusin']) $('ask').addEventListener(k, () => state.director?.touch(now())); // the question waits while you are busy with it
 $('b-notes').onclick = () => $('notes').showModal();
 for (const b of ['b-log', 'b-log2']) $(b).onclick = () => openLogbook($('logbook'));
 $('logbook').addEventListener('wiped', () => toGate(1));
-$('b-ok').onclick = (e) => {
-  if (!e.detail && performance.now() - state.helpAt < 1500) return; // a space bar that was still being held
-  $('help').close();
-};
-$('help').addEventListener('close', () => toGate());
+// a finger or a space bar that was still breathing must not wipe the card away before anybody has read it
+const tooSoon = () => performance.now() - state.helpAt < 1500;
+$('b-ok').onclick = () => { if (!tooSoon()) $('help').close(); };
+$('help').addEventListener('cancel', (e) => { if (tooSoon()) e.preventDefault(); });
+$('help').addEventListener('close', () => { if (state.screen !== 'landed') toGate(); });
 landingButtons();
 
 // ------------------------------------------------------------------ the thumb pad on phones
@@ -236,6 +239,7 @@ function frame() {
     const sway = (t - (d.sleptAt ?? t)) * 0.72 - 1.5; // about seven breaths a minute, all their own
     view.theirs = asleep ? 0.5 + 0.5 * Math.sin(sway) : teaching ?? mix(0.06, 0.92, trail[0][1]);
     view.show = ease(view.show, teaching === null ? 0 : 1, 3);
+    view.rise = ease(view.rise, asleep ? 0.25 : d.breath.cycles.length < 3 ? 1 : 0.62, 1.2); // the first breaths are the clearest
     view.breath = ease(view.breath, view.theirs, 9);
     const most = { resting: 45, landed: 22 }[d.stage] ?? 100; // with the wheels on the ground everybody is braver
     view.fear = ease(view.fear, Math.min(d.fear, most) / 100, 1.6);
@@ -280,10 +284,12 @@ function frame() {
   pen.begin(nerve, Math.floor(t * (still ? 0 : 3 + nerve * 6)) % 97);
   // a sigh or a joke softens the face for a moment, the rest of the cabin has to be earned
   const face = clamp(view.fear * (1 - 0.55 * Math.max(view.ease, view.grin)));
-  stage.draw(pen, state.who, { ...view, t: still ? 1 : view.t, face, blink: view.ease > 0.55 ? 1 : view.blink }, view.shake);
+  const child = state.n === 3 ? view.theirs * 0.9 : undefined; // somebody small is copying the one who copies you
+  stage.draw(pen, state.who, { ...view, n: state.n, child, t: still ? 1 : view.t, face, blink: view.ease > 0.55 ? 1 : view.blink }, view.shake);
   if (state.screen === 'flight') {
     drawPad(d?.breath.level || 0);
     $('h-tide').firstChild.style.transform = `scaleX(${(d?.breath.level || 0).toFixed(3)})`;
+    $('hint').classList.toggle('down', d?.breath.phase === 'in');
   }
 }
 

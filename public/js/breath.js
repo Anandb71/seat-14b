@@ -59,9 +59,9 @@ export class Breath {
     return this.level;
   }
 
-  /** The breaths a person really made. A pause of fifteen seconds is a pause and not a breath. */
+  /** The breaths a person really made. Anything slower than five a minute was a pause, not a breath. */
   own() {
-    return this.cycles.filter((x) => x.byHand && x.total > 1 && x.total < 15);
+    return this.cycles.filter((x) => x.byHand && x.total > 1 && x.total < 12.5);
   }
 }
 

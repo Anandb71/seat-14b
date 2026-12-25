@@ -1,0 +1,14 @@
+{
+  "name": "Seat 14B",
+  "short_name": "Seat 14B",
+  "description": "A two minute breathing exercise. The frightened passenger in the next seat copies the way you breathe.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#5b7682",
+  "theme_color": "#5b7682",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

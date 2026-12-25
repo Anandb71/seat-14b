@@ -10,6 +10,7 @@ test('flights are kept, notes and feelings are attached, nights only count once'
   const at = new Date(2026, 11, 25, 22).getTime();
   addFlight({ at, who: 'murugan', seconds: 110 });
   addFlight({ at: at + 600_000, who: 'leela', seconds: 100 });
+  addFlight({ at: at - 864e5, who: 'leela', seconds: 100, alone: true });
   markLast({ note: 'Loud day. Better now.' });
   const log = markLast({ felt: 'loose' });
   assert.equal(log.at(-1).note, 'Loud day. Better now.');

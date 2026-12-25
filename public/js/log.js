@@ -41,12 +41,17 @@ export function forget(said) {
 
 export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);
 
+// a flight where nobody breathed along is a nice story, but it is not practice
+const practice = (log, now, days) => log.filter((f) => !f.alone && now - f.at < days * 864e5);
+
 /** Nights flown, in local time. Missing a night costs nothing, so this only ever goes up. */
 export function nights(log, now = Date.now(), days = Infinity) {
-  return new Set(log.filter((f) => now - f.at < days * 864e5).map((f) => new Date(f.at).toDateString())).size;
+  return new Set(practice(log, now, days).map((f) => new Date(f.at).toDateString())).size;
 }
 
-export const minutes = (log, now = Date.now(), days = Infinity) => Math.round(log.filter((f) => now - f.at < days * 864e5).reduce((a, f) => a + f.seconds, 0) / 60);
+export const minutes = (log, now = Date.now(), days = Infinity) => Math.round(practice(log, now, days).reduce((a, f) => a + f.seconds, 0) / 60);
+
+export const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 /** Which night this one is, if you fly now. */
 export function tonight(log, now = Date.now()) {

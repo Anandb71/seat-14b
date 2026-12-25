@@ -7,12 +7,12 @@ import { Breath, pace, GUIDE, LONGEST_IN } from './breath.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// What a calm breath takes away, breath by breath. The third one is the first big sigh.
-const DROPS = [4, 5, 12, 10, 9, 6, 8, 8, 18, 15, 14];
+// What a calm breath takes away, breath by breath. The first ones are small, so that nobody is cured by one breath.
+const DROPS = [5, 8, 12, 13, 12, 11, 11, 16, 18, 15, 14];
 
 export const START_FEAR = 90;
 export const SLEEPY = 40; // above this nobody mumbles, and nobody falls asleep
-export const PATIENCE = 12; // how long the question stays open for someone who simply keeps breathing
+export const PATIENCE = 3.5; // seconds before a breath out is taken as "I would rather not say"
 
 export const RUNGS = ['hush', 'plain', 'shaky'];
 
@@ -35,7 +35,7 @@ export class Director {
    */
   constructor({ lines, plan, seconds, on, fear = START_FEAR, listen = false, long = 0 }) {
     this.lines = lines;
-    this.plan = plan;
+    this.plan = [...plan];
     this.scale = fear / START_FEAR; // later flights start calmer, so every step is smaller
     this.seconds = seconds;
     this.on = on;
@@ -61,7 +61,12 @@ export class Director {
     this.history = [{ t: 0, fear }];
     this.spoken = []; // which take of each story line you heard
     this.pressed = false;
+    this.presses = 0;
     this.reply = null;
+    this.recalling = false; // a live line about your last flight is being written
+    this.waited = 0;
+    this.open = false; // the question is on the screen. The story does not stop for it
+    this.touched = -9; // when somebody last typed, spoke or moved over it
     this.t = 0;
   }
 
@@ -118,6 +123,7 @@ export class Director {
     this.t = t;
     if (byHand) {
       this.auto = false;
+      this.presses++;
       if (!this.pressed) { this.pressed = true; this.on.hint?.('pressed'); }
     }
     this.quietSince = t;
@@ -126,10 +132,7 @@ export class Director {
       this.queue = this.queue.filter((q) => q.clip === 'copy' && q.at < t + 1.5);
       this.set('breathing');
     }
-    if (this.stage === 'asking') {
-      if (t - this.askedAt < PATIENCE) { this.breath.press(t, byHand); return; } // take your time
-      this.hush(t);
-    }
+    if (this.open && t - this.breath.since > 9) this.breath.forget(); // they stopped to read, so that was not a breath
     if (this.quietly()) {
       const c = this.breath.press(t, byHand);
       if (c?.kind === 'calm' && this.stage === 'resting') { this.feel(-8, t); if (this.fear <= 14) this.sleep(t); }
@@ -146,18 +149,20 @@ export class Director {
   }
 
   /** A breath is complete. This is where fear moves. */
-  finish({ kind }, t) {
+  finish({ kind, byHand }, t) {
+    const alone = !byHand && !this.chose; // nobody is breathing with them. They manage a little by themselves, and no more
+    if (alone) kind = 'middling';
     const drop = this.extra || this.after ? 12 : (DROPS[this.step - 1] ?? 6) * this.scale;
     this.helped = kind !== 'rushed';
-    this.quick = kind === 'calm' ? 0 : this.quick + (kind === 'rushed' ? 2 : 1); // two ordinary breaths, or one rushed one
+    this.quick = alone || kind === 'calm' ? 0 : this.quick + (kind === 'rushed' ? 2 : 1); // two ordinary breaths, or one rushed one
     if (kind === 'calm') { this.feel(-drop, t); this.rushed = 0; }
     else if (kind === 'middling') { this.feel(-drop * 0.45, t); this.rushed = 0; }
     else if (++this.rushed > 1) this.feel(8, t);
     if (this.step >= this.plan.length) this.maybeSleep(t, kind);
-    else if (this.plan[this.step] === 'last' && this.fear >= SLEEPY && this.extra >= (this.helped ? 4 : 2)) this.rest(t);
+    else if (this.plan[this.step] === 'last' && this.fear >= SLEEPY && this.extra >= (alone ? 0 : this.helped ? 4 : 2)) this.rest(t);
     else if (this.plan[this.step] === 'bump' && !this.bumped) {
       this.bumped = true;
-      if (this.fear <= 52) { this.feel(20 * this.scale, t); this.on.bump?.(); }
+      if (this.fear <= 52) { this.feel(16 * this.scale, t); this.on.bump?.(); }
       else this.step++; // already frightened enough, skip the bump
     }
   }
@@ -165,11 +170,16 @@ export class Director {
   release(t) {
     this.t = t;
     this.quietSince = t;
-    if (this.quietly() || this.stage === 'asking') { this.breath.release(t); return; }
+    if (this.quietly()) { this.breath.release(t); return; }
     if (this.stage !== 'breathing') return;
     if (!this.breath.release(t)) return;
+    if (this.leaving && !this.busy(t)) this.close();
     if (this.talking(t)) return; // still finishing the last sentence, so this breath out is quiet
-    if (this.quick >= 2 && this.slowDown(t)) return;
+    if (this.quick >= 2 && !this.open && this.slowDown(t)) return;
+    if (this.plan[this.step] === 'memory' && this.recalling && !this.memory && this.waited++ < 2) { // it is still on its way, so tell another bit first
+      const [m, next] = this.plan.slice(this.step, this.step + 2);
+      this.plan.splice(this.step, 2, next, m);
+    }
     let beat = this.plan[this.step];
     if ((beat === 'relief' || beat === 'see') && !this.helped) beat = this.plan[++this.step]; // never claim it worked when it did not
     if (!beat) { this.after++; return; } // their last words are said, so from here you only breathe together
@@ -180,9 +190,10 @@ export class Director {
     }
     if (beat === 'answer') {
       const a = this.reply;
+      if (!a && this.open && (this.busy(t) || t - this.askedAt < PATIENCE)) return; // it has only just opened, or you are typing
       if (a && !a.line && !a.ready && t - a.sentAt < 6) return; // the words are on their way, breathe once more
       this.step++;
-      if (!a) this.queue.push({ at: t + 0.3, clip: 'quiet' });
+      if (!a) { this.queue.push({ at: t + 0.3, clip: 'quiet' }); this.leaving = this.open; } // the question stays for one more breath
       else this.queue.push({ at: t + 0.3, clip: a.line || 'live', live: a.ready ? a : null, fallback: a.fallback });
       return;
     }
@@ -195,14 +206,15 @@ export class Director {
     else this.queue.push({ at: t + 0.3, clip: beat, ask: beat === 'ask' });
   }
 
-  /** A gentle word for someone breathing quickly, a few times at most and never twice in a row. */
+  /** A gentle word for someone breathing quickly, a few times at most and never twice in a row. Every second time they show you. */
   slowDown(t) {
-    if (this.nags >= 4 || this.step - this.nagStep < 2) return false;
+    if (this.nags >= 4 || this.step - this.nagStep < 2 || this.fear < 45) return false; // no alarm once they are nearly calm
     this.nags++;
     this.nagStep = this.step;
     this.quick = 0;
-    this.queue.push({ at: t + 0.25, clip: this.nags % 2 ? 'fast1' : 'fast2' });
-    if (this.nags === 2) { this.guideFrom = t + 2.5; this.on.hint?.('follow'); } // "watch my hand", and now there is something to watch
+    const show = this.nags % 2 === 0;
+    this.queue.push({ at: t + 0.25, clip: show ? 'fast2' : 'fast1' });
+    if (show) { this.guideFrom = t + 2.5; this.on.hint?.('follow'); } // "watch my hand", and there is something to watch
     return true;
   }
 
@@ -214,11 +226,23 @@ export class Director {
     return k < GUIDE.in ? k / GUIDE.in : 1 - (k - GUIDE.in) / GUIDE.out;
   }
 
-  /** The user said nothing and simply kept breathing. That is a fine answer too. */
+  /** Somebody is typing, speaking or reading closely. The question waits for them. */
+  touch(t) {
+    this.touched = this.quietSince = t;
+  }
+
+  busy(t) {
+    return t - this.touched < 4;
+  }
+
+  close() {
+    if (this.open) this.on.ask?.(false);
+    this.open = this.leaving = false;
+  }
+
+  /** Nobody answered. That is a fine answer too. */
   hush(t) {
-    this.on.ask?.(false);
-    this.set('breathing');
-    if (t - this.breath.since > 9) this.breath.forget(); // they stopped to read, so that was not a breath
+    this.close();
     this.quietSince = t;
   }
 
@@ -231,9 +255,11 @@ export class Director {
   answer(reply, t) {
     this.reply = reply;
     reply.sentAt = t;
-    this.on.ask?.(false);
-    if (this.stage === 'asking') { this.set('breathing'); if (t - this.breath.since > 9) this.breath.forget(); }
+    this.close();
+    if (t - this.breath.since > 9) this.breath.forget();
     this.quietSince = t;
+    this.queue = this.queue.filter((q) => q.clip !== 'quiet');
+    if (this.plan[this.step] !== 'answer') this.plan.splice(this.step, 0, 'answer'); // they had stopped waiting, and here you are after all
     if (reply.line) this.feel(-8, t);
     else if (!this.talking(t)) this.speak('hm', t);
   }
@@ -281,7 +307,12 @@ export class Director {
     }
     if (this.askAt && t >= this.askAt) {
       this.askAt = null;
-      if (this.stage === 'breathing') { this.askedAt = t; this.set('asking'); this.on.ask?.(true); this.quietSince = t; }
+      if (this.stage === 'breathing') {
+        this.open = true;
+        this.askedAt = this.quietSince = t;
+        this.queue = this.queue.filter((q) => !/^fast/.test(q.clip));
+        this.on.ask?.(true);
+      }
     }
     if (this.hintAt && t >= this.hintAt) { this.hintAt = null; this.on.hint?.(this.chose ? 'listen' : 'how'); }
     if (this.stage === 'intro' && t >= this.introEnds && !this.queue.length) this.set('breathing');
@@ -292,8 +323,8 @@ export class Director {
     }
     if (this.chose && !this.auto && this.breath.phase !== 'in' && t - this.quietSince > 5) this.auto = true;
     if (this.auto) this.breatheAlong(t);
+    else if (this.open) { if (t - this.quietSince > 25) this.hush(t); }
     else if (this.stage === 'breathing') this.nudge(t);
-    else if (this.stage === 'asking' && t - this.quietSince > 25) this.hush(t);
 
     if (this.murmurAt && this.stage === 'asleep' && t >= this.murmurAt && this.landAt - t > 20) {
       this.murmurs = (this.murmurs || 0) + 1;
@@ -317,7 +348,7 @@ export class Director {
   }
 
   breatheAlong(t) {
-    if (this.stage === 'asking') { if (t - this.quietSince > 7) this.hush(t); return; }
+    if (this.open) { if (t - this.quietSince > 7) this.hush(t); return; }
     if (!(this.stage === 'breathing' || this.quietly()) || this.queue.length) return;
     const b = this.breath;
     if (b.phase === 'in') { if (t - b.since >= GUIDE.in) this.release(t); }
@@ -331,6 +362,8 @@ export class Director {
     return {
       passengerAsleep: this.sleptAt !== undefined,
       listened: this.listened && n < 5,
+      alone: this.listened && !this.chose && n < 5, // nobody breathed with them, and nobody said they would only listen
+      presses: this.presses,
       breaths: n,
       seconds: Math.round(this.t - this.t0),
       paceStart: n >= 5 ? pace(mine.slice(0, 2)) : null,

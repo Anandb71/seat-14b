@@ -75,6 +75,9 @@ input[type=checkbox] { accent-color: var(--red); width: 16px; height: 16px; marg
 #c-en:empty { display: none; }
 #c-line, #c-en, #ask-q, #slips button, #three-line { overflow-wrap: anywhere; }
 body.asking #caption { display: none; }
+/* your own words, next to your own hand */
+#mine { position: fixed; z-index: 4; right: max(6vw, 30px); bottom: 27%; max-width: min(380px, 40vw); padding: 9px 16px; font-size: 21px; line-height: 1.3; color: var(--paper); pointer-events: none; }
+#mine p { margin: 0; }
 #caption.shake { animation: tremble .16s steps(2) infinite; }
 @keyframes tremble { 0% { transform: translate(calc(var(--f) * -1.6px), calc(var(--f) * 1px)) rotate(calc(var(--f) * -.35deg)); } 50% { transform: translate(calc(var(--f) * 1.4px), calc(var(--f) * -1.2px)) rotate(calc(var(--f) * .4deg)); } }
 body.nowords #caption { opacity: 0; }
@@ -84,18 +87,28 @@ body.nowords #caption { opacity: 0; }
 #h-tide { display: block; height: 8px; margin: 9px 0 2px; background: rgba(247, 238, 219, .22); border-radius: 3px 5px 4px 6px; overflow: hidden; }
 #h-tide b { display: block; height: 100%; background: var(--paper); transform: scaleX(0); transform-origin: 0 50%; }
 #hint kbd { display: inline-block; font: 700 15px/1 var(--print); border: 2px solid var(--paper); border-bottom-width: 5px; border-radius: 6px; padding: 5px 16px; margin: 0 4px; translate: 0 -2px; }
+#h-key { display: none; }
+#hint.small { padding: 9px 13px 11px; }
+#hint.small #h-text { display: none; }
+#hint.small #h-key { display: block; }
+#hint.small #h-tide { margin-top: 7px; }
+#hint.down kbd { border-bottom-width: 2px; translate: 0 1px; background: var(--paper); color: var(--ink); }
 #hint.pulse kbd { animation: press 1.4s steps(2) infinite; }
 @keyframes press { 50% { border-bottom-width: 2px; translate: 0 1px; } }
-#ask { position: fixed; z-index: 4; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(760px, calc(100vw - 28px)); padding: 16px 20px; cursor: default; }
+/* beside the face, so that you can answer and still see both hands breathe */
+#ask { position: fixed; z-index: 4; right: max(3vw, 22px); top: 78px; width: min(400px, 34vw); padding: 16px 20px 13px; cursor: default; }
 #ask-q { margin: 0 0 6px; font: 23px/1.28 var(--hand); }
 #ask-q small { display: block; font-size: 15.5px; color: #5b5041; }
-#slips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 9px 0 11px; }
-#slips button { text-align: left; background: #fffaf0; border: 2px solid var(--ink); border-radius: 7px 5px 8px 6px; padding: 10px 12px; font: 19px/1.28 var(--hand); cursor: pointer; }
-#slips button:hover { background: var(--paper2); }
-#slips small { display: block; font-size: 14.5px; color: #5e5344; }
+#slips { display: grid; gap: 6px; margin: 5px 0 0; }
+#slips button { text-align: left; background: #fffaf0; border: 2px solid #a9997c; border-radius: 7px 5px 8px 6px; padding: 6px 11px; font: 16.5px/1.25 var(--hand); cursor: pointer; }
+#slips button:hover { background: var(--paper2); border-color: var(--ink); }
+#slips small { display: block; font-size: 13.5px; color: #5e5344; }
 .own { display: flex; gap: 8px; }
 .own button { font: 700 14px/1 var(--print); border: 2px solid var(--ink); background: var(--ink); color: var(--paper); border-radius: 6px 5px 7px 5px; padding: 0 14px; cursor: pointer; white-space: nowrap; }
-#b-mic { background: var(--red); border-color: var(--ink); }
+#b-mic { display: flex; align-items: baseline; justify-content: center; gap: 10px; width: 100%; margin: 8px 0; padding: 13px 12px 12px; background: var(--red); color: var(--paper); border: 2px solid var(--ink); border-radius: 6px 8px 5px 9px; font: 700 18px/1 var(--print); cursor: pointer; }
+#b-mic span { font: 15.5px/1 var(--hand); }
+#b-mic:hover { background: #a03321; }
+#ask .own { margin: 0 0 11px; }
 #b-mic.on { animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { background: var(--ink); } }
 .own input::placeholder { color: #665b4b; opacity: 1; }
@@ -110,6 +123,7 @@ body.nowords #caption { opacity: 0; }
 #l-talk { margin: 11px 0 0; font-size: 18px; line-height: 1.36; padding-top: 10px; border-top: 2px dashed #a9997c; }
 #l-talk:empty { display: none; }
 #l-talk p { margin: 0 0 3px; }
+#l-live { margin: 5px 0 0; font-size: 12px; color: #4e4537; }
 #l-talk b { font: 700 11px var(--print); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; color: #6d6150; }
 #l-next { margin: 9px 0 0; font-size: 17.5px; line-height: 1.32; color: var(--red); }
 #l-facts { display: flex; gap: 26px; margin: 14px 0 0; }
@@ -150,6 +164,7 @@ dialog h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; }
 #n-mic { background: var(--red); }
 #n-mic.on { animation: blink 1s steps(2) infinite; }
 #kept { margin: 14px 0 0; padding-top: 10px; border-top: 2px dashed #a9997c; font-size: 13px; }
+#kept p { margin: 0 0 6px; }
 #kept q { font-size: 18px; }
 #logbook { width: min(560px, calc(100vw - 28px)); }
 #logbook .inside { max-height: calc(100dvh - 190px); overflow: auto; margin: 0 -12px 14px 0; padding-right: 12px; scrollbar-width: thin; }
@@ -159,7 +174,10 @@ dialog h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; }
 .log .hand { font-size: 19px; line-height: 1.3; }
 .log .when b, .log .when span { display: block; }
 .log .when span, .log small { font-size: 12px; color: #5e5344; }
-#help a { color: var(--red); font-weight: 700; }
+#h-local { margin: 0 0 10px; font-size: 19px; line-height: 1.35; }
+#help .go, #help .box { display: block; text-align: center; text-decoration: none; margin: 0 0 9px; }
+#help .box { font: 700 14px/1 var(--print); color: var(--ink); border: 2px solid var(--ink); border-radius: 5px 7px 6px 8px; padding: 13px 12px; }
+#help .link { display: block; margin: 0 auto; padding: 10px 12px 2px; color: #4e4537; }
 dialog::backdrop { background: rgba(23, 19, 15, .45); }
 dialog.paper { max-height: none; overflow: visible; }
 dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin: 0 -12px 14px 0; padding-right: 12px; scrollbar-width: thin; }
@@ -180,9 +198,10 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #pad { display: block; position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: calc(100dvh - min(56dvh, 100vw * .957) - 150px); }
   #controls button { padding: 9px 8px; }
   #c-line { font-size: 26px; }
-  #ask { position: fixed; bottom: 10px; padding: 12px 14px; }
-  #slips { grid-template-columns: 1fr; gap: 7px; }
-  #slips button { font-size: 18px; padding: 8px 11px; }
+  #ask { left: 14px; right: 14px; top: auto; bottom: 10px; width: auto; padding: 12px 14px 9px; }
+  #slips { gap: 5px; }
+  #b-mic { min-height: 48px; }
+  #mine { right: 16px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 62px); max-width: 78vw; font-size: 18px; }
   #hint { font-size: 18px; left: 50%; translate: -50% 0; text-align: center; }
 }
 @media (max-height: 760px) and (min-aspect-ratio: 23/20) {
@@ -201,25 +220,29 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #c-en { font-size: 15.5px; }
   #hint { font-size: 16px; padding: 8px 16px; bottom: 12px; }
   #ask .tiny { display: none; }
-  #ask-q { font-size: 19px; }
+  #ask-q { font-size: 19px; margin: 0; }
   #ask-q small { font-size: 14px; }
-  #slips { gap: 6px; margin: 7px 0; }
-  #slips button { font-size: 16px; padding: 5px 11px; }
-  #slips small { font-size: 13.5px; }
+  #b-mic { min-height: 44px; margin: 6px 0; }
+  #ask .own { margin-bottom: 6px; }
+  #slips button { font-size: 15px; padding: 4px 10px; }
+  #slips small { font-size: 12.5px; }
 }
 /* phones on their side, and laptops at 200 percent: let the page scroll */
-@media (max-height: 640px) and (min-aspect-ratio: 23/20) {
+@media (max-height: 700px) and (min-aspect-ratio: 23/20) {
   body:not([data-screen="flight"]) { overflow: auto; }
   #ticket { position: absolute; top: 16px; translate: none; max-height: none; margin-bottom: 24px; }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 23/20) {
-  #ask { left: auto; right: 14px; translate: none; bottom: 10px; width: min(42vw, 400px); padding: 10px 12px; }
+  #ask { right: 14px; top: auto; bottom: 8px; width: min(42vw, 400px); padding: 9px 12px; }
   #ask .tiny, #ask .person { display: none; }
-  #ask-q { font-size: 18px; }
-  #ask-q small { font-size: 13px; }
-  #slips { grid-template-columns: 1fr; gap: 5px; margin: 6px 0; max-height: calc(100dvh - 170px); overflow: auto; }
-  #slips button { font-size: 15px; padding: 5px 10px; min-height: 44px; }
-  #slips small { font-size: 12.5px; }
+  #ask-q { font-size: 17px; margin: 0; }
+  #ask-q small { font-size: 12.5px; }
+  #b-mic { min-height: 44px; padding: 8px; margin: 5px 0; font-size: 16px; }
+  #b-mic span { font-size: 13px; }
+  #ask .own { margin-bottom: 5px; }
+  #slips { max-height: calc(100dvh - 235px); overflow: auto; }
+  #slips button { font-size: 14px; padding: 4px 9px; min-height: 40px; }
+  #slips small { font-size: 12px; }
   .own button { padding: 0 9px; }
   #caption { max-width: 44vw; }
   #c-line { font-size: 21px; }
@@ -234,6 +257,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
 }
 /* fingers are wider than pointers. The drawn boxes stay small, the space that listens is bigger */
 @media (pointer: coarse) {
+  #hint.small { display: none; }
   #controls button, .acts button, .ways button, .own button { min-height: 44px; }
   #t-n { display: inline-flex; margin: -10px -8px -10px 0; }
   #t-n button { width: 42px; height: 44px; margin: 0; border: 0; background: none; position: relative; }

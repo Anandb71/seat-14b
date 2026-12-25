@@ -49,7 +49,7 @@ function welcome(f) {
   const log = readLog();
   const last = log.filter((x) => x.who === f.id).at(-1);
   const tongue = f.lang === 'en-IN' ? '' : `${cap(f.they)} speaks ${f.langName}, with English on screen. `;
-  if (!log.length) return `Bumpy, but nothing bad happens. ${tongue}Sound on, please.`;
+  if (!log.length) return `Two minutes before sleep, an exam or an interview. ${tongue}Sound on, please.`;
   const news = last ? `Last time ${f.name} ${last.asleep ? 'fell asleep' : 'only pretended to sleep'}.` : tongue.trim() || `You have not met ${f.name} yet.`;
   return `Night ${tonight(log)}. ${news}`;
 }
@@ -84,11 +84,20 @@ export async function choose(id, n = nextFlight(id)) {
   }));
   $('b-log').hidden = !readLog().length;
   const m = await voiceList(id);
-  for (const { file } of clipList(id, n)) {
-    const k = `${id}/${file}`;
-    if (m.clips[file] && !state.files.has(k)) {
-      state.files.set(k, fetch(`/voice/${k}.mp3`).then((r) => { if (!r.ok) throw new Error(k); return r.arrayBuffer(); }).catch(() => { state.files.delete(k); return null; }));
-    }
-  }
+  // on a slow line the first words matter most, so the rest waits until those have arrived
+  const order = ['open', 'pride', 'copy', ...f.plan];
+  const place = ({ line }) => (order.includes(line) ? order.indexOf(line) : order.length);
+  const files = clipList(id, n).filter(({ file }) => m.clips[file]).sort((a, b) => place(a) - place(b)).map(({ file }) => `${id}/${file}`);
+  const first = Promise.all(files.slice(0, 5).map((k) => voice(k)));
+  for (const k of files.slice(5)) voice(k, first);
   return m;
+}
+
+/** Fetch one recording, once. If it fails it can be asked for again. */
+function voice(k, after) {
+  if (state.files.has(k)) return state.files.get(k);
+  const get = () => fetch(`/voice/${k}.mp3`).then((r) => { if (!r.ok) throw new Error(k); return r.arrayBuffer(); });
+  const file = Promise.resolve(after).then(get).catch(() => { state.files.delete(k); return null; });
+  state.files.set(k, file);
+  return file;
 }

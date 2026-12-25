@@ -24,17 +24,25 @@ const TONES = {
   cloth: ['#d9e0dc', '#efe6dc', '#fbf0d8'],
   rest: ['#2f434d', '#3d4560', '#4a5b60'],
 };
+// the calm night has another colour on every flight: out, home, and the one before sunrise
+const NIGHTS = {
+  2: { wall: '#93adb0', deep: '#668389', frame: '#c3d3d1', sky: '#1c3a4c', seat: '#3f5f78', cloth: '#e9efe6', rest: '#33505f' },
+  3: { wall: '#c4a0a2', deep: '#94707e', frame: '#e2ccc8', sky: '#40294f', seat: '#56526f', cloth: '#f3e8dc', rest: '#4a4660' },
+};
+let night = null;
 const tone = (name, calm, dawn) => {
   const [a, b, c] = TONES[name];
-  return dawn > 0 ? mixColor(b, c, dawn) : mixColor(a, b, calm);
+  const quiet = night?.[name] || b;
+  return dawn > 0 ? mixColor(quiet, c, dawn) : mixColor(a, quiet, calm);
 };
 
-/** s: { fear, t, look, breath, sleep, talk, blink, flash, dawn, mine, theirs, show, sign } */
+/** s: { n, fear, t, look, breath, sleep, talk, blink, flash, dawn, mine, theirs, rise, show, child, sign } */
 export function drawScene(pen, id, s) {
   const c = pen.ctx;
   const L = LOOKS[id];
   const { fear, t, flash = 0, dawn = 0 } = s;
   const calm = clamp((1 - fear) * 1.15 - 0.05);
+  night = NIGHTS[s.n];
 
   c.fillStyle = tone('wall', calm, dawn);
   c.fillRect(-120, -120, 1840, 1240);
@@ -98,18 +106,29 @@ export function drawScene(pen, id, s) {
   pen.line([[1424, 1100], [1450, 640], [1490, 420], [1550, 372], [1720, 360]], 7);
   pen.line([[1476, 700], [1600, 690], [1720, 690]], 4);
   pen.line([[1470, 716], [1600, 706], [1720, 706]], 2.4);
+  // on the third flight somebody small is holding on to that seat, and copies the one who copies you
+  if (s.child !== undefined) {
+    c.save();
+    c.translate(1532, 372 - s.child * 34);
+    c.scale(0.5, 0.5);
+    c.rotate(-0.12);
+    drawHand(pen, { x: 0, y: 0, skin: '#b98257', sleeve: '#d98c3a', grip: mix(1, s.child, 0.75), mirror: true, fear: fear * 0.6, small: true });
+    c.restore();
+  }
 
   // two hands, one armrest
-  const rest = [[590, 934], [1000, 918], [1500, 902], [1720, 896], [1720, 1000], [1500, 1002], [1000, 1012], [596, 1020], [566, 978]];
+  const rest = [[590, 852], [1000, 836], [1500, 820], [1720, 814], [1720, 960], [1500, 962], [1000, 972], [596, 980], [566, 910]];
   pen.wash(rest, tone('rest', calm, dawn));
-  pen.line([[1720, 896], [1500, 902], [1000, 918], [590, 934], [566, 978], [596, 1020], [1000, 1012], [1720, 1000]], 6);
-  pen.line([[620, 954], [1000, 938], [1700, 916]], 2.4, { color: 'rgba(255,255,255,.45)' });
-  // a frightened hand hardly lets go, except while it is showing you how slow is slow
+  pen.line([[1720, 814], [1500, 820], [1000, 836], [590, 852], [566, 910], [596, 980], [1000, 972], [1720, 960]], 6);
+  pen.line([[620, 872], [1000, 856], [1700, 834]], 2.4, { color: 'rgba(255,255,255,.45)' });
+  // both hands rise with the breath, yours first and theirs a moment later. This is the whole idea of the picture
   const show = s.show || 0;
+  const rise = Math.max(s.rise ?? 0.6, show) * 74;
   const grip = mix(mix(s.theirs, 0.82 + s.theirs * 0.18, clamp(fear * 1.3 - 0.35)), s.theirs, show);
-  drawHand(pen, { x: 838, y: 912 - show * s.theirs * 78, skin: L.skin.base, sleeve: L.cloth, pattern: L.top === 'vest' ? L.trim : null, grip: clamp(grip), fear: fear * (1 - show * 0.6), lift: s.breath * 10 });
-  drawHand(pen, { x: 1330, y: 904, skin: '#a9764f', sleeve: '#4b6b8c', grip: s.mine, mirror: true, fear: 0 });
-  if (L.top === 'saree') for (let i = 0; i < 3; i++) pen.line([[812 - i * 13, 866], [822 - i * 13, 912], [812 - i * 13, 968]], 5, { color: '#d9a531', amp: 0.4 });
+  const y = 830 - s.theirs * rise;
+  drawHand(pen, { x: 838, y, skin: L.skin.base, sleeve: L.cloth, pattern: L.top === 'vest' ? L.trim : null, grip: clamp(grip), fear: fear * (1 - show * 0.6), lift: s.breath * 10 });
+  drawHand(pen, { x: 1330, y: 822 - s.mine * rise, skin: '#a9764f', sleeve: '#4b6b8c', grip: s.mine, mirror: true, fear: 0 });
+  if (L.top === 'saree') for (let i = 0; i < 3; i++) pen.line([[812 - i * 13, y - 46], [822 - i * 13, y], [812 - i * 13, y + 56]], 5, { color: '#d9a531', amp: 0.4 });
 }
 
 function drawWindow(pen, { fear, calm, dawn, flash, t }) {
