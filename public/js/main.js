@@ -11,6 +11,7 @@ import { ask, clearCabin, onCard, recall, speakUp, stopEverything, tell } from '
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
+import { count } from './count.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
 
 const stage = new Stage($('cabin'));
@@ -72,6 +73,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   d.begin(now());
   recall(d, f);
   $('b-hold').hidden = !feel;
+  count(feel ? 'takeoff-belly' : 'takeoff');
 }
 
 /** What the phone feels goes straight into the flight. */

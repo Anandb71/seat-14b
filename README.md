@@ -129,7 +129,7 @@ The app looks for signs of real distress in what you type or say, first with a l
 
 ## Privacy
 
-There are no accounts and there is no database. Your logbook stays in your browser, and you can tear it up there. The tilt of your phone never leaves the page. If you answer a passenger, your words or your voice clip go to Sarvam to be understood, and your last answer is sent again on the next flight so that the passenger can remember it. If you speak a line for your logbook, that clip goes to Sarvam to be written down. If you type it, it stays with you. How long Sarvam keeps it depends on the data policy of the account behind the key.
+There are no accounts and there is no database. Your logbook stays in your browser, and you can tear it up there. The tilt of your phone never leaves the page. If you answer a passenger, your words or your voice clip go to Sarvam to be understood, and your last answer is sent again on the next flight so that the passenger can remember it. If you speak a line for your logbook, that clip goes to Sarvam to be written down. If you type it, it stays with you. How long Sarvam keeps it depends on the data policy of the account behind the key. The site counts how many flights take off and land and how often somebody comes back on another night, by fetching a [tiny file](public/js/count.js). There are no cookies and no ids, and nothing about you or your words is in it.
 
 ## Recording your own cast
 

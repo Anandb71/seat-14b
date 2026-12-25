@@ -3,7 +3,8 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, boardingCall, count, km, markLast, minutes, nights, paceWords } from './log.js';
+import { addFlight, boardingCall, count as many, km, markLast, minutes, nights, paceWords } from './log.js';
+import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { Mic, toBase64 } from './mic.js';
 import { fetchVoices, somebodyNew } from './ticket.js';
@@ -48,6 +49,8 @@ export function land() {
   view.sign = true;
   if (!d.soft) state.cabin.chime(); // nobody rings a bell next to somebody who may be asleep
   const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null });
+  if (!sum.alone) count(sum.belly ? 'landed-belly' : 'landed');
+  if (nights(log) > Math.max(1, nights(log.slice(0, -1)))) count('another-night');
 
   later(() => {
     show('landed');
@@ -71,7 +74,7 @@ export function land() {
     fetchVoices(flight(state.next.who, state.next.n)); // so that the next flight starts at once, also tomorrow and without a network
     threeWays(sum, who);
     $('b-long').hidden = state.long;
-    $('l-facts').innerHTML = `<div><dt>Tonight</dt><dd>${km(sum.seconds)} km</dd></div><div><dt>This week</dt><dd>${count(minutes(log, Date.now(), 7), 'minute', 'minutes')}</dd></div><div><dt>Nights flown</dt><dd>${nights(log)}</dd></div>`;
+    $('l-facts').innerHTML = `<div><dt>Tonight</dt><dd>${km(sum.seconds)} km</dd></div><div><dt>This week</dt><dd>${many(minutes(log, Date.now(), 7), 'minute', 'minutes')}</dd></div><div><dt>Nights flown</dt><dd>${nights(log)}</dd></div>`;
     $('note').hidden = false;
     $('kept').hidden = true;
     $('n-text').value = '';
