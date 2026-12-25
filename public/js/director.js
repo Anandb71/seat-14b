@@ -39,8 +39,9 @@ export class Director {
    * @param {object} o.on      say(clip, meta), hint(name), ask(open), bump(), stage(name), guide(on)
    * @param {number} [o.fear]
    * @param {boolean} [o.listen]  breathe along without pressing anything
+   * @param {number} [o.long]     stay in the air this many seconds, breathing next to someone asleep
    */
-  constructor({ lines, seconds, on, fear = START_FEAR, listen = false }) {
+  constructor({ lines, seconds, on, fear = START_FEAR, listen = false, long = 0 }) {
     this.lines = lines;
     this.seconds = seconds;
     this.on = on;
@@ -55,6 +56,7 @@ export class Director {
     this.rushed = 0;
     this.extra = 0;
     this.auto = listen;
+    this.long = long;
     this.listened = listen;
     this.guide = listen;
     this.history = [{ t: 0, fear }];
@@ -118,9 +120,15 @@ export class Director {
       this.set('breathing');
     }
     if (this.stage === 'asking') this.hush(t);
+    if (this.quietly()) { const c = this.breath.press(t); if (c) c.kind = judge(c); return; }
     if (this.stage !== 'breathing') return;
     const cycle = this.breath.press(t);
     if (cycle) this.finish(cycle, t);
+  }
+
+  /** On a long flight you go on breathing next to someone who is already asleep. */
+  quietly() {
+    return this.long > 0 && (this.stage === 'asleep' || this.stage === 'resting');
   }
 
   /** A breath is complete. This is where fear moves. */
@@ -147,6 +155,7 @@ export class Director {
   release(t) {
     this.t = t;
     this.quietSince = t;
+    if (this.quietly()) { this.breath.release(t); return; }
     if (this.stage !== 'breathing') return;
     if (!this.breath.release(t)) return;
     if (this.talking(t)) return; // still finishing the last sentence, so this breath out is quiet
@@ -170,7 +179,8 @@ export class Director {
       return;
     }
     this.step++;
-    if (beat.say === 'callback' && this.reply?.callback) this.queue.push({ at: t + 0.35, clip: 'live', live: this.reply.callback });
+    if (beat.last && this.reply?.callback) this.queue.push({ at: t + 0.35, clip: 'live', live: this.reply.callback, fallback: 'callback' });
+    else if (beat.last && this.reply?.line) this.queue.push({ at: t + 0.35, clip: `later${this.reply.line[0].toUpperCase()}${this.reply.line.slice(1)}` });
     else this.queue.push({ at: t + 0.3, clip: beat.say, ask: beat.ask });
   }
 
@@ -212,9 +222,10 @@ export class Director {
   sleep(t) {
     this.feel(-this.fear, t);
     this.sleptAt = t;
-    this.breath.forget();
+    if (!this.long) this.breath.forget();
     this.set('asleep');
-    this.landAt = t + 6.5;
+    this.landAt = Math.max(t + 6.5, this.t0 + this.long);
+    this.murmurAt = t + 40;
   }
 
   /** Not every night works. The passenger closes their eyes anyway and nobody fails. */
@@ -222,7 +233,7 @@ export class Director {
     this.breath.forget();
     this.set('resting');
     this.queue.push({ at: t + 0.6, clip: 'rest' });
-    this.landAt = t + 7;
+    this.landAt = Math.max(t + 7, this.t0 + this.long);
   }
 
   tick(t, dt) {
@@ -251,6 +262,11 @@ export class Director {
     else if (this.stage === 'breathing') this.nudge(t);
     else if (this.stage === 'asking' && t - this.quietSince > 25) this.hush(t);
 
+    if (this.murmurAt && this.stage === 'asleep' && t >= this.murmurAt && this.landAt - t > 20) {
+      this.murmurs = (this.murmurs || 0) + 1;
+      this.murmurAt = t + 55;
+      this.speak(['rest', 'story1', 'callback', 'story2'][(this.murmurs - 1) % 4], t);
+    }
     if (this.landAt && t >= this.landAt && this.stage !== 'landed') {
       this.landAt = null;
       this.set('landed');
@@ -268,7 +284,7 @@ export class Director {
 
   breatheAlong(t) {
     if (this.stage === 'asking') { if (t - this.quietSince > 7) this.hush(t); return; }
-    if (this.stage !== 'breathing' || this.queue.length) return;
+    if (!(this.stage === 'breathing' || this.quietly()) || this.queue.length) return;
     const b = this.breath;
     if (b.phase === 'in') { if (t - b.since >= GUIDE.in) this.release(t); }
     else if (b.phase === 'out') { if (t - b.since >= GUIDE.out && !this.talking(t)) this.press(t, false); }

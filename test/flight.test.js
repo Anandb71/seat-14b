@@ -4,7 +4,7 @@ import { Director, FLIGHT, moodFor, START_FEAR } from '../public/js/director.js'
 import { CAST, CAST_IDS } from '../public/js/cast.js';
 
 /** Fly a whole flight in fake time. pilot(t, d, state) returns true while the user is holding. */
-function fly({ who = 'murugan', pilot, listen = false, limit = 240, onAsk, seconds = () => 2.2, fear }) {
+function fly({ who = 'murugan', pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long }) {
   const log = [];
   let ask = false;
   const d = new Director({
@@ -12,6 +12,7 @@ function fly({ who = 'murugan', pilot, listen = false, limit = 240, onAsk, secon
     seconds,
     listen,
     fear,
+    long,
     on: {
       say: (clip, m) => log.push({ t: d.t, clip, line: m.line, phase: d.breath.phase, stage: d.stage, fear: d.fear }),
       stage: (s) => log.push({ t: d.t, stage: s, event: 'stage' }),
@@ -44,7 +45,7 @@ test('a steady breather gets every passenger to sleep in under two minutes', () 
     assert.equal(s.passengerAsleep, true, who);
     assert.ok(s.seconds < 120, `${who} took ${s.seconds}s`);
     const lines = spoken.map((x) => x.line);
-    for (const must of ['open', 'pride', 'copy', 'like', 'relief', 'job', 'story1', 'ask', 'story2', 'story3', 'callback', 'wake']) assert.ok(lines.includes(must), `${who} never said ${must}`);
+    for (const must of ['open', 'pride', 'copy', 'like', 'relief', 'job', 'story1', 'ask', 'story2', 'story3', 'laterKind', 'wake']) assert.ok(lines.includes(must), `${who} never said ${must}`);
   }
 });
 
@@ -121,4 +122,13 @@ test('fear never leaves its range and moods follow it', () => {
   const { d } = fly({ pilot: rhythm(0.8, 0.9), onAsk: (d, t) => d.hush(t) });
   for (const h of d.history) assert.ok(h.fear >= 0 && h.fear <= 92);
   assert.equal(FLIGHT.at(-1).last, true);
+});
+
+test('a five minute flight lasts five minutes and keeps counting your breaths after they fall asleep', () => {
+  const { d, spoken } = fly({ long: 300, pilot: rhythm(3.8, 5), onAsk: (d, t) => d.answer({ line: 'kind' }, t) });
+  const s = d.summary();
+  assert.equal(s.passengerAsleep, true);
+  assert.ok(s.seconds >= 300 && s.seconds < 304, `${s.seconds}s`);
+  assert.ok(s.breaths > 28, `${s.breaths} breaths`);
+  assert.ok(spoken.some((x) => x.clip === 'story1.hush'));
 });

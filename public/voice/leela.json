@@ -266,6 +266,50 @@
    "rate": 8.7,
    "voiced": 0.18
   },
+  "laterKind": {
+   "sig": "97d3b3e326",
+   "dur": 3.77,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -21.6,
+   "f0": 91,
+   "rate": 7.2,
+   "voiced": 0.08
+  },
+  "laterFunny": {
+   "sig": "fe0a20dacd",
+   "dur": 3.49,
+   "take": 3,
+   "takes": 2,
+   "match": 0.84,
+   "db": -22.2,
+   "f0": 112,
+   "rate": 12,
+   "voiced": 0.11
+  },
+  "laterHonest": {
+   "sig": "56bb49eea9",
+   "dur": 3.25,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -21,
+   "f0": 333,
+   "rate": 11.5,
+   "voiced": 0.11
+  },
+  "quiet": {
+   "sig": "6136b0015d",
+   "dur": 3.64,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -15,
+   "f0": 222,
+   "rate": 13.5,
+   "voiced": 0.66
+  },
   "wake": {
    "sig": "79dac593d5",
    "dur": 3.56,

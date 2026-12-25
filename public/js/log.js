@@ -1,0 +1,29 @@
+// The flight log lives in this browser and nowhere else.
+const KEY = 'seat14b.log';
+
+export const KM_PER_SECOND = 0.225; // about 810 km an hour, an ordinary airliner
+
+export function readLog() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+}
+
+export function addFlight(f) {
+  const log = readLog();
+  log.push(f);
+  try { localStorage.setItem(KEY, JSON.stringify(log.slice(-400))); } catch {}
+  return log;
+}
+
+export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);
+
+/** Nights flown, in local time. Missing a night costs nothing, so this only ever goes up. */
+export function nights(log) {
+  return new Set(log.map((f) => new Date(f.at).toDateString())).size;
+}
+
+/** A repeating calendar entry, so tomorrow's flight is in the user's own calendar and not in our database. */
+export function boardingCall(who, when) {
+  const z = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const end = new Date(when.getTime() + 5 * 60000);
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', 'BEGIN:VEVENT', `UID:${when.getTime()}@seat14b`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(when)}`, `DTEND:${z(end)}`, 'RRULE:FREQ=DAILY;COUNT=14', `SUMMARY:Seat 14B. ${who} is boarding.`, `DESCRIPTION:Five slow minutes. ${location.origin}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+}

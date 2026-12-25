@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seat 14B</title>
+<meta name="description" content="A breathing exercise you will finish, because someone in the next seat is counting on you.">
+<meta name="theme-color" content="#5b7682">
+<meta property="og:title" content="Seat 14B">
+<meta property="og:description" content="The passenger next to you has never flown before. Breathe slowly and they will copy you.">
+<meta property="og:image" content="/og.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/b612mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/kalam.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-screen="ticket">
+<canvas id="cabin" aria-hidden="true"></canvas>
+
+<header id="mast">
+  <h1><span class="row">14</span><span class="letters"><i>A</i><b>B</b><i>C</i></span><span class="vh">Seat 14B</span></h1>
+  <nav id="controls" hidden>
+    <button id="b-sound" aria-pressed="false" title="Sound">Sound on</button>
+    <button id="b-words" aria-pressed="true" title="Captions">Words on</button>
+    <button id="b-leave" title="Leave the flight">Leave</button>
+  </nav>
+</header>
+
+<main>
+  <section id="ticket" class="paper" aria-labelledby="t-line">
+    <div class="print">
+      <p class="tiny">Boarding pass</p>
+      <p class="route"><span id="t-from">IXM</span><span class="fly" aria-hidden="true"></span><span class="vh">to</span><span id="t-to">DEL</span></p>
+      <dl>
+        <div><dt>Seat</dt><dd>14B</dd></div>
+        <div><dt>Next to you</dt><dd id="t-name">Murugan, 61</dd></div>
+        <div><dt>Flight time</dt><dd id="t-time">100 seconds</dd></div>
+      </dl>
+    </div>
+    <p id="t-line" class="hand"></p>
+    <button id="b-board" class="go">Take seat 14B</button>
+    <p class="hand small" id="t-calm">A bumpy flight. Nothing bad happens. Sound on, please.</p>
+    <fieldset id="cast"><legend>Who is in 14A tonight?</legend></fieldset>
+    <div class="switches">
+      <label><input type="checkbox" id="s-calm"> Start calmer</label>
+      <label><input type="checkbox" id="s-listen"> Just listen</label>
+      <label><input type="checkbox" id="s-long"> Five minutes</label>
+    </div>
+    <p class="fine">Breathing practice, not medical care. Breathe softly and never force it. Dizzy? Stop, and breathe the way you normally do. <button id="b-notes" class="link">More about this</button></p>
+  </section>
+
+  <section id="flight" hidden aria-label="The flight">
+    <div id="caption" class="paper" hidden><p id="c-line"></p><p id="c-en"></p></div>
+    <div id="hint" class="hand" hidden></div>
+    <form id="ask" class="paper" hidden autocomplete="off">
+      <p class="tiny">Answer, or just keep breathing</p>
+      <div id="slips"></div>
+      <div class="own">
+        <button type="button" id="b-mic" aria-label="Answer by voice">Speak</button>
+        <input id="said" maxlength="160" placeholder="or say it your own way, in any language" aria-label="Your answer">
+        <button type="submit">Say it</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="landed" class="paper" hidden aria-labelledby="l-title">
+    <p class="tiny">Boarding pass, passenger copy</p>
+    <h2 id="l-title" class="hand"></h2>
+    <canvas id="chart" height="210" aria-hidden="true"></canvas>
+    <p id="l-pace"></p>
+    <div id="l-talk" class="hand"></div>
+    <dl id="l-facts"></dl>
+    <div class="acts">
+      <button id="b-again" class="go">Fly again</button>
+      <button id="b-long">Fly five minutes</button>
+      <button id="b-other">Sit next to someone else</button>
+      <button id="b-save">Save this stub</button>
+      <button id="b-cal">Same seat tomorrow</button>
+    </div>
+    <details id="recorder"><summary>Flight recorder</summary><ol></ol></details>
+    <p class="fine">Pace is counted from your presses, not measured from your lungs. The passenger is fictional and the voice is AI generated.</p>
+  </section>
+</main>
+
+<div id="help" class="paper" role="alertdialog" aria-labelledby="h-title" hidden>
+  <h2 id="h-title" class="hand">Let us stop the plane for a minute.</h2>
+  <p>Breathe the way you normally do. Look around and name five things you can see. If someone is nearby, talk to them.</p>
+  <p>If it does not pass, or you want to talk to a person, Tele MANAS is free, day and night, in many Indian languages: <a href="tel:14416">14416</a>. In an emergency call <a href="tel:112">112</a>.</p>
+  <button id="b-ok" class="go">I am all right</button>
+</div>
+
+<dialog id="notes" class="paper">
+  <h2 class="hand">About this flight</h2>
+  <p>You sit in 14B. The person in 14A is frightened and copies the way you breathe. Slow down and their voice slowly comes down with you.</p>
+  <p>Breathe softly, about four seconds in and four or five out. There is no prize for going slower than that, and nobody is asked to hold their breath.</p>
+  <p>Please do not use this while driving, in water, or when you have to stay alert. If you are pregnant, or have a heart, lung or seizure condition, ask your doctor before starting any breathing practice.</p>
+  <p>Your stubs stay in this browser. What you say or type is sent to Sarvam to be understood and is not stored by this app.</p>
+  <form method="dialog"><button class="go">Back to the gate</button></form>
+</dialog>
+
+<p id="live" class="vh" aria-live="polite"></p>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

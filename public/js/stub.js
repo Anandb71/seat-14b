@@ -1,0 +1,148 @@
+// The two things you keep: a chart of the flight, and a stub you can save as a picture.
+import { Pen } from './ink.js';
+import { drawScene } from './scene.js';
+import { km } from './log.js';
+import { sheet } from './paper.js';
+
+const BLUE = '#2f5673';
+const RED = '#b63a26';
+
+/** Your pace and their fear, on the same clock. */
+export function chart(canvas, sum, name) {
+  const w = canvas.clientWidth || 460;
+  const h = canvas.clientHeight || 190;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  const c = canvas.getContext('2d');
+  c.scale(dpr, dpr);
+  drawChart(c, w, h, sum, name);
+}
+
+function drawChart(c, w, h, sum, name) {
+  const pen = new Pen(c);
+  pen.begin(0.02, 2);
+  const L = 8;
+  const R = w - 8;
+  const T = 30;
+  const B = h - 24;
+  const end = Math.max(sum.seconds, 20);
+  const X = (t) => L + (Math.min(t, end) / end) * (R - L);
+  const F = (f) => B - (f / 100) * (B - T);
+  const P = (bpm) => B - ((Math.min(24, Math.max(4, bpm)) - 4) / 20) * (B - T);
+  pen.line([[L, B], [w / 2, B + 1], [R, B]], 2.4);
+
+  // fear: hatched underneath, scratchier where it was worse
+  const pts = [];
+  for (const p of sum.history) { if (pts.length) pts.push([X(p.t), pts.at(-1)[1]]); pts.push([X(p.t), F(p.fear)]); }
+  pts.push([R, pts.at(-1)[1]]);
+  const smooth = [];
+  for (let i = 0; i <= 60; i++) {
+    const x = L + ((R - L) * i) / 60;
+    let y = pts[0][1];
+    let n = 0;
+    let s = 0;
+    for (let k = -3; k <= 3; k++) { const q = x + k * (R - L) * 0.012; for (const p of pts) { if (p[0] <= q) y = p[1]; else break; } s += y; n++; }
+    smooth.push([x, s / n]);
+  }
+  pen.hatch([...smooth.filter((_, i) => i % 3 === 0), [R, B], [L, B]], { angle: -0.95, gap: 9, w: 1.3, density: 0.8, color: 'rgba(182,58,38,.42)', raw: true, amp: 0 });
+  pen.line(smooth.filter((_, i) => i % 2 === 0), 3.6, { color: RED, taper: 0.2 });
+
+  c.font = '700 12px "B612 Mono", monospace';
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = RED;
+  c.fillText(`${name}'s fear (story)`, L, 14);
+
+  const good = sum.cycles.filter((x) => x.total > 1.2 && x.total < 20);
+  if (good.length >= 3) {
+    const line = good.map((x) => [X(x.at - x.total / 2), P(60 / x.total)]);
+    pen.line(line, 2.6, { color: BLUE, taper: 0.1 });
+    for (const [x, y] of line) pen.dot(x, y, 4.6, BLUE);
+    c.fillStyle = BLUE;
+    c.textAlign = 'right';
+    c.fillText('your pace', R, 14);
+    c.textAlign = 'left';
+  }
+  c.fillStyle = '#6d6150';
+  c.font = '11px "B612 Mono", monospace';
+  c.fillText('take off', L, h - 7);
+  c.textAlign = 'right';
+  c.fillText(`${sum.seconds} s`, R, h - 7);
+  c.textAlign = 'left';
+}
+
+const wrap = (c, text, x, y, max, lh, most = 3) => {
+  const out = [];
+  let line = '';
+  for (const word of text.split(' ')) {
+    const t = line ? `${line} ${word}` : word;
+    if (c.measureText(t).width > max && line) { out.push(line); line = word; } else line = t;
+  }
+  out.push(line);
+  out.slice(0, most).forEach((l, i) => c.fillText(l, x, y + i * lh));
+  return y + Math.min(out.length, most) * lh;
+};
+
+/** The stub as a picture, 1080 by 1350, drawn from scratch. */
+export async function stubImage({ id, who, sum, title, quote, answer }) {
+  await document.fonts.ready;
+  const cv = document.createElement('canvas');
+  cv.width = 1080;
+  cv.height = 1350;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#5b7682';
+  c.fillRect(0, 0, 1080, 1350);
+  const pen = new Pen(c);
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, 1080, 760);
+  c.clip();
+  c.scale(0.86, 0.86);
+  c.translate(-140, -60);
+  pen.begin(0.02, 4);
+  drawScene(pen, id, { fear: 0.02, t: 3, look: [0, 0], breath: 0.3, sleep: sum.passengerAsleep ? 1 : 0, talk: 0, blink: 0, flash: 0, dawn: 0, mine: 0.05, theirs: 0.05, sign: false });
+  c.restore();
+
+  c.save();
+  c.translate(48, 690);
+  c.rotate(-0.012);
+  pen.begin(0.1, 7);
+  const W = 984;
+  const H = 612;
+  const p = sheet(W, H, 12);
+  pen.wash(p, 'rgba(23,19,15,.3)', { shift: [9, 11] });
+  pen.wash(p, '#f7eedb');
+  pen.line(p, 6, { closed: true });
+  c.fillStyle = '#6d6150';
+  c.font = '22px "B612 Mono"';
+  c.fillText('BOARDING PASS, PASSENGER COPY', 44, 56);
+  c.fillStyle = '#17130f';
+  c.font = '700 66px "B612 Mono"';
+  c.fillText(`${who.from[0]}  ${who.to[0]}`, 42, 128);
+  pen.line([[166, 106], [186, 105], [206, 106]], 6);
+  c.font = '700 66px "B612 Mono"';
+  c.textAlign = 'right';
+  c.fillText('14B', W - 44, 128);
+  c.textAlign = 'left';
+  c.font = '700 40px Kalam, Kavivanar, Chilanka';
+  let y = wrap(c, title, 44, 192, W - 88, 48, 2);
+  c.save();
+  c.translate(40, y - 14);
+  c.scale(1.62, 1.62);
+  drawChart(c, (W - 84) / 1.62, 132, sum, who.name.split(' ')[0]);
+  c.restore();
+  y += 226;
+  if (quote) {
+    c.font = '32px Kalam, Kavivanar, Chilanka';
+    c.fillStyle = '#17130f';
+    y = wrap(c, `You: ${quote}`, 44, y, W - 88, 40, 1);
+    if (answer) wrap(c, `${who.name.split(' ')[0]}: ${answer}`, 44, y, W - 88, 40, 1);
+  }
+  c.font = '20px "B612 Mono"';
+  c.fillStyle = '#6d6150';
+  c.fillText(`${km(sum.seconds)} km of slow breathing`, 44, H - 30);
+  c.textAlign = 'right';
+  c.fillText('Seat 14B', W - 44, H - 30);
+  c.restore();
+  return new Promise((ok) => cv.toBlob(ok, 'image/png'));
+}
