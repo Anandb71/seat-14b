@@ -220,15 +220,15 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #mine { right: 16px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 62px); max-width: 78vw; font-size: 18px; }
   #hint { font-size: 18px; left: 50%; translate: -50% 0; text-align: center; }
 }
-@media (max-height: 760px) and (min-aspect-ratio: 23/20) {
+@media (max-height: 790px) and (min-aspect-ratio: 23/20) {
   #ticket { padding: 16px 22px 14px; }
   .route { font-size: 36px; }
   #t-line { font-size: 19px; margin: 9px 0; }
   #ticket .go { padding: 13px; }
   .fine { margin-top: 8px; }
   #cast { margin-top: 8px; }
-  .face em { display: none; }
 }
+@media (max-height: 745px) and (min-aspect-ratio: 23/20) { .face em { display: none; } }
 /* short phones: the question matters more than the space around it */
 @media (max-aspect-ratio: 23/20) and (max-height: 720px) {
   #caption { padding: 9px 16px; }
