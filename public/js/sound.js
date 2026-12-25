@@ -1,6 +1,14 @@
 // The cabin, the passenger's breath and the passenger's voice.
 // Voices are recorded or live speech. Everything else here is made on the spot from noise and sine waves.
 
+/**
+ * An iPhone with its ring switch on silent also silences web pages, unless a page says that it is here to play sound.
+ * While it says so it is not allowed to listen, so the microphone changes this before it opens and back when it closes.
+ */
+export function phoneIsFor(type) {
+  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {}
+}
+
 function noiseBuffer(ctx, seconds, brown) {
   const b = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
   const d = b.getChannelData(0);
@@ -14,6 +22,7 @@ function noiseBuffer(ctx, seconds, brown) {
 
 export class Cabin {
   constructor() {
+    phoneIsFor('playback');
     const AC = window.AudioContext || window.webkitAudioContext;
     this.ctx = new AC();
     this.clips = new Map();
@@ -31,6 +40,19 @@ export class Cabin {
 
   async wake() {
     if (this.ctx.state !== 'running') await this.ctx.resume();
+  }
+
+  /** After a phone call or a locked screen some phones say the sound is running when it is not. Off and on again helps. */
+  async revive() {
+    const { ctx } = this;
+    if (ctx.state === 'closed') return;
+    ctx.resume().catch(() => {});
+    const t = ctx.currentTime;
+    await new Promise((ok) => setTimeout(ok, 400));
+    if (document.hidden || (ctx.state === 'running' && ctx.currentTime > t)) return;
+    ctx.suspend().catch(() => {});
+    await new Promise((ok) => setTimeout(ok, 250));
+    if (!document.hidden) ctx.resume().catch(() => {});
   }
 
   mute(on) {

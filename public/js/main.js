@@ -177,13 +177,15 @@ addEventListener('contextmenu', (e) => { if (flying()) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { up(); if (flying()) state.cabin.ctx.suspend(); return; } // the story waits for you, so the cabin does too
   step();
-  if (flying()) { state.cabin.ctx.resume(); stayAwake(true); }
+  if (flying()) { state.cabin.revive(); stayAwake(true); }
 });
 
 /** Nobody touches the screen while they only listen, so ask the phone not to go to sleep before the passenger does. */
-let lamp = null;
-async function stayAwake(on) {
-  try { await lamp?.release(); lamp = on ? await navigator.wakeLock?.request('screen') : null; } catch {}
+let lamp = null; // the promise of a lock
+function stayAwake(on) {
+  if (!on) { lamp?.then((l) => l?.release()).catch(() => {}); lamp = null; return; }
+  const gone = () => { lamp = null; return null; }; // also when the phone takes it back, for example while you are away
+  lamp ??= navigator.wakeLock?.request('screen').then((l) => { l.addEventListener('release', gone); return l; }, gone);
 }
 document.addEventListener('screen', () => stayAwake(state.screen === 'flight'));
 
@@ -195,8 +197,9 @@ $('b-words').onclick = (e) => { state.words = !state.words; document.body.classL
 const toGate = (n = state.n) => { clearCabin(); show('ticket'); choose(state.who, n); };
 $('b-leave').onclick = () => toGate();
 $('b-other').onclick = () => { clearCabin(); show('ticket'); choose(state.who); };
-$('b-board').onclick = () => { state.long = $('s-long').checked; board(); };
+$('b-board').onclick = () => { stayAwake(true); state.long = $('s-long').checked; board(); };
 const nextFlight = async (long) => {
+  stayAwake(true); // here and not later, because some phones only allow it during a tap
   state.long = long;
   const cabin = new Cabin();
   const awake = cabin.wake(); // at once, while the tap still counts for the browser

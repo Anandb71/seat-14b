@@ -1,10 +1,14 @@
 // Records one short thing you say. Stops by itself after a second of quiet, or when time is up.
+import { phoneIsFor } from './sound.js';
+
 export class Mic {
   static ok() { return !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder); }
 
   /** Resolves with a blob, or null when nothing was said or the recording was cancelled. */
   async listen({ most = 10, onOpen, onLevel } = {}) {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    phoneIsFor('play-and-record');
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { phoneIsFor('playback'); throw e; }
     this.stream = stream;
     if (this.cancelled) { this.release(); return null; } // the permission was given after they had already left
     const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
@@ -46,7 +50,7 @@ export class Mic {
     });
   }
 
-  release() { this.stream?.getTracks().forEach((t) => t.stop()); }
+  release() { this.stream?.getTracks().forEach((t) => t.stop()); phoneIsFor('playback'); }
 
   stop() { if (this.rec?.state === 'recording') this.rec.stop(); }
 
