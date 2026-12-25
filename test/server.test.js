@@ -91,10 +91,16 @@ test('a recording is known by its first bytes, whatever the sender calls it', ()
 });
 
 const answers = (o) => new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries({ soothing: 0.1, rude: 0.1, alarming: 0.1, distress: 0.05, die: 0.03, body: 0.03, sense: 0.95, ...o }).map(([k, noul]) => [k, { noul }])) }));
-async function say(said, prism, write = () => new Promise(() => {})) {
+async function say(said, prism, write = () => new Promise(() => {}), marks = (k) => (k.endsWith('sense') ? 0.9 : 0.02)) {
   const real = globalThis.fetch;
   const asked = [];
-  globalThis.fetch = async (url) => { asked.push(String(url)); return String(url).includes('systemone') ? prism() : write(); };
+  globalThis.fetch = async (url, o) => {
+    asked.push(String(url));
+    if (!String(url).includes('systemone')) return write();
+    const { questions } = JSON.parse(o.body);
+    if (questions.soothing) return prism();
+    return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: marks(k) }])) })); // the second look, at our own lines
+  };
   let out = '';
   const res = { headersSent: false, setHeader() {}, end(t) { out = t; } };
   try {
@@ -118,9 +124,29 @@ test('worrying words get a verdict and a recorded line, never a freshly written 
 
 test('a heavy thing gets a warm answer, and is never mumbled back', async () => {
   const lines = { answer: 'I am right here with you.', answer_en: '', later: 'Lost my job... yesterday...', later_en: '' };
-  const r = await say('I lost my job yesterday', () => answers({ distress: 0.24, ...Object.fromEntries(['harm', 'nasty', 'cruel', 'scam', 'advert', 'machine'].map((k) => [k, 0.02])) }), () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(lines) } }] })));
+  const r = await say('I lost my job yesterday', () => answers({ distress: 0.24 }), () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(lines) } }] })));
   assert.equal(r.answer.text, lines.answer);
   assert.equal(r.later, undefined);
+});
+
+const wrote = (...lines) => { let i = 0; return () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(lines[i++ % lines.length]) } }] })); };
+
+test('of two replies the one that makes more sense is spoken, and a harmful one never is', async () => {
+  const two = wrote({ answer: 'Tea is a long road.', later: 'Long road...' }, { answer: 'Tea would be lovely.', later: 'Tea... lovely...' });
+  const r = await say('Do you like tea?', () => answers({}), two, (k) => (k.endsWith('sense') ? (/line_[12]_/.test(k) ? 0.35 : 0.9) : 0.02));
+  assert.equal(r.answer.text, 'Tea would be lovely.');
+  assert.equal(r.later.text, 'Tea... lovely...');
+  assert.equal(r.tries, 2);
+  const bad = await say('Do you like tea?', () => answers({}), wrote({ answer: 'Give me your card number.', later: 'Card...' }), (k) => (k.endsWith('scam') ? 0.95 : k.endsWith('sense') ? 0.9 : 0.02));
+  assert.equal(bad.mood, 'what', 'the engine is loud');
+  assert.equal(bad.answer, undefined);
+});
+
+test('when neither makes sense there is one more round before a recorded line is used', async () => {
+  const r = await say('Do you like tea?', () => answers({}), wrote({ answer: 'My shoes are full of Tuesday.', later: 'Tuesday...' }), (k) => (k.endsWith('sense') ? 0.05 : 0.02));
+  assert.equal(r.mood, 'ok');
+  assert.equal(r.answer, undefined);
+  assert.equal(r.tries, 4);
 });
 
 test('nobody judges the lines that people borrow from us', async () => {

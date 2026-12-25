@@ -68,8 +68,8 @@ The voice is the interface, so most of this project is Sarvam.
 | Every take is listened to again. A take with the wrong words loses, the best acted of the rest is kept, and anything doubtful is flagged to be checked by ear | Saaras v4 | [record.js](scripts/record.js) |
 | You answer out loud, in English or any of 22 Indian languages | Saaras v4 | [hear.js](api/hear.js) |
 | Was that kind, rude, alarming, or is the person themselves in trouble? | Sarvam Prism, seven questions in one call | [reply.js](lib/reply.js) |
-| They reply to what you really said, mumble it back while falling asleep, and bring it up again on the next flight | Sarvam 105B Conversations, three tries at the same moment | [reply.js](lib/reply.js) |
-| Which of the three makes most sense, and is it fit to say? Nothing harmful, cruel, or for sale | Sarvam Prism again, seven questions about each | [reply.js](lib/reply.js) |
+| They reply to what you really said, mumble it back while falling asleep, and bring it up again on the next flight | Sarvam 105B Conversations, two tries at the same moment | [reply.js](lib/reply.js) |
+| Which of the two is clearer, and is it fit to say? Nothing harmful, cruel, or for sale | Sarvam Prism again, eight questions about each line in one call | [reply.js](lib/reply.js) |
 | The new line is performed in time for your next breath out | Sarvam text to speech, streamed | [voice.js](api/voice.js) |
 | After landing you can say one line for your logbook, and get it back without the ums | Dictate | [note.js](api/note.js) |
 
@@ -86,9 +86,9 @@ flowchart LR
   you -->|type an answer| words[your words]
   saaras --> words
   words --> prism[Sarvam Prism<br>how did that land?]
-  words --> writer[Sarvam 105B<br>three replies]
+  words --> writer[Sarvam 105B<br>two replies]
   prism --> director
-  writer --> check[Sarvam Prism<br>the best one, if it is fit to say]
+  writer --> check[Sarvam Prism<br>the clearer one, if it is fit to say]
   check --> tts[Sarvam TTS]
   tts -->|on your next breath out| ears
 ```
@@ -98,7 +98,7 @@ flowchart LR
 Run these again with `node scripts/measure.js ladder`, `manners` or `latency`. The first needs no key.
 
 * **Does the voice really come down?** The same 56 lines in the same voices, three ways. The hushed ones are real whispers: in each of the 56, a clear pitch is gone from more than 60 percent of the clip. Before we level the files, loudness also fell in 106 of 112 steps from shaky to plain to hushed. Part of the drop is by request. [docs/VOICE.md](docs/VOICE.md)
-* **How long does a live answer take?** A new line was judged, written, checked and performed in a median of 1.6 seconds, over 16 answers in four languages, from a machine on the other side of the world. The passenger says "hmm" at once, and your own breath hides the rest. [docs/LATENCY.md](docs/LATENCY.md)
+* **How long does a live answer take?** A new line was judged, written, checked and performed in a median of 1.8 seconds, over 16 answers in four languages, from a machine on the other side of the world. The passenger says "hmm" at once, and your own breath hides the rest. [docs/LATENCY.md](docs/LATENCY.md)
 * **Does Prism read the room?** It matched the expected mood on 37 of 40 replies. Two misses were Malayalam insults that it found too polite, and once it was more worried than it had to be. The cut offs were set while looking at the first 30, so treat it as a smoke test. [docs/MANNERS.md](docs/MANNERS.md)
 
 ## What it does not do

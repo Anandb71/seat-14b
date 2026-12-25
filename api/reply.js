@@ -4,7 +4,7 @@ import { route, json, sign, spend, stillCares } from '../lib/guard.js';
 import { SarvamError } from '../lib/sarvam.js';
 import { CAST, FLIGHTS } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { answer, best, borrowed, feel, mood, remember } from '../lib/reply.js';
+import { answer, askedBy, best, borrowed, feel, mood, remember } from '../lib/reply.js';
 
 const clock = () => { const t = performance.now(); return () => Math.round(performance.now() - t); };
 
@@ -35,8 +35,12 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
   if (!again) {
     if (f?.distress >= 0.2) for (const t of kept) delete t.later; // nobody wants to hear a heavy thing mumbled back at them
     const check = clock();
+    const asked = askedBy(who, n);
+    const first = await best(kept, words, asked);
+    // neither of them any good? Then there is time for one more round, they are still saying "hmm"
+    if (!first.answer && !first.refused) kept = [...kept, ...(await answer(who, n, words).catch(() => []))];
     out.tries = kept.length;
-    kept = await best(kept, words);
+    kept = first.answer || first.refused ? first : await best(kept, words, asked);
     ms.checked = check();
   }
   if (kept.refused) out.mood = 'what'; // whatever led to a line like that is best not heard over the engine

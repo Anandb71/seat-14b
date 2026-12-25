@@ -4,9 +4,9 @@
 
 | From the moment our server gets your words | |
 |---|---|
-| Prism has judged them, Sarvam 105B has written three replies, and Prism has read all of them and picked one | 938 ms (852 to 2739) |
-| First sound of the new line | 1308 ms (1190 to 3116) |
-| Whole line ready to play | 1614 ms (1376 to 3596) |
+| Prism has judged them, Sarvam 105B has written two replies, and Prism has read them and picked one | 983 ms (905 to 2010) |
+| First sound of the new line | 1468 ms (1377 to 2502) |
+| Whole line ready to play | 1786 ms (1537 to 2913) |
 
 0 of 16 answers had no reply that passed our own checks (wrong script, too long, roles swapped, nonsense, not fit to say) and would have used a recorded one.
 
