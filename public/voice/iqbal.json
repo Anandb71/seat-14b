@@ -2,6 +2,149 @@
  "voice": "mahesh_hi_documentary",
  "acted": true,
  "clips": {
+  "relief": {
+   "sig": "e2cd6c3b35",
+   "dur": 3.6,
+   "take": 1,
+   "takes": 4,
+   "match": 1,
+   "db": -16.6,
+   "f0": 90,
+   "rate": 7.2,
+   "voiced": 0.45
+  },
+  "bump": {
+   "sig": "7b42177656",
+   "dur": 4.24,
+   "take": 1,
+   "takes": 3,
+   "match": 0.96,
+   "db": -13,
+   "f0": 121,
+   "rate": 13.4,
+   "voiced": 0.36
+  },
+  "quiet": {
+   "sig": "bd069eb753",
+   "dur": 3.26,
+   "take": 2,
+   "takes": 2,
+   "match": 0.94,
+   "db": -15,
+   "f0": 106,
+   "rate": 15.2,
+   "voiced": 0.47
+  },
+  "fast1": {
+   "sig": "a5783e16ae",
+   "dur": 2.86,
+   "take": 3,
+   "takes": 3,
+   "match": 1,
+   "db": -12.1,
+   "f0": 109,
+   "rate": 12.2,
+   "voiced": 0.65
+  },
+  "fast2": {
+   "sig": "61a44e490c",
+   "dur": 2.53,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -12.6,
+   "f0": 155,
+   "rate": 11.4,
+   "voiced": 0.45
+  },
+  "idle": {
+   "sig": "34887e5e4b",
+   "dur": 2.49,
+   "take": 1,
+   "takes": 2,
+   "match": 0.96,
+   "db": -15.3,
+   "f0": 100,
+   "rate": 14.2,
+   "voiced": 0.49
+  },
+  "long": {
+   "sig": "781c15ff64",
+   "dur": 1.7,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -15,
+   "f0": 100,
+   "rate": 10.5,
+   "voiced": 0.49
+  },
+  "hm": {
+   "sig": "d01c3510ff",
+   "dur": 1.72,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -15,
+   "f0": 92,
+   "rate": 4.6,
+   "voiced": 0.5
+  },
+  "rude": {
+   "sig": "c66a85552e",
+   "dur": 3.06,
+   "take": 1,
+   "takes": 4,
+   "match": 1,
+   "db": -16.3,
+   "f0": 94,
+   "rate": 9.6,
+   "voiced": 0.52
+  },
+  "alarm": {
+   "sig": "e317f4eb92",
+   "dur": 2.5,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -12.4,
+   "f0": 162,
+   "rate": 8.7,
+   "voiced": 0.76
+  },
+  "what": {
+   "sig": "14cb254bb5",
+   "dur": 2.47,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -14.8,
+   "f0": 112,
+   "rate": 14.4,
+   "voiced": 0.63
+  },
+  "rest": {
+   "sig": "e2211c57e5",
+   "dur": 4.21,
+   "take": 1,
+   "takes": 3,
+   "match": 1,
+   "db": -21.8,
+   "f0": 118,
+   "rate": 6.5,
+   "voiced": 0.14
+  },
+  "callback": {
+   "sig": "ab0c8593be",
+   "dur": 3.23,
+   "take": 3,
+   "takes": 3,
+   "match": 0.95,
+   "db": -25.9,
+   "f0": 273,
+   "rate": 10.3,
+   "voiced": 0.2
+  },
   "open": {
    "sig": "64ba50dabe",
    "dur": 1.79,
@@ -56,17 +199,6 @@
    "f0": 97,
    "rate": 11.9,
    "voiced": 0.43
-  },
-  "relief": {
-   "sig": "e2cd6c3b35",
-   "dur": 3.6,
-   "take": 1,
-   "takes": 4,
-   "match": 1,
-   "db": -16.6,
-   "f0": 90,
-   "rate": 7.2,
-   "voiced": 0.45
   },
   "job.shaky": {
    "sig": "db3ffd1ff2",
@@ -211,17 +343,6 @@
    "rate": 8.7,
    "voiced": 0.11
   },
-  "bump": {
-   "sig": "7b42177656",
-   "dur": 4.24,
-   "take": 1,
-   "takes": 3,
-   "match": 0.96,
-   "db": -13,
-   "f0": 121,
-   "rate": 13.4,
-   "voiced": 0.36
-  },
   "story3.shaky": {
    "sig": "8e55f20082",
    "dur": 2.83,
@@ -254,17 +375,6 @@
    "f0": 101,
    "rate": 10.1,
    "voiced": 0.08
-  },
-  "callback": {
-   "sig": "ab0c8593be",
-   "dur": 3.23,
-   "take": 3,
-   "takes": 3,
-   "match": 0.95,
-   "db": -25.9,
-   "f0": 273,
-   "rate": 10.3,
-   "voiced": 0.2
   },
   "laterKind": {
    "sig": "c32ca153cb",
@@ -299,17 +409,6 @@
    "rate": 8.2,
    "voiced": 0.04
   },
-  "quiet": {
-   "sig": "bd069eb753",
-   "dur": 3.26,
-   "take": 2,
-   "takes": 2,
-   "match": 0.94,
-   "db": -15,
-   "f0": 106,
-   "rate": 15.2,
-   "voiced": 0.47
-  },
   "wake": {
    "sig": "fb53a3eba9",
    "dur": 3.89,
@@ -321,104 +420,621 @@
    "rate": 9.2,
    "voiced": 0.63
   },
-  "fast1": {
-   "sig": "a5783e16ae",
-   "dur": 2.86,
+  "2/open": {
+   "sig": "89f4bce250",
+   "dur": 3.75,
+   "take": 2,
+   "takes": 2,
+   "match": 0.95,
+   "db": -12.9,
+   "f0": 158,
+   "rate": 7.3,
+   "voiced": 0.46
+  },
+  "2/pride": {
+   "sig": "712c63061e",
+   "dur": 3.04,
    "take": 3,
    "takes": 3,
    "match": 1,
-   "db": -12.1,
-   "f0": 109,
-   "rate": 12.2,
-   "voiced": 0.65
+   "db": -13.3,
+   "f0": 108,
+   "rate": 10.5,
+   "voiced": 0.57
   },
-  "fast2": {
-   "sig": "61a44e490c",
-   "dur": 2.53,
+  "2/copy": {
+   "sig": "8587de4c93",
+   "dur": 2.5,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -14.7,
+   "f0": 111,
+   "rate": 11.5,
+   "voiced": 0.56
+  },
+  "2/first": {
+   "sig": "c31013e1fb",
+   "dur": 2.79,
    "take": 2,
    "takes": 3,
    "match": 1,
-   "db": -12.6,
-   "f0": 155,
-   "rate": 11.4,
+   "db": -15.5,
+   "f0": 122,
+   "rate": 8.7,
    "voiced": 0.45
   },
-  "idle": {
-   "sig": "34887e5e4b",
-   "dur": 2.49,
+  "2/tale1.shaky": {
+   "sig": "19f8334c3f",
+   "dur": 2.3,
+   "take": 1,
+   "takes": 3,
+   "match": 1,
+   "db": -13.8,
+   "f0": 149,
+   "rate": 12.8,
+   "voiced": 0.7
+  },
+  "2/tale1.plain": {
+   "sig": "7079264704",
+   "dur": 2.33,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -15.3,
+   "f0": 123,
+   "rate": 12.4,
+   "voiced": 0.75
+  },
+  "2/tale1.hush": {
+   "sig": "0b0a8e3ca8",
+   "dur": 3.11,
+   "take": 3,
+   "takes": 3,
+   "match": 1,
+   "db": -22.7,
+   "f0": 110,
+   "rate": 11.5,
+   "voiced": 0.16
+  },
+  "2/tale2.shaky": {
+   "sig": "6a1d90bacf",
+   "dur": 1.81,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -15,
+   "f0": 107,
+   "rate": 14.4,
+   "voiced": 0.73
+  },
+  "2/tale2.plain": {
+   "sig": "e4f1260a00",
+   "dur": 2.32,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -14.6,
+   "f0": 110,
+   "rate": 11.8,
+   "voiced": 0.58
+  },
+  "2/tale2.hush": {
+   "sig": "1fcefa4484",
+   "dur": 3.17,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -19.9,
+   "f0": 104,
+   "rate": 9.7,
+   "voiced": 0.18
+  },
+  "2/tale3.shaky": {
+   "sig": "e32688c7d2",
+   "dur": 2.57,
+   "take": 1,
+   "takes": 3,
+   "match": 1,
+   "db": -13.4,
+   "f0": 136,
+   "rate": 11.6,
+   "voiced": 0.6
+  },
+  "2/tale3.plain": {
+   "sig": "2ca5b03888",
+   "dur": 1.85,
    "take": 1,
    "takes": 2,
    "match": 0.96,
    "db": -15.3,
    "f0": 100,
-   "rate": 14.2,
-   "voiced": 0.49
+   "rate": 13.7,
+   "voiced": 0.87
   },
-  "long": {
-   "sig": "781c15ff64",
-   "dur": 1.7,
+  "2/tale3.hush": {
+   "sig": "41f71dd129",
+   "dur": 2.59,
+   "take": 3,
+   "takes": 3,
+   "match": 1,
+   "db": -20.4,
+   "f0": 96,
+   "rate": 10.5,
+   "voiced": 0.22
+  },
+  "2/ask": {
+   "sig": "81b8c2fab0",
+   "dur": 2.41,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -14.7,
+   "f0": 113,
+   "rate": 12,
+   "voiced": 0.54
+  },
+  "2/kind": {
+   "sig": "f033182ff5",
+   "dur": 3.05,
    "take": 2,
    "takes": 2,
    "match": 1,
-   "db": -15,
-   "f0": 100,
-   "rate": 10.5,
+   "db": -15.1,
+   "f0": 108,
+   "rate": 9.4,
+   "voiced": 0.41
+  },
+  "2/funny": {
+   "sig": "e5995845dd",
+   "dur": 2.74,
+   "take": 1,
+   "takes": 3,
+   "match": 1,
+   "db": -15.6,
+   "f0": 113,
+   "rate": 7.3,
    "voiced": 0.49
   },
-  "hm": {
-   "sig": "d01c3510ff",
-   "dur": 1.72,
-   "take": 1,
-   "takes": 2,
-   "match": 1,
-   "db": -15,
-   "f0": 92,
-   "rate": 4.6,
-   "voiced": 0.5
-  },
-  "rude": {
-   "sig": "c66a85552e",
-   "dur": 3.06,
-   "take": 1,
+  "2/honest": {
+   "sig": "8fb55f6046",
+   "dur": 3.69,
+   "take": 2,
    "takes": 4,
    "match": 1,
-   "db": -16.3,
-   "f0": 94,
-   "rate": 9.6,
-   "voiced": 0.52
+   "db": -17.1,
+   "f0": 99,
+   "rate": 6.9,
+   "voiced": 0.38
   },
-  "alarm": {
-   "sig": "e317f4eb92",
-   "dur": 2.5,
+  "2/memory.shaky": {
+   "sig": "b720f24160",
+   "dur": 1.78,
    "take": 2,
    "takes": 3,
    "match": 1,
-   "db": -12.4,
-   "f0": 162,
-   "rate": 8.7,
-   "voiced": 0.76
+   "db": -14.8,
+   "f0": 108,
+   "rate": 14,
+   "voiced": 0.56
   },
-  "what": {
-   "sig": "14cb254bb5",
-   "dur": 2.47,
+  "2/memory.plain": {
+   "sig": "f0401697c7",
+   "dur": 1.94,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -16.1,
+   "f0": 101,
+   "rate": 12.7,
+   "voiced": 0.69
+  },
+  "2/memory.hush": {
+   "sig": "f8ccdfb64b",
+   "dur": 3.48,
+   "take": 1,
+   "takes": 3,
+   "match": 0.95,
+   "db": -17.8,
+   "f0": 414,
+   "rate": 9.3,
+   "voiced": 0.08
+  },
+  "2/tale4.shaky": {
+   "sig": "3020364162",
+   "dur": 3.12,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -13,
+   "f0": 141,
+   "rate": 14.4,
+   "voiced": 0.48
+  },
+  "2/tale4.plain": {
+   "sig": "cf73bc067a",
+   "dur": 3.2,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -14.9,
+   "f0": 100,
+   "rate": 11.1,
+   "voiced": 0.61
+  },
+  "2/tale4.hush": {
+   "sig": "22b366adb6",
+   "dur": 3.49,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -19.8,
+   "f0": 132,
+   "rate": 11,
+   "voiced": 0.11
+  },
+  "2/laterKind": {
+   "sig": "cf302d03da",
+   "dur": 2.92,
+   "take": 1,
+   "takes": 3,
+   "match": 0.81,
+   "db": -21.5,
+   "f0": 296,
+   "rate": 7.6,
+   "voiced": 0.12
+  },
+  "2/laterFunny": {
+   "sig": "b6ef4ef35c",
+   "dur": 3.14,
+   "take": 1,
+   "takes": 3,
+   "match": 0.93,
+   "db": -18.9,
+   "f0": 375,
+   "rate": 8.9,
+   "voiced": 0.22
+  },
+  "2/laterHonest": {
+   "sig": "f6d00459fc",
+   "dur": 2.34,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -19.9,
+   "f0": 104,
+   "rate": 7.7,
+   "voiced": 0.35
+  },
+  "2/wake": {
+   "sig": "fa13b54e1c",
+   "dur": 3.81,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -13.7,
+   "f0": 173,
+   "rate": 6.3,
+   "voiced": 0.74
+  },
+  "3/relief": {
+   "sig": "d459b647d8",
+   "dur": 3.24,
+   "take": 3,
+   "takes": 4,
+   "match": 1,
+   "db": -17,
+   "f0": 98,
+   "rate": 7.8,
+   "voiced": 0.36
+  },
+  "3/bump": {
+   "sig": "e372a9e8b2",
+   "dur": 2.07,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -16.6,
+   "f0": 96,
+   "rate": 10.6,
+   "voiced": 0.49
+  },
+  "3/open": {
+   "sig": "de21c3c608",
+   "dur": 3.83,
+   "take": 1,
+   "takes": 2,
+   "match": 0.96,
+   "db": -14.6,
+   "f0": 142,
+   "rate": 7.8,
+   "voiced": 0.73
+  },
+  "3/pride": {
+   "sig": "041bf92d5c",
+   "dur": 2.72,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -15.1,
+   "f0": 103,
+   "rate": 13,
+   "voiced": 0.63
+  },
+  "3/copy": {
+   "sig": "c2a89bebd5",
+   "dur": 2.22,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -16.1,
+   "f0": 100,
+   "rate": 10.7,
+   "voiced": 0.51
+  },
+  "3/first": {
+   "sig": "c038700737",
+   "dur": 2.99,
    "take": 1,
    "takes": 2,
    "match": 1,
-   "db": -14.8,
-   "f0": 112,
-   "rate": 14.4,
-   "voiced": 0.63
+   "db": -14.9,
+   "f0": 100,
+   "rate": 9.4,
+   "voiced": 0.59
   },
-  "rest": {
-   "sig": "e2211c57e5",
-   "dur": 4.21,
+  "3/tale1.shaky": {
+   "sig": "9f8a41f14f",
+   "dur": 2.6,
+   "take": 2,
+   "takes": 3,
+   "match": 0.93,
+   "db": -13.5,
+   "f0": 111,
+   "rate": 13.9,
+   "voiced": 0.25
+  },
+  "3/tale1.plain": {
+   "sig": "257d5e7c85",
+   "dur": 2.35,
+   "take": 2,
+   "takes": 2,
+   "match": 0.93,
+   "db": -15.9,
+   "f0": 97,
+   "rate": 10.8,
+   "voiced": 0.38
+  },
+  "3/tale1.hush": {
+   "sig": "eb486eda1c",
+   "dur": 3.7,
    "take": 1,
    "takes": 3,
    "match": 1,
-   "db": -21.8,
+   "db": -24,
+   "f0": 117,
+   "rate": 6.1,
+   "voiced": 0.24
+  },
+  "3/tale2.shaky": {
+   "sig": "282183cea8",
+   "dur": 2.99,
+   "take": 1,
+   "takes": 3,
+   "match": 1,
+   "db": -13.3,
+   "f0": 128,
+   "rate": 13,
+   "voiced": 0.57
+  },
+  "3/tale2.plain": {
+   "sig": "d2f5003182",
+   "dur": 2.89,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -15.7,
+   "f0": 102,
+   "rate": 12.9,
+   "voiced": 0.61
+  },
+  "3/tale2.hush": {
+   "sig": "518b5c4fa3",
+   "dur": 4.24,
+   "take": 1,
+   "takes": 3,
+   "match": 1,
+   "db": -22.2,
    "f0": 118,
-   "rate": 6.5,
-   "voiced": 0.14
+   "rate": 9.4,
+   "voiced": 0.15
+  },
+  "3/tale3.shaky": {
+   "sig": "3c6ecd2836",
+   "dur": 2.88,
+   "take": 1,
+   "takes": 3,
+   "match": 1,
+   "db": -13.3,
+   "f0": 112,
+   "rate": 15,
+   "voiced": 0.42
+  },
+  "3/tale3.plain": {
+   "sig": "05dd05b8b6",
+   "dur": 3.51,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -14.9,
+   "f0": 100,
+   "rate": 11.8,
+   "voiced": 0.51
+  },
+  "3/tale3.hush": {
+   "sig": "251a526daf",
+   "dur": 3.93,
+   "take": 1,
+   "takes": 3,
+   "match": 1,
+   "db": -20.9,
+   "f0": 133,
+   "rate": 9.8,
+   "voiced": 0.22
+  },
+  "3/ask": {
+   "sig": "c86f811db5",
+   "dur": 1.22,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -14.7,
+   "f0": 130,
+   "rate": 15.1,
+   "voiced": 0.76
+  },
+  "3/kind": {
+   "sig": "dfd31311da",
+   "dur": 3.17,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -15.2,
+   "f0": 131,
+   "rate": 6.6,
+   "voiced": 0.7
+  },
+  "3/funny": {
+   "sig": "6ac1d61bd7",
+   "dur": 3.86,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -17,
+   "f0": 108,
+   "rate": 4.7,
+   "voiced": 0.3
+  },
+  "3/honest": {
+   "sig": "ee6c8ea46b",
+   "dur": 3.06,
+   "take": 2,
+   "takes": 4,
+   "match": 1,
+   "db": -16.8,
+   "f0": 107,
+   "rate": 8.3,
+   "voiced": 0.4
+  },
+  "3/memory.shaky": {
+   "sig": "b57ea020fe",
+   "dur": 2.59,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -13.5,
+   "f0": 110,
+   "rate": 13.1,
+   "voiced": 0.52
+  },
+  "3/memory.plain": {
+   "sig": "b677a3467a",
+   "dur": 1.93,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -15,
+   "f0": 104,
+   "rate": 12.8,
+   "voiced": 0.75
+  },
+  "3/memory.hush": {
+   "sig": "fe46934a0d",
+   "dur": 2.83,
+   "take": 3,
+   "takes": 3,
+   "match": 1,
+   "db": -24.4,
+   "f0": 119,
+   "rate": 9.7,
+   "voiced": 0.36
+  },
+  "3/tale4.shaky": {
+   "sig": "eafc8a667b",
+   "dur": 2.04,
+   "take": 3,
+   "takes": 3,
+   "match": 1,
+   "db": -14.8,
+   "f0": 100,
+   "rate": 11.5,
+   "voiced": 0.55
+  },
+  "3/tale4.plain": {
+   "sig": "9090654a2d",
+   "dur": 2.08,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -16.4,
+   "f0": 89,
+   "rate": 9.9,
+   "voiced": 0.63
+  },
+  "3/tale4.hush": {
+   "sig": "9471b413cc",
+   "dur": 2.6,
+   "take": 3,
+   "takes": 3,
+   "match": 1,
+   "db": -23,
+   "f0": 119,
+   "rate": 8.2,
+   "voiced": 0.24
+  },
+  "3/laterKind": {
+   "sig": "0cd3b97a21",
+   "dur": 3.63,
+   "take": 3,
+   "takes": 3,
+   "match": 1,
+   "db": -18.6,
+   "f0": 119,
+   "rate": 8.4,
+   "voiced": 0.17
+  },
+  "3/laterFunny": {
+   "sig": "9ff3345058",
+   "dur": 2.22,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -21.1,
+   "f0": 324,
+   "rate": 9.7,
+   "voiced": 0.13
+  },
+  "3/laterHonest": {
+   "sig": "94e5855a4d",
+   "dur": 2.17,
+   "take": 3,
+   "takes": 3,
+   "match": 1,
+   "db": -21.5,
+   "f0": 136,
+   "rate": 7.5,
+   "voiced": 0.21
+  },
+  "3/wake": {
+   "sig": "2acff6cc8e",
+   "dur": 3.19,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -15.2,
+   "f0": 131,
+   "rate": 9.7,
+   "voiced": 0.65
   }
  }
 }

@@ -10,6 +10,6 @@
     "start": "node server.js",
     "test": "node --test",
     "record": "node scripts/record.js",
-    "ladder": "node scripts/ladder.js"
+    "measure": "node scripts/measure.js"
   }
 }

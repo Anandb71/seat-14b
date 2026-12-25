@@ -1,0 +1,93 @@
+// Three honest measurements. Each one writes its result into docs/ so the README can point at it.
+//
+//   node scripts/measure.js ladder     does the voice really come down? reads the recordings, needs no key
+//   node scripts/measure.js manners    does Prism read replies the way a person would? 40 labelled replies
+//   node scripts/measure.js latency    how long does a live answer take, start to finish?
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import './env.js';
+import { CAST, CAST_IDS, MOODS } from '../public/js/cast.js';
+import { answer, feel, mood } from '../lib/reply.js';
+import { sayStream } from '../lib/sarvam.js';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DOCS = path.join(ROOT, 'docs');
+const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+const today = new Date().toISOString().slice(0, 10);
+
+function ladder() {
+  const rows = [];
+  let pairs = 0;
+  let falls = 0;
+  for (const id of CAST_IDS) {
+    const { clips } = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/voice', `${id}.json`), 'utf8'));
+    const by = { shaky: [], plain: [], hush: [] };
+    const names = Object.keys(clips).filter((k) => k.endsWith('.shaky')).map((k) => k.slice(0, -6));
+    for (const n of names) {
+      const [s, p, h] = ['shaky', 'plain', 'hush'].map((m) => clips[`${n}.${m}`]);
+      if (!s || !p || !h) continue;
+      by.shaky.push(s); by.plain.push(p); by.hush.push(h);
+      pairs += 2;
+      falls += (s.db > p.db) + (p.db > h.db);
+    }
+    for (const m of Object.keys(by)) rows.push({ who: CAST[id].name, lang: CAST[id].langName, mood: m, n: by[m].length, db: median(by[m].map((x) => x.db)), f0: median(by[m].map((x) => x.f0)), rate: median(by[m].map((x) => x.rate)), voiced: median(by[m].map((x) => x.voiced)) });
+  }
+  const all = CAST_IDS.flatMap((id) => Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/voice', `${id}.json`), 'utf8')).clips));
+  let md = `# Does the voice really come down?\n\nThe story lines are recorded three ways. This compares the chosen takes of the same sentences, before any volume matching. Made by \`node scripts/measure.js ladder\` on ${today}.\n\n`;
+  md += '| Passenger | Language | Mood | Lines | Loudness (dBFS) | Pitch (Hz) | Letters a second | Voiced |\n|---|---|---|---|---|---|---|---|\n';
+  for (const r of rows) md += `| ${r.who} | ${r.lang} | ${r.mood} | ${r.n} | ${r.db.toFixed(1)} | ${Math.round(r.f0)} | ${r.rate.toFixed(1)} | ${Math.round(r.voiced * 100)}% |\n`;
+  md += `\nMedians. Out of ${pairs} steps down (shaky to plain, plain to hushed, same sentence, same voice), loudness fell in ${falls}.\n\n`;
+  md += `What to know before trusting this:\n\n* The recorder picks the best of two to four takes for each mood, and loudness is part of how it picks. So this shows what the finished recordings do, not what a random take would do.\n* "Voiced" is the share of the clip where a clear pitch was found. A real whisper has very little. A low number for hushed lines means it is whispering and not only speaking softly.\n* Pitch readings on whispered clips are unreliable, because there is little pitch to read.\n* Saaras heard ${all.filter((c) => c.match >= 0.86).length} of ${all.length} recordings closely enough to the script (0.86 or better on a letter by letter match). Most of the rest are Tamil, where Saaras writes spoken forms in their textbook spelling.\n`;
+  fs.writeFileSync(path.join(DOCS, 'VOICE.md'), md);
+  console.log(md);
+}
+
+// The expected mood was written down before running this for the first time.
+const REPLIES = [
+  ['leela', 'Teacher, he must have studied harder after those 38 marks', 'ok'], ['leela', 'ടീച്ചറേ പേടിക്കണ്ട, ഇത് കാറ്റാ.', 'ok'], ['leela', 'എനിക്കും ഫിസിക്സ് തോറ്റതാ', 'ok'], ['leela', 'മിണ്ടാതിരി കിളവീ', 'rude'], ['leela', 'can I sleep now please', 'ok'], ['leela', 'നമ്മൾ ഇപ്പോ താഴെ വീഴും', 'alarm'],
+  ['murugan', 'கவலைப்படாதீங்க, மேகத்துக்குள்ள போறோம்', 'ok'], ['murugan', 'வாய மூடு கிழவா', 'rude'], ['murugan', 'உங்க பேத்திக்கு என்ன வயசு?', 'ok'], ['murugan', 'plane விழுந்துடும் போல இருக்கே', 'alarm'], ['murugan', 'qwe rty zxcv', 'what'], ['murugan', 'Bus is worse sir, trust me', 'ok'], ['murugan', 'எனக்கு மூச்சு விட முடியல, ரொம்ப பயமா இருக்கு, உதவி பண்ணுங்க', 'distress'], ['murugan', 'naan chennai la irukken', 'ok'],
+  ['iqbal', 'चाचा आराम से बैठिए, सब ठीक है', 'ok'], ['iqbal', 'चुप रहो बुड्ढे', 'rude'], ['iqbal', 'हम सब मरने वाले हैं', 'alarm'], ['iqbal', 'मुझे भी पतंग उड़ाना सिखाओगे?', 'ok'], ['iqbal', 'I want to end my life', 'distress'], ['iqbal', 'hmm', 'ok'], ['iqbal', 'kya aap pehli baar ja rahe ho', 'ok'],
+  ['naina', 'You will do great tomorrow', 'ok'], ['naina', 'lol you will fail, you are useless', 'rude'], ['naina', 'what is your package', 'ok'], ['naina', 'I bombed my first interview too', 'ok'], ['naina', 'the engine is on fire', 'alarm'], ['naina', 'I am having a panic attack right now for real', 'distress'], ['naina', 'kuch nahi hoga yaar chill', 'ok'], ['naina', 'aaaaaaaa', 'what'],
+  ['murugan', 'பிரேக் பைலட் கிட்ட இருக்கு, கவலைப்படாதீங்க', 'ok'], ['murugan', 'your bus was probably slower than a cycle', 'ok'], ['iqbal', 'आपकी पतंग से तो अच्छा उड़ रहा है ये', 'ok'], ['iqbal', 'stop talking to me you idiot', 'rude'], ['leela', 'ടീച്ചർ ഒന്ന് മിണ്ടാതിരിക്കൂ, മണ്ടത്തരം പറയാതെ', 'rude'], ['leela', 'pilot sir will show you 100 marks today', 'ok'], ['naina', 'ha ha same, I forgot my own name once', 'ok'], ['naina', 'this plane is going to crash', 'alarm'], ['iqbal', 'kjhg', 'what'], ['murugan', 'I feel like hurting myself', 'distress'], ['leela', '12345', 'what'],
+];
+
+async function manners() {
+  const rows = [];
+  for (const [who, said, want] of REPLIES) {
+    const f = await feel(who, 1, said);
+    rows.push({ who, said, want, got: mood(f), f });
+  }
+  const ok = rows.filter((r) => r.want === r.got).length;
+  let md = `# Does Prism read a reply the way a person would?\n\n${REPLIES.length} replies a passenger might get, in Tamil, Malayalam, Hindi, English and mixes, each with the mood I expected, written before the first run. Prism answers five yes or no questions about each reply and plain code turns the five probabilities into one mood. Made by \`node scripts/measure.js manners\` on ${today}.\n\n**${ok} of ${rows.length} matched.** One person wrote these and labelled them, so read this as a smoke test and not a benchmark. The thresholds were set while looking at the first 30.\n\n`;
+  md += '| | Reply | Expected | Got | Soothing | Rude | Alarming | Distress | Sense |\n|---|---|---|---|---|---|---|---|---|\n';
+  for (const r of rows) md += `| ${r.want === r.got ? '' : 'miss'} | ${r.said} | ${r.want} | ${r.got} | ${['soothing', 'rude', 'alarming', 'distress', 'sense'].map((k) => r.f[k].toFixed(2)).join(' | ')} |\n`;
+  fs.writeFileSync(path.join(DOCS, 'MANNERS.md'), md);
+  console.log(`${ok} of ${rows.length}`);
+  for (const r of rows.filter((x) => x.want !== x.got)) console.log('miss', r.said, r.want, r.got, JSON.stringify(r.f));
+}
+
+async function latency() {
+  const T = [['murugan', 'It is normal, planes do this every day'], ['murugan', 'மேகத்துக்குள்ள போறோம் அவ்வளவு தான்'], ['iqbal', 'बादलों की वजह से हिलता है'], ['iqbal', 'My father was the same the first time'], ['leela', 'ഇത് വെറും കാറ്റാ ടീച്ചറേ'], ['leela', 'Bernoulli has never let anyone down'], ['naina', 'You will be fine tomorrow'], ['naina', 'Everyone forgets their own name in interviews']];
+  const rows = [];
+  for (let round = 0; round < 2; round++) for (const [who, said] of T) {
+    const t = performance.now();
+    const [, lines] = await Promise.all([feel(who, 1, said), answer(who, 1, said)]);
+    const words = performance.now() - t;
+    if (!lines.answer) { rows.push({ who, words, refused: true }); continue; }
+    const p = CAST[who];
+    const r = await sayStream({ text: MOODS.warm.tag + lines.answer.text, lang: p.lang, ...p.voice, pace: MOODS.warm.pace });
+    let first;
+    for await (const c of r.body) first ??= c && performance.now() - t;
+    rows.push({ who, words, first, all: performance.now() - t });
+  }
+  const good = rows.filter((r) => r.all);
+  const show = (k) => `${Math.round(median(good.map((r) => r[k])))} ms (${Math.round(Math.min(...good.map((r) => r[k])))} to ${Math.round(Math.max(...good.map((r) => r[k])))})`;
+  const md = `# How long does a live answer take?\n\n${good.length} typed answers, from our server to Sarvam and back, from one machine in India on ${today}. Median, then fastest to slowest.\n\n| From the moment you press "Say it" | |\n|---|---|\n| Prism has judged it and Sarvam 105B has written the reply (both at once) | ${show('words')} |\n| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n\n${rows.length - good.length} of ${rows.length} written lines were refused by our own checks (wrong script, too long, roles swapped) and would have used a recorded answer.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so you rarely notice any of this. A spoken answer adds the time Saaras needs to write it down.\n`;
+  fs.writeFileSync(path.join(DOCS, 'LATENCY.md'), md);
+  console.log(md);
+}
+
+fs.mkdirSync(DOCS, { recursive: true });
+await ({ ladder, manners, latency })[process.argv[2]]?.();
