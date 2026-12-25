@@ -50,7 +50,7 @@ test('a live line is refused when the script is wrong, it is too long, or the ro
 
 test('the English under a line has to be English', () => {
   for (const t of ['Yes, just like the potholes on my route.', 'Puttu and kadala...', 'Thepla... yes...', 'Karnataka... Karnataka...', 'Pakhala is very good.']) assert.ok(readable(t), t);
-  for (const t of ['sila neram... ippadi aadum...', 'சில நேரம்தான்... இப்படி ஆடும்...', '', 'puttum kadalayum kazhichu']) assert.ok(!readable(t), t);
+  for (const t of ['kal subah... mera interview...', 'sila neram... ippadi aadum...', 'சில நேரம்தான்... இப்படி ஆடும்...', '', 'puttum kadalayum kazhichu']) assert.ok(!readable(t), t);
 });
 
 test('safety comes before manners, manners before meaning', () => {
