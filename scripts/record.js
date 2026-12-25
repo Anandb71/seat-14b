@@ -2,7 +2,7 @@
 //
 //   SARVAM_API_KEY=... node scripts/record.js            all passengers, only what is missing or changed
 //   node scripts/record.js murugan --force               one passenger from scratch
-//   node scripts/record.js leela --only=relief,wake      a few lines
+//   node scripts/record.js leela --only=relief,2/wake    a few lines, or --only=3 for a whole flight
 //
 // Needs ffmpeg. For acted takes set TTS_MODEL and TTS_TAGS=1 (see .env.example). Raw takes stay in .takes/ (git ignored).
 
@@ -77,18 +77,18 @@ for (const id of ids.length ? ids : CAST_IDS) {
   const who = CAST[id];
   const dir = path.join(ROOT, 'public/voice', id);
   const raw = path.join(ROOT, '.takes', id);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.mkdirSync(raw, { recursive: true });
+  for (const d of [dir, raw]) for (const n of ['', '2', '3']) fs.mkdirSync(path.join(d, n), { recursive: true });
   const mf = path.join(ROOT, 'public/voice', `${id}.json`);
   const old = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')) : { clips: {} };
   const clips = {};
   let chars = 0;
   const jobs = [];
-  for (const c of clipList(id)) {
+  const all = clipList(id);
+  for (const c of all) {
     const M = MOODS[c.mood];
     const sig = crypto.createHash('sha1').update(JSON.stringify([c.spoken, who.voice, M, ttsTags()])).digest('hex').slice(0, 10);
     const had = old.clips[c.file];
-    const wanted = !only || only.includes(c.line) || only.includes(c.file);
+    const wanted = !only || only.includes(c.line) || only.includes(c.file) || only.includes(c.file.split('/')[0]);
     if (had && (!wanted || (!force && had.sig === sig)) && fs.existsSync(path.join(dir, `${c.file}.mp3`))) clips[c.file] = had;
     else if (wanted) jobs.push({ ...c, sig, M });
   }
@@ -117,7 +117,7 @@ for (const id of ids.length ? ids : CAST_IDS) {
     clips[c.file] = { sig: c.sig, dur, take: best.k, takes: takes.length, match: +best.match.toFixed(2), db, f0, rate, voiced };
     if (best.match < 0.86) console.log(`  check by ear: ${c.file} heard as "${best.heard}"`);
   });
-  const order = clipList(id).map((c) => c.file).filter((f) => clips[f]);
+  const order = all.map((c) => c.file).filter((f) => clips[f]);
   fs.writeFileSync(mf, JSON.stringify({ voice: who.voice.speaker, acted: ttsTags(), clips: Object.fromEntries(order.map((f) => [f, clips[f]])) }, null, 1) + '\n');
   console.log(`${who.name}: done, ${chars} characters spoken this run`);
 }

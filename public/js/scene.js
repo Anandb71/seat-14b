@@ -85,7 +85,7 @@ export function drawScene(pen, id, s) {
   c.save();
   c.translate(WORLD.faceX, 474);
   c.scale(1.14, 1.14);
-  drawPassenger(pen, L, s);
+  drawPassenger(pen, L, { ...s, fear: s.face ?? fear });
   c.restore();
 
   // the seat in front

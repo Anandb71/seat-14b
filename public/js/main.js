@@ -3,8 +3,8 @@
 import { Pen, clamp, mix } from './ink.js';
 import { Stage, WORLD } from './scene.js';
 import { drawPassenger, LOOKS } from './passenger.js';
-import { CAST, CAST_IDS, clipList } from './cast.js';
-import { Director, START_FEAR, CALMER_START } from './director.js';
+import { CAST, CAST_IDS, FLIGHTS, clipList, flight } from './cast.js';
+import { Director } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
 import { Mic, toBase64 } from './mic.js';
@@ -18,6 +18,8 @@ const params = new URLSearchParams(location.search);
 
 const state = {
   who: null,
+  n: 1, // which of the three flights with this passenger
+  tonight: null, // flight(who, n): lines, replies, route
   screen: 'ticket',
   director: null,
   cabin: null,
@@ -29,17 +31,38 @@ const state = {
   calls: [], // what the flight recorder shows
 };
 
-const view = { fear: 0.9, breath: 0, theirs: 0, mine: 0, sleep: 0, talk: 0, blink: 0, flash: 0, dawn: 0, look: [0.4, 0], lookTo: [0.4, 0], shake: 0.25, sign: true, t: 0 };
+const view = { fear: 0.9, breath: 0, theirs: 0, mine: 0, sleep: 0, talk: 0, blink: 0, flash: 0, dawn: 0, look: [0.4, 0], lookTo: [0.4, 0], shake: 0.25, sign: true, t: 0, ease: 0, grin: 0 };
 const trail = []; // your last few hundred milliseconds of breath, so that they can follow a little behind
 
 const stage = new Stage($('cabin'));
 const pen = new Pen(stage.ctx);
 
+/** On a phone the lower half of the screen is a place for your thumb. It fills like a tide while you breathe in. */
+function drawPad(level) {
+  const c = $('pad');
+  const w = c.clientWidth;
+  const h = c.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const x = c.getContext('2d');
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.clearRect(0, 0, w, h);
+  const p = new Pen(x);
+  p.begin(0.04 + view.fear * 0.3, pen.boil);
+  const y = h - 10 - level * (h - 34);
+  const wave = Array.from({ length: 7 }, (_, i) => [(w / 6) * i, y + Math.sin(i * 1.4 + view.t * 0.9) * 5]);
+  p.hatch([...wave, [w + 10, h + 20], [-10, h + 20]], { angle: -0.95, gap: 15, w: 1.8, density: 1, color: 'rgba(47,86,115,.75)', raw: true, amp: 0 });
+  p.line(wave, 4.5, { color: '#2f5673', taper: 0.1 });
+}
+
 // ------------------------------------------------------------------ the ticket
 
+const asked = Math.trunc(Number(params.get('flight')));
+
 const first = (() => {
-  const asked = params.get('with');
-  if (CAST[asked]) return asked;
+  const name = params.get('with');
+  if (Object.hasOwn(CAST, name)) return name;
   const lang = (navigator.language || '').slice(0, 2);
   return CAST_IDS.find((id) => CAST[id].lang.startsWith(lang) && lang !== 'en') || 'iqbal';
 })();
@@ -66,29 +89,32 @@ function castPicker() {
   }
 }
 
-const they = (id) => (id === 'murugan' || id === 'iqbal' ? 'he' : 'she');
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const pastWith = (id) => readLog().filter((f) => f.who === id);
 
-const NOTES = {
-  murugan: 'Murugan drove a bus for thirty four years. Tonight he has no steering wheel and no brake. Breathe slowly and he will copy you.',
-  iqbal: 'Iqbal chacha has made kites all his life. Tonight he is the one up in the wind. Breathe slowly and he will copy you.',
-  leela: 'Leela teacher taught physics for thirty one years. She knows how planes fly. She also knows who is flying this one. Breathe slowly and she will copy you.',
-  naina: 'Naina has a job interview at nine tomorrow and has never been on a plane. Breathe slowly and she will copy you.',
-};
+/** The story moves on every time you fly: out, home, and the night they become the calm one. */
+const nextFlight = (id) => Math.min(FLIGHTS, pastWith(id).reduce((m, f) => Math.max(m, f.n || 1), 0) + 1);
 
-async function choose(id) {
+async function choose(id, n = nextFlight(id)) {
   state.who = id;
-  const who = CAST[id];
-  $('t-from').textContent = who.from[0];
-  $('t-to').textContent = who.to[0];
-  $('t-name').textContent = `${who.name}, ${who.age}`;
-  $('t-line').textContent = NOTES[id];
-  const past = readLog().filter((f) => f.who === id);
-  if (past.length) $('t-line').textContent = `${who.name} is in 14A again${past.at(-1).said ? `, still thinking about what you said` : ''}. Breathe slowly and ${they(id)} will copy you.`;
-  document.documentElement.style.setProperty('--lang', who.lang);
+  state.n = n;
+  const f = (state.tonight = flight(id, n));
+  $('t-from').textContent = f.from[0];
+  $('t-to').textContent = f.to[0];
+  $('t-name').textContent = `${f.name}, ${f.age}`;
+  $('t-line').textContent = f.note;
+  $('t-n').replaceChildren(...Array.from({ length: FLIGHTS }, (_, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = i + 1;
+    b.setAttribute('aria-pressed', String(i + 1 === n));
+    b.setAttribute('aria-label', `Flight ${i + 1} of ${FLIGHTS} with ${f.name}`);
+    b.onclick = () => choose(id, i + 1);
+    return b;
+  }));
   if (!state.manifest[id]) state.manifest[id] = fetch(`/voice/${id}.json`).then((r) => r.json()).catch(() => ({ clips: {} }));
   const m = await state.manifest[id];
-  for (const { file } of clipList(id)) {
+  for (const { file } of clipList(id, n)) {
     const k = `${id}/${file}`;
     if (m.clips[file] && !state.files.has(k)) state.files.set(k, fetch(`/voice/${k}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(k)))));
   }
@@ -108,7 +134,7 @@ function show(screen) {
 
 async function board() {
   const id = state.who;
-  const who = CAST[id];
+  const f = state.tonight;
   const m = await state.manifest[id];
   state.cabin?.close();
   const cabin = (state.cabin = new Cabin());
@@ -132,13 +158,14 @@ async function board() {
     if (cabin.clips.has(k) || !state.files.has(k)) return;
     try { cabin.clips.set(k, await cabin.decode((await state.files.get(k)).slice(0))); } catch { state.files.delete(k); }
   };
-  await Promise.all(['open', 'pride', 'copy'].map(ready));
-  Promise.all(Object.keys(m.clips).map(ready));
+  await Promise.all(['open', 'pride', 'copy'].map((l) => ready(f.lines[l].clip)));
+  Promise.all(clipList(id, f.n).map((c) => ready(c.file)));
 
   const d = new Director({
-    lines: who.lines,
+    lines: f.lines,
+    plan: f.plan,
     seconds: (clip) => m.clips[clip]?.dur ?? 2.2,
-    fear: calmer ? CALMER_START : START_FEAR,
+    fear: calmer ? Math.min(f.fear, 58) : f.fear,
     listen,
     long: state.long ? 300 : 0,
     on: { say, hint, ask, bump, stage: onStage, guide: () => {} },
@@ -147,26 +174,35 @@ async function board() {
   setTimeout(() => cabin.bump(0.7), 700);
   view.flash = still ? 0 : 1;
   d.begin(performance.now() / 1000);
+  recall(d, f);
+}
+
+/** On a later flight, ask for one line about what you said last time. It has about a minute to arrive. */
+async function recall(d, f) {
+  const said = pastWith(f.id).filter((x) => x.said).at(-1)?.said;
+  if (f.n === 1 || !said) return;
+  const t0 = performance.now();
+  try {
+    const j = await (await post('/api/reply', { who: f.id, flight: f.n, said, again: true })).json();
+    if (!j.answer) return;
+    d.memory = await perform(j.answer, 'answer');
+    state.calls.push({ what: 'Remembering your last flight: Prism, Sarvam 105B and the voice', ms: performance.now() - t0, note: j });
+  } catch {} // the recorded line covers for it
 }
 
 function say(clip, meta) {
-  const who = CAST[state.who];
-  let text;
-  let en;
-  let buffer;
-  if (clip === 'live') {
-    ({ text, en, buffer } = meta.live);
-  } else {
-    const l = who.lines[clip.split('.')[0]];
-    ({ text, en } = l);
-    buffer = state.cabin.clips.get(`${state.who}/${clip}`);
-  }
+  const L = state.tonight.lines;
+  const line = meta.line;
+  const { text, en } = meta.live || L[line];
+  const buffer = meta.live ? meta.live.buffer : state.cabin.clips.get(`${state.who}/${clip}`);
   if (buffer) state.cabin.speak(buffer);
-  caption(text, en, who.lang);
-  if (['ask', 'open', 'copy', 'quiet', 'kind', 'funny', 'honest'].includes(clip) || clip === 'live') view.lookTo = [0.75, 0.05];
-  if (clip === 'pride') view.lookTo = [0.35, 0.7];
-  if (clip.startsWith('story')) view.lookTo = [0.1, -0.1];
-  if (clip.startsWith('job')) view.lookTo = [0.3, 0];
+  caption(text, en, state.tonight.lang);
+  // small acting: where they look, and the ease that goes through a face with the first good sigh
+  if (line === 'pride') view.lookTo = state.n === 3 ? [-0.8, 0.1] : [0.35, 0.7];
+  else if (L[line]?.moods) view.lookTo = state.n === 3 && line !== 'tale4' ? [-0.7, 0.1] : [0.12, -0.08];
+  else if (line !== 'bump') view.lookTo = [0.75, 0.05];
+  if (line === 'relief' || line === 'honest' || L[line]?.feel === 'hush') view.ease = 1;
+  if (L[line]?.feel === 'laugh') view.grin = 1;
 }
 
 let captionTimer;
@@ -181,6 +217,7 @@ function caption(text, en, lang) {
   const [x, y] = stage.at(WORLD.faceX + 205, 300);
   box.style.left = `${Math.min(x, innerWidth - box.offsetWidth - 20)}px`;
   box.style.top = `${Math.max(76, y)}px`;
+  box.style.setProperty('--tall', `${box.offsetHeight}px`);
   $('live').textContent = en || text;
   clearTimeout(captionTimer);
   captionTimer = setTimeout(() => { box.hidden = true; }, 5200);
@@ -189,7 +226,7 @@ function caption(text, en, lang) {
 function hint(kind) {
   const h = $('hint');
   const word = matchMedia('(pointer: coarse)').matches ? 'Hold anywhere' : 'Hold <kbd>space</kbd>';
-  if (kind === 'how') h.innerHTML = `${word} to breathe in. Let go to breathe out.<br>${cap(they(state.who))} copies you.`;
+  if (kind === 'how') h.innerHTML = `${word} to breathe in. Let go to breathe out.<br>${cap(state.tonight.they)} copies you.`;
   if (kind === 'pulse') { h.classList.add('pulse'); h.hidden = false; }
   if (kind === 'how') { h.classList.remove('pulse'); h.hidden = false; }
   if (kind === 'listen') { h.textContent = 'Just listen, and breathe along with the hand.'; h.classList.remove('pulse'); h.hidden = false; setTimeout(() => { h.hidden = true; }, 6000); }
@@ -217,9 +254,10 @@ function onStage(name) {
 function ask(open) {
   const f = $('ask');
   f.hidden = !open;
+  document.body.classList.toggle('asking', open);
   if (!open) { state.mic?.stop(); return; }
   $('hint').hidden = true;
-  const who = CAST[state.who];
+  const who = state.tonight;
   $('slips').replaceChildren(...who.replies.map((r) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -237,6 +275,14 @@ function ask(open) {
   $('b-mic').hidden = !Mic.ok();
 }
 
+/** Have a line that our server wrote spoken by the voice model. */
+async function perform(line, as) {
+  const v = await post('/api/voice', { who: state.who, as, text: line.text, sig: line.sig });
+  if (!v.ok) throw new Error('no voice');
+  const buffer = await state.cabin.decode(await v.arrayBuffer());
+  return { text: line.text, en: line.en, buffer, seconds: buffer.duration };
+}
+
 const post = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /** Something typed or spoken. The passenger says "hmm" at once, and the real answer lands on your next breath out. */
@@ -249,30 +295,24 @@ async function tell(words) {
   d.answer(reply, now());
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: id, said: words });
+    const r = await post('/api/reply', { who: id, flight: state.n, said: words });
     if (!r.ok) throw new Error((await r.json()).error);
     const j = await r.json();
     state.calls.push({ what: 'Sarvam Prism and Sarvam 105B, at the same time', ms: performance.now() - t0, note: j });
     if (d !== state.director) return;
     if (j.mood === 'distress') return stopEverything();
-    if (j.mood === 'rude' || j.mood === 'alarm' || j.mood === 'what') { reply.line = j.mood; d.soothed(j.mood === 'what' ? 0 : -1, now()); if (j.mood === 'rude') state.said = null; state.answered = CAST[id].lines[j.mood]; return; }
+    if (j.mood === 'rude' || j.mood === 'alarm' || j.mood === 'what') { reply.line = j.mood; d.soothed(j.mood === 'what' ? 0 : -1, now()); if (j.mood === 'rude') state.said = null; state.answered = state.tonight.lines[j.mood]; return; }
     d.soothed(j.feel?.soothing ?? 0, now());
     if (!j.answer) return;
     const t1 = performance.now();
-    const speak = async (line, as) => {
-      const v = await post('/api/voice', { who: id, as, text: line.text, sig: line.sig });
-      if (!v.ok) throw new Error('no voice');
-      const buffer = await state.cabin.decode(await v.arrayBuffer());
-      return { text: line.text, en: line.en, buffer, seconds: buffer.duration };
-    };
-    const later = j.later ? speak(j.later, 'later').then((l) => { reply.callback = l; }).catch(() => {}) : null;
-    Object.assign(reply, await speak(j.answer, 'answer'), { ready: true });
+    const later = j.later ? perform(j.later, 'later').then((l) => { reply.callback = l; }).catch(() => {}) : null;
+    Object.assign(reply, await perform(j.answer, 'answer'), { ready: true });
     state.answered = j.answer;
     state.calls.push({ what: "Sarvam's text to speech, the new line performed", ms: performance.now() - t1 });
     await later;
   } catch (e) {
     state.calls.push({ what: 'Live answer not available, so a recorded one was used', ms: performance.now() - t0, note: String(e.message || e) });
-    state.answered = CAST[id].lines.honest;
+    state.answered = state.tonight.lines.honest;
   }
 }
 
@@ -322,19 +362,19 @@ function stopEverything() {
 function land() {
   const d = state.director;
   const id = state.who;
-  const who = CAST[id];
+  const who = state.tonight;
   const sum = (state.sum = d.summary());
   const name = who.name.split(' ')[0];
   const said = state.said?.text;
   view.sign = true;
   state.cabin.chime();
-  const log = addFlight({ at: Date.now(), who: id, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, said: said || null });
+  const log = addFlight({ at: Date.now(), who: id, n: state.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, said: said || null });
   const total = log.reduce((a, f) => a + f.seconds, 0);
 
   setTimeout(() => {
     if (state.director !== d) return;
     show('landed');
-    state.title = sum.passengerAsleep ? `${who.name} fell asleep next to you.` : `${who.name} was only resting, ${they(id)} says.`;
+    state.title = sum.passengerAsleep ? `${who.name} fell asleep next to you.` : `${who.name} was only resting, ${who.they} says.`;
     $('l-title').textContent = state.title;
     const p = $('l-pace');
     if (sum.listened) p.textContent = 'You listened today. That counts.';
@@ -348,6 +388,9 @@ function land() {
       if (state.answered) line(name, state.answered.text + (state.answered.en ? ` (${state.answered.en})` : ''), who.lang);
     }
     $('l-facts').innerHTML = `<div><dt>Tonight</dt><dd>${km(sum.seconds)} km</dd></div><div><dt>All flights</dt><dd>${km(total)} km</dd></div><div><dt>Nights flown</dt><dd>${nights(log)}</dd></div>`;
+    const n = nextFlight(id);
+    $('l-next').textContent = state.n < FLIGHTS ? NEXT[state.n](name, who) : `${name} will keep your seat. Any night you like.`;
+    $('b-again').textContent = state.n < FLIGHTS ? `Take flight ${n}` : 'Fly again';
     $('b-long').hidden = state.long;
     recorder();
     chart($('chart'), sum, name);
@@ -355,6 +398,11 @@ function land() {
   }, 3600);
   setTimeout(() => state.cabin.end(4), 4200);
 }
+
+const NEXT = {
+  1: (name, who) => `Tomorrow ${name} flies home, and ${who.they} will be in your row again.`,
+  2: (name, who) => `Next time somebody else on the plane is scared, and ${name} thinks ${who.they} can help.`,
+};
 
 function recorder() {
   const box = $('recorder');
@@ -391,17 +439,17 @@ addEventListener('pointerdown', (e) => { if (flying() && !e.target.closest('butt
 for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, up);
 addEventListener('contextmenu', (e) => { if (flying()) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) up(); });
-addEventListener('resize', () => { stage.size(); if (state.screen === 'landed') chart($('chart'), state.sum, CAST[state.who].name.split(' ')[0]); });
+addEventListener('resize', () => { stage.size(); if (state.screen === 'landed') chart($('chart'), state.sum, state.tonight.name.split(' ')[0]); });
 
 $('b-board').onclick = () => { state.long = $('s-long').checked; board(); };
-$('b-again').onclick = () => { state.long = false; board(); };
-$('b-long').onclick = () => { state.long = true; board(); };
+$('b-again').onclick = async () => { state.long = false; await choose(state.who); board(); };
+$('b-long').onclick = async () => { state.long = true; await choose(state.who); board(); };
 $('b-other').onclick = () => { state.director = null; view.sleep = 0; view.dawn = 0; view.fear = 0.9; choose(state.who); show('ticket'); };
 $('b-leave').onclick = () => { state.cabin?.end(0.6); state.cabin?.quiet(); state.director = null; view.sleep = 0; view.fear = 0.9; show('ticket'); };
 $('b-ok').onclick = () => { $('help').hidden = true; view.fear = 0.9; show('ticket'); };
 $('b-notes').onclick = () => { $('notes').showModal(); paper(); };
-$('b-sound').onclick = (e) => { state.sound = !state.sound; state.cabin?.mute(!state.sound); e.target.textContent = state.sound ? 'Sound on' : 'Sound off'; e.target.setAttribute('aria-pressed', String(!state.sound)); };
-$('b-words').onclick = (e) => { state.words = !state.words; document.body.classList.toggle('nowords', !state.words); e.target.textContent = state.words ? 'Words on' : 'Words off'; e.target.setAttribute('aria-pressed', String(state.words)); };
+$('b-sound').onclick = (e) => { state.sound = !state.sound; state.cabin?.mute(!state.sound); e.target.setAttribute('aria-pressed', String(state.sound)); };
+$('b-words').onclick = (e) => { state.words = !state.words; document.body.classList.toggle('nowords', !state.words); e.target.setAttribute('aria-pressed', String(state.words)); };
 $('b-mic').onclick = speakUp;
 $('ask').onsubmit = (e) => { e.preventDefault(); const w = $('said').value.trim(); if (w) tell(w); };
 $('said').oninput = () => { if (state.director) state.director.quietSince = performance.now() / 1000; };
@@ -409,12 +457,12 @@ $('s-long').onchange = (e) => { $('t-time').textContent = e.target.checked ? '5 
 
 const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
 $('b-save').onclick = async () => {
-  const blob = await stubImage({ id: state.who, who: CAST[state.who], sum: state.sum, title: state.title, quote: state.said?.text, answer: state.answered?.text });
+  const blob = await stubImage({ id: state.who, who: state.tonight, sum: state.sum, title: state.title, quote: state.said?.text, answer: state.answered?.text });
   const file = new File([blob], 'seat-14b.png', { type: 'image/png' });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) navigator.share({ files: [file] }).catch(() => {});
   else download(blob, 'seat-14b.png');
 };
-$('b-cal').onclick = () => download(new Blob([boardingCall(CAST[state.who].name, new Date(Date.now() + 864e5))], { type: 'text/calendar' }), 'seat-14b.ics');
+$('b-cal').onclick = () => download(new Blob([boardingCall(state.tonight.name, new Date(Date.now() + 864e5))], { type: 'text/calendar' }), 'seat-14b.ics');
 
 // ------------------------------------------------------------------ every frame
 
@@ -466,6 +514,8 @@ function frame() {
   view.talk += ((state.cabin?.mouth() || 0) - view.talk) * Math.min(1, dt * 22);
   view.shake += ((still ? 0 : clamp(view.fear * 0.55 - 0.12) + (state.screen === 'ticket' ? 0.05 : 0)) - view.shake) * Math.min(1, dt * 1.3);
   view.flash *= Math.exp(-dt * 3.4);
+  view.ease *= Math.exp(-dt * 0.55);
+  view.grin *= Math.exp(-dt * 0.4);
   for (const i of [0, 1]) view.look[i] += (view.lookTo[i] - view.look[i]) * Math.min(1, dt * 5);
   nextBlink -= dt;
   view.blink = nextBlink < 0 ? 1 : 0;
@@ -476,11 +526,15 @@ function frame() {
   lastDraw = now;
   const nerve = clamp(view.fear * 1.05 - 0.05);
   pen.begin(nerve, Math.floor(now * (still ? 0 : 3 + nerve * 6)) % 97);
-  stage.draw(pen, state.who, view, view.shake);
+  // a sigh or a joke softens the face for a moment, the rest of the cabin has to be earned
+  const face = clamp(view.fear * (1 - 0.55 * Math.max(view.ease, view.grin)));
+  const eyes = view.ease > 0.55 ? 1 : view.blink;
+  stage.draw(pen, state.who, { ...view, face, blink: eyes }, view.shake);
+  if (state.screen === 'flight') drawPad(d?.breath.level || 0);
 }
 
 castPicker();
-choose(first);
+choose(first, asked >= 1 && asked <= FLIGHTS ? asked : undefined);
 show('ticket');
 paper();
 stage.size();

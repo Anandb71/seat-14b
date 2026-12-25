@@ -5,7 +5,7 @@ import { CAST, MOODS } from '../public/js/cast.js';
 
 export default route({ perMinute: 24, max: 4000 }, async ({ who, as, text, sig }, res) => {
   const p = CAST[who];
-  if (!p || !['answer', 'later'].includes(as) || !signed(sig, who, as, text)) throw new SarvamError(403, 'That line is not from this flight');
+  if (!Object.hasOwn(CAST, who) || !['answer', 'later'].includes(as) || !signed(sig, who, as, text)) throw new SarvamError(403, 'That line is not from this flight');
   const M = MOODS[as === 'later' ? 'hush' : 'warm'];
   const up = await sayStream({ text: M.tag + text, lang: p.lang, ...p.voice, pace: M.pace, loudness: M.loudness });
   res.statusCode = 200;

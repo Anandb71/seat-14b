@@ -7,23 +7,10 @@ import { Breath, judge, GUIDE, LONGEST_IN } from './breath.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/** One entry for each breath out. drop is how much fear a calm breath takes away once it is finished. */
-export const FLIGHT = [
-  { say: 'like', drop: 4 },
-  { say: 'again', drop: 5 },
-  { say: 'relief', drop: 12 },
-  { say: 'job', drop: 10 },
-  { say: 'story1', drop: 9 },
-  { say: 'ask', drop: 6, ask: true },
-  { say: 'answer', drop: 8 },
-  { say: 'story2', drop: 8 },
-  { say: 'bump', drop: 18, bump: 20 },
-  { say: 'story3', drop: 15 },
-  { say: 'callback', drop: 14, last: true },
-];
+// What a calm breath takes away, breath by breath. The third one is the first big sigh.
+const DROPS = [4, 5, 12, 10, 9, 6, 8, 8, 18, 15, 14];
 
 export const START_FEAR = 90;
-export const CALMER_START = 60;
 
 export function moodFor(fear) {
   if (fear >= 50) return 'shaky';
@@ -34,15 +21,18 @@ export function moodFor(fear) {
 export class Director {
   /**
    * @param {object} o
-   * @param {object} o.lines   the passenger's lines from cast.js
+   * @param {object} o.lines   tonight's lines, from flight() in cast.js
+   * @param {string[]} o.plan  one entry per breath out: line names, plus 'answer' and 'last'
    * @param {(clip:string)=>number} o.seconds  how long a clip lasts
    * @param {object} o.on      say(clip, meta), hint(name), ask(open), bump(), stage(name), guide(on)
    * @param {number} [o.fear]
    * @param {boolean} [o.listen]  breathe along without pressing anything
    * @param {number} [o.long]     stay in the air this many seconds, breathing next to someone asleep
    */
-  constructor({ lines, seconds, on, fear = START_FEAR, listen = false, long = 0 }) {
+  constructor({ lines, plan, seconds, on, fear = START_FEAR, listen = false, long = 0 }) {
     this.lines = lines;
+    this.plan = plan;
+    this.scale = fear / START_FEAR; // later flights start calmer, so every step is smaller
     this.seconds = seconds;
     this.on = on;
     this.breath = new Breath();
@@ -91,7 +81,7 @@ export class Director {
   clipFor(line) {
     const l = this.lines[line];
     if (!l) return line;
-    return l.moods ? `${line}.${moodFor(this.fear)}` : line;
+    return l.moods ? `${l.clip}.${moodFor(this.fear)}` : l.clip;
   }
 
   speak(line, t, meta = {}) {
@@ -135,8 +125,7 @@ export class Director {
   finish(cycle, t) {
     const kind = judge(cycle);
     cycle.kind = kind;
-    const beat = FLIGHT[Math.min(this.step - 1, FLIGHT.length - 1)];
-    const drop = this.extra ? 12 : beat?.drop ?? 6;
+    const drop = this.extra ? 12 : (DROPS[this.step - 1] ?? 6) * this.scale;
     if (kind === 'calm') { this.feel(-drop, t); this.rushed = 0; }
     else if (kind === 'middling') { this.feel(-drop * 0.45, t); this.rushed = 0; }
     else {
@@ -144,10 +133,10 @@ export class Director {
       if (this.rushed > 1) this.feel(8, t);
       if (this.rushed >= 3 && !this.guide) { this.guide = true; this.on.guide?.(true); }
     }
-    if (this.step >= FLIGHT.length) this.maybeSleep(t);
-    else if (FLIGHT[this.step].bump && !this.bumped) {
+    if (this.step >= this.plan.length) this.maybeSleep(t);
+    else if (this.plan[this.step] === 'bump' && !this.bumped) {
       this.bumped = true;
-      if (this.fear <= 52) { this.feel(FLIGHT[this.step].bump, t); this.on.bump?.(); }
+      if (this.fear <= 52) { this.feel(20 * this.scale, t); this.on.bump?.(); }
       else this.step++; // already frightened enough, skip the bump
     }
   }
@@ -165,12 +154,12 @@ export class Director {
       this.queue.push({ at: t + 0.25, clip: `fast${nags + 1}` });
       return;
     }
-    if (this.step >= FLIGHT.length) {
-      if (this.stage === 'breathing') this.queue.push({ at: t + 0.3, clip: this.extra++ % 2 ? 'relief' : 'again' });
+    if (this.step >= this.plan.length) {
+      if (this.stage === 'breathing') this.queue.push({ at: t + 0.3, clip: this.extra++ % 2 ? 'relief' : this.lines.again ? 'again' : 'quiet' });
       return;
     }
-    const beat = FLIGHT[this.step];
-    if (beat.say === 'answer') {
+    const beat = this.plan[this.step];
+    if (beat === 'answer') {
       const a = this.reply;
       if (a && !a.ready && t - a.sentAt < 6) return; // the words are on their way, breathe once more
       this.step++;
@@ -179,9 +168,12 @@ export class Director {
       return;
     }
     this.step++;
-    if (beat.last && this.reply?.callback) this.queue.push({ at: t + 0.35, clip: 'live', live: this.reply.callback, fallback: 'callback' });
-    else if (beat.last && this.reply?.line) this.queue.push({ at: t + 0.35, clip: `later${this.reply.line[0].toUpperCase()}${this.reply.line.slice(1)}` });
-    else this.queue.push({ at: t + 0.3, clip: beat.say, ask: beat.ask });
+    if (beat === 'last') {
+      const later = `later${(this.reply?.line || '').replace(/^./, (c) => c.toUpperCase())}`;
+      if (this.reply?.callback) this.queue.push({ at: t + 0.35, clip: 'live', live: this.reply.callback, fallback: 'callback' });
+      else this.queue.push({ at: t + 0.35, clip: this.lines[later] ? later : 'callback' });
+    } else if (beat === 'memory' && this.memory) this.queue.push({ at: t + 0.3, clip: 'live', live: this.memory, fallback: 'memory' });
+    else this.queue.push({ at: t + 0.3, clip: beat, ask: beat === 'ask' });
   }
 
   /** The user said nothing and simply kept breathing. That is a fine answer too. */
@@ -265,7 +257,8 @@ export class Director {
     if (this.murmurAt && this.stage === 'asleep' && t >= this.murmurAt && this.landAt - t > 20) {
       this.murmurs = (this.murmurs || 0) + 1;
       this.murmurAt = t + 55;
-      this.speak(['rest', 'story1', 'callback', 'story2'][(this.murmurs - 1) % 4], t);
+      const tales = this.plan.filter((l) => this.lines[l]?.moods);
+      this.speak(this.murmurs % 2 ? 'rest' : tales[this.murmurs % tales.length], t);
     }
     if (this.landAt && t >= this.landAt && this.stage !== 'landed') {
       this.landAt = null;

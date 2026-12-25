@@ -20,16 +20,16 @@
 <header id="mast">
   <h1><span class="row">14</span><span class="letters"><i>A</i><b>B</b><i>C</i></span><span class="vh">Seat 14B</span></h1>
   <nav id="controls" hidden>
-    <button id="b-sound" aria-pressed="false" title="Sound">Sound on</button>
-    <button id="b-words" aria-pressed="true" title="Captions">Words on</button>
-    <button id="b-leave" title="Leave the flight">Leave</button>
+    <button id="b-sound" aria-pressed="true">Sound</button>
+    <button id="b-words" aria-pressed="true">Words</button>
+    <button id="b-leave">Leave</button>
   </nav>
 </header>
 
 <main>
   <section id="ticket" class="paper" aria-labelledby="t-line">
     <div class="print">
-      <p class="tiny">Boarding pass</p>
+      <p class="tiny top">Boarding pass <span class="nth">Flight <span id="t-n"></span></span></p>
       <p class="route"><span id="t-from">IXM</span><span class="fly" aria-hidden="true"></span><span class="vh">to</span><span id="t-to">DEL</span></p>
       <dl>
         <div><dt>Seat</dt><dd>14B</dd></div>
@@ -51,6 +51,7 @@
 
   <section id="flight" hidden aria-label="The flight">
     <div id="caption" class="paper" hidden><p id="c-line"></p><p id="c-en"></p></div>
+    <canvas id="pad" aria-hidden="true"></canvas>
     <div id="hint" class="hand" hidden></div>
     <form id="ask" class="paper" hidden autocomplete="off">
       <p class="tiny">Answer, or just keep breathing</p>
@@ -69,6 +70,7 @@
     <canvas id="chart" height="210" aria-hidden="true"></canvas>
     <p id="l-pace"></p>
     <div id="l-talk" class="hand"></div>
+    <p id="l-next" class="hand"></p>
     <dl id="l-facts"></dl>
     <div class="acts">
       <button id="b-again" class="go">Fly again</button>

@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { usable, mood } from '../lib/reply.js';
+import { forModel } from '../lib/sarvam.js';
+import { allow, sameOrigin, sign, signed } from '../lib/guard.js';
+import { measure, sameWords } from '../lib/acoustics.js';
+import { CAST, CAST_IDS, FLIGHTS, clipList, flight } from '../public/js/cast.js';
+
+process.env.SARVAM_API_KEY ||= 'test-key';
+
+test('only the twelve acting tags reach the voice model, everything else in brackets is dropped', () => {
+  assert.equal(forModel('<fear>Hello [LAUGH] there [YAWN] <b>you</b>', true), '<fear>Hello [LAUGH] there you');
+  assert.equal(forModel('<fear>Hello [SIGH] there', false), 'Hello there');
+});
+
+test('a live line is refused when the script is wrong, it is too long, or the roles got swapped', () => {
+  assert.ok(usable('மேகம் தான்னு சொன்னீங்க.', 'ta-IN'));
+  assert.ok(!usable('It is only clouds', 'ta-IN'));
+  assert.ok(!usable('हवा तो कमाल है, चाचा।', 'hi-IN'));
+  assert.ok(!usable('one two three four five six seven eight nine ten eleven twelve', 'en-IN'));
+  assert.ok(!usable('Nice try [LAUGH]', 'en-IN'));
+  assert.ok(!usable('', 'en-IN'));
+});
+
+test('safety comes before manners, manners before meaning', () => {
+  const f = { soothing: 0.1, rude: 0.1, alarming: 0.1, distress: 0.1, sense: 0.9 };
+  assert.equal(mood(f), 'ok');
+  assert.equal(mood({ ...f, distress: 0.92, rude: 0.9 }), 'distress');
+  assert.equal(mood({ ...f, alarming: 0.95, distress: 0.75 }), 'alarm');
+  assert.equal(mood({ ...f, rude: 0.8 }), 'rude');
+  assert.equal(mood({ ...f, sense: 0.1 }), 'what');
+});
+
+test('the voice route only accepts lines our own server signed', () => {
+  const s = sign('murugan', 'answer', 'hello');
+  assert.ok(signed(s, 'murugan', 'answer', 'hello'));
+  assert.ok(!signed(s, 'murugan', 'answer', 'hello!'));
+  assert.ok(!signed(s, 'iqbal', 'answer', 'hello'));
+  assert.ok(!signed(undefined, 'murugan', 'answer', 'hello'));
+});
+
+test('requests from other sites are turned away and eager visitors are slowed down', () => {
+  assert.ok(sameOrigin({ headers: { origin: 'https://seat.example', host: 'seat.example' } }));
+  assert.ok(!sameOrigin({ headers: { origin: 'https://elsewhere.example', host: 'seat.example' } }));
+  assert.ok(!sameOrigin({ headers: { host: 'seat.example' } }));
+  const req = { headers: { 'x-forwarded-for': '203.0.113.9' } };
+  assert.ok(allow(req, 2, 1000, 1) && allow(req, 2, 1000, 2) && !allow(req, 2, 1000, 3) && allow(req, 2, 1000, 5000));
+});
+
+test('every line is short enough for one breath and fits the voice model', () => {
+  for (const id of CAST_IDS) {
+    for (const c of clipList(id)) {
+      assert.ok(c.text.split(/\s+/).length <= 9, `${id} ${c.file} is too long: ${c.text}`);
+      assert.ok(c.spoken.length <= 500);
+      if (CAST[id].lang !== 'en-IN') assert.ok(c.en, `${id} ${c.file} has no English`);
+    }
+    for (let n = 1; n <= FLIGHTS; n++) {
+      const f = flight(id, n);
+      assert.deepEqual(f.replies.map((r) => r.id), ['kind', 'funny', 'honest']);
+      for (const l of f.plan) assert.ok(f.lines[l] || l === 'answer' || l === 'last', `${id} ${n} ${l}`);
+    }
+  }
+});
+
+test('the ear for fear works: a high loud tone measures higher and louder than a low soft one', () => {
+  const wav = (hz, amp) => {
+    const rate = 24000;
+    const n = rate;
+    const b = Buffer.alloc(44 + n * 2);
+    b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+    b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+    for (let i = 0; i < n; i++) b.writeInt16LE(Math.round(Math.sin((i / rate) * hz * Math.PI * 2) * amp * 32767 * (0.7 + 0.3 * Math.sin((i / rate) * hz * 2 * Math.PI * 2))), 44 + i * 2);
+    return b;
+  };
+  const scared = measure(wav(240, 0.6), 'abcdef');
+  const calm = measure(wav(120, 0.1), 'abcdef');
+  assert.ok(Math.abs(scared.f0 - 240) < 6, `${scared.f0}`);
+  assert.ok(Math.abs(calm.f0 - 120) < 4, `${calm.f0}`);
+  assert.ok(scared.db - calm.db > 12);
+});
+
+test('word check forgives spelling but not a different sentence', () => {
+  assert.ok(sameWords('பேத்திய பாக்க போறேன்', 'பேத்தியை பார்க்க போறேன்') > 0.8);
+  assert.ok(sameWords('twenty rupees', 'thirty rupees') < 0.86);
+  assert.equal(sameWords('<fear>hello there', 'Hello there.'), 1);
+});

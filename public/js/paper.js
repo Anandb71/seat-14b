@@ -5,7 +5,14 @@ const seen = new WeakMap();
 
 /** A sheet cut with scissors: nearly straight, corners a little soft. */
 export function sheet(w, h, r = 7) {
-  return [[r * 2.4, 0], [w * 0.33, 1.4], [w * 0.7, -1], [w - r * 2.4, 0.4], [w - r * 0.5, r * 0.5], [w, r * 2.4], [w + 0.8, h * 0.4], [w - 0.8, h * 0.72], [w, h - r * 2.4], [w - r * 0.5, h - r * 0.5], [w - r * 2.4, h], [w * 0.6, h - 1.4], [w * 0.25, h + 0.8], [r * 2.4, h], [r * 0.5, h - r * 0.5], [0, h - r * 2.4], [-0.8, h * 0.6], [0.8, h * 0.3], [0, r * 2.4], [r * 0.5, r * 0.5]];
+  const k = r * 2.2; // where the corner starts
+  const m = r * 5; // a point a little further along keeps the curve from overshooting
+  return [
+    [k, 0], [m, 0.4], [w * 0.35, 1.3], [w * 0.7, -1], [w - m, 0.2], [w - k, 0], [w - r * 0.5, r * 0.5],
+    [w, k], [w + 0.3, m], [w + 0.9, h * 0.42], [w - 0.8, h * 0.7], [w, h - m], [w, h - k], [w - r * 0.5, h - r * 0.5],
+    [w - k, h], [w - m, h - 0.3], [w * 0.6, h - 1.4], [w * 0.28, h + 0.9], [m, h], [k, h], [r * 0.5, h - r * 0.5],
+    [0, h - k], [-0.3, h - m], [-0.9, h * 0.6], [0.9, h * 0.32], [0, m], [0, k], [r * 0.5, r * 0.5],
+  ];
 }
 
 function draw(el) {
