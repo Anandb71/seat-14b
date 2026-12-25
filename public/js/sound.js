@@ -162,7 +162,7 @@ export class Cabin {
   }
 
   // ---------------------------------------------------------------- their breath, following yours
-  breath(way, seconds, fear) {
+  breath(way, seconds, fear, near = 1) {
     this.stopBreath(0.12);
     const { ctx } = this;
     const t = ctx.currentTime + (way === 'in' ? 0.06 : 0.02);
@@ -173,7 +173,7 @@ export class Cabin {
     f.type = 'bandpass';
     f.Q.value = 0.9;
     const g = ctx.createGain();
-    const loud = (way === 'in' ? 0.05 : 0.062) * (0.75 + fear * 0.6);
+    const loud = (way === 'in' ? 0.05 : 0.062) * (0.75 + fear * 0.6) * near;
     g.gain.setValueAtTime(0.0001, t);
     if (way === 'in') {
       f.frequency.setValueAtTime(1050, t);

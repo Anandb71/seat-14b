@@ -1,8 +1,8 @@
 // Keeps recordings in this browser, so that a flight you have started once also works without a network.
-import { CAST_IDS, clipList } from './cast.js';
+import { VOICES, clipList } from './cast.js';
 
-const VOICES = 'seat14b.voices'; // the same name as in sw.js
-const box = async () => { try { return await caches.open(VOICES); } catch { return null; } }; // private windows may say no
+const BOX = 'seat14b.voices'; // the same name as in sw.js
+const box = async () => { try { return await caches.open(BOX); } catch { return null; } }; // private windows may say no
 
 /** Fetches one recording and keeps a copy. The kept copy wins next time, because an address never changes its sound. */
 export async function recordingOf(url) {
@@ -21,7 +21,7 @@ export async function recordingOf(url) {
 /** Every recording of everybody, about eleven megabytes. told(done, all) is called after each one. */
 export async function packEverybody(listOf, told) {
   const urls = [];
-  for (const id of CAST_IDS) {
+  for (const id of VOICES) {
     const { clips } = await listOf(id);
     for (const { file } of clipList(id)) if (clips[file]) urls.push(`/voice/${id}/${file}.mp3?v=${clips[file].v}`);
   }
@@ -34,6 +34,6 @@ export async function packEverybody(listOf, told) {
 
 /** Has everybody been packed already? */
 export async function packed() {
-  const all = CAST_IDS.reduce((n, id) => n + clipList(id).length, 0);
+  const all = VOICES.reduce((n, id) => n + clipList(id).length, 0);
   return ((await (await box())?.keys().catch(() => []))?.length || 0) >= all;
 }

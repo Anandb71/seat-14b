@@ -1,0 +1,138 @@
+{
+ "voice": "simran_en_therapist",
+ "acted": true,
+ "clips": {
+  "lie": {
+   "sig": "67e753afca",
+   "dur": 4.04,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -14.5,
+   "f0": 175,
+   "rate": 12.6,
+   "voiced": 0.65,
+   "v": "165ced6c"
+  },
+  "put": {
+   "sig": "2b2c50f91f",
+   "dur": 4.21,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -15.3,
+   "f0": 185,
+   "rate": 13.3,
+   "voiced": 0.65,
+   "v": "7e6d68ed"
+  },
+  "close": {
+   "sig": "d5da2ef68f",
+   "dur": 2.97,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -14.8,
+   "f0": 186,
+   "rate": 16.2,
+   "voiced": 0.69,
+   "v": "fb42a1de"
+  },
+  "in1": {
+   "sig": "ebd9d2065f",
+   "dur": 1.99,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -14.9,
+   "f0": 185,
+   "rate": 10.1,
+   "voiced": 0.67,
+   "v": "a58816f8"
+  },
+  "out1": {
+   "sig": "f9a9307e6d",
+   "dur": 0.71,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -15.1,
+   "f0": 202,
+   "rate": 12.5,
+   "voiced": 0.64,
+   "v": "f9154adf"
+  },
+  "in2": {
+   "sig": "87c4ac79c9",
+   "dur": 1.41,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -15,
+   "f0": 170,
+   "rate": 9.7,
+   "voiced": 0.76,
+   "v": "1df8c7da"
+  },
+  "out2": {
+   "sig": "2e283622b4",
+   "dur": 1.87,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -15.3,
+   "f0": 179,
+   "rate": 11.7,
+   "voiced": 0.42,
+   "v": "946863c4"
+  },
+  "in3": {
+   "sig": "c2a4de30b2",
+   "dur": 1.36,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -15.3,
+   "f0": 174,
+   "rate": 10.8,
+   "voiced": 0.69,
+   "v": "9a1c4723"
+  },
+  "out3": {
+   "sig": "bef0fdddd4",
+   "dur": 1.16,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -14.9,
+   "f0": 166,
+   "rate": 10.4,
+   "voiced": 0.88,
+   "v": "6260575a"
+  },
+  "found": {
+   "sig": "79995589d0",
+   "dur": 3.75,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -14.3,
+   "f0": 202,
+   "rate": 12.2,
+   "voiced": 0.66,
+   "v": "493ccafd"
+  },
+  "lost": {
+   "sig": "838c5c71fa",
+   "dur": 4.47,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -15.7,
+   "f0": 168,
+   "rate": 16.9,
+   "voiced": 0.58,
+   "v": "e51fe7db"
+  }
+ }
+}

@@ -2,14 +2,15 @@
 
 import { Pen, clamp, mix } from './ink.js';
 import { Stage, WORLD } from './scene.js';
-import { CAST, CAST_IDS, FLIGHTS, clipList } from './cast.js';
+import { CAST, CAST_IDS, FLIGHTS, clipList, crewLines } from './cast.js';
 import { Director } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
-import { castPicker, choose, packButton, waiting } from './ticket.js';
+import { castPicker, choose, drawBelly, fetchCrew, packButton, waiting } from './ticket.js';
 import { ask, clearCabin, onCard, recall, speakUp, stopEverything, tell } from './talk.js';
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
+import { canTilt, feelBelly } from './tilt.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
 
 const stage = new Stage($('cabin'));
@@ -18,11 +19,13 @@ const trail = []; // your last moments of breath, so that they can follow a litt
 
 // ------------------------------------------------------------------ taking the seat
 
-async function board(cabin = new Cabin(), awake = cabin.wake()) {
+async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   const me = ++state.flightNo;
   const f = state.tonight;
   const old = state.cabin;
   state.cabin = cabin;
+  state.feel?.stop();
+  state.feel = feel; // the phone lies on your belly, or null
   state.director = null;
   old?.close();
   await Promise.race([awake.catch(() => {}), pause(1500)]); // no sound card, or a phone that never answers: fly with captions
@@ -31,7 +34,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake()) {
   cabin.start();
   cabin.chime();
   Object.assign(state, { calls: [], said: null, answered: null, reply: null, sum: null });
-  Object.assign(view, { sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0 });
+  Object.assign(view, { sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, night: 0, lightUntil: 0 });
   trail.length = 0;
   ask(false);
   show('flight');
@@ -39,23 +42,28 @@ async function board(cabin = new Cabin(), awake = cabin.wake()) {
 
   // the first lines are decoded now, the rest during the small talk. On a slow line the captions start without the voice
   let m = { clips: {} };
-  const list = Promise.resolve(state.manifest[f.id] ?? choose(f.id, f.n)).then((x) => { m = x; });
+  let crew = { clips: {} };
+  const list = Promise.all([
+    Promise.resolve(state.manifest[f.id] ?? choose(f.id, f.n)).then((x) => { m = x; }),
+    feel && fetchCrew().then((x) => { crew = x; }),
+  ]);
   await Promise.race([list, pause(2500)]);
-  const ready = async (file) => {
-    const k = `${f.id}/${file}`;
+  const ready = async (k) => {
     if (cabin.clips.has(k)) return;
     try { await list; const bytes = await state.files.get(k); if (bytes) cabin.clips.set(k, await cabin.decode(bytes.slice(0))); } catch {}
   };
-  await Promise.race([Promise.all(['open', 'pride', 'copy'].map((l) => ready(f.lines[l].clip))), pause(2500)]);
+  await Promise.race([Promise.all(['open', 'pride', 'copy'].map((l) => ready(`${f.id}/${f.lines[l].clip}`))), pause(2500)]);
   if (me !== state.flightNo) { cabin.close(); return; }
-  Promise.all(clipList(f.id, f.n).map((c) => ready(c.file)));
+  for (const c of clipList(f.id, f.n)) ready(`${f.id}/${c.file}`);
+  if (feel) for (const c of clipList('crew')) ready(`crew/${c.file}`);
 
   const d = (state.director = new Director({
-    lines: f.lines,
+    lines: feel ? { ...f.lines, ...crewLines() } : f.lines,
     plan: f.plan,
-    seconds: (clip) => m.clips[clip]?.dur ?? 2.4,
+    seconds: (clip) => (clip.startsWith('crew/') ? crew.clips[clip.slice(5)] : m.clips[clip])?.dur ?? 2.4,
+    belly: feel?.belly,
     fear: $('s-calm').checked ? Math.min(f.fear, 58) : f.fear,
-    listen: $('s-listen').checked,
+    listen: !feel && $('s-listen').checked,
     long: state.long ? 320 : 0, // five minutes of breathing, and a little small talk before it
     on: { say, hint, ask, bump, stage: onStage },
   }));
@@ -63,18 +71,30 @@ async function board(cabin = new Cabin(), awake = cabin.wake()) {
   view.flash = still ? 0 : 1;
   d.begin(now());
   recall(d, f);
+  $('b-hold').hidden = !feel;
+}
+
+/** What the phone feels goes straight into the flight. */
+const felt = { in: () => { if (flying()) state.director.press(now()); }, out: () => { if (flying()) state.director.release(now()); } };
+
+/** The phone could not feel anything, or you would rather hold the screen after all. */
+function noBelly() {
+  state.feel?.stop();
+  state.feel = null;
+  $('b-hold').hidden = true;
 }
 
 const HEARD_BACK = new Set(['kind', 'funny', 'honest', 'rude', 'alarm', 'what']);
 
 function say(clip, meta) {
-  const L = state.tonight.lines;
+  const L = state.director.lines;
   const { line, live } = meta;
-  const { text, en } = live || L[line];
-  const buffer = live ? live.buffer : state.cabin.clips.get(`${state.who}/${clip}`);
+  const { text, en, crew } = live || L[line];
+  const buffer = live ? live.buffer : state.cabin.clips.get(crew ? clip : `${state.who}/${clip}`);
   if (buffer) state.cabin.speak(buffer);
   if (live ? live === state.reply : HEARD_BACK.has(line)) state.answered = live || L[line]; // only what was really said aloud
   const drowsy = clip.endsWith('.hush') || L[line]?.feel === 'hush' || (live && live === state.reply?.callback);
+  if (crew) { caption(text, '', 'en', false); $('caption').classList.add('crew'); view.lookTo = [0.1, -0.6]; return; }
   if (state.director?.open) onCard(text, en, state.tonight.lang);
   caption(text, en, state.tonight.lang, drowsy);
   // small acting: where they look, and the ease that goes through a face with a good sigh
@@ -97,6 +117,7 @@ function caption(text, en, lang, drowsy) {
   $('c-line').lang = lang;
   $('c-en').textContent = en || '';
   box.hidden = false;
+  box.classList.remove('crew');
   box.style.setProperty('--f', clamp((view.fear - 0.25) * 1.5));
   box.classList.toggle('shake', !still && view.fear > 0.3);
   const [x, y] = stage.at(WORLD.faceX + (drowsy ? 290 : 205), 300); // a sleepy head tips over to this side
@@ -123,11 +144,12 @@ function hint(kind) {
   // on a laptop the key and the tide of your breath stay in the corner. A phone has the whole lower half for that
   const settle = () => { if (touch || !state.director?.presses) h.hidden = true; else h.classList.add('small'); };
   if (kind === 'how') put(`Hold ${touch ? 'anywhere' : '<kbd>space</kbd>'} and breathe in, about four seconds. <br>Let go and breathe out, a little longer. ${cap(they)} copies you.`, { tide: !touch, gone: state.director?.pressed && 16000 });
-  if (kind === 'pulse') { h.classList.remove('small'); h.classList.add('pulse'); h.hidden = false; }
+  if (kind === 'pulse' && !state.feel) { h.classList.remove('small'); h.classList.add('pulse'); h.hidden = false; }
   if (kind === 'awake') put(`Only resting. Go down with ${they === 'he' ? 'his' : 'her'} hand and ${they} may still fall asleep. We land when five minutes are up.`, { tide: !touch, gone: 16000 });
   if (kind === 'pressed') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, 16000); }
   if (kind === 'follow') put(`A little slower. Breathe with ${they === 'he' ? 'his' : 'her'} hand: up is in, down is out.`, { tide: !touch, gone: 15000 });
-  if (kind === 'listen') put('Just listen, and breathe along with the hands.', { gone: 6000 });
+  if (kind === 'listen') put(state.feel ? 'I lost your breath for a moment. Just listen until I find it again.' : 'Just listen, and breathe along with the hands.', { gone: 6000 });
+  if (kind === 'lost') { noBelly(); put('I cannot feel your breath tonight. Just listen, or hold the screen to breathe.', { gone: 14000 }); }
   if (kind === 'long') put('Asleep. Keep breathing if you like. We land when five minutes are up.', { gone: 7000 });
 }
 
@@ -151,7 +173,7 @@ function onStage(name) {
 
 let holding = false;
 const flying = () => state.screen === 'flight' && state.director;
-function down() { if (!flying() || holding) return; holding = true; state.cabin.wake(); state.director.press(now()); }
+function down() { if (!flying() || holding || state.feel) return; holding = true; state.cabin.wake(); state.director.press(now()); }
 function up() { if (!holding) return; holding = false; if (flying()) state.director.release(now()); }
 
 const TYPING = 'input, textarea, button, summary, a, label';
@@ -162,11 +184,19 @@ addEventListener('keydown', (e) => {
   if (!e.repeat) down();
 });
 addEventListener('keyup', (e) => { if (e.code === 'Space') { if (flying() && !e.target.closest?.(TYPING)) e.preventDefault(); up(); } });
+// in the dark a touch, or a blanket, only turns the light on. It takes a second one to press anything
+let blind = false;
+addEventListener('pointerdown', (e) => {
+  blind = view.night > 0.3;
+  view.lightUntil = now() + 12;
+  if (blind) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+addEventListener('click', (e) => { if (blind) { blind = false; e.preventDefault(); e.stopPropagation(); } }, true);
 let resting; // a finger lying on the question
 let breathed = false;
 addEventListener('pointerdown', (e) => {
   breathed = false;
-  if (!flying() || e.target.closest('input, header, dialog, a')) return;
+  if (!flying() || e.target.closest('input, header, dialog, a, #b-hold')) return;
   if (!e.target.closest('form')) { e.preventDefault(); document.activeElement?.blur?.(); down(); return; }
   // on a phone the question lies on top of the thumb pad: a tap answers it, a longer press is a breath
   if (e.pointerType === 'touch') resting = setTimeout(() => { breathed = true; down(); }, 350);
@@ -197,15 +227,31 @@ $('b-words').onclick = (e) => { state.words = !state.words; document.body.classL
 const toGate = (n = state.n) => { clearCabin(); show('ticket'); choose(state.who, n); };
 $('b-leave').onclick = () => toGate();
 $('b-other').onclick = () => { clearCabin(); show('ticket'); choose(state.who); };
-$('b-board').onclick = () => { stayAwake(true); state.long = $('s-long').checked; board(); };
+$('b-board').onclick = () => { stayAwake(true); state.long = $('s-long').checked; state.lying = false; board(); };
 const nextFlight = async (long) => {
   stayAwake(true); // here and not later, because some phones only allow it during a tap
   state.long = long;
   const cabin = new Cabin();
   const awake = cabin.wake(); // at once, while the tap still counts for the browser
+  const feel = state.lying ? await feelBelly(felt) : null; // who was lying down stays lying down
   await choose(state.next.who, state.next.n);
-  board(cabin, awake);
+  board(cabin, awake, feel);
 };
+$('b-belly').onclick = async (e) => {
+  const b = e.currentTarget;
+  if (b.disabled) return;
+  b.disabled = true;
+  stayAwake(true);
+  state.long = $('s-long').checked;
+  const cabin = new Cabin();
+  const awake = cabin.wake();
+  const feel = await feelBelly(felt);
+  b.disabled = false;
+  if (!feel) { cabin.close(); $('t-belly').textContent = 'This phone does not tell web pages how it lies. Take seat 14B and hold the screen instead.'; return; }
+  state.lying = true;
+  board(cabin, awake, feel);
+};
+$('b-hold').onclick = () => { state.lying = false; noBelly(); state.director?.letGo(now(), true); };
 $('b-again').onclick = () => nextFlight(false);
 $('b-long').onclick = () => nextFlight(true);
 $('s-long').onchange = (e) => { $('t-time').textContent = e.target.checked ? '5 minutes' : '2 minutes'; };
@@ -251,6 +297,8 @@ let openEyes = 0;
 let phase = 'rest';
 let phaseAt = 0;
 let busy = 0.02; // seconds between frames, on average
+const params = new URLSearchParams(location.search);
+const LIGHT = params.has('light'); // for filming: the light stays on
 
 function frame() {
   requestAnimationFrame(frame);
@@ -264,6 +312,7 @@ function frame() {
   const ease = (from, to, speed) => from + (to - from) * Math.min(1, dt * speed);
 
   if (d && state.screen !== 'ticket') {
+    state.feel?.feed(t);
     if (state.screen === 'flight') d.tick(t, dt);
     if (state.director !== d) return;
     const b = d.breath;
@@ -284,15 +333,16 @@ function frame() {
     view.dawn = ease(view.dawn, d.stage === 'landed' ? 1 : 0, 0.8);
     state.cabin.settle(view.fear);
 
+    const near = state.feel ? 2 : 1; // with your eyes closed their breath is all you have to go by
     if (asleep) {
       const rising = Math.cos(sway) > 0;
-      if (rising !== view.rising) { view.rising = rising; state.cabin.breath(rising ? 'in' : 'out', 3.6, 0); }
+      if (rising !== view.rising) { view.rising = rising; state.cabin.breath(rising ? 'in' : 'out', 3.6, 0, near); }
     } else {
       // their breath starts a moment after yours
       if (b.phase !== phase) { phase = b.phase; phaseAt = t; }
       if (phaseAt && t - phaseAt > 0.08) {
-        if (phase === 'in') state.cabin.breath('in', 3.6, view.fear);
-        if (phase === 'out' && !state.cabin.talking) state.cabin.breath('out', 3.2, view.fear);
+        if (phase === 'in') state.cabin.breath('in', 3.6, view.fear, near);
+        if (phase === 'out' && !state.cabin.talking) state.cabin.breath('out', 3.2, view.fear, near);
         phaseAt = 0;
       }
     }
@@ -313,9 +363,20 @@ function frame() {
     if (state.screen === 'ticket') view.lookTo = [[0.6, 0], [0.2, 0.1], [-0.7, 0]][Math.floor(Math.random() * 3)];
   }
 
+  // your eyes are closed, so the light goes down with the fear. A touch or a phone that is picked up brings it back
+  const lights = !state.feel?.belly.found || t < view.lightUntil || t - (state.feel.belly.moved ?? -99) < 12 || state.screen === 'ticket' || LIGHT;
+  view.night = ease(view.night, lights ? 0 : d?.stage === 'breathing' ? 0.35 + 0.35 * (1 - view.fear) : 0.94, lights ? 6 : 0.5);
+  $('night').style.opacity = view.night < 0.01 ? 0 : view.night.toFixed(2);
+  if (state.screen === 'landed' && state.feel && lights) noBelly(); // you are looking at the stub, so the light stays on
+
   // drawn at fifteen frames a second, like something filmed on paper
-  if (t - lastDraw < 1 / 15) return;
+  if (t - lastDraw >= 1 / 15) paint(t);
+}
+
+function paint(t) {
+  const d = state.director;
   lastDraw = t;
+  if (state.screen === 'ticket' && !$('b-belly').hidden) drawBelly($('b-belly').firstElementChild, still ? 2 : t);
   const nerve = clamp(view.fear * 1.05 - 0.05);
   pen.begin(nerve, Math.floor(t * (still ? 0 : 3 + nerve * 6)) % 97);
   // a sigh or a joke softens the face for a moment, the rest of the cabin has to be earned
@@ -329,7 +390,7 @@ function frame() {
   }
 }
 
-const params = new URLSearchParams(location.search);
+if (canTilt()) $('b-belly').hidden = $('t-belly').hidden = false;
 const wanted = params.get('with');
 const nth = Math.trunc(Number(params.get('flight')));
 const spoken = (navigator.language || '').slice(0, 2);
@@ -340,7 +401,10 @@ choose(first, nth >= 1 && nth <= FLIGHTS ? nth : undefined);
 show('ticket');
 packButton();
 paper();
-const fitAll = () => { stage.size(); if (state.screen === 'landed') redrawChart(); };
+const fitAll = () => {
+  if (stage.size()) paint(now()); // a new size wipes the paper, so draw at once and not a moment later
+  if (state.screen === 'landed') redrawChart();
+};
 addEventListener('resize', fitAll);
 document.addEventListener('screen', fitAll);
 fitAll();

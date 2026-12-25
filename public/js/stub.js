@@ -54,7 +54,16 @@ function drawChart(c, w, h, sum, name, note = 'your pace') {
   c.fillText(`${name}'s fear (story)`, L, 14);
 
   const good = sum.cycles.filter((x) => x.total > 1.2 && x.total < 20);
-  if (good.length >= 3) {
+  if (sum.curve?.length > 40) { // with the phone on your belly this is not a count but your breath itself
+    const deep = sum.curve.map(([, h]) => Math.abs(h)).sort((a, b) => a - b)[Math.floor(sum.curve.length * 0.92)] || 1;
+    const room = (B - T) * 0.24;
+    const wave = sum.curve.filter((_, i) => i % 2 === 0).map(([t, h]) => [X(t), B - (B - T) * 0.32 - Math.max(-1.2, Math.min(1.2, h / deep)) * room]);
+    pen.line(wave, 2.3, { color: BLUE, taper: 0.1, raw: true, amp: 0.3 });
+    c.fillStyle = BLUE;
+    c.textAlign = 'right';
+    c.fillText('your breath', R, 14);
+    c.textAlign = 'left';
+  } else if (good.length >= 3) {
     const line = good.map((x) => [X(x.at - x.total / 2), P(60 / x.total)]);
     pen.line(line, 2.6, { color: BLUE, taper: 0.1 });
     for (const [x, y] of line) pen.dot(x, y, 4.6, BLUE);

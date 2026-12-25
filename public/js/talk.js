@@ -37,6 +37,15 @@ export function ask(open) {
   $('said').value = '';
   $('said').placeholder = 'or type it';
   $('b-mic').hidden = !reach || !Mic.ok();
+  if (state.feel && reach) handsFree(state.director);
+}
+
+/** With your eyes closed there is no button to find. If this page may listen already, it simply does. */
+async function handsFree(d) {
+  try {
+    const may = await navigator.permissions.query({ name: 'microphone' });
+    if (may.state === 'granted' && Mic.ok() && state.director === d && d.open && !state.mic) speakUp();
+  } catch {} // some browsers do not answer that question, and then you simply go on breathing
 }
 
 /** What they say while the question is still open is written on the same card. */
@@ -175,6 +184,8 @@ export function clearCabin() {
   state.flightNo++;
   ask(false);
   state.mic?.cancel();
+  state.feel?.stop();
+  state.feel = null;
   const c = state.cabin;
   c?.quiet();
   c?.end(0.8);

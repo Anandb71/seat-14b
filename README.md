@@ -10,6 +10,8 @@ About two minutes, sound on. No login, on a laptop or a phone. It works in airpl
 
 Seat 14B is a breathing exercise that takes about two minutes. You sit next to someone who is frightened and too proud to say so. Hold the space bar to breathe in, let go to breathe out. They copy you. As you slow down their voice comes down with you, from panic to shaky talk to a sigh to a whisper, and then they fall asleep in the next seat.
 
+**On a phone there is nothing to press.** Lie down, put it on your belly and close your eyes. The phone feels your belly rise and fall, and they copy your real breath.
+
 On the way they tell you why they are flying.
 
 * **Murugan** drove a bus for thirty four years and wants to know where the brake is. (Tamil)
@@ -60,7 +62,7 @@ In a hurry? The small numbers at the top of the ticket open any of the three fli
 
 **Once you start breathing, the story only comes on your breath out.**
 
-Hold, and your hand on the armrest rises, and a moment later so does theirs. Let go, and the next line comes. Every recorded line is nine words or fewer so that it fits inside one slow breath. That single rule ties the voice to your breathing, keeps most of the talking out of your breath in, and hides the wait for live answers.
+Hold, and your hand on the armrest rises, and a moment later so does theirs. Let go, and the next line comes. Every line of theirs is nine words or fewer so that it fits inside one slow breath. That single rule ties the voice to your breathing, keeps most of the talking out of your breath in, and hides the wait for live answers.
 
 There is no circle and no score on the screen while you fly. What tells you how you are doing is the voice, the face, and the drawing itself. Everything is drawn in code by a small pen engine ([ink.js](public/js/ink.js)), and the amount of scratching and trembling in the lines is the amount of fear in the seat. Calm down and the paper gets clean.
 
@@ -72,7 +74,7 @@ The voice is the interface, so most of this project is Sarvam.
 
 | What happens | Sarvam product | Where |
 |---|---|---|
-| The heart of each story, four or five lines a flight, is performed three ways: shaky, plain and hushed. Your breathing picks which one you hear | Sarvam's latest TTS model, recorded ahead of time | [record.js](scripts/record.js), [cast/](public/js/cast) |
+| The heart of each story, four or five lines a flight, is performed three ways: shaky, plain and hushed. Your breathing picks which one you hear. When your eyes are closed, the cabin crew tells you what to do | Sarvam's latest TTS model, recorded ahead of time | [record.js](scripts/record.js), [cast/](public/js/cast) |
 | Every take is listened to again. A take with the wrong words loses, the best acted of the rest is kept, and anything doubtful is flagged to be checked by ear | Saaras v4 | [record.js](scripts/record.js) |
 | You answer out loud, in English or any of 22 Indian languages | Saaras v4 | [hear.js](api/hear.js) |
 | Was that kind, rude, alarming, or is the person themselves in trouble? | Sarvam Prism, seven questions in one call | [reply.js](lib/reply.js) |
@@ -86,6 +88,7 @@ After a flight the landing card says what was live and how fast. You can play on
 ```mermaid
 flowchart LR
   you([You hold and let go]) --> breath[breath.js<br>pace]
+  belly([Your belly tips the phone]) --> feel[belly.js<br>in or out?] --> breath
   breath --> director[director.js<br>fear, story, timing]
   director -->|shaky, plain or hushed| bank[(Recorded lines)]
   director --> scene[ink.js, scene.js<br>face, hands, storm]
@@ -107,15 +110,16 @@ Run these again with `node scripts/measure.js ladder`, `manners` or `latency`. T
 
 * **Does the voice really come down?** The same 56 lines in the same voices, three ways. The hushed ones are real whispers: in each of the 56, a clear pitch is gone from more than 60 percent of the clip. Before we level the files, loudness also fell in 106 of 112 steps from shaky to plain to hushed. Part of the drop is by request. [docs/VOICE.md](docs/VOICE.md)
 * **How long does a live answer take?** On the live site, a reply was judged, written twice, read and picked in a median of 328 ms (16 answers in four languages, on our server in Mumbai). A new line was ready to play after a median of 2.0 seconds, asked from the other side of the world. The passenger says "hmm" at once, and your own breath hides the rest. [docs/LATENCY.md](docs/LATENCY.md)
+* **Can a phone on a belly feel a breath?** On 13 public recordings of sleeping and resting people it noticed 927 of 947 turns between in and out, half a second after they happened. Nobody has tried it on a real belly yet, that comes next. [docs/BELLY.md](docs/BELLY.md)
 * **Does Prism read the room?** It matched the expected mood on 37 of 40 replies. Two misses were Malayalam insults that it found too polite, and once it was more worried than it had to be. The cut offs were set while looking at the first 30, so treat it as a smoke test. [docs/MANNERS.md](docs/MANNERS.md)
 
 ## What it does not do
 
-* It does not measure your breath. It counts how long you hold and let go, and says so on the landing card.
+* With the space bar it does not measure your breath. It counts how long you hold and let go, and says so on the landing card. With the phone on your belly it reads the tilt of the phone. That is a real breath, but a simple measurement and not a medical one.
 * It is practice, not treatment. The evidence for slow breathing is mixed. A review of 12 trials found a small to medium effect on stress compared with doing no breathwork [2]. A blinded trial with 400 people, the largest of its kind according to its authors, found that breathing 5.5 times a minute did no better than a placebo pace of 12 [3]. Both groups felt better than when they started.
 * Two minutes is a taster. A review of 58 trials linked sessions under five minutes with weaker results [4], so there is a five minute flight too, where you go on breathing next to someone who talks in their sleep.
 * The passengers are fictional and the voices are AI generated. I speak Tamil, Malayalam, Hindi and English, which is why those are the four languages here.
-* Calming a character by breathing is not a new idea. Sesame Street has a lovely app where children calm a monster this way. At Ease on itch.io lets you guide somebody through a panic attack, and other games there use the same hold and let go control. In a short search I have not found one with a grown stranger whose voice you hear settling, and who answers what you say.
+* Calming a character by breathing is not a new idea. Sesame Street has a lovely app where children calm a monster this way. At Ease on itch.io lets you guide somebody through a panic attack, and other games there use the same hold and let go control. Feeling a breath with a phone on the belly is not new either, BellyBio did it on iPhones years ago. In a short search I have not found one with a grown stranger whose voice you hear settling, and who answers what you say.
 
 ## Please be gentle with yourself
 
@@ -125,7 +129,7 @@ The app looks for signs of real distress in what you type or say, first with a l
 
 ## Privacy
 
-There are no accounts and there is no database. Your logbook stays in your browser, and you can tear it up there. If you answer a passenger, your words or your voice clip go to Sarvam to be understood, and your last answer is sent again on the next flight so that the passenger can remember it. If you speak a line for your logbook, that clip goes to Sarvam to be written down. If you type it, it stays with you. How long Sarvam keeps it depends on the data policy of the account behind the key.
+There are no accounts and there is no database. Your logbook stays in your browser, and you can tear it up there. The tilt of your phone never leaves the page. If you answer a passenger, your words or your voice clip go to Sarvam to be understood, and your last answer is sent again on the next flight so that the passenger can remember it. If you speak a line for your logbook, that clip goes to Sarvam to be written down. If you type it, it stays with you. How long Sarvam keeps it depends on the data policy of the account behind the key.
 
 ## Recording your own cast
 

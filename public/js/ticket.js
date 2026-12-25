@@ -98,6 +98,13 @@ export async function fetchVoices(f) {
   return m;
 }
 
+/** What the crew says to people who lie down. */
+export async function fetchCrew() {
+  const m = await voiceList('crew');
+  for (const { file } of clipList('crew')) if (m.clips[file]) voice(`crew/${file}`, m.clips[file].v);
+  return m;
+}
+
 /** Fetch one recording, once. If it fails it can be asked for again. A new take has a new address, so nobody hears an old one. */
 function voice(k, v, after) {
   if (state.files.has(k)) return state.files.get(k);
@@ -118,4 +125,26 @@ export function packButton() {
     b.disabled = true;
     try { await packEverybody(voiceList, (n, all) => { b.textContent = `Packing ${n} of ${all}`; }); ready(); } catch { b.textContent = 'That did not work, try again'; b.disabled = false; }
   };
+}
+
+/** A drawing that explains itself: somebody lies down, and the phone on their belly goes up and down. */
+export function drawBelly(canvas, t) {
+  const [w, h] = [92, 40];
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+  const c = canvas.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, w, h);
+  const pen = new Pen(c);
+  pen.begin(0, Math.floor(t * 3) % 97);
+  const full = 0.5 - 0.5 * Math.cos(t * 0.85);
+  const up = full * 6.5;
+  pen.line([[2, 37], [46, 37.6], [90, 37]], 2, { amp: 0.5 });
+  pen.dot(11, 28.5, 6.4);
+  pen.line([[18, 31], [27, 27], [36, 26 - up * 0.4], [45, 24.5 - up], [55, 28 - up * 0.3], [66, 31.5], [78, 32], [87, 28]], 2.6, { taper: 0.25, amp: 0.4 });
+  c.translate(45, 21.5 - up);
+  c.rotate(0.03 + full * 0.2);
+  const phone = [[-11, -2.6], [11, -2.6], [11, 1.6], [-11, 1.6]];
+  pen.wash(phone, '#b63a26', { raw: true, amp: 0.2 });
+  pen.line(phone, 1.6, { closed: true, raw: true, amp: 0.2 });
 }

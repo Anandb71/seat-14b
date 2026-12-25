@@ -204,10 +204,13 @@ export class Stage {
     const dpr = Math.min(window.devicePixelRatio || 1, 2) * this.sharp;
     this.w = r.width;
     this.h = r.height;
-    this.canvas.width = Math.round(r.width * dpr);
-    this.canvas.height = Math.round(r.height * dpr);
     this.dpr = dpr;
     this.frame = frameFor(r.width, r.height);
+    const [w, h] = [Math.round(r.width * dpr), Math.round(r.height * dpr)];
+    if (this.canvas.width === w && this.canvas.height === h) return false;
+    this.canvas.width = w;
+    this.canvas.height = h;
+    return true;
   }
 
   /** Where a point of the picture is on the screen, in css pixels. */

@@ -15,7 +15,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import './env.js';
-import { CAST, CAST_IDS, MOODS, clipList } from '../public/js/cast.js';
+import { CAST, CREW, MOODS, VOICES, clipList } from '../public/js/cast.js';
 import { say, hear, script, directions } from '../lib/sarvam.js';
 import { measure, readWav, sameWords } from '../lib/acoustics.js';
 
@@ -24,10 +24,10 @@ const args = process.argv.slice(2);
 const force = args.includes('--force');
 const whispers = args.includes('--whispers');
 const only = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
-const ids = args.filter((a) => CAST_IDS.includes(a));
-const strange = args.filter((a) => !CAST_IDS.includes(a) && !['--force', '--flat', '--whispers'].includes(a) && !/^--only=./.test(a));
+const ids = args.filter((a) => VOICES.includes(a));
+const strange = args.filter((a) => !VOICES.includes(a) && !['--force', '--flat', '--whispers'].includes(a) && !/^--only=./.test(a));
 if (strange.length) {
-  console.error(`I do not know "${strange.join('", "')}". Passengers: ${CAST_IDS.join(', ')}. Options: --force, --flat, --whispers, --only=a,b. Nothing was changed.`);
+  console.error(`I do not know "${strange.join('", "')}". People: ${VOICES.join(', ')}. Options: --force, --flat, --whispers, --only=a,b. Nothing was changed.`);
   process.exit(1);
 }
 const TAKES = { fear: 3, shaky: 3, unsure: 2, relief: 4, plain: 2, warm: 2, laugh: 3, hush: 3 };
@@ -95,11 +95,11 @@ if (!process.env.SARVAM_API_KEY) {
   process.exit(1);
 }
 
-for (const id of ids.length ? ids : CAST_IDS) {
-  const who = CAST[id];
+for (const id of ids.length ? ids : VOICES) {
+  const who = id === 'crew' ? CREW : CAST[id];
   const dir = path.join(ROOT, 'public/voice', id);
   const raw = path.join(ROOT, '.takes', id);
-  for (const d of [dir, raw]) for (const n of ['', '2', '3']) fs.mkdirSync(path.join(d, n), { recursive: true });
+  for (const d of [dir, raw]) for (const n of id === 'crew' ? [''] : ['', '2', '3']) fs.mkdirSync(path.join(d, n), { recursive: true });
   const mf = path.join(ROOT, 'public/voice', `${id}.json`);
   const old = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')) : { clips: {} };
   const clips = {};

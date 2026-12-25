@@ -5,10 +5,13 @@ import murugan from './cast/murugan.js';
 import iqbal from './cast/iqbal.js';
 import leela from './cast/leela.js';
 import naina from './cast/naina.js';
+import crew from './cast/crew.js';
 
 export const CAST = { murugan, iqbal, leela, naina };
 export const CAST_IDS = Object.keys(CAST);
 export const FLIGHTS = 3;
+export const CREW = crew;
+export const VOICES = [...CAST_IDS, 'crew']; // everybody who has recordings
 
 /** How a line is acted. When the voice model can take acting directions they are added on the server (see .env.example). */
 export const MOODS = {
@@ -32,8 +35,12 @@ export function flight(id, n = 1) {
   return { ...who, ...f, id, n, lines };
 }
 
-/** Every recording of one passenger: [{ file, line, mood, text, en }] */
+/** What the crew says, in the same shape as the lines of a passenger. */
+export const crewLines = () => Object.fromEntries(Object.entries(CREW.lines).map(([name, l]) => [name, { ...l, clip: `crew/${name}`, crew: true }]));
+
+/** Every recording of one passenger, or of the crew: [{ file, line, mood, text, en }] */
 export function clipList(id, only) {
+  if (id === 'crew') return Object.entries(CREW.lines).map(([line, l]) => ({ file: line, line, mood: l.feel, text: l.text, en: '' }));
   const out = new Map();
   for (let n = 1; n <= FLIGHTS; n++) {
     if (only && n !== only) continue;

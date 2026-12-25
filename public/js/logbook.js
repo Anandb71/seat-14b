@@ -10,7 +10,7 @@ function row(f) {
   const known = Object.hasOwn(CAST, f.who);
   const t = known ? flight(f.who, Math.min(FLIGHTS, Math.max(1, Math.trunc(f.n) || 1))) : null;
   const pace = paceWords(f.start, f.end);
-  const facts = [`${km(f.seconds)} km`, f.alone ? 'you only watched' : f.listened ? 'listened' : pace && `pace ${pace}`, FELT[f.felt] && `you felt ${FELT[f.felt].word}`].filter(Boolean);
+  const facts = [`${km(f.seconds)} km`, f.alone ? 'you only watched' : f.listened ? 'listened' : pace && `pace ${pace}`, f.belly && 'phone on your belly', FELT[f.felt] && `you felt ${FELT[f.felt].word}`].filter(Boolean);
   return el('li', {},
     el('div', { className: 'when' }, el('b', { textContent: day(f.at) }), el('span', { textContent: t ? `${t.from[0]} to ${t.to[0]}` : '' })),
     el('div', { className: 'what' },

@@ -22,6 +22,12 @@ const NEXT = {
 function paceLine(sum, name, who) {
   const them = who.they === 'he' ? 'him' : 'her';
   if (sum.alone) return `You only watched tonight, so ${name} settled as far as ${who.they} could alone. Hold ${touch() ? 'the lower half of the screen' : 'the space bar'} next time, and breathe with ${them}.`;
+  if (sum.belly) {
+    const words = paceWords(sum.paceStart, sum.paceEnd);
+    if (!words) return 'The phone felt too few breaths tonight to say anything about your pace.';
+    return `Your breath, felt by the phone on your belly: ${words.startsWith('a steady') ? `${words} a minute.` : `${sum.paceStart.toFixed(1)} a minute at first, ${sum.paceEnd.toFixed(1)} by the end.`}`;
+  }
+  if (sum.tried && sum.listened) return 'The phone could not feel your breath tonight, so you listened. That counts. Next time try a spot a little lower, and nothing thick in between.';
   if (sum.listened) return 'You listened tonight. That counts.';
   if (!sum.paceStart) return sum.presses > 12 ? 'Those were too quick to count as breaths. Try about four seconds in, and a little longer out.' : 'Too few breaths tonight to say anything about your pace.';
   const words = paceWords(sum.paceStart, sum.paceEnd);
@@ -36,11 +42,12 @@ export function land() {
   const d = state.director;
   const who = state.tonight;
   const sum = (state.sum = d.summary());
+  if (sum.belly) sum.curve = state.feel?.belly.curve.map(([t, h]) => [t - d.t0, h]); // your real breath, for the chart
   const name = firstName();
   const said = state.said?.text;
   view.sign = true;
-  state.cabin.chime();
-  const log = addFlight({ at: Date.now(), who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null });
+  if (!d.soft) state.cabin.chime(); // nobody rings a bell next to somebody who may be asleep
+  const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null });
 
   later(() => {
     show('landed');
@@ -49,6 +56,7 @@ export function land() {
     state.title = sum.passengerAsleep ? `${who.name} fell asleep next to you.` : `${who.name} was only resting, ${who.they} says.`;
     $('l-title').textContent = state.title;
     $('l-pace').textContent = paceLine(sum, name, who);
+    $('l-how').textContent = sum.belly ? 'Your breath is read from the way your belly tips the phone. That is a simple measurement and not a medical one.' : 'Pace is counted from your presses, not measured from your lungs.';
     const talk = $('l-talk');
     talk.replaceChildren();
     if (said && state.answered) {
@@ -72,7 +80,7 @@ export function land() {
     chart($('chart'), sum, name);
     $('l-title').focus({ preventScroll: true }); // the title, not a button: people are still breathing with the space bar
   }, 3600);
-  later(() => state.cabin.end(4), 4200);
+  later(() => state.cabin.end(d.soft ? 25 : 4), d.soft ? 500 : 4200);
 }
 
 /** One plain line about what was live tonight, right under the words it made. The flight recorder has the rest. */

@@ -32,8 +32,9 @@ export class Director {
    * @param {number} [o.fear]
    * @param {boolean} [o.listen]  breathe along without pressing anything
    * @param {number} [o.long]     stay in the air this many seconds, breathing next to someone asleep
+   * @param {object} [o.belly]    the phone lies on your belly and feels you breathe: { still(), begin(), learn(asked, t) }, see belly.js
    */
-  constructor({ lines, plan, seconds, on, fear = START_FEAR, listen = false, long = 0 }) {
+  constructor({ lines, plan, seconds, on, fear = START_FEAR, listen = false, long = 0, belly = null }) {
     this.lines = lines;
     this.plan = [...plan];
     this.scale = fear / START_FEAR; // later flights start calmer, so every step is smaller
@@ -58,6 +59,10 @@ export class Director {
     this.chose = listen; // asked to just listen, so one stray tap should not leave them alone
     this.long = long;
     this.listened = listen;
+    this.belly = belly;
+    this.led = 0; // breaths that the crew has led
+    this.asked = []; // when you were asked to breathe in and out
+    this.soft = this.tried = !!belly; // your eyes are closed, so nobody wakes you up at the end
     this.history = [{ t: 0, fear }];
     this.spoken = []; // which take of each story line you heard
     this.pressed = false;
@@ -78,7 +83,14 @@ export class Director {
     for (const clip of ['open', 'pride', 'copy']) {
       this.queue.push({ at, clip });
       at += this.seconds(clip) + 0.75;
-      if (clip === 'open') this.hintAt = at; // the one instruction comes early, while they are still talking
+      if (clip === 'open' && !this.belly) this.hintAt = at; // the one instruction comes early, while they are still talking
+    }
+    if (this.belly) {
+      this.chose = true; // until the phone can feel you, you only follow
+      for (const clip of ['lie', 'put', 'close']) {
+        this.queue.push({ at, clip });
+        at += this.seconds(clip) + (clip === 'put' ? 1.8 : 0.7);
+      }
     }
     this.introEnds = at;
     this.quietSince = at;
@@ -143,9 +155,53 @@ export class Director {
     if (cycle) this.finish(cycle, t);
   }
 
-  /** On a long flight you go on breathing next to someone who is already asleep. */
+  /** On a long flight, and with your eyes closed, you go on breathing next to someone who is already asleep. */
   quietly() {
-    return this.long > 0 && (this.stage === 'asleep' || this.stage === 'resting');
+    return (this.long > 0 || this.soft) && (this.stage === 'asleep' || this.stage === 'resting');
+  }
+
+  /** The phone lies on your belly, but which way does it tip when you breathe in? The crew leads two breaths to find out. */
+  lead(t) {
+    const b = this.breath;
+    if (!this.led) {
+      if (this.talking(t) || this.queue.length) return;
+      this.waitedFrom ??= t;
+      if (!this.belly.still() && t - this.waitedFrom < 15) return; // you are still looking for a good place
+      this.belly.begin();
+    } else if (b.phase === 'in') {
+      if (t - b.since < GUIDE.in) return;
+      this.asked.push([t, 'out']);
+      this.release(t);
+      this.speak(`out${this.led}`, t); // what the passenger wanted to say comes right after this
+      return;
+    } else {
+      if (t - b.since < GUIDE.out || this.talking(t) || this.queue.length) return;
+      const sure = this.led > 1 ? this.belly.learn(this.asked, t) : 0;
+      if (sure > (this.led > 2 ? 0.45 : 0.6)) return this.follow(t);
+      if (this.led > 2) return this.letGo(t);
+    }
+    this.asked.push([t, 'in']);
+    this.press(t, false);
+    this.speak(`in${++this.led}`, t);
+  }
+
+  /** From here on your real breath leads. */
+  follow(t) {
+    this.belly.found = true;
+    this.chose = false;
+    this.quietSince = t;
+    this.speak('found', t);
+  }
+
+  /** The phone feels nothing, or you would rather hold the screen. */
+  letGo(t, byHand = false) {
+    this.belly = null;
+    this.chose = this.auto = this.listened = !byHand;
+    this.queue = this.queue.filter((q) => !this.lines[q.clip]?.crew);
+    this.quietSince = t;
+    if (byHand) this.soft = false; // your eyes are open
+    this.on.hint?.(byHand ? 'how' : 'lost');
+    if (!byHand) this.speak('lost', t);
   }
 
   /** A breath is complete. This is where fear moves. */
@@ -224,7 +280,7 @@ export class Director {
     this.nags++;
     this.nagStep = this.step;
     this.quick = 0;
-    const show = this.nags % 2 === 0;
+    const show = this.nags % 2 === 0 && !this.soft; // nobody can watch a hand with their eyes closed
     this.queue.push({ at: t + 0.25, clip: show ? 'fast2' : 'fast1' });
     if (show) { this.guideFrom = t + 2.5; this.on.hint?.('follow'); } // "watch my hand", and there is something to watch
     return true;
@@ -292,9 +348,9 @@ export class Director {
   sleep(t) {
     this.feel(-this.fear, t);
     this.sleptAt = t;
-    if (!this.long) this.breath.forget();
+    if (!this.long && !this.soft) this.breath.forget();
     this.set('asleep');
-    this.landAt = Math.max(t + 6.5, this.t0 + this.long);
+    this.landAt = Math.max(t + (this.soft ? 45 : 6.5), this.t0 + this.long); // with your eyes closed there is no hurry
     this.murmurAt = t + 25;
   }
 
@@ -334,6 +390,7 @@ export class Director {
       this.release(t);
       if (!this.talking(t) && !this.saidLong) { this.saidLong = true; this.queue.unshift({ at: t, clip: 'long' }); }
     }
+    if (this.belly && !this.belly.found && !this.landAt) { if (this.stage === 'breathing') this.lead(t); return; }
     if (this.chose && !this.auto && this.breath.phase !== 'in' && t - this.quietSince > 5) this.auto = true;
     if (this.stage === 'breathing' && this.waiting(t)) this.sayAnswer(t);
     if (this.auto) this.breatheAlong(t);
@@ -354,7 +411,7 @@ export class Director {
     if (this.landAt && t >= this.landAt && this.stage !== 'landed') {
       this.landAt = null;
       this.set('landed');
-      this.speak('wake', t + 0.0);
+      if (!this.soft) this.speak('wake', t);
     }
   }
 
@@ -381,6 +438,8 @@ export class Director {
     const n = mine.length;
     return {
       passengerAsleep: this.sleptAt !== undefined,
+      belly: !!this.belly?.found, // these are breaths and not presses
+      tried: this.tried, // the phone was on your belly, whether it felt anything or not
       listened: this.listened && n < 5,
       alone: this.listened && !this.chose && n < 5, // nobody breathed with them, and nobody said they would only listen
       presses: this.presses,

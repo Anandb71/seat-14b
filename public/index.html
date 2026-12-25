@@ -48,6 +48,8 @@
     </div>
     <p id="t-line" class="hand"></p>
     <button id="b-board" class="go">Take seat 14B</button>
+    <button id="b-belly" hidden><canvas width="1" height="1" aria-hidden="true"></canvas><span>Lie down, phone on your belly</span></button>
+    <p class="hand small" id="t-belly" hidden>It feels your real breath. Eyes closed, nothing to press.</p>
     <p class="hand small" id="t-calm">Two minutes before sleep, an exam or an interview. Sound on, please.</p>
     <fieldset id="cast"><legend>Who is in 14A tonight?</legend></fieldset>
     <div class="switches">
@@ -62,6 +64,7 @@
   <section id="flight" hidden aria-label="The flight">
     <div id="caption" class="paper" hidden><p id="c-line"></p><p id="c-en"></p></div>
     <canvas id="pad" aria-hidden="true"></canvas>
+    <button id="b-hold" hidden>Hold the screen instead</button>
     <div id="mine" class="paper hand" data-paper="#2f5673" hidden><p></p></div>
     <div id="hint" class="hand" hidden><p id="h-text"></p><p id="h-key" aria-hidden="true"><kbd>space</kbd></p><i id="h-tide"><b></b></i></div>
     <form id="ask" class="paper" hidden autocomplete="off" aria-labelledby="ask-q">
@@ -114,10 +117,12 @@
     <div id="kept" hidden><p>Kept: <q id="k-text" class="hand"></q> <button id="b-log2" class="link">Open your logbook</button></p><p id="k-care">If that was more than a hard day, Tele MANAS is free and somebody answers at any hour: <a href="tel:14416">14416</a>.</p></div>
     <dl id="l-facts"></dl>
     <details id="recorder"><summary>Flight recorder</summary><ol></ol></details>
-    <p class="fine">Pace is counted from your presses, not measured from your lungs. The passenger is fictional and the voice is AI generated. Need a real person? Tele MANAS: <a href="tel:14416">14416</a>.</p>
+    <p class="fine"><span id="l-how"></span> The passenger is fictional and the voice is AI generated. Need a real person? Tele MANAS: <a href="tel:14416">14416</a>.</p>
    </div>
   </section>
 </main>
+
+<div id="night" aria-hidden="true"></div>
 
 <dialog id="help" class="paper" role="alertdialog" aria-labelledby="h-title" aria-describedby="h-body">
   <h2 id="h-title" class="hand" tabindex="-1">Let us stop the story here.</h2>
@@ -136,6 +141,7 @@
   <div class="scroll" tabindex="0">
   <p>You sit in 14B. The person in 14A is frightened and copies the way you breathe. Slow down and their voice slowly comes down with you.</p>
   <p>Breathe softly, about four seconds in and four or five out. There is no prize for going slower than that, and nobody is asked to hold their breath.</p>
+  <p>On a phone you can lie down and put it on your belly. It feels you breathe by the way it tips, so there is nothing to press. That never leaves this page.</p>
   <p>Please do not use this while driving, in water, or when you have to stay alert. If you are pregnant, or have a heart, lung or seizure condition, ask your doctor before starting any breathing practice.</p>
   <p>Your logbook, with your last answer to each passenger, stays in this browser. What you type or say to a passenger is sent to Sarvam to be understood, and your last answer is sent again on the next flight so that they can remember it. If you speak a line for the logbook, that recording is sent to be written down. If you type it, it stays here. Tearing up the logbook deletes it from here.</p>
   <p>The app looks for signs of real distress in what you type or say, and stops the story if it notices any. It can miss things, so please do not rely on it.</p>

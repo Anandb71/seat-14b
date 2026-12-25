@@ -11,6 +11,8 @@ export const state = {
   flightNo: 0, // goes up with every boarding and every leaving, so late answers know they are late
   director: null,
   cabin: null,
+  feel: null, // the phone on your belly, see tilt.js
+  lying: false, // you lay down for this flight, so you will for the next one
   files: new Map(), // clip name to promise of bytes, fetched while the ticket is being read
   manifest: {},
   long: false,
@@ -23,7 +25,7 @@ export const state = {
   sum: null,
 };
 
-export const view = { fear: 0.9, breath: 0, theirs: 0, mine: 0, sleep: 0, talk: 0, blink: 0, flash: 0, dawn: 0, look: [0.4, 0], lookTo: [0.4, 0], shake: 0.25, sign: true, t: 0, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0 };
+export const view = { fear: 0.9, breath: 0, theirs: 0, mine: 0, sleep: 0, talk: 0, blink: 0, flash: 0, dawn: 0, look: [0.4, 0], lookTo: [0.4, 0], shake: 0.25, sign: true, t: 0, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, night: 0, lightUntil: 0 };
 
 // The clock of the flight, in seconds. It is the real one, so breaths are timed right even when the picture
 // cannot keep up, minus the time you were away: a hidden tab or a closed laptop is not a long breath.
