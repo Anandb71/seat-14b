@@ -8,10 +8,12 @@ import './scripts/env.js';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT) || 1414;
+const RULES = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers[0].headers; // the same security headers as in production
 const HOST = process.env.HOST || '127.0.0.1'; // set HOST=0.0.0.0 to try it on a phone on the same Wi Fi
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
 
 export const server = http.createServer(async (req, res) => {
+  for (const { key, value } of RULES) res.setHeader(key, value);
   let pathname;
   try {
     pathname = decodeURIComponent(new URL(req.url, 'http://local').pathname);
@@ -23,6 +25,7 @@ export const server = http.createServer(async (req, res) => {
     const file = path.join(ROOT, 'api', `${api[1]}.js`);
     if (!fs.existsSync(file)) return res.writeHead(404).end('No such route');
     try {
+      req.direct = true; // nobody stands between us and the visitor, see guard.js
       return await (await import(pathToFileURL(file))).default(req, res);
     } catch (e) {
       console.error(e);

@@ -2,14 +2,14 @@
 //
 //   node scripts/measure.js ladder     does the voice really come down? reads the recordings, needs no key
 //   node scripts/measure.js manners    does Prism read replies the way a person would? 40 labelled replies
-//   node scripts/measure.js latency    how long does a live answer take, start to finish?
+//   node scripts/measure.js latency    how long does a live answer take, start to finish? about 80 small calls
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './env.js';
 import { CAST, CAST_IDS, MOODS } from '../public/js/cast.js';
-import { answer, feel, mood } from '../lib/reply.js';
+import { answer, feel, fit, mood } from '../lib/reply.js';
 import { sayStream } from '../lib/sarvam.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -39,7 +39,7 @@ function ladder() {
   md += '| Passenger | Language | Mood | Lines | Loudness (dBFS) | Pitch (Hz) | Letters a second | Voiced |\n|---|---|---|---|---|---|---|---|\n';
   for (const r of rows) md += `| ${r.who} | ${r.lang} | ${r.mood} | ${r.n} | ${r.db.toFixed(1)} | ${Math.round(r.f0)} | ${r.rate.toFixed(1)} | ${Math.round(r.voiced * 100)}% |\n`;
   md += `\nMedians. Out of ${pairs} steps down (shaky to plain, plain to hushed, same sentence, same voice), loudness fell in ${falls}.\n\n`;
-  md += `What to know before trusting this:\n\n* The recorder picks the best of two to four takes for each mood, and loudness is part of how it picks. So this shows what the finished recordings do, not what a random take would do.\n* "Voiced" is the share of the clip where a clear pitch was found. A real whisper has very little. A low number for hushed lines means it is whispering and not only speaking softly.\n* Pitch readings on whispered clips are unreliable, because there is little pitch to read.\n* Saaras heard ${all.filter((c) => c.match >= 0.86).length} of ${all.length} recordings closely enough to the script (0.86 or better on a letter by letter match). Most of the rest are Tamil, where Saaras writes spoken forms in their textbook spelling.\n`;
+  md += `What to know before trusting this:\n\n* The recorder picks the best of two to four takes for each mood, and loudness is part of how it picks. So this shows what the finished recordings do, not what a random take would do.\n* "Voiced" is the share of the clip where a clear pitch was found. A real whisper has very little. A low number for hushed lines means it is whispering and not only speaking softly.\n* Pitch readings on whispered clips are unreliable, because there is little pitch to read.\n* Part of the drop is by request. Each calmer mood is also asked for at a slower pace (${['shaky', 'plain', 'hush'].map((m) => MOODS[m].pace).join(', ')}) and a little less loudness (${['shaky', 'plain', 'hush'].map((m) => MOODS[m].loudness).join(', ')}).\n* The files you hear are levelled afterwards by us, to 17, 18 and 21 dB below full scale, so that a whisper survives a phone speaker. The order stays the same, the distance gets smaller.\n* Saaras heard ${all.filter((c) => c.match >= 0.86).length} of ${all.length} recordings closely enough to the script (0.86 or better on a letter by letter match). The recorder asks for the rest to be checked by ear. The usual reason is a spoken form written in its textbook spelling.\n`;
   fs.writeFileSync(path.join(DOCS, 'VOICE.md'), md);
   console.log(md);
 }
@@ -73,21 +73,24 @@ async function latency() {
   const rows = [];
   for (let round = 0; round < 2; round++) for (const [who, said] of T) {
     const t = performance.now();
-    const [, lines] = await Promise.all([feel(who, 1, said), answer(who, 1, said)]);
+    const [, written] = await Promise.all([feel(who, 1, said), answer(who, 1, said)]);
+    const lines = await fit(written, said);
     const words = performance.now() - t;
     if (!lines.answer) { rows.push({ who, words, refused: true }); continue; }
     const p = CAST[who];
-    const r = await sayStream({ text: MOODS.warm.tag + lines.answer.text, lang: p.lang, ...p.voice, pace: MOODS.warm.pace });
+    const r = await sayStream({ text: lines.answer.text, mood: 'warm', lang: p.lang, ...p.voice, ...MOODS.warm });
     let first;
     for await (const c of r.body) first ??= c && performance.now() - t;
     rows.push({ who, words, first, all: performance.now() - t });
   }
   const good = rows.filter((r) => r.all);
   const show = (k) => `${Math.round(median(good.map((r) => r[k])))} ms (${Math.round(Math.min(...good.map((r) => r[k])))} to ${Math.round(Math.max(...good.map((r) => r[k])))})`;
-  const md = `# How long does a live answer take?\n\n${good.length} typed answers, from our server to Sarvam and back, from one machine in India on ${today}. Median, then fastest to slowest.\n\n| From the moment you press "Say it" | |\n|---|---|\n| Prism has judged it and Sarvam 105B has written the reply (both at once) | ${show('words')} |\n| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n\n${rows.length - good.length} of ${rows.length} written lines were refused by our own checks (wrong script, too long, roles swapped) and would have used a recorded answer.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so you rarely notice any of this. A spoken answer adds the time Saaras needs to write it down.\n`;
+  const md = `# How long does a live answer take?\n\n${good.length} typed answers, from our server to Sarvam and back, from one machine in India on ${today}. Median, then fastest to slowest.\n\n| From the moment our server gets your words | |\n|---|---|\n| Prism has judged them, Sarvam 105B has written a reply, and Prism has checked that reply | ${show('words')} |\n| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n\n${rows.length - good.length} of ${rows.length} written lines were refused by our own checks (wrong script, too long, roles swapped, not fit to say) and would have used a recorded answer.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so most of this hides behind your own breath. Your network comes on top, and a spoken answer adds the time Saaras needs to write it down.\n\nThis runs next to the server, not in a browser. In the app, the flight recorder on the landing card shows the real times of your own flight.\n`;
   fs.writeFileSync(path.join(DOCS, 'LATENCY.md'), md);
   console.log(md);
 }
 
 fs.mkdirSync(DOCS, { recursive: true });
-await ({ ladder, manners, latency })[process.argv[2]]?.();
+const run = { ladder, manners, latency }[process.argv[2]];
+if (run) await run();
+else console.log('Say which one: node scripts/measure.js ladder, manners or latency. Only ladder works without a key.');

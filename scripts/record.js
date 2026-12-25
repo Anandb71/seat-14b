@@ -4,7 +4,9 @@
 //   node scripts/record.js murugan --force               one passenger from scratch
 //   node scripts/record.js leela --only=relief,2/wake    a few lines, or --only=3 for a whole flight
 //
-// Needs ffmpeg. For acted takes set TTS_MODEL and TTS_TAGS=1 (see .env.example). Raw takes stay in .takes/ (git ignored).
+// Needs ffmpeg and a key. Lines whose words, voice and mood have not changed are left alone, so running this with the
+// public voice will not replace the acted recordings that ship with the project. --force does.
+// Raw takes stay in .takes/ (git ignored).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import './env.js';
 import { CAST, CAST_IDS, MOODS, clipList } from '../public/js/cast.js';
-import { say, hear, forModel, ttsTags } from '../lib/sarvam.js';
+import { say, hear, script, directions } from '../lib/sarvam.js';
 import { measure, readWav, sameWords } from '../lib/acoustics.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -68,9 +70,17 @@ function finish(buf, m, mood, out) {
   return +(n / rate).toFixed(2);
 }
 
+/** Changes when the words, the voice or the mood change, and not when the model behind them does. */
+export const signature = (c, voice) => crypto.createHash('sha1').update(JSON.stringify([c.text, c.mood, voice])).digest('hex').slice(0, 10);
+
 async function pool(jobs, size, fn) {
   let i = 0;
   await Promise.all(Array.from({ length: size }, async () => { while (i < jobs.length) await fn(jobs[i++]); }));
+}
+
+if (!process.env.SARVAM_API_KEY) {
+  console.error('Recording needs SARVAM_API_KEY. Nothing was changed.');
+  process.exit(1);
 }
 
 for (const id of ids.length ? ids : CAST_IDS) {
@@ -86,7 +96,7 @@ for (const id of ids.length ? ids : CAST_IDS) {
   const all = clipList(id);
   for (const c of all) {
     const M = MOODS[c.mood];
-    const sig = crypto.createHash('sha1').update(JSON.stringify([c.spoken, who.voice, M, ttsTags()])).digest('hex').slice(0, 10);
+    const sig = signature(c, who.voice);
     const had = old.clips[c.file];
     const wanted = !only || only.includes(c.line) || only.includes(c.file) || only.includes(c.file.split('/')[0]);
     if (had && (!wanted || (!force && had.sig === sig)) && fs.existsSync(path.join(dir, `${c.file}.mp3`))) clips[c.file] = had;
@@ -97,8 +107,8 @@ for (const id of ids.length ? ids : CAST_IDS) {
     const takes = [];
     await Promise.all(Array.from({ length: TAKES[c.mood] }, async (_, k) => {
       try {
-        const r = await say({ text: c.spoken, lang: who.lang, ...who.voice, pace: +(c.M.pace * (who.voice.pace || 1)).toFixed(2), loudness: c.M.loudness });
-        chars += forModel(c.spoken).length;
+        const r = await say({ text: c.text, mood: c.mood, lang: who.lang, ...who.voice, ...c.M });
+        chars += script(c.text, c.mood).length;
         fs.writeFileSync(path.join(raw, `${c.file}.${k + 1}.wav`), r.audio);
         const m = measure(r.audio, c.text);
         m.voicedFrom = firstVoiced(r.audio);
@@ -109,7 +119,10 @@ for (const id of ids.length ? ids : CAST_IDS) {
         console.log(`  ${c.file} take ${k + 1} failed: ${e.message}`);
       }
     }));
-    if (!takes.length) return;
+    if (!takes.length) { // keep what we had, a failed night in the studio should not silence anybody
+      if (old.clips[c.file]) clips[c.file] = old.clips[c.file];
+      return;
+    }
     takes.sort((a, b) => b.s - a.s);
     const best = takes[0];
     const dur = finish(best.audio, best.m, c.mood, path.join(dir, `${c.file}.mp3`));
@@ -118,6 +131,9 @@ for (const id of ids.length ? ids : CAST_IDS) {
     if (best.match < 0.86) console.log(`  check by ear: ${c.file} heard as "${best.heard}"`);
   });
   const order = all.map((c) => c.file).filter((f) => clips[f]);
-  fs.writeFileSync(mf, JSON.stringify({ voice: who.voice.speaker, acted: ttsTags(), clips: Object.fromEntries(order.map((f) => [f, clips[f]])) }, null, 1) + '\n');
+  for (const f of fs.readdirSync(dir, { recursive: true })) { // recordings of lines that nobody says any more
+    if (f.endsWith('.mp3') && !clips[f.slice(0, -4).split(path.sep).join('/')]) fs.unlinkSync(path.join(dir, f));
+  }
+  fs.writeFileSync(mf, JSON.stringify({ voice: who.voice.speaker, acted: Object.keys(directions()).length > 0 || !!old.acted, clips: Object.fromEntries(order.map((f) => [f, clips[f]])) }, null, 1) + '\n');
   console.log(`${who.name}: done, ${chars} characters spoken this run`);
 }

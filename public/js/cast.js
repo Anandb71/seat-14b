@@ -10,16 +10,16 @@ export const CAST = { murugan, iqbal, leela, naina };
 export const CAST_IDS = Object.keys(CAST);
 export const FLIGHTS = 3;
 
-/** tag is only sent when the voice model can act (see TTS_TAGS). Pace and loudness always are. */
+/** How a line is acted. When the voice model can take acting directions they are added on the server (see .env.example). */
 export const MOODS = {
-  fear: { tag: '<fear>', pace: 1.06, loudness: 1 },
-  shaky: { tag: '<fear>', pace: 0.98, loudness: 0.95 },
-  unsure: { tag: '<confused>', pace: 0.96, loudness: 0.95 },
-  relief: { tag: '[SIGH] ', pace: 0.9, loudness: 0.95 },
-  plain: { tag: '', pace: 0.92, loudness: 0.92 },
-  warm: { tag: '<happy>', pace: 0.95, loudness: 0.95 },
-  laugh: { tag: '<happy>[LAUGH] ', pace: 0.95, loudness: 0.95 },
-  hush: { tag: '<whisper>', pace: 0.82, loudness: 0.9 },
+  fear: { pace: 1.06, loudness: 1 },
+  shaky: { pace: 0.98, loudness: 0.95 },
+  unsure: { pace: 0.96, loudness: 0.95 },
+  relief: { pace: 0.9, loudness: 0.95 },
+  plain: { pace: 0.92, loudness: 0.92 },
+  warm: { pace: 0.95, loudness: 0.95 },
+  laugh: { pace: 0.95, loudness: 0.95 },
+  hush: { pace: 0.82, loudness: 0.9 },
 };
 
 /** Everything one flight needs: the passenger, their lines for tonight, and where each line is recorded. */
@@ -32,7 +32,7 @@ export function flight(id, n = 1) {
   return { ...who, ...f, id, n, lines };
 }
 
-/** Every recording of one passenger: [{ file, line, mood, text, spoken }] */
+/** Every recording of one passenger: [{ file, line, mood, text, en }] */
 export function clipList(id, only) {
   const out = new Map();
   for (let n = 1; n <= FLIGHTS; n++) {
@@ -40,7 +40,7 @@ export function clipList(id, only) {
     for (const [line, l] of Object.entries(flight(id, n).lines)) {
       for (const mood of l.moods || [l.feel]) {
         const file = l.moods ? `${l.clip}.${mood}` : l.clip;
-        out.set(file, { file, line, mood, text: l.text, en: l.en, spoken: MOODS[mood].tag + l.text });
+        out.set(file, { file, line, mood, text: l.text, en: l.en });
       }
     }
   }
