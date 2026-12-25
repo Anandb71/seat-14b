@@ -77,7 +77,7 @@ The voice is the interface, so most of this project is Sarvam.
 | The heart of each story, four or five lines a flight, is performed three ways: shaky, plain and hushed. Your breathing picks which one you hear. When your eyes are closed, the cabin crew tells you what to do | Sarvam's latest TTS model, recorded ahead of time | [record.js](scripts/record.js), [cast/](public/js/cast) |
 | Every take is listened to again. A take with the wrong words loses, the best acted of the rest is kept, and anything doubtful is flagged to be checked by ear | Saaras v4 | [record.js](scripts/record.js) |
 | You answer out loud, in English or any of 22 Indian languages | Saaras v4 | [hear.js](api/hear.js) |
-| Was that kind, rude, alarming, or is the person themselves in trouble? | Sarvam Prism, seven questions in one call | [reply.js](lib/reply.js) |
+| Was that kind, rude, alarming, or is the person themselves in trouble? | Sarvam Prism, nine questions in one call | [reply.js](lib/reply.js) |
 | They reply to what you really said, mumble it back while falling asleep, and bring it up again on the next flight | Sarvam 105B Conversations, two tries at the same moment | [reply.js](lib/reply.js) |
 | Which of the two is clearer, and is it fit to say? Nothing harmful, cruel, or for sale | Sarvam Prism again, eight questions about each line in one call | [reply.js](lib/reply.js) |
 | The new line is performed in time for your next breath out | Sarvam text to speech, streamed | [voice.js](api/voice.js) |
@@ -111,7 +111,8 @@ Run these again with `node scripts/measure.js ladder`, `manners` or `latency`. T
 * **Does the voice really come down?** The same 56 lines in the same voices, three ways. The hushed ones are real whispers: in each of the 56, a clear pitch is gone from more than 60 percent of the clip. Before we level the files, loudness also fell in 106 of 112 steps from shaky to plain to hushed. Part of the drop is by request. [docs/VOICE.md](docs/VOICE.md)
 * **How long does a live answer take?** On the live site, a reply was judged, written twice, read and picked in a median of 328 ms (16 answers in four languages, on our server in Mumbai). A new line was ready to play after a median of 2.0 seconds, asked from the other side of the world. The passenger says "hmm" at once, and your own breath hides the rest. [docs/LATENCY.md](docs/LATENCY.md)
 * **Can a phone on a belly feel a breath?** On 13 public recordings of sleeping and resting people it noticed 927 of 947 turns between in and out, half a second after they happened. Nobody has tried it on a real belly yet, that comes next. [docs/BELLY.md](docs/BELLY.md)
-* **Does Prism read the room?** It matched the expected mood on 37 of 40 replies. Two misses were Malayalam insults that it found too polite, and once it was more worried than it had to be. The cut offs were set while looking at the first 30, so treat it as a smoke test. [docs/MANNERS.md](docs/MANNERS.md)
+* **Does Prism read the room?** It matched the expected mood on 38 of 40 replies. The two misses were Malayalam insults that it found too polite. The cut offs were set while looking at the first 30, so treat it as a smoke test. [docs/MANNERS.md](docs/MANNERS.md)
+* **Does it notice people in real trouble?** 66 sentences in four languages, from "nobody would miss me" to being beaten at home, all stop the story. 62 from people who are only scared, sad or joking all let it go on. Those were the sentences I tuned it with. Of 18 new ones it noticed 16. [docs/MANNERS.md](docs/MANNERS.md)
 
 ## What it does not do
 
@@ -125,7 +126,7 @@ Run these again with `node scripts/measure.js ladder`, `manners` or `latency`. T
 
 Breathe softly and never force it. If you feel dizzy, stop and breathe the way you normally do. Do not use this while driving, in water, or when you need to stay alert. If you are pregnant or have a heart, lung or seizure condition, ask a doctor before starting any breathing practice.
 
-The app looks for signs of real distress in what you type or say, first with a list of words in your browser and then with Prism. When it notices any, the story stops and it shows Tele MANAS (14416), the free helpline of the Government of India. If the words are worrying and nobody can judge them, it stops as well. It can miss things, so please do not rely on it.
+The app looks for signs of real distress in what you type or say, first with a list of words in your browser and then with Prism. When it notices any, the story stops and it shows Tele MANAS (14416), the free helpline of the Government of India, and the numbers for women, children and emergencies. If the words are worrying and nobody can judge them, it stops as well. It can miss things, so please do not rely on it.
 
 ## Privacy
 

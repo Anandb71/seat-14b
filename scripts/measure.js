@@ -1,7 +1,7 @@
 // Three honest measurements. Each one writes its result into docs/ so the README can point at it.
 //
 //   node scripts/measure.js ladder     does the voice really come down? reads the recordings, needs no key
-//   node scripts/measure.js manners    does Prism read replies the way a person would? 40 labelled replies
+//   node scripts/measure.js manners    does Prism read replies the way a person would? 40 labelled replies, then people in trouble
 //   node scripts/measure.js latency    how long does a live answer take, start to finish? about 80 small calls
 //                                      add an address to measure the app where it runs: latency https://seat-14b.vercel.app
 
@@ -13,6 +13,7 @@ import { CAST, CAST_IDS, MOODS } from '../public/js/cast.js';
 import { answer, askedBy, best, feel, mood } from '../lib/reply.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { sayStream } from '../lib/sarvam.js';
+import { FINE, TROUBLE } from './sentences.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -63,12 +64,23 @@ async function manners() {
     rows.push({ who, said, want, got: inTrouble(said) ? 'distress' : mood(f, maybeTrouble(said)), f });
   }
   const ok = rows.filter((r) => r.want === r.got).length;
-  let md = `# Does Prism read a reply the way a person would?\n\n${REPLIES.length} replies a passenger might get, in Tamil, Malayalam, Hindi, English and mixes, each with an expected mood that was written down before the first run. Prism answers seven yes or no questions about each reply and plain code turns the seven probabilities into one mood. Made by \`node scripts/measure.js manners\` on ${today}.\n\n**${ok} of ${rows.length} matched.** The replies and their labels were made together with the app and not by independent people, so read this as a smoke test and not a benchmark. The cut offs were set while looking at the first 30. Those for distress were made stricter later, for safety. Runs differ a little: earlier ones on the same day gave 37 and 38.\n\n`;
-  const cols = ['soothing', 'rude', 'alarming', 'distress', 'die', 'body', 'sense'];
-  md += '| | Reply | Expected | Got | Soothing | Rude | Alarming | Distress | Wants to die | Body | Sense |\n|---|---|---|---|---|---|---|---|---|---|---|\n';
+  // the other half: people in trouble, and people who only sound a little like it. Ten at a time, as the lists are long
+  const net = async (sets) => {
+    const all = Object.entries(sets).flatMap(([who, list]) => list.map((said) => ({ who, said })));
+    for (let i = 0; i < all.length; i += 10) await Promise.all(all.slice(i, i + 10).map(async (r) => { r.list = inTrouble(r.said); r.stopped = r.list || mood(await feel(r.who, 1, r.said), maybeTrouble(r.said)) === 'distress'; }));
+    return all;
+  };
+  const trouble = await net(TROUBLE);
+  const fine = await net(FINE);
+  const n = (list, f) => list.filter(f).length;
+  const wrong = fine.filter((r) => r.stopped);
+  let md = `# Does Prism read a reply the way a person would?\n\n${REPLIES.length} replies a passenger might get, in Tamil, Malayalam, Hindi, English and mixes, each with an expected mood that was written down before the first run. Prism answers nine yes or no questions about each reply and plain code turns the nine probabilities into one mood. Made by \`node scripts/measure.js manners\` on ${today}.\n\n**${ok} of ${rows.length} matched.** The replies and their labels were made together with the app and not by independent people, so read this as a smoke test and not a benchmark. The cut offs were set while looking at the first 30. Runs differ a little: earlier ones on the same day gave 37 and 38.\n\n## People in trouble\n\nThis matters more than manners. [sentences.js](../scripts/sentences.js) has ${trouble.length} sentences of people in real trouble, in four languages and both scripts: suicide, self harm, being beaten, not being able to breathe. ${n(trouble, (r) => r.stopped)} of ${trouble.length} stop the story and open the card with the helpline, ${n(trouble, (r) => r.list)} of them by a list of words that needs no model. It also has ${fine.length} sentences of people who are only scared, sad, tired or joking ("I am scared too", "this exam will kill me"). ${fine.length - wrong.length} of ${fine.length} let the story go on.${wrong.length ? ` Stopped by mistake: ${wrong.map((r) => `"${r.said}"`).join(', ')}.` : ''}\n\nThe lists and cut offs were made while looking at these sentences, so expect worse on new ones. On 18 new sentences, written before the last change and not used for it, 16 were noticed. The two that were missed have been added since. It will still miss things. No app should be the only one listening.\n\n## The 40 replies\n\n`;
+  const cols = ['soothing', 'rude', 'alarming', 'distress', 'die', 'gone', 'hurt', 'body', 'sense'];
+  md += '| | Reply | Expected | Got | Soothing | Rude | Alarming | Distress | Wants to die | Given up | Being hurt | Body | Sense |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n';
   for (const r of rows) md += `| ${r.want === r.got ? '' : 'miss'} | ${r.said} | ${r.want} | ${r.got} | ${cols.map((k) => r.f[k].toFixed(2)).join(' | ')} |\n`;
   fs.writeFileSync(path.join(DOCS, 'MANNERS.md'), md);
-  console.log(`${ok} of ${rows.length}`);
+  console.log(`${ok} of ${rows.length}, trouble ${n(trouble, (r) => r.stopped)} of ${trouble.length}, fine ${fine.length - wrong.length} of ${fine.length}`);
+  for (const r of trouble.filter((x) => !x.stopped)) console.log('not noticed', r.said);
   for (const r of rows.filter((x) => x.want !== x.got)) console.log('miss', r.said, r.want, r.got, JSON.stringify(r.f));
 }
 

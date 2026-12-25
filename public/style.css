@@ -170,7 +170,7 @@ dialog h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; }
 .face input:focus-visible { outline: none; box-shadow: none; }
 #l-title:focus, #h-title:focus, .scroll:focus, .inside:focus { outline: none; box-shadow: none; }
 .person { margin: 9px 0 0; font-size: 11.5px; color: #5e5344; }
-.person a, .fine a { color: var(--red); }
+.person a, .fine a, #h-body a { color: var(--red); }
 #note { margin-top: 14px; padding-top: 10px; border-top: 2px dashed #a9997c; }
 #note .own { margin-top: 5px; }
 #note .own button { font-size: 12.5px; padding: 0 11px; }
@@ -189,6 +189,8 @@ dialog h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; }
 .log .when b, .log .when span { display: block; }
 .log .when span, .log small { font-size: 12px; color: #5e5344; }
 #h-local { margin: 0 0 10px; font-size: 19px; line-height: 1.35; }
+#h-body { max-height: calc(100dvh - 290px); overflow: auto; margin: 0 -10px 12px 0; padding-right: 10px; } /* the numbers to call stay in sight on the smallest phone */
+#h-body a { display: inline-block; padding: 6px 4px; margin: -6px 0; font-weight: 700; }
 #help .go, #help .box { display: block; text-align: center; text-decoration: none; margin: 0 0 9px; }
 #help .box { font: 700 14px/1 var(--print); color: var(--ink); border: 2px solid var(--ink); border-radius: 5px 7px 6px 8px; padding: 13px 12px; }
 #help .link { display: block; margin: 0 auto; padding: 10px 12px 2px; color: #4e4537; }
