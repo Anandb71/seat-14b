@@ -249,6 +249,7 @@ $('b-belly').onclick = async (e) => {
   const awake = cabin.wake();
   const feel = await feelBelly(felt);
   b.disabled = false;
+  if (state.screen !== 'ticket') { feel?.stop(); cabin.close(); return; } // they took an ordinary seat while the phone was still asking
   if (!feel) { cabin.close(); $('t-belly').textContent = 'This phone does not tell web pages how it lies. Take seat 14B and hold the screen instead.'; return; }
   state.lying = true;
   board(cabin, awake, feel);
