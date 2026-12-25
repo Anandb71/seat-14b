@@ -1,0 +1,15 @@
+{
+  "name": "seat-14b",
+  "version": "0.1.0",
+  "description": "A breathing exercise you will finish, because someone in the next seat is counting on you.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Anand Biju",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "record": "node scripts/record.js",
+    "ladder": "node scripts/ladder.js"
+  }
+}

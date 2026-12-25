@@ -1,0 +1,246 @@
+// The cabin, the passenger's breath and the passenger's voice.
+// Voices are recorded or live speech. Everything else here is made on the spot from noise and sine waves.
+
+function noiseBuffer(ctx, seconds, brown) {
+  const b = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+  const d = b.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < d.length; i++) {
+    const w = Math.random() * 2 - 1;
+    if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.4; } else d[i] = w;
+  }
+  return b;
+}
+
+export class Cabin {
+  constructor() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    this.ctx = new AC();
+    this.clips = new Map();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 1;
+    const limit = this.ctx.createDynamicsCompressor();
+    limit.threshold.value = -8;
+    limit.ratio.value = 8;
+    this.master.connect(limit).connect(this.ctx.destination);
+    this.white = noiseBuffer(this.ctx, 3, false);
+    this.brown = noiseBuffer(this.ctx, 6, true);
+    this.level = new Uint8Array(256);
+    this.fear = 1;
+  }
+
+  async wake() {
+    if (this.ctx.state !== 'running') await this.ctx.resume();
+  }
+
+  mute(on) {
+    this.master.gain.setTargetAtTime(on ? 0 : 1, this.ctx.currentTime, 0.03);
+  }
+
+  // ---------------------------------------------------------------- cabin
+  start() {
+    const { ctx } = this;
+    const t = ctx.currentTime;
+    this.bed = ctx.createGain();
+    this.bed.gain.setValueAtTime(0.0001, t);
+    this.bed.gain.exponentialRampToValueAtTime(0.5, t + 1.2);
+    this.bed.connect(this.master);
+
+    const hum = ctx.createBufferSource();
+    hum.buffer = this.brown;
+    hum.loop = true;
+    this.humTone = ctx.createBiquadFilter();
+    this.humTone.type = 'lowpass';
+    this.humTone.frequency.value = 520;
+    hum.connect(this.humTone).connect(this.bed);
+    hum.start();
+
+    for (const [f, g] of [[87, 0.05], [131, 0.026], [174.5, 0.012]]) {
+      const o = ctx.createOscillator();
+      const a = ctx.createGain();
+      o.frequency.value = f;
+      a.gain.value = g;
+      o.connect(a).connect(this.bed);
+      o.start();
+    }
+    const air = ctx.createBufferSource();
+    air.buffer = this.white;
+    air.loop = true;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.value = 3200;
+    hp.Q.value = 0.4;
+    const ag = ctx.createGain();
+    ag.gain.value = 0.012;
+    air.connect(hp).connect(ag).connect(this.bed);
+    air.start();
+  }
+
+  /** Follow the fear: a calmer cabin is quieter and darker. */
+  settle(fear) {
+    this.fear = fear;
+    if (!this.bed) return;
+    const t = this.ctx.currentTime;
+    const duck = this.talking ? 0.42 : 1;
+    this.bed.gain.setTargetAtTime((0.2 + fear * 0.3) * duck, t, this.talking ? 0.08 : 0.5);
+    this.humTone.frequency.setTargetAtTime(240 + fear * 330, t, 0.8);
+  }
+
+  chime() {
+    const { ctx } = this;
+    const t = ctx.currentTime + 0.05;
+    for (const [f, at] of [[659.25, 0], [523.25, 0.42]]) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, t + at);
+      g.gain.linearRampToValueAtTime(0.16, t + at + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + at + 1.5);
+      o.connect(g).connect(this.master);
+      o.start(t + at);
+      o.stop(t + at + 1.6);
+    }
+  }
+
+  /** A bump of turbulence: a low thud and the overhead bins talking to each other. */
+  bump(strength = 1) {
+    const { ctx } = this;
+    const t = ctx.currentTime;
+    const s = ctx.createBufferSource();
+    s.buffer = this.brown;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 150;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(1.5 * strength, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.3 * strength, t + 0.5);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.3);
+    s.connect(f).connect(g).connect(this.master);
+    s.start(t, Math.random() * 3, 1.4);
+    for (let i = 0; i < 9 * strength; i++) this.rattle(t + 0.05 + Math.random() * 0.9, 0.05 * strength);
+  }
+
+  rattle(at, gain) {
+    const { ctx } = this;
+    const s = ctx.createBufferSource();
+    s.buffer = this.white;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = 1400 + Math.random() * 1800;
+    f.Q.value = 6;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+    const p = ctx.createStereoPanner();
+    p.pan.value = Math.random() * 1.6 - 0.8;
+    s.connect(f).connect(g).connect(p).connect(this.master);
+    s.start(at, Math.random() * 2, 0.07);
+  }
+
+  // ---------------------------------------------------------------- their breath, following yours
+  breath(way, seconds, fear) {
+    this.stopBreath(0.12);
+    const { ctx } = this;
+    const t = ctx.currentTime + (way === 'in' ? 0.06 : 0.02);
+    const s = ctx.createBufferSource();
+    s.buffer = this.white;
+    s.loop = true;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 0.9;
+    const g = ctx.createGain();
+    const loud = (way === 'in' ? 0.05 : 0.062) * (0.75 + fear * 0.6);
+    g.gain.setValueAtTime(0.0001, t);
+    if (way === 'in') {
+      f.frequency.setValueAtTime(1050, t);
+      f.frequency.linearRampToValueAtTime(2100, t + seconds);
+      g.gain.linearRampToValueAtTime(loud, t + seconds * 0.55);
+      g.gain.linearRampToValueAtTime(loud * 0.5, t + seconds);
+    } else {
+      f.frequency.setValueAtTime(1250, t);
+      f.frequency.exponentialRampToValueAtTime(420, t + seconds);
+      g.gain.linearRampToValueAtTime(loud, t + 0.16);
+      g.gain.exponentialRampToValueAtTime(0.0004, t + seconds);
+    }
+    // a frightened breath shivers
+    const shiver = ctx.createOscillator();
+    const depth = ctx.createGain();
+    shiver.frequency.value = 6 + fear * 3;
+    depth.gain.value = loud * 0.55 * Math.max(0, fear - 0.25);
+    shiver.connect(depth).connect(g.gain);
+    const p = ctx.createStereoPanner();
+    p.pan.value = -0.12;
+    s.connect(f).connect(g).connect(p).connect(this.master);
+    s.start(t);
+    shiver.start(t);
+    s.stop(t + seconds + 0.3);
+    shiver.stop(t + seconds + 0.3);
+    this.air = { g, s, shiver };
+  }
+
+  stopBreath(fade = 0.2) {
+    if (!this.air) return;
+    const t = this.ctx.currentTime;
+    const { g } = this.air;
+    g.gain.cancelScheduledValues(t);
+    g.gain.setTargetAtTime(0.0001, t, fade / 3);
+    this.air = null;
+  }
+
+  // ---------------------------------------------------------------- voice
+  async load(name, url) {
+    if (this.clips.has(name)) return this.clips.get(name);
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url} ${r.status}`);
+    const b = await this.ctx.decodeAudioData(await r.arrayBuffer());
+    this.clips.set(name, b);
+    return b;
+  }
+
+  async decode(arrayBuffer) {
+    return this.ctx.decodeAudioData(arrayBuffer);
+  }
+
+  speak(buffer) {
+    this.quiet();
+    const { ctx } = this;
+    const s = ctx.createBufferSource();
+    s.buffer = buffer;
+    const g = ctx.createGain();
+    g.gain.value = 1.5;
+    this.ear = ctx.createAnalyser();
+    this.ear.fftSize = 512;
+    this.ear.smoothingTimeConstant = 0.35;
+    s.connect(g).connect(this.ear);
+    g.connect(this.master);
+    s.start();
+    this.talking = s;
+    s.onended = () => { if (this.talking === s) { this.talking = null; this.settle(this.fear); } };
+    this.settle(this.fear);
+  }
+
+  quiet() {
+    if (this.talking) { try { this.talking.stop(); } catch {} this.talking = null; }
+  }
+
+  /** 0 to 1, how open the mouth should be right now. */
+  mouth() {
+    if (!this.talking || !this.ear) return 0;
+    this.ear.getByteTimeDomainData(this.level);
+    let s = 0;
+    for (const v of this.level) s += (v - 128) ** 2;
+    return Math.min(1, Math.sqrt(s / this.level.length) / 34);
+  }
+
+  end(seconds = 3) {
+    if (this.bed) this.bed.gain.setTargetAtTime(0.0001, this.ctx.currentTime, seconds / 3);
+    this.stopBreath(0.4);
+  }
+
+  async close() {
+    this.quiet();
+    await this.ctx.close();
+  }
+}

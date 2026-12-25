@@ -1,0 +1,123 @@
+// The recording studio. Performs every line of every passenger, listens back to each take, keeps the best one.
+//
+//   SARVAM_API_KEY=... node scripts/record.js            all passengers, only what is missing or changed
+//   node scripts/record.js murugan --force               one passenger from scratch
+//   node scripts/record.js leela --only=relief,wake      a few lines
+//
+// Needs ffmpeg. For acted takes set TTS_MODEL and TTS_TAGS=1 (see .env.example). Raw takes stay in .takes/ (git ignored).
+
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import './env.js';
+import { CAST, CAST_IDS, MOODS, clipList } from '../public/js/cast.js';
+import { say, hear, forModel, ttsTags } from '../lib/sarvam.js';
+import { measure, readWav, sameWords } from '../lib/acoustics.js';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const args = process.argv.slice(2);
+const force = args.includes('--force');
+const only = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
+const ids = args.filter((a) => CAST_IDS.includes(a));
+const TAKES = { fear: 3, shaky: 3, unsure: 2, relief: 4, plain: 2, warm: 2, laugh: 3, hush: 3 };
+const LEVEL = { fear: -16, shaky: -17, unsure: -17.5, relief: -18, plain: -18, warm: -17.5, laugh: -17.5, hush: -21 };
+
+/** How well a take fits its mood. Words come first: a beautiful take of the wrong sentence is useless. */
+function score(mood, m, match, secs) {
+  let s = match >= 0.86 ? 10 : match * 6;
+  const lead = m.voicedFrom - m.start; // breath or laughter before the first voiced sound
+  if (mood === 'fear' || mood === 'shaky') s += m.db / 12 + m.f0 / 160 + m.rate / 25;
+  if (mood === 'hush') s += -m.db / 9 - m.voiced * 1.6 - m.rate / 25;
+  if (mood === 'relief') s += Math.min(lead, 1.2) * 1.8;
+  if (mood === 'laugh') s += Math.min(secs, 3.6) * 0.5;
+  if (mood === 'plain' || mood === 'warm' || mood === 'unsure') s += -Math.abs(m.db + 15) / 10;
+  if (secs > 4.6) s -= (secs - 4.6) * 1.5;
+  return s;
+}
+
+function firstVoiced(buf) {
+  const { x, rate } = readWav(buf);
+  const hop = Math.round(rate * 0.02);
+  for (let i = 0; i + hop * 2 < x.length; i += hop) {
+    let zc = 0;
+    let e = 0;
+    for (let k = 1; k < hop * 2; k++) { e += x[i + k] ** 2; if (x[i + k] * x[i + k - 1] < 0) zc++; }
+    if (e / hop / 2 > 0.0012 && zc / (0.04 * 1000) < 2.6) return (i / rate);
+  }
+  return 0;
+}
+
+function finish(buf, m, mood, out) {
+  const { x, rate } = readWav(buf);
+  const a = Math.max(0, Math.round((m.start - 0.04) * rate));
+  const b = Math.min(x.length, Math.round((m.end + 0.12) * rate));
+  const gain = 10 ** ((LEVEL[mood] - m.db) / 20);
+  const n = b - a;
+  const pcm = Buffer.alloc(n * 2);
+  const fade = Math.round(rate * 0.012);
+  for (let i = 0; i < n; i++) {
+    let v = x[a + i] * gain;
+    v = Math.abs(v) > 0.8 ? Math.sign(v) * (0.8 + 0.18 * Math.tanh((Math.abs(v) - 0.8) / 0.18)) : v;
+    v *= Math.min(1, i / fade, (n - i) / (fade * 4));
+    pcm.writeInt16LE(Math.round(v * 32767), i * 2);
+  }
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', 'pipe:0', '-codec:a', 'libmp3lame', '-b:a', '64k', out], { input: pcm });
+  if (r.status !== 0) throw new Error(`ffmpeg: ${r.stderr}`);
+  return +(n / rate).toFixed(2);
+}
+
+async function pool(jobs, size, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: size }, async () => { while (i < jobs.length) await fn(jobs[i++]); }));
+}
+
+for (const id of ids.length ? ids : CAST_IDS) {
+  const who = CAST[id];
+  const dir = path.join(ROOT, 'public/voice', id);
+  const raw = path.join(ROOT, '.takes', id);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(raw, { recursive: true });
+  const mf = path.join(ROOT, 'public/voice', `${id}.json`);
+  const old = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')) : { clips: {} };
+  const clips = {};
+  let chars = 0;
+  const jobs = [];
+  for (const c of clipList(id)) {
+    const M = MOODS[c.mood];
+    const sig = crypto.createHash('sha1').update(JSON.stringify([c.spoken, who.voice, M, ttsTags()])).digest('hex').slice(0, 10);
+    const had = old.clips[c.file];
+    const wanted = !only || only.includes(c.line) || only.includes(c.file);
+    if (had && (!wanted || (!force && had.sig === sig)) && fs.existsSync(path.join(dir, `${c.file}.mp3`))) clips[c.file] = had;
+    else if (wanted) jobs.push({ ...c, sig, M });
+  }
+  console.log(`${who.name}: ${jobs.length} lines to record, ${Object.keys(clips).length} kept`);
+  await pool(jobs, 3, async (c) => {
+    const takes = [];
+    await Promise.all(Array.from({ length: TAKES[c.mood] }, async (_, k) => {
+      try {
+        const r = await say({ text: c.spoken, lang: who.lang, ...who.voice, pace: +(c.M.pace * (who.voice.pace || 1)).toFixed(2), loudness: c.M.loudness });
+        chars += forModel(c.spoken).length;
+        fs.writeFileSync(path.join(raw, `${c.file}.${k + 1}.wav`), r.audio);
+        const m = measure(r.audio, c.text);
+        m.voicedFrom = firstVoiced(r.audio);
+        const heard = await hear(r.audio, { lang: who.lang, mode: 'verbatim' });
+        const match = sameWords(c.text, heard.text);
+        takes.push({ k: k + 1, audio: r.audio, m, match, heard: heard.text, warnings: r.warnings, s: score(c.mood, m, match, m.end - m.start) });
+      } catch (e) {
+        console.log(`  ${c.file} take ${k + 1} failed: ${e.message}`);
+      }
+    }));
+    if (!takes.length) return;
+    takes.sort((a, b) => b.s - a.s);
+    const best = takes[0];
+    const dur = finish(best.audio, best.m, c.mood, path.join(dir, `${c.file}.mp3`));
+    const { db, f0, rate, voiced } = best.m;
+    clips[c.file] = { sig: c.sig, dur, take: best.k, takes: takes.length, match: +best.match.toFixed(2), db, f0, rate, voiced };
+    if (best.match < 0.86) console.log(`  check by ear: ${c.file} heard as "${best.heard}"`);
+  });
+  const order = clipList(id).map((c) => c.file).filter((f) => clips[f]);
+  fs.writeFileSync(mf, JSON.stringify({ voice: who.voice.speaker, acted: ttsTags(), clips: Object.fromEntries(order.map((f) => [f, clips[f]])) }, null, 1) + '\n');
+  console.log(`${who.name}: done, ${chars} characters spoken this run`);
+}
