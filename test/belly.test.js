@@ -11,7 +11,7 @@ function dice(seed) { let s = seed; return () => { s = (s * 1664525 + 1013904223
  * Somebody lies down, puts the phone on their belly, follows the crew a little late, and then breathes the way they like.
  * tips: how far the phone tips between empty and full, in degrees, and which way. own: seconds in and out when nobody leads.
  */
-function lieDown({ who = 'murugan', n = 1, tips = 2, own = () => [3.4, 4.6], late = 0.7, placed = 16, base = [5, -4], step = 0, wobble = 0.06, stubborn = false, reply, long = 0, seed = 3, limit = 420 } = {}) {
+function lieDown({ who = 'murugan', n = 1, tips = 2, own = () => [3.4, 4.6], late = 0.7, placed = 16, base = [5, -4], step = 0, wobble = 0.06, stubborn = false, slide = 0, reply, long = 0, seed = 3, limit = 420 } = {}) {
   const f = flight(who, n);
   const lines = { ...f.lines, ...Object.fromEntries(Object.entries(CREW.lines).map(([k, l]) => [k, { ...l, clip: `crew/${k}` }])) };
   const log = [];
@@ -38,7 +38,8 @@ function lieDown({ who = 'murugan', n = 1, tips = 2, own = () => [3.4, 4.6], lat
     full = way === 'in' ? Math.min(1, full + 1 / 60 / ri) : Math.max(0, full - 1 / 60 / (ro * 0.8));
     const h = tips * (0.5 - 0.5 * Math.cos(Math.PI * full)) + wobble * Math.sin(t * 6.9);
     const hand = t < placed ? 25 * Math.sin(t * 2.2) : 0; // the phone is still in your hand
-    belly.feed(t, down(round(base[0] + h * 0.96 + hand + rnd() * 0.05), round(base[1] + h * 0.28 + hand + rnd() * 0.05)));
+    const slid = slide * Math.max(0, t - placed); // slowly off to the side
+    belly.feed(t, down(round(base[0] + h * 0.96 - slid * 0.28 + hand + rnd() * 0.05), round(base[1] + h * 0.28 + slid * 0.96 + hand + rnd() * 0.05)));
   }
   return { d, log, truth, belly, spoken: log.filter((l) => l.clip) };
 }
@@ -99,6 +100,17 @@ test('somebody who does not listen to the crew is felt all the same, by the shap
     const ins = truth.filter(([, w]) => w === 'in').map(([t]) => t);
     for (const { at } of d.breath.cycles.filter((c) => c.byHand)) assert.ok(ins.some((t) => at - t > -0.1 && at - t < 2), `${tips}: in and out are swapped`);
     assert.equal(d.summary().passengerAsleep, true);
+  }
+});
+
+test('a phone that slowly slides to the side is not mistaken for a breath', () => {
+  for (const slide of [0.05, 0.12, -0.2]) for (const tips of [1.5, -1.2]) {
+    const { d, belly, truth } = lieDown({ tips, slide, step: 0.1, reply: { line: 'kind' } });
+    assert.ok(belly.found, `slides ${slide}, tips ${tips}`);
+    const ins = truth.filter(([, w]) => w === 'in').map(([t]) => t).filter((t) => t < d.t - 8);
+    const theirs = d.breath.cycles.filter((c) => c.byHand).map((c) => c.at);
+    const missed = ins.slice(1).filter((t) => !theirs.some((x) => x - t > -0.1 && x - t < 2.2)).length;
+    assert.ok(missed <= 1, `slides ${slide}, tips ${tips}: ${missed} of ${ins.length} breaths were missed`);
   }
 });
 

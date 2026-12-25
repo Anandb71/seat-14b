@@ -12,7 +12,7 @@ It depends on how the phone lies, so nobody can know in advance. The cabin crew 
 
 | | |
 |---|---|
-| Turns noticed (a breath in or out begins) | 927 of 947, 97.9% |
+| Turns noticed (a breath in or out begins) | 930 of 947, 98.2% |
 | How late | 0.52 seconds, median |
 | False alarms | 2.3 a minute, most of them in one man whose breathing stops and starts |
 | Same answer about which way is in, after two breaths that somebody else leads, when it says it is sure | 387 of 388 |

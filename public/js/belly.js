@@ -98,23 +98,29 @@ export class Belly {
     return this.past.map((p) => [p[0], ((p[1] - m[0]) * u[0] + (p[2] - m[1]) * u[1] + (p[3] - m[2]) * u[2]) * DEG]);
   }
 
-  /** The direction in which the tilt has moved most. */
+  /** The direction in which the tilt has moved to and fro the most. A phone that slowly slides off a blanket only moves fro. */
   findAxis() {
     const n = this.past.length;
-    const m = [0, 0, 0];
-    for (const p of this.past) for (let i = 0; i < 3; i++) m[i] += p[i + 1] / n;
+    const m = [0, 0, 0, 0]; // the middle of time, x, y and z
+    for (const p of this.past) for (let i = 0; i < 4; i++) m[i] += p[i] / n;
+    const slide = [0, 0, 0];
+    let long = 0;
+    for (const p of this.past) { long += (p[0] - m[0]) ** 2; for (let i = 0; i < 3; i++) slide[i] += (p[0] - m[0]) * (p[i + 1] - m[i + 1]); }
     const c = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-    for (const p of this.past) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) c[i][j] += (p[i + 1] - m[i]) * (p[j + 1] - m[j]);
+    for (const p of this.past) {
+      const r = slide.map((s, i) => p[i + 1] - m[i + 1] - (s / long) * (p[0] - m[0]));
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) c[i][j] += r[i] * r[j];
+    }
     let u = this.axis || [0.31, 0.9, 0.17];
     for (let k = 0; k < 15; k++) {
       const w = c.map((row) => row[0] * u[0] + row[1] * u[1] + row[2] * u[2]);
-      const long = Math.hypot(...w);
-      if (long < 1e-12) return;
-      u = w.map((x) => x / long);
+      const size = Math.hypot(...w);
+      if (size < 1e-12) return;
+      u = w.map((x) => x / size);
     }
     if (this.axis && u[0] * this.axis[0] + u[1] * this.axis[1] + u[2] * this.axis[2] < 0) u = u.map((x) => -x); // never let it flip over
     this.axis = u;
-    this.mean = m;
+    this.mean = m.slice(1);
   }
 
   /**
