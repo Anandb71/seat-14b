@@ -19,7 +19,7 @@ export function chart(canvas, sum, name) {
   drawChart(c, w, h, sum, name);
 }
 
-function drawChart(c, w, h, sum, name) {
+function drawChart(c, w, h, sum, name, note = 'your pace') {
   const pen = new Pen(c);
   pen.begin(0.02, 2);
   const L = 8;
@@ -60,7 +60,7 @@ function drawChart(c, w, h, sum, name) {
     for (const [x, y] of line) pen.dot(x, y, 4.6, BLUE);
     c.fillStyle = BLUE;
     c.textAlign = 'right';
-    c.fillText('your pace', R, 14);
+    c.fillText(note, R, 14);
     c.textAlign = 'left';
   }
   c.fillStyle = '#6d6150';
@@ -85,7 +85,8 @@ const wrap = (c, text, x, y, max, lh, most = 3) => {
 
 /** The stub as a picture, 1080 by 1350, drawn from scratch. */
 export async function stubImage({ id, who, sum, title, quote, answer }) {
-  await document.fonts.ready;
+  const sample = `${title} ${quote || ''} ${answer || ''}`;
+  await Promise.all(['700 66px "B612 Mono"', '22px "B612 Mono"', '700 40px Kalam', '32px Kalam', '32px Kavivanar', '32px Chilanka'].map((f) => document.fonts.load(f, sample)));
   const cv = document.createElement('canvas');
   cv.width = 1080;
   cv.height = 1350;
@@ -118,9 +119,10 @@ export async function stubImage({ id, who, sum, title, quote, answer }) {
   c.fillText('BOARDING PASS, PASSENGER COPY', 44, 56);
   c.fillStyle = '#17130f';
   c.font = '700 66px "B612 Mono"';
-  c.fillText(`${who.from[0]}  ${who.to[0]}`, 42, 128);
-  pen.line([[166, 106], [186, 105], [206, 106]], 6);
-  c.font = '700 66px "B612 Mono"';
+  c.fillText(who.from[0], 42, 128);
+  const dash = 42 + c.measureText(who.from[0]).width + 20;
+  pen.line([[dash, 106], [dash + 28, 105], [dash + 56, 106]], 6);
+  c.fillText(who.to[0], dash + 76, 128);
   c.textAlign = 'right';
   c.fillText('14B', W - 44, 128);
   c.textAlign = 'left';
@@ -129,7 +131,7 @@ export async function stubImage({ id, who, sum, title, quote, answer }) {
   c.save();
   c.translate(40, y - 14);
   c.scale(1.62, 1.62);
-  drawChart(c, (W - 84) / 1.62, 132, sum, who.name.split(' ')[0]);
+  drawChart(c, (W - 84) / 1.62, 132, sum, who.name.split(' ')[0], 'your pace, from your presses');
   c.restore();
   y += 226;
   if (quote) {
@@ -140,9 +142,9 @@ export async function stubImage({ id, who, sum, title, quote, answer }) {
   }
   c.font = '20px "B612 Mono"';
   c.fillStyle = '#6d6150';
-  c.fillText(`${km(sum.seconds)} km of slow breathing`, 44, H - 30);
+  c.fillText(`${km(sum.seconds)} km flown${sum.breaths ? `, ${sum.breaths} breaths` : ''}`, 44, H - 30);
   c.textAlign = 'right';
-  c.fillText('Seat 14B', W - 44, H - 30);
+  c.fillText(/^(localhost|127\.|192\.168\.)/.test(location.host) ? 'Seat 14B' : `Seat 14B, ${location.host}`, W - 44, H - 30);
   c.restore();
   return new Promise((ok) => cv.toBlob(ok, 'image/png'));
 }

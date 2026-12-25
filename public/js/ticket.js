@@ -1,0 +1,94 @@
+// The boarding pass: who sits next to you, and which of their three flights this is.
+import { Pen } from './ink.js';
+import { drawPassenger, LOOKS } from './passenger.js';
+import { CAST, CAST_IDS, FLIGHTS, clipList, flight } from './cast.js';
+import { readLog, tonight } from './log.js';
+import { $, cap, state } from './state.js';
+
+export const pastWith = (id) => readLog().filter((f) => f.who === id);
+const flown = (id) => pastWith(id).reduce((m, f) => Math.max(m, Math.trunc(Number(f.n)) || 1), 0);
+
+/** The story moves on every time you fly: out, home, and the night they become the calm one. */
+export const nextFlight = (id) => Math.min(FLIGHTS, flown(id) + 1);
+
+/** The next person whose story you have not finished, starting after this one. */
+export function somebodyNew(id) {
+  const from = CAST_IDS.indexOf(id);
+  return [...CAST_IDS.slice(from + 1), ...CAST_IDS.slice(0, from)].find((x) => flown(x) < FLIGHTS) || null;
+}
+
+/** Who is waiting when you open the app: the one you flew with last, or somebody new once their story is told. */
+export function waiting() {
+  const last = readLog().filter((f) => Object.hasOwn(CAST, f.who)).at(-1)?.who;
+  return last && (flown(last) < FLIGHTS ? last : somebodyNew(last) || last);
+}
+
+export function castPicker(first) {
+  for (const id of CAST_IDS) {
+    const who = CAST[id];
+    const label = document.createElement('label');
+    label.className = 'face';
+    label.innerHTML = `<input type="radio" name="who" value="${id}"><canvas width="150" height="150" aria-hidden="true"></canvas><span>${who.name}</span><em lang="${who.lang}">${who.langNative}</em>`;
+    const input = label.querySelector('input');
+    input.checked = id === first;
+    input.addEventListener('change', () => choose(id));
+    $('cast').append(label);
+    const c = label.querySelector('canvas').getContext('2d');
+    c.fillStyle = '#cfc3d0';
+    c.fillRect(0, 0, 150, 150);
+    c.translate(74, id === 'naina' ? 92 : 84);
+    c.scale(0.36, 0.36);
+    const p = new Pen(c);
+    p.begin(0.05, 5);
+    drawPassenger(p, LOOKS[id], { fear: 0.18, look: [0.2, 0], breath: 0.2, t: 1 });
+  }
+}
+
+/** The small line under the button: what to expect the first time, and that they remember you every time after. */
+function welcome(f) {
+  const log = readLog();
+  const last = log.filter((x) => x.who === f.id).at(-1);
+  const tongue = f.lang === 'en-IN' ? '' : `${cap(f.they)} speaks ${f.langName}, with English on screen. `;
+  if (!log.length) return `Bumpy, but nothing bad happens. ${tongue}Sound on, please.`;
+  const news = last ? `Last time ${f.name} ${last.asleep ? 'fell asleep' : 'only pretended to sleep'}.` : tongue.trim() || `You have not met ${f.name} yet.`;
+  return `Night ${tonight(log)}. ${news}`;
+}
+
+function voiceList(id) {
+  state.manifest[id] ??= fetch(`/voice/${id}.json`)
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .catch(() => { delete state.manifest[id]; return { clips: {} }; }); // try again next time instead of staying silent
+  return state.manifest[id];
+}
+
+export async function choose(id, n = nextFlight(id)) {
+  state.who = id;
+  state.n = n;
+  const f = (state.tonight = flight(id, n));
+  state.nerves = f.fear / 100; // how they look while you read the ticket
+  document.querySelector(`#cast input[value="${id}"]`).checked = true;
+  $('t-from').textContent = f.from[0];
+  $('t-to').textContent = f.to[0];
+  $('t-route').textContent = `${f.from[1]} to ${f.to[1]}`;
+  $('t-name').textContent = `${f.name}, ${f.age}`;
+  $('t-line').textContent = f.note;
+  $('t-calm').textContent = welcome(f);
+  $('t-n').replaceChildren(...Array.from({ length: FLIGHTS }, (_, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = i + 1;
+    b.setAttribute('aria-pressed', String(i + 1 === n));
+    b.setAttribute('aria-label', `Flight ${i + 1} of ${FLIGHTS} with ${f.name}`);
+    b.onclick = () => { choose(id, i + 1); $('t-n').children[i].focus(); };
+    return b;
+  }));
+  $('b-log').hidden = !readLog().length;
+  const m = await voiceList(id);
+  for (const { file } of clipList(id, n)) {
+    const k = `${id}/${file}`;
+    if (m.clips[file] && !state.files.has(k)) {
+      state.files.set(k, fetch(`/voice/${k}.mp3`).then((r) => { if (!r.ok) throw new Error(k); return r.arrayBuffer(); }).catch(() => { state.files.delete(k); return null; }));
+    }
+  }
+  return m;
+}
