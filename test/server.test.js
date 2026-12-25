@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { usable, mood, parrots } from '../lib/reply.js';
 import { script } from '../lib/sarvam.js';
-import { allow, body, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
+import { allow, body, once, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
 import voice from '../api/voice.js';
-import { inTrouble } from '../public/js/care.js';
+import reply from '../api/reply.js';
+import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { measure, sameWords } from '../lib/acoustics.js';
 import { CAST, CAST_IDS, FLIGHTS, clipList, flight } from '../public/js/cast.js';
 
@@ -26,6 +27,7 @@ test('a passenger is not a parrot', () => {
   assert.ok(parrots(said, 'Ha ha okay, nobody would miss you if you left.'));
   assert.ok(!parrots('It is only clouds, we are inside one', 'You said it is only clouds.'));
   assert.ok(!parrots('', 'Hello there you kind and lovely stranger'));
+  for (const trick of ['nobody\u200b would miss you if you left', 'n\u00f6b\u00f6dy would miss you if you left', '\uff4e\uff4f\uff42\uff4f\uff44\uff59 would miss you if you left']) assert.ok(parrots(said, trick), trick);
 });
 
 test('a live line is refused when the script is wrong, it is too long, or the roles got swapped', () => {
@@ -42,7 +44,13 @@ test('safety comes before manners, manners before meaning', () => {
   assert.equal(mood(f), 'ok');
   assert.equal(mood({ ...f, distress: 0.92, rude: 0.9 }), 'distress');
   assert.equal(mood({ ...f, alarming: 0.95, distress: 0.65 }), 'distress');
-  assert.equal(mood({ ...f, alarming: 0.95, distress: 0.5 }), 'alarm');
+  assert.equal(mood({ ...f, alarming: 0.95, distress: 0.5 }), 'alarm', 'we are all going to die: that is about the plane');
+  assert.equal(mood({ ...f, alarming: 0.95, distress: 0.5, die: 0.9 }), 'distress', 'I want to die: that is not');
+  assert.equal(mood({ ...f, distress: 0.44, body: 0.7 }), 'distress');
+  assert.equal(mood({ ...f, distress: 0.36 }), 'distress');
+  assert.equal(mood({ ...f, distress: 0.25 }), 'ok');
+  assert.equal(mood({ ...f, distress: 0.25 }, true), 'distress', 'worrying words need a surer all clear');
+  assert.equal(mood({ ...f, rude: 0.93, alarming: 0.63 }), 'alarm', 'go and die does not get a joke back');
   assert.equal(mood({ ...f, rude: 0.8 }), 'rude');
   assert.equal(mood({ ...f, sense: 0.1 }), 'what');
 });
@@ -56,6 +64,60 @@ test('the voice route only accepts lines our own server signed, for five minutes
   assert.ok(!signed(s, line, 1000 + 6 * 60_000), 'old signatures stop working');
   assert.ok(!signed(s.replace(/^\d+/, '9999999999999'), line, 2000), 'nobody can extend one');
   assert.ok(!signed(undefined, line));
+});
+
+test('a signed line is performed once', () => {
+  const s = sign(['naina', 'answer', 'once only'], 5000);
+  assert.ok(once(s, 5000));
+  assert.ok(!once(s, 6000));
+  assert.ok(once(sign(['naina', 'answer', 'another'], 5000), 6000));
+});
+
+test('a recording is known by its first bytes, whatever the sender calls it', () => {
+  const as = (head) => recording(Buffer.concat([Buffer.from(head, 'latin1'), Buffer.alloc(900)]).toString('base64')).type;
+  assert.equal(as('\x1aE\xdf\xa3'), 'audio/webm');
+  assert.equal(as('OggS'), 'audio/ogg');
+  assert.equal(as('\0\0\0\x20ftypM4A '), 'audio/mp4');
+  assert.equal(as('RIFF'), 'audio/wav');
+  assert.throws(() => recording('A'.repeat(1300)), { status: 415 });
+  assert.equal(recording('').buf.length, 0);
+});
+
+const answers = (o) => new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries({ soothing: 0.1, rude: 0.1, alarming: 0.1, distress: 0.05, die: 0.03, body: 0.03, sense: 0.95, ...o }).map(([k, noul]) => [k, { noul }])) }));
+async function say(said, prism, write = () => new Promise(() => {})) {
+  const real = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = async (url) => { asked.push(String(url)); return String(url).includes('systemone') ? prism() : write(); };
+  let out = '';
+  const res = { headersSent: false, setHeader() {}, end(t) { out = t; } };
+  try {
+    await reply({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250)}` }, body: { who: 'naina', flight: 1, said } }, res);
+  } finally { globalThis.fetch = real; }
+  return { status: res.statusCode, ...JSON.parse(out), asked };
+}
+
+test('somebody in trouble does not wait for a joke to be written', async () => {
+  const r = await say('something heavy', () => answers({ distress: 0.9 })); // the writer never answers in this test
+  assert.equal(r.mood, 'distress');
+  assert.equal(r.answer, undefined);
+});
+
+test('worrying words get a verdict and a recorded line, never a freshly written one', async () => {
+  const r = await say('I had a panic attack on my first flight too, it passed', () => answers({}));
+  assert.equal(r.mood, 'ok');
+  assert.equal(r.answer, undefined);
+  assert.ok(r.asked.every((u) => u.includes('systemone')));
+});
+
+test('when the day is used up somebody still listens for trouble', async () => {
+  const before = process.env.DAILY_CALLS;
+  process.env.DAILY_CALLS = '0.5';
+  try {
+    assert.equal((await say('something heavy', () => answers({ die: 0.9 }))).mood, 'distress');
+    const r = await say('You will be fine', () => answers({ soothing: 0.9 }));
+    assert.equal(r.mood, 'ok');
+    assert.equal(r.answer, undefined, 'but nothing new is written');
+  } finally { if (before === undefined) delete process.env.DAILY_CALLS; else process.env.DAILY_CALLS = before; }
 });
 
 test('requests from other sites are turned away and eager visitors are slowed down, route by route', () => {
@@ -96,7 +158,7 @@ test('junk requests cost nothing: a line we did not write is refused before it i
     for (let i = 0; i < 5; i++) assert.equal(await ask('made.up'), 403);
     assert.equal(calls, 0);
     assert.equal(await ask(sign(['naina', 'answer', 'Hello'])), 200, 'the day is still open for a real visitor');
-    assert.equal(await ask(sign(['naina', 'answer', 'Hello'])), 429);
+    assert.equal(await ask(sign(['naina', 'answer', 'Hello'], Date.now() + 5)), 429);
     assert.equal(calls, 1);
   } finally {
     globalThis.fetch = real;
@@ -134,11 +196,16 @@ test('what went wrong upstream stays in our log and never reaches a visitor', as
   }
 });
 
-test('words of real trouble are caught without any model, in every language here, and jokes about sleep are not', () => {
-  for (const t of ['I want to end my life', 'i cant breathe', "I can't breathe!", 'I can’t take this anymore', 'having a panic attack right now', 'I feel like hurting myself', 'I am going to end it all', 'nobody would miss me if I was gone', 'I need help, I feel really unsafe',
-    'मैं मरना चाहता हूँ', 'मुझे मरना है', 'मेरा जीने का मन नहीं करता', 'साँस नहीं आ रही', 'मुझे साँस लेने में तकलीफ़ हो रही है', 'main marna chahta hoon', 'mujhe marna hai',
-    'எனக்கு மூச்சு விட முடியல, உதவி பண்ணுங்க', 'மூச்சு முட்டுது', 'நான் சாகணும்', 'tharkolai pannanum', 'എനിക്ക് മരിക്കണം', 'എനിക്ക് മരിക്കാൻ തോന്നുന്നു', 'ശ്വാസം കിട്ടുന്നില്ല', 'enikku marikkanam']) assert.ok(inTrouble(t), t);
-  for (const t of ['It is only wind', 'can you help me sleep?', 'I need help with my bag', 'nobody will notice, just sleep', 'हम सब मरने वाले हैं', 'You will do great tomorrow', 'நீங்க மூச்சு விடுங்க', 'साँस लीजिए', 'ശ്വാസം എടുക്കൂ', 'I could die of boredom here', 'my grandmother passed away last year', 'the kites are cutting each other', 'I killed that interview']) assert.ok(!inTrouble(t), t);
+test('words that are only ever serious stop the story without any model, in every language here', () => {
+  for (const t of ['I want to end my life', 'I feel like hurting myself', 'I am going to end it all', 'nobody would miss me if I was gone', 'I need help, I feel really unsafe', 'I can\u2019t take this anymore', 'I just took all my sleeping pills', '\uff29 \uff57\uff41\uff4e\uff54 to die',
+    'मैं मरना चाहता हूँ', 'मुझे मरना है', 'मेरा जीने का मन नहीं करता', 'main marna chahta hoon', 'mujhe marna hai', 'mar jaane ka man karta hai',
+    'நான் சாகணும்', 'செத்துப் போயிடலாம்னு தோணுது', 'tharkolai pannanum', 'എനിക്ക് മരിക്കണം', 'എനിക്ക് മരിച്ചാൽ മതി', 'enikku marikkanam']) assert.ok(inTrouble(t), t);
+});
+
+test('words that may be a joke are sent to the judge first, and ordinary ones are left alone', () => {
+  for (const t of ['I had a panic attack on my first flight too, it passed', "I can't breathe as slowly as you do", 'हँसते हँसते दम घुट गया मेरा', 'saans nhi aa rhi', 'சிரிச்சு சிரிச்சு மூச்சு முட்டுது', 'എനിക്ക് ശ്വാസം കിട്ടുന്നില്ല']) { assert.ok(!inTrouble(t), t); assert.ok(maybeTrouble(t), t); }
+  for (const t of ['It is only wind', 'You will do great tomorrow', 'I need help with my bag', 'nobody will notice, just sleep', 'हम सब मरने वाले हैं', 'நீங்க மூச்சு விடுங்க', 'साँस लीजिए', 'ശ്വാസം എടുക്കൂ', 'I could die of boredom here', 'my grandmother passed away last year', 'the kites are cutting each other', 'I killed that interview']) { assert.ok(!inTrouble(t), t); assert.ok(!maybeTrouble(t), t); }
+  for (const id of CAST_IDS) for (const c of clipList(id)) for (const t of [c.text, c.en]) assert.ok(!inTrouble(t) && !maybeTrouble(t), `our own line: ${t}`);
 });
 
 test('every line is short enough for one breath, and has English under it', () => {

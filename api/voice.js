@@ -1,10 +1,10 @@
-// POST { who, as: 'answer' | 'later', text, sig } -> mp3. Only speaks lines that /api/reply wrote a moment ago.
-import { route, signed, spend } from '../lib/guard.js';
+// POST { who, as: 'answer' | 'later', text, sig } -> mp3. Only speaks lines that /api/reply wrote a moment ago, once.
+import { once, route, signed, spend } from '../lib/guard.js';
 import { SarvamError, sayStream } from '../lib/sarvam.js';
 import { CAST, MOODS } from '../public/js/cast.js';
 
 export default route({ name: 'voice', perMinute: 30, max: 4000 }, async ({ who, as, text, sig }, res) => {
-  if (!Object.hasOwn(CAST, who) || !signed(sig, [who, as, text])) throw new SarvamError(403, 'That line is not from this flight');
+  if (!Object.hasOwn(CAST, who) || !signed(sig, [who, as, text]) || !once(sig)) throw new SarvamError(403, 'That line is not from this flight');
   spend();
   const p = CAST[who];
   const mood = as === 'later' ? 'hush' : 'warm';

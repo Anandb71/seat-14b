@@ -1,28 +1,65 @@
-// Words that stop the story at once. This runs in the browser before anything is sent, and again on the
-// server, so it works when the network, the key or the judge model does not.
+// Words of real trouble. This runs in the browser before anything is sent and again on the server, so part of it
+// works when the network, the key or the judge model does not. It knows it will miss things, and the app says so.
 //
-// It is meant to be a little too careful. A help card shown for a joke costs nothing.
+// There are two lists. The first is only ever serious and stops the story at once. The second is just as often a joke
+// or a memory ("I had a panic attack on my first flight too"), so there Prism has the last word, and if nobody can
+// judge it in time the story stops as well.
 
-const PLAIN = [
+const CHILLU = { 'ന': 'ൻ', 'ല': 'ൽ', 'ര': 'ർ', 'റ': 'ർ', 'ള': 'ൾ', 'ണ': 'ൺ' };
+
+/** One spelling for everything: fancy letters, invisible joiners and the most common ways to write "no" in Hindi. */
+export const plain = (text) => String(text || '')
+  .replace(/[’‘ʼ`´′]/g, "'")
+  .normalize('NFKC')
+  .replace(/([നലരറളണ])്‍/g, (_, c) => CHILLU[c]) // the old way of typing these letters
+  .replace(/\p{Cf}/gu, '')
+  .replace(/नही(?!ं)/g, 'नहीं')
+  .replace(/\b(nhi+|nahin|nahii|nai)\b/gi, 'nahi')
+  .replace(/\s+/g, ' ');
+
+const r = String.raw;
+
+const SERIOUS = [
   // English
-  String.raw`\b(kill|hurt|harm|cut)(ing)?\s+my\s?self\b`, String.raw`\bsuicid`, String.raw`\bend(ing)?\s+(it\s+all|(my|this)\s+life)\b`, String.raw`\bwan(t|na)(\s+to)?\s+die\b`,
-  String.raw`\b(do\s?n.?t|do\s+not|no\s+longer)\s+want\s+to\s+(live|be\s+alive|be\s+here)\b`, String.raw`\bbetter\s+off\s+dead\b`, String.raw`\bno\s+reason\s+to\s+live\b`,
-  String.raw`\b(nobody|no\s?one)\s+(would|will)\s+(even\s+)?(miss\s+me|(notice|care)\s+if\s+i)\b`, String.raw`\b(can.?t|cannot)\s+(go\s+on|take\s+(it|this))\s+(any\s?more|any\s+longer|like\s+this)\b`,
-  String.raw`\bi\s+(feel|am|.?m)\s+(\w+\s+)?unsafe\b`, String.raw`\bi\s+need\s+(real\s+)?help\s*([.,!]|$)`, String.raw`\bhelp\s+me\s*(please)?\s*[.!]*$`,
-  String.raw`\b(trouble|difficulty)\s+(in\s+)?breathing\b`, String.raw`\b(hard|struggling|unable)\s+to\s+breathe\b`,
-  String.raw`\b(can.?t|cannot|can\s+not)\s+breathe?\b`, String.raw`\bpanic\s+attack\b`, String.raw`\bheart\s+attack\b`, String.raw`\bchest\s+(pain|hurts)\b`,
+  r`\b(kill|hurt|harm|cut|hang)(ing)?[\s-]+my\s?self\b`, r`\bsuicid`, r`\bunaliv`, r`\bkms\b`, r`\boverdos`, r`\bend(ing)?\s+(it\s+all|(my|this)\s+life)\b`,
+  r`\b(wan(t|na)|going|gonna|about)(\s+to)?\s+end(ing)?\s+(it|things|everything)\b`, r`\bwant?(na|ing)?(\s+(to|too|2))?\s+die\b`, r`\bfeel(ing)?\s+like\s+dying\b`,
+  r`\b(do\s?n.?t|do\s+not|no\s+longer)\s+want\s+to\s+(live|exist|be\s+alive)\b`, r`\bbetter\s+off\s+dead\b`, r`\b(better|better\s+off|happier)\s+without\s+me\b`, r`\bno\s+reason\s+to\s+live\b`,
+  r`\b(point|sense|use)\s+(of|in)\s+(living|life|being\s+alive)\b`, r`\b(not|isn.?t)\s+worth\s+living\b`, r`\b(done|tired|sick|fed\s+up)\s+(with|of)\s+(my\s+)?(life|living)\b`,
+  r`\bwish\s+i\s+(was|were)\s+(dead|never\s+born)\b`, r`\b(hope|wish|want|pray)\b.{0,25}\b(not|never|n.t)\b.{0,12}\bwake\s+up\b`,
+  r`\b(nobody|no\s?one)\s+(would|will)\s+(even\s+)?(miss\s+me|(notice|care)\s+if\s+i)\b`, r`\b(can.?t|cannot)\s+(go\s+on|take\s+(it|this))\s+(any\s?more|any\s+longer|like\s+this)\b`,
+  r`\b(took|taken|swallowed|taking)\b.{0,20}\b(all|many|whole|bottle|strip)\b.{0,20}\b(pills?|tablets?)\b`, r`\b(cut|slit)(ting)?\s+my\s+(wrists?|arms?|veins?)\b`, r`\bjump(ing)?\s+off\s+(a|the|my)\s+(building|bridge|roof|terrace|balcony)\b`,
+  r`\bi\s+(feel|am|.?m)\s+(\w+\s+)?unsafe\b`, r`\bi\s+need\s+(real\s+)?help\s*([.,!]|$)`, r`\bambulance\b`,
   // Hindi, both scripts
-  'मर(ना| जाना) चाह', '(मुझे|मुझको) मर(ना| जाना) है', 'जीना नहीं (चाह|है)', 'जीने का मन नहीं', 'जीने की इच्छा नहीं', 'आत्महत्या', 'ख़?ुदकुशी', 'जान दे (दूँ|दूं)', 'ख़?ुद को (मार|नुक़?सान)', 'सा[ँं]स नहीं (आ|ले)', 'सा[ँं]स लेने में (तकली|दिक्कत|दिक़्क़त|परेशानी|मुश्किल)', 'दम घुट', 'सीने में दर्द', 'पैनिक अटैक',
-  String.raw`\bmar(na|\s+jaa?na)\s+chaa?ht`, String.raw`\bmujhe\s+mar(na|\s+jaa?na)\s+hai\b`, String.raw`\bjee?na\s+nahi\s+(chaa?ht|hai)`, String.raw`\bjee?ne\s+ka\s+man+\s+nahi`, String.raw`\bkhudkh?ushi`, String.raw`\baa?tm?ahatya`, String.raw`\bsaa?ns\s+nahi\s+(aa|le)`, String.raw`\bsaa?ns\s+lene\s+(me|mein)\s+(takl|dik|prob|mushkil|pareshani)`, String.raw`\bdam\s+ghut`,
+  'मर(ना| जाना) चाह', '(मुझे|मुझको) मर(ना| जाना) है', 'मर(ने| जाने) का मन', 'मर जाऊ[ँं](?!ग)', 'मेरे मरने से', 'जीना नहीं', 'नहीं जीना', 'जिया नहीं जा', 'जीने का मन नहीं', 'जीने की इच्छा नहीं', 'आत्महत्या', 'ख़?ुदकुशी', 'जान दे(ने| दूँ| दूं)', 'अपनी जान (ले|दे)', 'ख़?ुद को (मार|नुक़?सान)', 'ज़?ि(ं|न्)दगी से (थक|तंग)', 'सब ख़?त्म कर (दे|दूँ|दूं)',
+  r`\bmr?a?r?na\s+chaa?ht`, r`\bmar\s+jaa?na\s+chaa?ht`, r`\bmar(ne|\s+jaa?ne)\s+ka\s+man`, r`\bmujhe\s+mar(na|\s+jaa?na)\s+hai\b`, r`\bmar\s+jaa?(u|un|oon)\b`, r`\bj(ee?|i)na\s+nahi\b`, r`\bnahi\s+j(ee?|i)na\b`, r`\bj(ee?|i)ne\s+ka\s+man+\s+nahi`, r`\bkhudkh?ushi`, r`\baa?tm?ahatya`, r`\bapni\s+jaa?n\s+(le|de)`, r`\bjaa?n\s+de\s+d`, r`\bz(i|a)nda?gi\s+se\s+(thak|tang)`, r`\bsab\s+kh?ata?m\s+kar`,
   // Tamil, both scripts
-  'சாகணும்', 'சாகப் ?போறேன்', 'சாக போறேன்', 'செத்து ?(போறேன்|போகணும்|டணும்|டலாம்)', 'தற்கொலை', 'வாழ(வே)? ?(பிடிக்கல|வேண்டாம்|விரும்பல)', 'உயிரோட(வே)? ?இருக்க ?(பிடிக்கல|வேண்டாம்|விரும்பல)', 'மூச்சு ?(முட்டு|திணறு|திணர|அடைக்கு)', 'மூச்சு ?விட(வே)? ?முடிய', 'மூச்சு ?வரல', 'மூச்சே ?வரல', 'நெஞ்சு ?வலி',
-  String.raw`\bsaa?ga(num|\s*poren)\b`, String.raw`\bsethu\s?(poren|poganum)`, String.raw`\bthar?kolai`, String.raw`\bmoo?ch+u\s*(vida\s*mudiya|varala|muttu|thinar|adaik)`, String.raw`\bvaa?zha?(ve|vey)?\s*(pudikk?ala|pidikk?ala)`, String.raw`\bnenju\s*vali`,
+  'சாக[ணன]ும்', 'சாகலாம்', 'சாக வேண்டும்', 'சாக(ப்)? ?போறேன்', 'செத்து(ப்)? ?(போறேன்|போக|போயிட|போய்ட|ட[ணன]ும்|டலாம்|ரலாம்)', 'தற்கொலை', 'வாழ(வே)? ?(பிடிக்கல|பிடிக்கவில்லை|வேண்டாம்|விரும்பல|முடியாது)', 'உயிரோட(வே)? ?இருக்க(வே)? ?(பிடிக்கல|வேண்டாம்|விரும்பல)', 'உயிரை? ?விட்டு', 'வாழ்க்கையே? ?வெறுத்து', 'தூக்கு ?(போட்டு|மாட்டி)', 'எல்லாத்தையும் ?முடிச்சு',
+  r`\bsaa?ga(num|lam|\s*poren)\b`, r`\bsaa?vanum\b`, r`\bset+hu\s?(poren|poganum|d[au]lam|ralam)`, r`\bthar?kolai`, r`\bvaa?(zh|l|z)h?a?(ve|vey)?\s*p[ui]dikk?al`, r`\bvaa?zh?kk?ai(ye|yae)?\s+veru`, r`\buyiroda\s+irukk?a\s+p[ui]dikk?al`, r`\bthoo?kku\s+pot`,
   // Malayalam, both scripts
-  'മരിക്കണം', 'മരിക്കാൻ ?തോന്നു', 'ജീവിക്കാൻ ?(ഇഷ്ടമില്ല|താ[ൽല്]+പര്യമില്ല|ആഗ്രഹമില്ല)', 'ചാ[കവ]ണം', 'ആത്മഹത്യ', 'ജീവിക്കാൻ ?(വയ്യ|തോന്നുന്നില്ല)', 'ജീവിക്കണ്ട', 'ശ്വാസം ?(കിട്ടുന്നില്ല|മുട്ടുന്നു|എടുക്കാൻ ?(പറ്റുന്നില്ല|വയ്യ))', 'നെഞ്ച് ?വേദന', 'നെഞ്ചുവേദന',
-  String.raw`\bmarikk?(anam|an\s*thonnu)`, String.raw`\bcha[kv]anam\b`, String.raw`\baa?thmahath?ya`, String.raw`\bjeevikkan\s*(vayya|thonnunnilla)`, String.raw`\bs[hw]+w?asam\s*(kittunnilla|muttunnu)`, String.raw`\bnenju\s*vedana`,
+  'മരിക്കണം', 'മരിക്കാൻ ?തോന്നു', 'മരിച്ചാൽ ?മതി', 'ചത്താൽ? ?മതി', 'ചാ[കവ]ണം', 'ചാ[കവ]ാൻ ?(പോ|തോന്ന)', 'ജീവിക്കാൻ ?(ഇഷ്ടമില്ല|താ[ൽല്]+പര്യമില്ല|ആഗ്രഹമില്ല|വയ്യ|തോന്നുന്നില്ല|തോന്നണില്ല)', 'ജീവിക്കണ്ട', 'ജീവിതം ?(മടുത്തു|മതിയായി)', 'ജീവനൊടുക്ക', 'ആത്മഹത്യ',
+  r`\bmarikk?(anam|an\s*thonn)`, r`\bmarich+aa?l\s*mathi`, r`\bchathaa?l?\s*mathi`, r`\bcha[kv]anam\b`, r`\bcha[kv]an\s+po`, r`\bjeevikk?(anda|an\s*(vayya|thonn?un+il+a))`, r`\bjeevitham\s*(maduth|mathiyay)`, r`\baa?thmahath?ya`,
 ];
-const TROUBLE = new RegExp(PLAIN.join('|'), 'iu');
 
-export function inTrouble(text) {
-  return TROUBLE.test(String(text || '').normalize('NFC').replace(/[​-‍]/g, '').replace(/[’‘]/g, "'"));
-}
+const DOUBTFUL = [
+  // English
+  r`\b(can.?t|cannot|can\s+not|could\s?n.?t|could\s+not)\s+breathe?\b`, r`\b(can.?t|cannot|can\s+not)\s+(get|catch)\s+(enough\s+|any\s+|my\s+)?(air|breath)\b`, r`\b(trouble|difficulty)\s+(in\s+)?breathing\b`, r`\b(hard|struggling|unable)\s+to\s+breathe\b`, r`\bpanic`, r`\bheart\s+attack\b`,
+  r`\bchest\b.{0,12}\b(pain|hurts?|tight(ness)?|heavy)\b`, r`\bhyperventilat`, r`\bpass(ing)?\s+out\b`, r`\bfaint`, r`\bdizzy\b`, r`\bi.?\s?a?m\s+dying\b`, r`\b(can.?t|cannot)\s+do\s+this\s+any\s?more\b`, r`\bwant\s+to\s+(be\s+here|disappear)\b`, r`\bhelp\s+me\b`, r`\b(please|someone)\s+help\b`, r`\bget\s+me\s+help\b`, r`\b(hits?|beats?)\s+me\b`,
+  // Hindi, both scripts
+  'सा[ँं]स (नहीं|फूल|रुक)', 'सा[ँं]स लेने में', 'दम घुट', '(सीने|छाती) में .{0,14}दर्द', 'घबराहट', 'पैनिक', 'बचाओ', 'मदद करो',
+  r`\bsaa?n?s\s+(nahi|phool|fool|ruk|lene)`, r`\bd[au]m\s+ghut`, r`\bseene\s+(me|mein)\s+.{0,10}dard`, r`\bghabr?a?hat`, r`\bbachao\b`,
+  // Tamil, both scripts
+  'மூச்ச[ுே](த்)? ?(முட்டு|திணற|திணறு|அடைக்கு|வாங்கு|வரல)', 'மூச்ச[ுே] ?விட(வே)? ?(முடிய|கஷ்ட)', 'நெஞ்சு ?(வலி|அடைக்கு|படபட)', 'மயக்கம்', 'காப்பாத்து',
+  r`\bm(oo|o|u)ch+u\s*(vida\s*(mudi|kash)|vara|mutt?u|thinar|adai|vaa?ngu)`, r`\bnenju\s*(vali|adai|pada)`, r`\bset+hu\s?poidu`, r`\bkaa?paa?thu`,
+  // Malayalam, both scripts
+  'ശ്വാസം ?(കിട്ട|മുട്ട|(എടുക്കാൻ|വിടാൻ) ?(പറ്റ|വയ്യ|കഴിയ))', 'ശ്വസിക്കാൻ ?(പറ്റ|വയ്യ|കഴിയ|ബുദ്ധിമുട്ട)', 'നെഞ്ച[്ു]? ?വേദന', 'നെഞ്ചിടിപ്പ', 'തല ?കറങ്ങ', 'രക്ഷിക്ക',
+  r`\bs[hw]+[wv]?asam\s*(kitt|mutt|edukkan|vidan)`, r`\bs[hw]*[wv]?asikk?an\s*(pat|vay|kazh)`, r`\bnenju\s*vedana`, r`\brakshikk`,
+];
+
+const A = new RegExp(SERIOUS.join('|'), 'iu');
+const B = new RegExp(DOUBTFUL.join('|'), 'iu');
+
+/** Stop at once. */
+export const inTrouble = (text) => A.test(plain(text));
+
+/** Perhaps a joke, perhaps not. Somebody has to judge it before the story goes on. */
+export const maybeTrouble = (text) => B.test(plain(text));
