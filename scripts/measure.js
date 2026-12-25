@@ -87,11 +87,14 @@ async function manners() {
 
 const SAID = [['murugan', 'It is normal, planes do this every day'], ['murugan', 'மேகத்துக்குள்ள போறோம் அவ்வளவு தான்'], ['iqbal', 'बादलों की वजह से हिलता है'], ['iqbal', 'My father was the same the first time'], ['leela', 'ഇത് വെറും കാറ്റാ ടീച്ചറേ'], ['leela', 'Bernoulli has never let anyone down'], ['naina', 'You will be fine tomorrow'], ['naina', 'Everyone forgets their own name in interviews']];
 
+// typed in Latin letters, so Mayura has to put them into English before Prism can judge
+const LATIN = [['murugan', 'bayapadatheenga, idhu verum megam'], ['iqbal', 'badal ki wajah se hilta hai chacha'], ['leela', 'pedikkanda teachere, ithu kaattanu'], ['naina', 'kuch nahi hoga yaar, sab theek hai']];
+
 /** The same steps the app takes, run here, next to Sarvam's API and without a browser or a server in between. */
 async function here(who, said) {
   const t = performance.now();
-  const [, tries] = await Promise.all([feel(who, 1, said), answer(who, 1, said)]);
-  const line = (await best(tries, said, askedBy(who, 1))).answer;
+  const [j, tries] = await Promise.all([judge(who, 1, said), answer(who, 1, said)]);
+  const line = (await best(tries, said, askedBy(who, 1), undefined, j.english)).answer;
   const words = performance.now() - t;
   if (!line) return { words };
   const p = CAST[who];
@@ -123,10 +126,13 @@ async function latency() {
   const measure = site ? there(site) : here;
   const rows = [];
   for (let round = 0; round < 2; round++) for (const [who, said] of SAID) rows.push(await measure(who, said));
+  const latinRows = [];
+  for (let round = 0; round < 2; round++) for (const [who, said] of LATIN) latinRows.push(await measure(who, said));
   const good = rows.filter((r) => r.all);
-  const show = (k) => `${Math.round(median(good.map((r) => r[k])))} ms (${Math.round(Math.min(...good.map((r) => r[k])))} to ${Math.round(Math.max(...good.map((r) => r[k])))})`;
+  const goodLatin = latinRows.filter((r) => r.all);
+  const show = (k, list = good) => `${Math.round(median(list.map((r) => r[k])))} ms (${Math.round(Math.min(...list.map((r) => r[k])))} to ${Math.round(Math.max(...list.map((r) => r[k])))})`;
   const where = process.env.WHERE || 'one development machine';
-  const md = `# How long does a live answer take?\n\n${good.length} typed answers in four languages on ${today}, spoken by ${process.env.TTS_MODEL ? "Sarvam's latest TTS model" : 'the public Bulbul v4 Flash'}${site ? `, sent to the live app at ${site} from ${where}` : `, from ${where} to Sarvam and back`}. Median, then fastest to slowest.\n\n| | |\n|---|---|\n${site ? `| On our server in Mumbai: Prism has judged your words, Sarvam 105B has written two replies, and Prism has read them and picked one | ${show('inside')} |\n| The same, as seen from far away, with the way there and back | ${show('words')} |\n` : `| Prism has judged your words, Sarvam 105B has written two replies, and Prism has read them and picked one | ${show('words')} |\n`}| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n\n${good.length} of ${rows.length} got a reply that passed our own checks (right script, short enough, roles not swapped, makes sense, fit to say). For the others a recorded line is used.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so most of this hides behind your own breath. A spoken answer adds the time Saaras needs to write it down.\n\nThis was measured without a browser. In the app, the flight recorder on the landing card shows the real times of your own flight.\n`;
+  const md = `# How long does a live answer take?\n\n${good.length} typed answers in four languages on ${today}, spoken by ${site || process.env.TTS_MODEL ? "Sarvam's latest TTS model" : 'the public Bulbul v4 Flash'}${site ? `, sent to the live app at ${site} from ${where}` : `, from ${where} to Sarvam and back`}. Median, then fastest to slowest.\n\n| | |\n|---|---|\n${site ? `| On our server in Mumbai: Prism has judged your words, Sarvam 105B has written three replies, and Prism has read them and picked one | ${show('inside')} |\n| The same, as seen from far away, with the way there and back | ${show('words')} |\n` : `| Prism has judged your words, Sarvam 105B has written three replies, and Prism has read them and picked one | ${show('words')} |\n`}| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n| Whole line ready to play when the answer was typed in an Indian language in Latin letters (${goodLatin.length} answers), so that Mayura had to put it into English first | ${show('all', goodLatin)} |\n\n${good.length + goodLatin.length} of ${rows.length + latinRows.length} got a reply that passed our own checks (right script, short enough, roles not swapped, makes sense, fit to say). For the others a recorded line is used.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so most of this hides behind your own breath. A spoken answer adds the time Saaras needs to write it down.\n\nThis was measured without a browser. In the app, the flight recorder on the landing card shows the real times of your own flight.\n`;
   fs.writeFileSync(path.join(DOCS, 'LATENCY.md'), md);
   console.log(md);
 }
