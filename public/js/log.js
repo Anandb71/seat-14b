@@ -3,15 +3,34 @@ const KEY = 'seat14b.log';
 
 export const KM_PER_SECOND = 0.225; // about 810 km an hour, an ordinary airliner
 
+/** Whatever is in storage, this returns a clean list. Browsers, extensions and curious people all edit it. */
 export function readLog() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+  try {
+    const l = JSON.parse(localStorage.getItem(KEY));
+    return Array.isArray(l) ? l.filter((f) => f && typeof f === 'object' && Number.isFinite(f.at) && Number.isFinite(f.seconds) && typeof f.who === 'string') : [];
+  } catch { return []; }
+}
+
+function save(log) {
+  try { localStorage.setItem(KEY, JSON.stringify(log.slice(-400))); } catch {} // private windows may refuse, the flight still counts tonight
+  return log;
+}
+
+export function clearLog() {
+  try { localStorage.removeItem(KEY); } catch {}
+}
+
+/** The one line you leave for yourself after landing. */
+export function noteLast(text) {
+  const log = readLog();
+  if (log.length) log.at(-1).note = String(text).slice(0, 280);
+  return save(log);
 }
 
 export function addFlight(f) {
   const log = readLog();
   log.push(f);
-  try { localStorage.setItem(KEY, JSON.stringify(log.slice(-400))); } catch {}
-  return log;
+  return save(log);
 }
 
 export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);
