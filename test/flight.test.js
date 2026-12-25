@@ -21,7 +21,6 @@ function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk
       ask: (open) => { ask = open; if (open) onAsk?.(d, d.t); },
       bump: () => log.push({ t: d.t, event: 'bump' }),
       hint: (h) => log.push({ t: d.t, event: 'hint', h }),
-      guide: () => log.push({ t: d.t, event: 'guide' }),
     },
   });
   d.begin(0);
@@ -68,11 +67,27 @@ test('the voice comes down: panic first, a whisper at the end', () => {
   assert.ok(f[0] > 85 && f.at(-1) === 0);
 });
 
+test('someone who breathes well on their first flight hears all three performances, in order', () => {
+  for (const who of CAST_IDS) for (const line of ['kind', 'funny', 'honest']) {
+    const { d } = fly({ who, pilot: rhythm(3.5, 4.5), onAsk: (d, t) => d.answer({ line }, t) });
+    const moods = d.summary().spoken.map((x) => x.mood);
+    assert.deepEqual([...new Set(moods)], ['shaky', 'plain', 'hush'], `${who} ${line}: ${moods}`);
+  }
+});
+
+test('a tapped answer is answered on the very next breath out', () => {
+  let tapped;
+  const { log } = fly({ pilot: rhythm(3.5, 4.5), onAsk: (d, t) => { tapped = t; d.answer({ line: 'kind' }, t); } });
+  assert.ok(log.find((l) => l.line === 'kind').t - tapped < 9);
+});
+
 test('rushed breathing keeps the passenger awake and earns a gentle word, never a failure screen', () => {
   const { d, spoken, log } = fly({ pilot: rhythm(1.1, 1.4), onAsk: (d, t) => d.hush(t) });
   const lines = spoken.map((s) => s.line);
   assert.ok(lines.includes('fast1') && lines.includes('fast2'));
-  assert.ok(log.some((l) => l.event === 'guide'));
+  assert.ok(log.some((l) => l.h === 'follow'), 'and then something to follow');
+  assert.ok(!lines.includes('relief'), 'nobody says it worked when it did not');
+  assert.ok(!spoken.some((s) => /^(later|callback)/.test(s.line)), 'and nobody mumbles in their sleep while wide awake');
   assert.equal(d.summary().passengerAsleep, false);
   assert.equal(d.stage, 'landed');
   assert.ok(lines.includes('rest'));
@@ -106,10 +121,11 @@ test('silence is a fine answer', () => {
 });
 
 test('a slow live answer falls back to a recorded one instead of dead air', () => {
-  const { spoken } = fly({ pilot: rhythm(3.5, 4.5), onAsk: (d, t) => d.answer({ fallback: 'honest', ready: false }, t) });
+  const { spoken } = fly({ pilot: rhythm(3.5, 4.5), onAsk: (d, t) => d.answer({ fallback: 'what', ready: false }, t) });
   const lines = spoken.map((s) => s.line);
   assert.ok(lines.includes('hm'));
-  assert.ok(lines.includes('honest'));
+  assert.ok(lines.includes('what'), 'nobody has judged the words yet, so all they can say is that the engine is loud');
+  assert.ok(!lines.includes('honest'));
 });
 
 test('a ready live answer is spoken, and comes back as the last thing said', () => {
@@ -128,9 +144,18 @@ test('on later flights they remember what you said, live if it is ready and reco
   assert.ok(b.spoken.some((s) => s.line === 'memory'));
 });
 
+test('the voice comes down one step at a time, but a fright takes it straight up', () => {
+  const f = flight('murugan', 1);
+  const d = new Director({ lines: f.lines, plan: f.plan, seconds: () => 2, on: {} });
+  d.fear = 5;
+  assert.deepEqual([d.voice(), d.voice()], ['plain', 'hush']);
+  d.fear = 80;
+  assert.equal(d.voice(), 'shaky');
+});
+
 test('fear never leaves its range and moods follow it', () => {
   assert.equal(moodFor(START_FEAR), 'shaky');
-  assert.equal(moodFor(35), 'plain');
+  assert.equal(moodFor(45), 'plain');
   assert.equal(moodFor(5), 'hush');
   const { d } = fly({ pilot: rhythm(0.8, 0.9), onAsk: (d, t) => d.hush(t) });
   for (const h of d.history) assert.ok(h.fear >= 0 && h.fear <= 92);
@@ -138,11 +163,12 @@ test('fear never leaves its range and moods follow it', () => {
 
 test('a five minute flight lasts five minutes and keeps counting your breaths after they fall asleep', () => {
   const { d, spoken } = fly({ long: 300, pilot: rhythm(3.8, 5), onAsk: (d, t) => d.answer({ line: 'kind' }, t) });
+  const dreams = spoken.filter((x) => x.stage === 'asleep' && x.line !== 'wake').map((x) => x.line);
   const s = d.summary();
   assert.equal(s.passengerAsleep, true);
   assert.ok(s.seconds >= 300 && s.seconds < 304, `${s.seconds}s`);
   assert.ok(s.breaths > 28, `${s.breaths} breaths`);
-  assert.ok(spoken.some((x) => x.stage === 'asleep' && x.clip.endsWith('.hush')), 'they mumble a little in their sleep');
+  assert.ok(dreams.length >= 3 && new Set(dreams).size === dreams.length, `they mumble a little in their sleep and never repeat themselves: ${dreams}`);
 });
 
 test('every line the director can ask for exists, whatever the answer was', () => {
@@ -155,4 +181,40 @@ test('every line the director can ask for exists, whatever the answer was', () =
       }
     }
   }
+});
+
+test('someone who never stops breathing still gets time to answer the question', () => {
+  for (const who of CAST_IDS) {
+    let opened;
+    let closed;
+    const { d } = fly({ who, pilot: (t) => t > 9 && (t - 9) % 8 < 3.5, onAsk: (d, t) => { opened = t; const hush = d.hush.bind(d); d.hush = (x) => { closed = x; hush(x); }; } });
+    assert.ok(closed - opened >= 10, `${who}: the question was open for ${(closed - opened).toFixed(1)}s`);
+    assert.equal(d.summary().passengerAsleep, true);
+  }
+});
+
+test('breaths the app makes for you are never reported as yours', () => {
+  const { d } = fly({ pilot: (t) => t > 9 && t < 13 && (t - 9) % 2 < 0.8 });
+  const s = d.summary();
+  assert.equal(s.paceStart, null);
+  assert.equal(s.paceEnd, null);
+  assert.equal(s.listened, true);
+  assert.ok(s.breaths < 5);
+});
+
+test('one stray tap does not end just listen', () => {
+  const { d } = fly({ listen: true, pilot: (t) => t > 30 && t < 30.2 });
+  assert.equal(d.summary().passengerAsleep, true);
+  assert.equal(d.summary().listened, true);
+});
+
+test('slow breathing counts as calm even with a long breath in', () => {
+  const { d } = fly({ pilot: rhythm(5.8, 4.2), onAsk: (d, t) => d.answer({ line: 'kind' }, t) });
+  assert.equal(d.summary().passengerAsleep, true);
+});
+
+test('on a five minute flight it is never too late to calm them down', () => {
+  const { d } = fly({ long: 300, pilot: (t, d, ask) => t > 9 && !ask && (t < 110 ? (t - 9) % 2.4 < 1 : (t - 110) % 8.8 < 3.8), onAsk: (d, t) => d.hush(t) });
+  assert.equal(d.summary().passengerAsleep, true);
+  assert.ok(d.summary().seconds >= 300);
 });

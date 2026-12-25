@@ -1,17 +1,20 @@
-// Records one short answer. Stops by itself after a second of quiet, or after ten seconds.
+// Records one short thing you say. Stops by itself after a second of quiet, or when time is up.
 export class Mic {
   static ok() { return !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder); }
 
-  async listen(onLevel) {
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  /** Resolves with a blob, or null when nothing was said or the recording was cancelled. */
+  async listen({ most = 10, onLevel } = {}) {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    this.stream = stream;
+    if (this.cancelled) { this.release(); return null; } // the permission was given after they had already left
     const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
-    const rec = (this.rec = new MediaRecorder(this.stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined));
+    const rec = (this.rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined));
     const chunks = [];
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const ear = ctx.createAnalyser();
     ear.fftSize = 1024;
-    ctx.createMediaStreamSource(this.stream).connect(ear);
+    ctx.createMediaStreamSource(stream).connect(ear);
     const d = new Uint8Array(ear.fftSize);
     let floor = 4;
     let spoke = 0;
@@ -27,24 +30,27 @@ export class Mic {
       const dt = now - last;
       last = now;
       if (now - started < 350) floor = Math.max(2, Math.min(10, floor * 0.6 + rms * 0.4));
-      const loud = rms > floor * 2.1 + 1.5;
-      if (loud) { spoke += dt; quiet = 0; } else quiet += dt;
-      onLevel?.(Math.min(1, rms / 40), loud);
-      if ((spoke > 250 && quiet > 950) || now - started > 10000 || (spoke < 250 && now - started > 6000)) this.stop();
+      if (rms > floor * 2.1 + 1.5) { spoke += dt; quiet = 0; } else quiet += dt;
+      onLevel?.(Math.min(1, rms / 40));
+      if ((spoke > 250 && quiet > 1000) || now - started > most * 1000 || (spoke < 250 && now - started > 6000)) this.stop();
     }, 60);
-    rec.start();
     return new Promise((ok) => {
-      rec.onstop = async () => {
+      rec.onstop = () => {
         clearInterval(timer);
-        this.stream.getTracks().forEach((t) => t.stop());
+        this.release();
         ctx.close();
-        const blob = new Blob(chunks, { type: rec.mimeType || type });
-        ok(spoke < 200 ? null : blob);
+        ok(this.cancelled || spoke < 200 ? null : new Blob(chunks, { type: rec.mimeType || type }));
       };
+      rec.start();
     });
   }
 
+  release() { this.stream?.getTracks().forEach((t) => t.stop()); }
+
   stop() { if (this.rec?.state === 'recording') this.rec.stop(); }
+
+  /** Stop and throw the recording away. Nothing is sent. */
+  cancel() { this.cancelled = true; this.stop(); this.release(); }
 }
 
 export async function toBase64(blob) {

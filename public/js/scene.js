@@ -29,7 +29,7 @@ const tone = (name, calm, dawn) => {
   return dawn > 0 ? mixColor(b, c, dawn) : mixColor(a, b, calm);
 };
 
-/** s: { fear, t, look, breath, sleep, talk, blink, flash, dawn, mine, theirs, sign } */
+/** s: { fear, t, look, breath, sleep, talk, blink, flash, dawn, mine, theirs, show, sign } */
 export function drawScene(pen, id, s) {
   const c = pen.ctx;
   const L = LOOKS[id];
@@ -59,6 +59,8 @@ export function drawScene(pen, id, s) {
   pen.wash([[902, 112], [962, 110], [956, 122], [908, 123]], s.sleep > 0.5 && !dawn ? '#8d8494' : '#ffe9ae');
 
   // fasten seat belt
+  c.save();
+  c.translate(0, 34);
   const panel = [[1060, 44], [1236, 36], [1240, 98], [1064, 108]];
   pen.wash(panel, '#2b3036');
   pen.line(panel, 4, { closed: true });
@@ -68,6 +70,7 @@ export function drawScene(pen, id, s) {
   pen.line([[1092, 74], [1112, 80], [1134, 72]], 4, { color: lit, amp: 0.4 });
   pen.line([[1168, 58], [1214, 56]], 5, { color: lit, amp: 0.4 });
   pen.line([[1168, 74], [1202, 72]], 5, { color: lit, amp: 0.4 });
+  c.restore();
 
   drawWindow(pen, { fear, calm, dawn, flash, t });
 
@@ -101,8 +104,10 @@ export function drawScene(pen, id, s) {
   pen.wash(rest, tone('rest', calm, dawn));
   pen.line([[1720, 896], [1500, 902], [1000, 918], [590, 934], [566, 978], [596, 1020], [1000, 1012], [1720, 1000]], 6);
   pen.line([[620, 954], [1000, 938], [1700, 916]], 2.4, { color: 'rgba(255,255,255,.45)' });
-  const sleeve = L.top === 'saree' ? L.cloth : L.cloth;
-  drawHand(pen, { x: 838, y: 912, skin: L.skin.base, sleeve, pattern: L.top === 'vest' ? L.trim : null, grip: clamp(mix(s.theirs, 0.82 + s.theirs * 0.18, clamp(fear * 1.3 - 0.35))), fear, lift: s.breath * 10 });
+  // a frightened hand hardly lets go, except while it is showing you how slow is slow
+  const show = s.show || 0;
+  const grip = mix(mix(s.theirs, 0.82 + s.theirs * 0.18, clamp(fear * 1.3 - 0.35)), s.theirs, show);
+  drawHand(pen, { x: 838, y: 912 - show * s.theirs * 78, skin: L.skin.base, sleeve: L.cloth, pattern: L.top === 'vest' ? L.trim : null, grip: clamp(grip), fear: fear * (1 - show * 0.6), lift: s.breath * 10 });
   drawHand(pen, { x: 1330, y: 904, skin: '#a9764f', sleeve: '#4b6b8c', grip: s.mine, mirror: true, fear: 0 });
   if (L.top === 'saree') for (let i = 0; i < 3; i++) pen.line([[812 - i * 13, 866], [822 - i * 13, 912], [812 - i * 13, 968]], 5, { color: '#d9a531', amp: 0.4 });
 }
@@ -142,7 +147,7 @@ function drawWindow(pen, { fear, calm, dawn, flash, t }) {
     }
     c.globalAlpha = 1;
   }
-  const rain = clamp(fear * 1.4 - 0.3);
+  const rain = clamp(fear * 1.4 - 0.3) * (1 - dawn);
   for (let i = 0; i < 46 * rain; i++) {
     const x = 112 + hash(i * 3.7) * 380;
     const y = 180 + ((hash(i * 9.1) + t * (1.3 + hash(i) * 0.7)) % 1) * 460;

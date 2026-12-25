@@ -79,7 +79,7 @@ export class Cabin {
   /** Follow the fear: a calmer cabin is quieter and darker. */
   settle(fear) {
     this.fear = fear;
-    if (!this.bed) return;
+    if (!this.bed || this.over) return;
     const t = this.ctx.currentTime;
     const duck = this.talking ? 0.42 : 1;
     this.bed.gain.setTargetAtTime((0.2 + fear * 0.3) * duck, t, this.talking ? 0.08 : 0.5);
@@ -235,6 +235,7 @@ export class Cabin {
   }
 
   end(seconds = 3) {
+    this.over = true;
     if (this.bed) this.bed.gain.setTargetAtTime(0.0001, this.ctx.currentTime, seconds / 3);
     this.stopBreath(0.4);
   }

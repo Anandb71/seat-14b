@@ -4,6 +4,7 @@
 
 export const GUIDE = { in: 3.5, out: 4.5 }; // seven and a half breaths a minute, easy for most people
 export const LONGEST_IN = 6; // nobody is asked to hold their breath
+export const CALM = 5.8; // seconds for a whole breath, about ten a minute. An ordinary adult takes twelve to twenty
 
 export class Breath {
   constructor() {
@@ -15,16 +16,19 @@ export class Breath {
     this.startedAt = null;
   }
 
-  press(t) {
+  /** A breath in begins, and the breath before it is complete. byHand is false when the app is breathing for you. */
+  press(t, byHand = true) {
     if (this.phase === 'in') return null;
     let done = null;
     if (this.phase === 'out' && this.startedAt !== null) {
-      done = { at: t, in: this.inFor, out: t - this.since, total: t - this.startedAt };
+      done = { at: t, in: this.inFor, out: t - this.since, total: t - this.startedAt, byHand: byHand && this.byHand };
+      done.kind = judge(done);
       this.cycles.push(done);
     }
     this.phase = 'in';
     this.since = t;
     this.startedAt = t;
+    this.byHand = byHand;
     return done;
   }
 
@@ -55,17 +59,21 @@ export class Breath {
     return this.level;
   }
 
-  /** Average breaths per minute over cycles a..b (default: all). Null when there is nothing honest to say. */
-  pace(a = 0, b = this.cycles.length) {
-    const c = this.cycles.slice(a, b).filter((x) => x.total > 1 && x.total < 20);
-    if (!c.length) return null;
-    return 60 / (c.reduce((s, x) => s + x.total, 0) / c.length);
+  /** The breaths a person really made. A pause of fifteen seconds is a pause and not a breath. */
+  own() {
+    return this.cycles.filter((x) => x.byHand && x.total > 1 && x.total < 15);
   }
+}
+
+/** Average breaths a minute. Null when there is nothing honest to say. */
+export function pace(cycles) {
+  return cycles.length ? 60 / (cycles.reduce((s, x) => s + x.total, 0) / cycles.length) : null;
 }
 
 /** What kind of breath was that? */
 export function judge(cycle) {
   if (cycle.total < 4) return 'rushed';
-  if (cycle.total >= 6.2 && cycle.out >= cycle.in * 0.85 && cycle.in <= LONGEST_IN + 0.5) return 'calm';
+  // a longer breath out is lovely, but anyone breathing seven times a minute or slower is doing fine
+  if (cycle.total >= CALM && (cycle.out >= cycle.in * 0.85 || cycle.total >= 8)) return 'calm';
   return 'middling';
 }
