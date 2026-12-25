@@ -10,7 +10,7 @@ import { castPicker, choose, waiting } from './ticket.js';
 import { ask, clearCabin, recall, speakUp, stopEverything, tell } from './talk.js';
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
-import { $, cap, later, now, pause, show, state, still, view } from './state.js';
+import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
 
 const stage = new Stage($('cabin'));
 const pen = new Pen(stage.ctx);
@@ -70,7 +70,8 @@ function say(clip, meta) {
   const buffer = live ? live.buffer : state.cabin.clips.get(`${state.who}/${clip}`);
   if (buffer) state.cabin.speak(buffer);
   if (live ? live === state.reply : HEARD_BACK.has(line)) state.answered = live || L[line]; // only what was really said aloud
-  caption(text, en, state.tonight.lang);
+  const drowsy = clip.endsWith('.hush') || L[line]?.feel === 'hush' || (live && live === state.reply?.callback);
+  caption(text, en, state.tonight.lang, drowsy);
   // small acting: where they look, and the ease that goes through a face with a good sigh
   const helping = state.n === 3 && line !== 'tale4';
   if (line === 'pride') view.lookTo = state.n === 3 ? [-0.8, 0.1] : [0.35, 0.7];
@@ -78,14 +79,14 @@ function say(clip, meta) {
   else if (line !== 'bump') view.lookTo = [0.75, 0.05];
   if (L[line]?.feel === 'relief' || L[line]?.feel === 'hush') view.ease = 1;
   if (L[line]?.feel === 'laugh') view.grin = 1;
-  if (clip.endsWith('.hush') || L[line]?.feel === 'hush' || (live && live === state.reply?.callback)) { // half asleep already
+  if (drowsy) {
     view.droop = 0.5 * (1 - view.fear);
     view.droopUntil = now() + meta.seconds + 0.6;
   }
 }
 
 let captionTimer;
-function caption(text, en, lang) {
+function caption(text, en, lang, drowsy) {
   const box = $('caption');
   $('c-line').textContent = text;
   $('c-line').lang = lang;
@@ -93,7 +94,7 @@ function caption(text, en, lang) {
   box.hidden = false;
   box.style.setProperty('--f', clamp((view.fear - 0.25) * 1.5));
   box.classList.toggle('shake', !still && view.fear > 0.3);
-  const [x, y] = stage.at(WORLD.faceX + 205, 300);
+  const [x, y] = stage.at(WORLD.faceX + (drowsy ? 290 : 205), 300); // a sleepy head tips over to this side
   box.style.left = `${Math.min(x, innerWidth - box.offsetWidth - 20)}px`;
   box.style.top = `${Math.max(76, y)}px`;
   $('live').textContent = en || text;
@@ -155,7 +156,7 @@ addEventListener('keyup', (e) => { if (e.code === 'Space') { if (flying() && !e.
 addEventListener('pointerdown', (e) => { if (flying() && !e.target.closest('button, form, input, header, dialog')) { e.preventDefault(); document.activeElement?.blur?.(); down(); } });
 for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, up);
 addEventListener('contextmenu', (e) => { if (flying()) e.preventDefault(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) up(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) up(); else step(); });
 
 // after a mouse click on Sound or Words the space bar has to breathe again. Keyboard users keep their place
 $('controls').addEventListener('click', (e) => { if (e.detail) document.activeElement?.blur(); });
@@ -205,19 +206,20 @@ function drawPad(level) {
 
 // ------------------------------------------------------------------ every frame
 
-let before = performance.now() / 1000;
 let lastDraw = 0;
 let nextBlink = 2;
+let openEyes = 0;
 let phase = 'rest';
 let phaseAt = 0;
+let busy = 0.02; // seconds between frames, on average
 
 function frame() {
   requestAnimationFrame(frame);
-  const real = performance.now() / 1000;
-  const dt = Math.min(0.1, real - before);
-  before = real;
+  const dt = step();
   if (!state.tonight) return;
-  const t = (state.clock += dt);
+  busy += (dt - busy) * 0.04;
+  if (busy > 0.06 && stage.sharp > 0.5) { stage.sharp -= 0.25; stage.size(); busy = 0.02; } // smaller is better than later
+  const t = now();
   view.t = t % 1000;
   const d = state.director;
   const ease = (from, to, speed) => from + (to - from) * Math.min(1, dt * speed);
@@ -263,16 +265,17 @@ function frame() {
   view.ease *= Math.exp(-dt * 0.55);
   view.grin *= Math.exp(-dt * 0.4);
   for (const i of [0, 1]) view.look[i] = ease(view.look[i], view.lookTo[i], 5);
-  nextBlink -= dt;
-  view.blink = nextBlink < 0 ? 1 : 0;
-  if (nextBlink < -0.13) {
-    nextBlink = 1.4 + Math.random() * (view.fear > 0.6 ? 2 : 4);
+  if (t > openEyes) view.blink = 0;
+  if (t > nextBlink) {
+    view.blink = 1;
+    openEyes = t + 0.12;
+    nextBlink = t + 1.6 + Math.random() * (view.fear > 0.6 ? 2 : 4);
     if (state.screen === 'ticket') view.lookTo = [[0.6, 0], [0.2, 0.1], [-0.7, 0]][Math.floor(Math.random() * 3)];
   }
 
   // drawn at fifteen frames a second, like something filmed on paper
-  if (real - lastDraw < 1 / 15) return;
-  lastDraw = real;
+  if (t - lastDraw < 1 / 15) return;
+  lastDraw = t;
   const nerve = clamp(view.fear * 1.05 - 0.05);
   pen.begin(nerve, Math.floor(t * (still ? 0 : 3 + nerve * 6)) % 97);
   // a sigh or a joke softens the face for a moment, the rest of the cabin has to be earned
@@ -299,4 +302,4 @@ addEventListener('resize', fitAll);
 document.addEventListener('screen', fitAll);
 fitAll();
 requestAnimationFrame(frame);
-window.__seat = { state, view, stopEverything }; // for the browser test
+window.__seat = { state, view, now, stopEverything }; // for the browser test

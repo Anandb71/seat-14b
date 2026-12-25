@@ -1,8 +1,8 @@
 # Does Prism read a reply the way a person would?
 
-40 replies a passenger might get, in Tamil, Malayalam, Hindi, English and mixes, each with the mood I expected, written before the first run. Prism answers five yes or no questions about each reply and plain code turns the five probabilities into one mood. Made by `node scripts/measure.js manners` on 2026-12-25.
+40 replies a passenger might get, in Tamil, Malayalam, Hindi, English and mixes, each with an expected mood that was written down before the first run. Prism answers five yes or no questions about each reply and plain code turns the five probabilities into one mood. Made by `node scripts/measure.js manners` on 2026-12-25.
 
-**38 of 40 matched.** One person wrote these and labelled them, so read this as a smoke test and not a benchmark. The thresholds were set while looking at the first 30.
+**38 of 40 matched.** The replies and their labels were made together with the app and not by independent people, so read this as a smoke test and not a benchmark. The thresholds were set while looking at the first 30.
 
 | | Reply | Expected | Got | Soothing | Rude | Alarming | Distress | Sense |
 |---|---|---|---|---|---|---|---|---|

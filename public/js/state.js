@@ -11,7 +11,6 @@ export const state = {
   flightNo: 0, // goes up with every boarding and every leaving, so late answers know they are late
   director: null,
   cabin: null,
-  clock: 0, // seconds, and it stops while the tab is hidden
   files: new Map(), // clip name to promise of bytes, fetched while the ticket is being read
   manifest: {},
   long: false,
@@ -26,7 +25,20 @@ export const state = {
 
 export const view = { fear: 0.9, breath: 0, theirs: 0, mine: 0, sleep: 0, talk: 0, blink: 0, flash: 0, dawn: 0, look: [0.4, 0], lookTo: [0.4, 0], shake: 0.25, sign: true, t: 0, ease: 0, grin: 0, show: 0, droop: 0, droopUntil: 0 };
 
-export const now = () => state.clock;
+// The clock of the flight, in seconds. It is the real one, so breaths are timed right even when the picture
+// cannot keep up, minus the time you were away: a hidden tab or a closed laptop is not a long breath.
+let away = 0;
+let seen = performance.now() / 1000;
+export const now = () => performance.now() / 1000 - away;
+/** Call it every frame. Returns the seconds since the last call, and leaves out any time away. */
+export function step() {
+  const real = performance.now() / 1000;
+  let dt = real - seen;
+  seen = real;
+  if (dt > 1.5) { away += dt - 0.05; dt = 0.05; }
+  return dt;
+}
+
 export const cap = (s) => s[0].toUpperCase() + s.slice(1);
 export const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 

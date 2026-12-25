@@ -1,7 +1,7 @@
 // The cabin around the passenger. The amount of hatching in the picture is the amount of fear in the seat:
 // a frightened cabin is cold and scratched all over, a calm one is plain warm paper.
 
-import { mix, clamp, mixColor, noise1, hash, ease } from './ink.js';
+import { mix, clamp, mixColor, noise1, hash } from './ink.js';
 import { drawPassenger, drawHand, LOOKS } from './passenger.js';
 
 export const WORLD = { w: 1600, h: 1000, faceX: 742 };
@@ -176,12 +176,13 @@ export class Stage {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false });
+    this.sharp = 1; // goes down on a phone that cannot keep up
     this.size();
   }
 
   size() {
     const r = this.canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2) * this.sharp;
     this.w = r.width;
     this.h = r.height;
     this.canvas.width = Math.round(r.width * dpr);
@@ -210,6 +211,5 @@ export class Stage {
     c.translate(-f.x, -f.y);
     drawScene(pen, id, s);
     c.restore();
-    void ease;
   }
 }

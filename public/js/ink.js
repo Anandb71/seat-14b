@@ -8,12 +8,18 @@ function hash(n) {
   return s - Math.floor(s);
 }
 
+// asked for a hundred thousand times a second, so the random numbers are made once
+const SIZE = 8192;
+const TABLE = Float64Array.from({ length: SIZE }, (_, i) => hash(i) * 2 - 1);
+
 function noise1(x) {
   const i = Math.floor(x);
   const f = x - i;
   const u = f * f * (3 - 2 * f);
-  return (hash(i) * (1 - u) + hash(i + 1) * u) * 2 - 1;
+  return TABLE[i & (SIZE - 1)] * (1 - u) + TABLE[(i + 1) & (SIZE - 1)] * u;
 }
+
+const far = (x, y) => Math.sqrt(x * x + y * y); // Math.hypot is careful, and much slower
 
 /** Catmull Rom through the points, sampled about every `step` units. */
 export function spline(pts, closed = false, step = 7) {
@@ -24,7 +30,7 @@ export function spline(pts, closed = false, step = 7) {
   const segs = closed ? n : n - 1;
   for (let i = 0; i < segs; i++) {
     const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-    const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    const len = far(p2[0] - p1[0], p2[1] - p1[1]);
     const k = Math.max(2, Math.ceil(len / step));
     for (let j = 0; j < k; j++) {
       const t = j / k;
@@ -64,8 +70,8 @@ export class Pen {
       const b = p[Math.min(n - 1, i + 1)];
       const dx = b[0] - a[0];
       const dy = b[1] - a[1];
-      const l = Math.hypot(dx, dy) || 1;
-      if (i) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+      const l = far(dx, dy) || 1;
+      if (i) s += far(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
       const o = noise1(s * freq + seed * 13.7) * amp + noise1(s * freq * 3.1 + seed * 5.3) * amp * 0.45;
       out[i] = [p[i][0] - (dy / l) * o, p[i][1] + (dx / l) * o];
     }
@@ -91,7 +97,7 @@ export class Pen {
       const b = p[Math.min(n - 1, i + 1)];
       const dx = b[0] - a[0];
       const dy = b[1] - a[1];
-      const l = Math.hypot(dx, dy) || 1;
+      const l = far(dx, dy) || 1;
       const env = o.closed ? 1 : 1 - taper + taper * Math.pow(Math.sin(Math.PI * Math.min(0.985, Math.max(0.015, t))), 0.55);
       const h = (w / 2) * env * (1 + noise1(i * 0.21 + seed * 3.3) * 0.28);
       L.push([p[i][0] - (dy / l) * h, p[i][1] + (dx / l) * h]);
@@ -141,7 +147,7 @@ export class Pen {
     for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     const cx = (x0 + x1) / 2;
     const cy = (y0 + y1) / 2;
-    const r = Math.hypot(x1 - x0, y1 - y0) / 2 + 10;
+    const r = far(x1 - x0, y1 - y0) / 2 + 10;
     const g = gap / Math.sqrt(density);
     const dir = [Math.cos(angle), Math.sin(angle)];
     const nor = [-dir[1], dir[0]];
