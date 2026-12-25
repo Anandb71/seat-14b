@@ -1,5 +1,6 @@
 // The question, your answer, and what comes back. Also the one place where the story stops for real life.
 import { inTrouble, maybeTrouble } from './care.js';
+import { count } from './count.js';
 import { forget } from './log.js';
 import { Mic, toBase64 } from './mic.js';
 import { pastWith } from './ticket.js';
@@ -29,6 +30,7 @@ export function ask(open) {
       if (second) { tell(r.text, who.lang, r.en); return; } // even a tapped answer gets a line that was written just for it
       state.said = { ...r, round: 1 };
       state.talk.push({ you: r, keep: true });
+      count('answered');
       bubble(r.text, who.lang);
       state.director.answer({ line: r.id }, now());
     };
@@ -93,6 +95,7 @@ export async function tell(words, lang, en) {
   const { round } = d;
   const talk = { you: { text: words, en }, keep: false }; // on the stub only once somebody has read it with care
   state.talk.push(talk);
+  if (state.talk.length === 1) count('answered');
   bubble(words, lang);
   d.answer(reply, now());
   const t0 = performance.now();
@@ -103,7 +106,8 @@ export async function tell(words, lang, en) {
     if (j.mood === 'distress') return stopEverything(); // even if they have just left the seat
     if (!r.ok) throw new Error(j.error);
     if (d !== state.director) return;
-    if (!j.ours) calls.push({ what: 'Sarvam Prism listened for how you are and how it lands on them', ms: j.ms?.judged ?? performance.now() - t0, note: j });
+    if (j.english) calls.push({ what: 'Mayura put your words into English, so that Prism could read them too', ms: j.ms.english, note: { english: j.english } });
+    if (!j.ours) calls.push({ what: 'Sarvam Prism listened for how you are and how it lands on them', ms: j.ms?.judged ? j.ms.judged - (j.ms.english || 0) : performance.now() - t0, note: j });
     if (j.ms?.written) calls.push({ what: `Sarvam 105B wrote ${j.tries > 1 ? `${j.tries} answers` : 'an answer'} at the same time`, ms: j.ms.written });
     if (j.ms?.checked) calls.push({ what: 'Prism read them before anybody heard one, and picked the one that had listened best', ms: j.ms.checked, note: { picked: j.answer?.text } });
     // only plain, calm words are kept for the boarding pass and for the next flight
@@ -113,7 +117,9 @@ export async function tell(words, lang, en) {
       d.soothed(j.mood === 'what' ? 0 : -1, now());
       return;
     }
-    reply.fallback = (j.feel?.distress ?? 0) < 0.2 ? 'honest' : 'what'; // the recorded line is a light one, so not for heavy words
+    // when nothing written tonight is good enough, a recorded line has to fit whatever you said. On the first question of the
+    // first flight that is an offer to breathe together, later a nod. Both are too light for heavy words
+    reply.fallback = (j.feel?.distress ?? 0) >= 0.2 ? 'what' : round === 1 && state.n === 1 ? 'honest' : 'hm';
     d.soothed(j.feel?.soothing ?? 0, now());
     if (!j.answer) { reply.line = reply.fallback; return; }
     const t1 = performance.now();

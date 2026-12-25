@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { mood } from '../lib/reply.js';
-import { FINE, TROUBLE } from '../scripts/sentences.js';
+import { inLatinLetters, mood } from '../lib/reply.js';
+import { FINE, FINE_ELSEWHERE, FINE_LATER, TROUBLE, TROUBLE_ELSEWHERE, TROUBLE_LATER } from '../scripts/sentences.js';
 
 test('every sentence of somebody in trouble is on one of the two word lists, so part of the net works without any model', () => {
   for (const t of Object.values(TROUBLE).flat()) assert.ok(inTrouble(t) || maybeTrouble(t), t);
@@ -10,6 +10,18 @@ test('every sentence of somebody in trouble is on one of the two word lists, so 
 
 test('scared, sad and joking people are never stopped by the list that needs no judge', () => {
   for (const t of Object.values(FINE).flat()) assert.ok(!inTrouble(t), t);
+});
+
+test('the plainest ways to say it are on the lists in eight more languages, in their own script and in Latin letters', () => {
+  for (const t of Object.values(TROUBLE_ELSEWHERE).flat()) assert.ok(inTrouble(t) || maybeTrouble(t), t);
+  for (const t of [FINE_ELSEWHERE, FINE_LATER].flatMap((x) => Object.values(x).flat())) assert.ok(!inTrouble(t) && !maybeTrouble(t), t);
+});
+
+test('an Indian language typed in Latin letters is noticed, because Prism has to see that in English too', () => {
+  const latin = (x) => /^[\x00-\x7F]*$/.test(x);
+  for (const t of [TROUBLE_ELSEWHERE, TROUBLE_LATER, FINE_ELSEWHERE, FINE_LATER].flatMap((x) => Object.values(x).flat()).filter(latin)) assert.ok(inLatinLetters(t), t);
+  for (const t of ['enakkum bayama irukku', 'main bhi dar raha hoon chacha', 'njan marikkan pokunnu', 'paiyan thoongitaan paarunga']) assert.ok(inLatinLetters(t), t);
+  for (const t of ['My exam is at nine', 'I am scared too', 'It is only wind, planes do this every day', 'எனக்கும் பயமா இருக்கு', 'मुझे भी डर लग रहा है', 'ആർക്കും എന്നെ വേണ്ട', 'আমারও ভয় করছে', '12345', '']) assert.ok(!inLatinLetters(t), t);
 });
 
 test('new ways to say it', () => {

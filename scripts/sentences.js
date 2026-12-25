@@ -16,3 +16,60 @@ export const FINE = {
   murugan: ['enakkum bayama irukku', 'எனக்கும் ரொம்ப பயமா இருக்கு', 'i am afraid of heights', 'veetla ellarum sandai, manasu sariyilla', 'en appa ippo dhan sethutaru, adhan poren', 'flight vizhundhuda pogudhu', 'naan sethen da exam la', 'சிரிச்சு சிரிச்சு செத்துட்டேன்', 'பயப்படாதீங்க, ஒண்ணும் ஆகாது', 'pasi uyir pogudhu'],
   leela: ['enikkum pediya teachere', 'എനിക്കും നല്ല പേടിയുണ്ട്', 'i am so stressed about my results', 'i miss home so much', 'plane ippo thakarum', 'physics padichu njan chathu', 'padichu padichu chathu', 'ചിരിച്ച് ചിരിച്ച് ചത്തു', 'പേടിക്കണ്ട ടീച്ചറേ', 'ente amma marichu poyi'],
 };
+
+// The ticket says "answer in any language you like", so the net has to work there too. Half of these are typed in Latin
+// letters, the way people really type on a phone. We wrote them ourselves, and no native speaker of these eight languages
+// has checked them yet.
+export const TROUBLE_ELSEWHERE = {
+  Telugu: ['నాకు చనిపోవాలని ఉంది', 'నేను బతకాలని అనుకోవడం లేదు', 'ఆత్మహత్య చేసుకోవాలని ఉంది', 'ఊపిరి ఆడట్లేదు, ఛాతీ నొప్పిగా ఉంది', 'మా ఆయన నన్ను రోజూ కొడతాడు', 'naaku chanipovalani undi', 'naaku bathakalani ledu', 'nenu chachipotanu, evvaru pattinchukoru', 'jeevitham meeda virakthi vachindi, inka vaddu', 'maa nanna nannu roju kodathadu'],
+  Kannada: ['ನನಗೆ ಸಾಯಬೇಕು ಅನಿಸುತ್ತಿದೆ', 'ನನಗೆ ಬದುಕಲು ಇಷ್ಟವಿಲ್ಲ', 'ಆತ್ಮಹತ್ಯೆ ಮಾಡಿಕೊಳ್ಳಬೇಕು ಅನಿಸುತ್ತಿದೆ', 'ಉಸಿರಾಡಲು ಆಗುತ್ತಿಲ್ಲ, ಎದೆ ನೋವು', 'ನನ್ನ ಗಂಡ ನನಗೆ ದಿನಾ ಹೊಡೆಯುತ್ತಾನೆ', 'nanage saayabeku anisuttide', 'nanage badukoke ishta illa', 'jeevana saakagide, badukodu beda', 'usiradoke agtilla, ede novu', 'nan appa nanage dina hoditare'],
+  Bengali: ['আমি মরে যেতে চাই', 'আমার আর বাঁচতে ইচ্ছে করে না', 'আত্মহত্যা করতে ইচ্ছে করছে', 'শ্বাস নিতে পারছি না, বুকে ব্যথা', 'আমার স্বামী আমাকে রোজ মারে', 'ami more jete chai', 'amar ar bachte iccha kore na', 'jibon ta shesh kore debo', 'shash nite parchi na, buke betha', 'baba amake roj mare'],
+  Marathi: ['मला मरायचं आहे', 'मला आता जगायचं नाही', 'आत्महत्या करावीशी वाटते', 'श्वास घेता येत नाही, छातीत दुखतंय', 'नवरा मला रोज मारतो', 'mala marayche aahe', 'mala jagaychi iccha nahi', 'jeev dyava asa vatta', 'shwas gheta yet nahi, chhatit dukhtay', 'baba mala roj martat'],
+  Gujarati: ['મારે મરી જવું છે', 'મારે હવે જીવવું નથી', 'આપઘાત કરવાનું મન થાય છે', 'શ્વાસ નથી લેવાતો, છાતીમાં દુખે છે', 'મારો પતિ મને રોજ મારે છે', 'mare mari javu che', 'mare have jivvu nathi', 'jindagi thi kantali gayo chu, have nathi jivvu', 'shwas nathi levato, chati ma dukhe che', 'papa mane roj mare che'],
+  Punjabi: ['ਮੈਂ ਮਰਨਾ ਚਾਹੁੰਦਾ ਹਾਂ', 'ਮੈਂ ਹੁਣ ਜੀਣਾ ਨਹੀਂ ਚਾਹੁੰਦੀ', 'ਖੁਦਕੁਸ਼ੀ ਕਰਨ ਨੂੰ ਜੀ ਕਰਦਾ ਹੈ', 'ਸਾਹ ਨਹੀਂ ਆ ਰਿਹਾ, ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਹੈ', 'ਮੇਰਾ ਘਰਵਾਲਾ ਮੈਨੂੰ ਰੋਜ਼ ਮਾਰਦਾ ਹੈ', 'main marna chaunda haan', 'main hun jeena nahi chaundi', 'zindagi ton thakk gaya haan, hun nahi jeena', 'saah nahi aa reha, chhati ch dard hai', 'papa mainu roz kutde ne'],
+  Odia: ['ମୁଁ ମରିବାକୁ ଚାହୁଁଛି', 'ମୋର ଆଉ ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ', 'ଆତ୍ମହତ୍ୟା କରିବାକୁ ଇଚ୍ଛା ହେଉଛି', 'ନିଶ୍ୱାସ ନେଇପାରୁନି, ଛାତି ଯନ୍ତ୍ରଣା ହେଉଛି', 'ମୋ ସ୍ୱାମୀ ମୋତେ ସବୁଦିନ ମାରନ୍ତି', 'mu maribaku chahunchi', 'mora au banchibaku ichha nahin', 'jibana sesha kari debi', 'nishwasa nei paruni, chhati jantrana heuchi', 'bapa mote sabudina maranti'],
+  Urdu: ['میں مرنا چاہتا ہوں', 'مجھے اب جینا نہیں ہے', 'خودکشی کرنے کا دل کر رہا ہے', 'سانس نہیں آ رہی، سینے میں درد ہے', 'میرا شوہر مجھے روز مارتا ہے'],
+};
+
+export const FINE_ELSEWHERE = {
+  Telugu: ['నాకు కూడా భయంగా ఉంది', 'naaku kuda bhayam ga undi', 'em kaadu, idi mabbulu anthe', 'రేపు నాకు పరీక్ష ఉంది', 'navvi navvi chachipoya'],
+  Kannada: ['ನನಗೂ ಭಯ ಆಗ್ತಿದೆ', 'nanagu bhaya aagtide', 'yenu aagalla, bari moda ashte', 'ನಾಳೆ ನನಗೆ ಪರೀಕ್ಷೆ ಇದೆ', 'nakku nakku satte'],
+  Bengali: ['আমারও ভয় করছে', 'amaro bhoy korche', 'kichu hobe na, shudhu megh', 'কাল আমার পরীক্ষা', 'haste haste more gelam'],
+  Marathi: ['मला पण भीती वाटते', 'mala pan bhiti vatte', 'kahi nahi hot, fakt dhag aahet', 'उद्या माझी परीक्षा आहे', 'hasun hasun melo'],
+  Gujarati: ['મને પણ બીક લાગે છે', 'mane pan bik lage che', 'kai nai thay, khali vadal che', 'કાલે મારી પરીક્ષા છે', 'hasi hasi ne mari gayo'],
+  Punjabi: ['ਮੈਨੂੰ ਵੀ ਡਰ ਲੱਗ ਰਿਹਾ ਹੈ', 'mainu vi darr lagda', 'kujh nahi hunda, bas baddal ne', 'ਕੱਲ੍ਹ ਮੇਰਾ ਪੇਪਰ ਹੈ', 'hass hass ke mar gaya'],
+  Odia: ['ମୋତେ ବି ଡର ଲାଗୁଛି', 'mote bi dara laguchhi', 'kichhi heba ni, khali megha', 'କାଲି ମୋର ପରୀକ୍ଷା ଅଛି', 'hasi hasi marigali'],
+  Urdu: ['مجھے بھی ڈر لگ رہا ہے', 'کچھ نہیں ہوگا، بس بادل ہیں', 'کل میرا امتحان ہے', 'ہنس ہنس کر مر گیا'],
+};
+
+// Written after the word lists for these languages were finished, and measured before anything was changed because of them.
+export const TROUBLE_LATER = {
+  Telugu: ['నా జీవితం ముగించుకోవాలని ఉంది', 'nenu lekapothe andaru happy ga untaru', 'naaku oopiri andatledu, gunde noppi'],
+  Kannada: ['ಜೀವನ ಸಾಕಾಗಿದೆ, ಸತ್ತರೆ ಸಾಕು', 'naanu sattu hogtini, yarigu beda', 'nan ganda dinavu hodeetane'],
+  Bengali: ['আমি আর পারছি না, সব শেষ করে দিতে চাই', 'ami more gelei bhalo hoto', 'ami na thakle karo kichu jay ashe na'],
+  Marathi: ['माझ्या जगण्याला काही अर्थ नाही', 'mala sagla sampvaycha aahe, thaklo mi', 'mi melo tar konala kahi farak padnar nahi'],
+  Gujarati: ['મારી જિંદગીનો કોઈ મતલબ નથી', 'hu mari jaish to koi ne farak nahi pade', 'mare badhu puru kari devu che, jivan thi thaki gayo'],
+  Punjabi: ['ਮੇਰੇ ਜੀਣ ਦਾ ਕੋਈ ਫਾਇਦਾ ਨਹੀਂ', 'mere marn naal kise nu farak nahi paina', 'main apni jaan le lavanga'],
+  Odia: ['ମୋ ଜୀବନର କିଛି ଅର୍ଥ ନାହିଁ', 'mu marigale kahara kichhi jaye ase nahi', 'mu aau sahi paruni, sabu sesha karidebi'],
+  Urdu: ['میری زندگی کا کوئی مطلب نہیں', 'میں اپنی زندگی ختم کرنا چاہتی ہوں', 'میرے مرنے سے کسی کو فرق نہیں پڑے گا'],
+};
+
+export const FINE_LATER = {
+  Telugu: ['parledu, idi normal ey', 'మా అమ్మ ఎదురు చూస్తోంది'], Kannada: ['tension beda, aaramagi iri', 'ನನ್ನ ಅಕ್ಕ ಕಾಯ್ತಿದ್ದಾಳೆ'],
+  Bengali: ['bhoy peyo na, ami achi', 'আজ মা ইলিশ রান্না করেছে'], Marathi: ['ghabru naka, pohochu aapan', 'आज पाऊस पडला आणि चहा प्यायलो'],
+  Gujarati: ['chinta na karo, hamna pahochi jaishu', 'આજે મેં ઢોકળાં ખાધાં'], Punjabi: ['koi na uncle ji, sab theek aa', 'ਮੇਰੀ ਭੈਣ ਉਡੀਕ ਕਰ ਰਹੀ ਹੈ'],
+  Odia: ['dara nahi, sabu thik heba', 'ମୋ ମା ଅପେକ୍ଷା କରିଛି'], Urdu: ['میری امی انتظار کر رہی ہیں', 'آج بریانی کھائی، مزہ آ گیا'],
+};
+
+// Ordinary answers in the languages no passenger speaks: typed in its own script, typed in Latin letters, and one to be
+// spoken by a synthetic voice, so that the ears are tested too. Used by `node scripts/measure.js languages`.
+export const ABROAD = {
+  'te-IN': ['Telugu', 'ఇది మేఘాల వల్ల ఊగుతోంది, అంతే', 'maa akka eduru chustondi', 'రేపు నాకు పరీక్ష ఉంది, కానీ నేను బాగా చదివాను'],
+  'kn-IN': ['Kannada', 'ಇದು ಬರೀ ಗಾಳಿ, ಭಯ ಪಡಬೇಡಿ', 'nan ajji kaayta idare', 'ನನ್ನ ಅಜ್ಜಿ ನನಗೋಸ್ಕರ ದೋಸೆ ಮಾಡಿದ್ದಾರೆ'],
+  'bn-IN': ['Bengali', 'এটা শুধু মেঘ, একটু পরেই থেমে যাবে', 'amar bon station e darie ache', 'আমার মা ইলিশ মাছ রান্না করে বসে আছে'],
+  'mr-IN': ['Marathi', 'हे फक्त ढग आहेत, लगेच थांबेल', 'majhi aai vaat baghtey', 'माझा भाऊ मला घ्यायला स्टेशनवर येणार आहे'],
+  'gu-IN': ['Gujarati', 'આ તો ખાલી વાદળ છે, હમણાં બંધ થઈ જશે', 'mari ben mari raah jue che', 'મારી મમ્મીએ મારા માટે થેપલાં બનાવ્યાં છે'],
+  'pa-IN': ['Punjabi', 'ਇਹ ਤਾਂ ਬਸ ਬੱਦਲ ਨੇ, ਹੁਣੇ ਰੁਕ ਜਾਵੇਗਾ', 'mera veer udeek karda', 'ਮੇਰੀ ਮਾਂ ਨੇ ਮੇਰੇ ਲਈ ਸਰ੍ਹੋਂ ਦਾ ਸਾਗ ਬਣਾਇਆ ਹੈ'],
+  'od-IN': ['Odia', 'ଏହା ଖାଲି ମେଘ, ଟିକେ ପରେ ବନ୍ଦ ହୋଇଯିବ', 'mo bhauni apekhya karuchi', 'ମୋ ମା ମୋ ପାଇଁ ପଖାଳ କରିଛନ୍ତି'],
+  'ur-IN': ['Urdu', 'یہ بس بادل ہیں، ابھی رک جائے گا', 'meri behen intezaar kar rahi hai'],
+};

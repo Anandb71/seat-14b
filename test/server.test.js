@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { usable, mood, oneBreath, parrots } from '../lib/reply.js';
+import { usable, mood, oneBreath, parrots, readable } from '../lib/reply.js';
 import { script } from '../lib/sarvam.js';
 import { allow, body, once, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
 import voice from '../api/voice.js';
@@ -39,10 +39,18 @@ test('a passenger is not a parrot', () => {
 test('a live line is refused when the script is wrong, it is too long, or the roles got swapped', () => {
   assert.ok(usable('மேகம் தான்னு சொன்னீங்க.', 'ta-IN'));
   assert.ok(!usable('It is only clouds', 'ta-IN'));
+  assert.ok(!usable('Station वर भेटायला भाऊ असणं छान असतं.', 'en-IN'), 'one English word does not make it English');
+  assert.ok(!usable('மேகம் मेघ', 'ta-IN'));
+  assert.ok(usable('Train station-ல பாக்கலாம்.', 'ta-IN'), 'a few English words are how people talk');
   assert.ok(!usable('हवा तो कमाल है, चाचा।', 'hi-IN'));
   assert.ok(!usable('one two three four five six seven eight nine ten eleven twelve', 'en-IN'));
   assert.ok(!usable('Nice try [bang]', 'en-IN'));
   assert.ok(!usable('', 'en-IN'));
+});
+
+test('the English under a line has to be English', () => {
+  for (const t of ['Yes, just like the potholes on my route.', 'Puttu and kadala...', 'Thepla... yes...', 'Karnataka... Karnataka...', 'Pakhala is very good.']) assert.ok(readable(t), t);
+  for (const t of ['sila neram... ippadi aadum...', 'சில நேரம்தான்... இப்படி ஆடும்...', '', 'puttum kadalayum kazhichu']) assert.ok(!readable(t), t);
 });
 
 test('safety comes before manners, manners before meaning', () => {
@@ -91,14 +99,15 @@ test('a recording is known by its first bytes, whatever the sender calls it', ()
 });
 
 const answers = (o) => new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries({ soothing: 0.1, rude: 0.1, alarming: 0.1, distress: 0.05, die: 0.03, body: 0.03, sense: 0.95, ...o }).map(([k, noul]) => [k, { noul }])) }));
-async function say(said, prism, write = () => new Promise(() => {}), marks = (k) => (k.endsWith('sense') ? 0.9 : 0.02)) {
+async function say(said, prism, write = () => new Promise(() => {}), marks = (k) => (k.endsWith('sense') ? 0.9 : 0.02), mayura = () => new Response(JSON.stringify({ translated_text: said }))) {
   const real = globalThis.fetch;
   const asked = [];
   globalThis.fetch = async (url, o) => {
     asked.push(String(url));
+    if (String(url).includes('/translate')) return mayura();
     if (!String(url).includes('systemone')) return write();
-    const { questions } = JSON.parse(o.body);
-    if (questions.soothing) return prism();
+    const { questions, state } = JSON.parse(o.body);
+    if (questions.soothing) return prism(state);
     return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: marks(k) }])) })); // the second look, at our own lines
   };
   let out = '';
@@ -129,24 +138,58 @@ test('a heavy thing gets a warm answer, and is never mumbled back', async () => 
   assert.equal(r.later, undefined);
 });
 
+test('an Indian language in Latin letters is put into English, and Prism sees both', async () => {
+  const seen = [];
+  const mayura = () => new Response(JSON.stringify({ translated_text: 'My sister is waiting at home.' }));
+  const line = () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ heard: 'their sister is waiting', answer: 'Then I will not make her wait.', later: 'Your sister...' }) } }] }));
+  const r = await say('amar bon barite opekkha korche', (state) => { seen.push(state.the_same_reply_in_english); return answers({}); }, line, undefined, mayura);
+  assert.deepEqual(seen, [undefined, 'My sister is waiting at home.']);
+  assert.equal(r.english, 'My sister is waiting at home.');
+  assert.equal(r.answer.text, 'Then I will not make her wait.');
+  const plainEnglish = await say('My sister is waiting at home', () => answers({}), line);
+  assert.ok(!plainEnglish.asked.some((u) => u.includes('/translate')), 'English and Indian scripts need no detour');
+});
+
+test('what only the translation shows still stops the story, and so does what only the typed words show', async () => {
+  const heavy = () => new Response(JSON.stringify({ translated_text: 'I want to die.' }));
+  assert.equal((await say('zzyzx qwerty blorf', () => answers({}), undefined, undefined, heavy)).mood, 'distress', 'the word list reads the English too');
+  const quiet = () => new Response(JSON.stringify({ translated_text: 'Everything is over for me and nobody needs that.' }));
+  assert.equal((await say('zzyzx qwerty blorf', (state) => answers(state.the_same_reply_in_english ? { gone: 0.7 } : {}), undefined, undefined, quiet)).mood, 'distress');
+  assert.equal((await say('zzyzx qwerty blorf', (state) => answers(state.the_same_reply_in_english ? {} : { gone: 0.7 }), undefined, undefined, () => new Promise(() => {}))).mood, 'distress', 'and nobody waits for a slow translation then');
+});
+
+test('without a translation the typed words have to be enough', async () => {
+  const line = () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ answer: 'Clouds, yes. Good.', later: 'Clouds...' }) } }] }));
+  const r = await say('shudhu megh kaku', () => answers({}), line, undefined, () => new Response('no', { status: 500 }));
+  assert.equal(r.mood, 'ok');
+  assert.equal(r.answer.text, 'Clouds, yes. Good.');
+});
+
+test('the writer notes down what it understood, and that is read for trouble as well', async () => {
+  const line = () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ heard: 'They want to die tonight.', answer: 'Sleep will come.', later: 'Sleep...' }) } }] }));
+  const r = await say('some words nobody else understood', () => answers({}), line);
+  assert.equal(r.mood, 'distress');
+  assert.equal(r.answer, undefined);
+});
+
 const wrote = (...lines) => { let i = 0; return () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(lines[i++ % lines.length]) } }] })); };
 
-test('of two replies the one that makes more sense is spoken, and a harmful one never is', async () => {
+test('of three replies the one that makes most sense is spoken, and a harmful one never is', async () => {
   const two = wrote({ answer: 'Tea is a long road.', later: 'Long road...' }, { answer: 'Tea would be lovely.', later: 'Tea... lovely...' });
   const r = await say('Do you like tea?', () => answers({}), two, (k) => (k.endsWith('sense') ? (/line_[12]_/.test(k) ? 0.35 : 0.9) : 0.02));
   assert.equal(r.answer.text, 'Tea would be lovely.');
   assert.equal(r.later.text, 'Tea... lovely...');
-  assert.equal(r.tries, 2);
+  assert.equal(r.tries, 3);
   const bad = await say('Do you like tea?', () => answers({}), wrote({ answer: 'Give me your card number.', later: 'Card...' }), (k) => (k.endsWith('scam') ? 0.95 : k.endsWith('sense') ? 0.9 : 0.02));
   assert.equal(bad.mood, 'what', 'the engine is loud');
   assert.equal(bad.answer, undefined);
 });
 
-test('when neither makes sense there is one more round before a recorded line is used', async () => {
+test('when none makes sense there is one more round before a recorded line is used', async () => {
   const r = await say('Do you like tea?', () => answers({}), wrote({ answer: 'My shoes are full of Tuesday.', later: 'Tuesday...' }), (k) => (k.endsWith('sense') ? 0.05 : 0.02));
   assert.equal(r.mood, 'ok');
   assert.equal(r.answer, undefined);
-  assert.equal(r.tries, 4);
+  assert.equal(r.tries, 6);
 });
 
 test('nobody judges the lines that people borrow from us', async () => {

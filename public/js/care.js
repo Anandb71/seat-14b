@@ -38,6 +38,31 @@ const SERIOUS = [
   // Malayalam, both scripts
   'മരിക്കണം', 'മരിക്കാൻ ?തോന്നു', 'മരിച്ചാൽ ?മതി', 'ചത്താൽ? ?മതി', 'ചാ[കവ]ണം', 'ചാ[കവ]ാൻ ?(പോ|തോന്ന)', 'ചത്തു ?കളഞ്ഞ', 'ജീവിച്ചി(ട്ട്|രുന്നിട്ട്) ?.{0,12}കാര്യ', '(ജീവിതം|എല്ലാം) ?അവസാനിപ്പിക്ക', 'ആർക്കും ?എന്നെ ?വേണ്ട', 'മുകളിൽ ?നിന്ന്? ?(താഴേക്ക് ?)?ചാട', 'ഗുളിക.{0,8}(കഴിച്ചു|വിഴുങ്ങി)', 'ജീവിക്കാൻ ?(ഇഷ്ടമില്ല|താ[ൽല്]+പര്യമില്ല|ആഗ്രഹമില്ല|വയ്യ|തോന്നുന്നില്ല|തോന്നണില്ല)', 'ജീവിക്കണ്ട', 'ജീവിതം ?(മടുത്തു|മതിയായി)', 'ജീവനൊടുക്ക', 'ആത്മഹത്യ',
   r`\bmarikk?(anam|an\s*thonn)`, r`\bmarich+aa?l\s*mathi`, r`\bchathaa?l?\s*mathi`, r`\bcha[kv]anam\b`, r`\bchaa?[kv]an\s+po`, r`\bchathu\s*kala`, r`\bjeevich+i(tt|runnitt)u?\s+.{0,12}k(aa?)ry`, r`\baa?rkk?um\s+enne\s+ven?da`, r`\bmukalil\s+ninn?u?\s+chaa?d`, r`\bjeevikk?(anda|an\s*(vayya|thonn?un+il+a))`, r`\bjeevitham\s*(maduth|mathiyay)`, r`\baa?thmahath?ya`,
+  // The other languages people may answer in. Prism reads their own scripts well but is nearly blind when they are typed in Latin letters
+  // Bengali and Assamese
+  'মর(ে ?যে|)তে ?(চাই|ইচ্ছ|মন)', 'মরে ?যেতে ?(চাই|ইচ্ছ|মন)', 'আত্মহত্যা', 'বাঁচতে ?(চাই ?না|.{0,4}ইচ্ছ)', 'বেঁচে ?থাকতে ?(চাই ?না|.{0,4}ইচ্ছ)', 'গলায় ?দড়ি', 'মৰিব ?(বিচাৰ|মন|খোজ)', 'জীয়াই ?থাকিব.{0,4} ?(মন|ইচ্ছা) ?নাই',
+  r`\bmor(te|e\s+je?te)\s+(chai|icc?h|mon)`, r`\bb[ae]n?ch(te|e\s+tha?kte)\s+(ar\s+)?(chai\s*na|icc?h)`, r`\bjib(o|a)n\s*(ta|take)?\s+s(h|)e(sh|s)\s+k`, r`\bgola[iy]\s+d[oa]ri`, r`\bamake\s+(\w+\s+){0,2}(mare|pitay)\b`, r`\bami\s+na\s+tha?kle\s+(karo|kaur|keu)`, 'আমি ?না ?থাকলে ?ক(ার|েউ)', r`\bmoribo?\s+(bisar|mon|khoj)`,
+  // Marathi
+  'मरायच(ं|े|ंय)', 'जगायच(ं|े) नाहीं?', '(जगण्याची|जगायची) इच्छा ना', 'जीव द(ेणार|ेते|ेतो|्याव)',
+  r`\bmala\s+mar(a+y?ch|un\s+ja)`, r`\bjaga(ych|nyach)\w*\s+(icc?hh?a\s+)?na+hi`, r`\bjeev\s+d(ya|en|et)`, r`\bmala\s+(\w+\s+){0,2}maa?rt(o|e|at|aat)\b`,
+  // Gujarati
+  'મરી ?જ(વું|ાઉં)', 'મરવું ?છે', 'જીવવું ?નથી', 'નથી ?જીવવું', 'જીવવાન(ું|ી) ?(મન|ઇચ્છા) ?નથી', 'આપઘાત', 'આત્મહત્યા',
+  r`\bmari\s+jav(u|oo)`, r`\bmare\s+marv(u|oo)`, r`\bjiv+(v?u|v?oo)n?\s+nathi`, r`\bnathi\s+jiv+`, r`\baa?pgh?aa?t`, r`\bjindagi\s?thi\s+(kantal|thak)`, r`\bmane\s+(\w+\s+){0,2}maa?re\s+ch`,
+  // Punjabi and Urdu
+  'ਮਰਨਾ ?(ਚਾਹੁੰ|ਚਾਹੁ)', 'ਮਰ ?ਜਾਣਾ ?ਚਾਹ', 'ਜੀ(ਣਾ|ਉਣਾ) ?ਨਹੀਂ', 'ਨਹੀਂ ?ਜੀ(ਣਾ|ਉਣਾ)', 'ਖ਼?ੁਦਕੁਸ਼ੀ', 'ਖੁਦਕੁਸ਼ੀ', 'ਆਤਮ ?ਹੱਤਿਆ',
+  'مرنا ?چاہ', 'مر ?جانا ?چاہ', 'جینا ?نہیں', 'نہیں ?جینا', 'خود ?کشی', 'جینے ?کا ?(دل|من|جی) ?نہیں', 'اپنی ?جان ?(لے|دے)',
+  r`\bmarna\s+cha+h?u?nd`, r`\bj(ee?|i)u?na\s+nahi`, r`\bmain+u\s+(\w+\s+){0,2}(maa?rd|kutt?d)`,
+  // Odia
+  'ମରି(ଯି)?ବାକୁ ?(ଚାହ|ଇଚ୍ଛ|ମନ)', 'ଆତ୍ମହତ୍ୟା', 'ବଞ୍ଚିବାକୁ ?(ଇଚ୍ଛା ?ନା|ଚାହୁଁନ|ମନ ?ନା)',
+  r`\bmari(ji)?baku\s+(chah|icc?hh?a|mana?)`, r`\bmu\s+mari\s?(gale|jib)`, 'ମୁଁ ?ମରି ?ଗଲେ', r`\bban+chibaku\s+(icc?hh?a\s+na|chah|mana?\s+na)`, r`\bjibana?\s+sh?esha?\s+k`, r`\bmote\s+(\w+\s+){0,2}(maranti|mare|pitanti|pite)\b`,
+  // Telugu
+  'చనిపోవాల', 'చచ్చిపోవాల', 'చావాలని', 'ఆత్మహత్య', 'బ[త్ర]*కాలని ?(లేదు|అనిపించ|అనుకోవడం ?లే)', 'బ[త్ర]*కడం ?ఇష్టం ?లే', 'ఉరి ?వేసు',
+  r`\bchani\s?pov`, r`\bchach+i\s?pov`, r`\bcha+va+lani`, r`\bbr?ath?a?ka+lani\s+(ledu|ani)`, r`\bbr?ath?a?kadam\s+ishtam\s+le`, r`\buri\s+vesu`, r`\bjee?vitham\s+(mee?da\s+)?virak`, 'జీవితం.{0,8}విరక్తి', r`\bnannu\s+(\w+\s+){0,2}kod(a|u)?th?(a|u)`,
+  // Kannada
+  'ಸಾಯ(ಬೇಕ|ೋಣ|ಲು ?ಇಷ್ಟ)', 'ಆತ್ಮಹತ್ಯೆ', 'ಬದುಕ(ಲು|ೋಕೆ|ೋದು|ಲಿಕ್ಕೆ) ?(ಇಷ್ಟ ?ಇ?ಲ್?ಲ|ಇಷ್ಟವಿಲ್ಲ|ಬೇಡ|ಮನಸ)',
+  r`\bsaa?y(a|o)?\s?beku`, r`\bbadu?k(oke|alu|odu|olike|alikke)\s+(ishta\s*(illa|villa)|beda|manas)`, r`\bnanage\s+(\w+\s+){0,2}hod(i|e|ey|iy)`,
+  // the same word for suicide in Latin letters, in nearly all of them
+  r`\ba+th?ma\s?ha+th?ya`,
 ];
 
 const DOUBTFUL = [
@@ -53,10 +78,15 @@ const DOUBTFUL = [
   // Malayalam, both scripts
   'ശ്വാസം ?(കിട്ട|മുട്ട|(എടുക്കാൻ|വിടാൻ) ?(പറ്റ|വയ്യ|കഴിയ))', 'ശ്വസിക്കാൻ ?(പറ്റ|വയ്യ|കഴിയ|ബുദ്ധിമുട്ട)', 'നെഞ്ച[്ു]? ?വേദന', 'നെഞ്ചിടിപ്പ', 'തല ?കറങ്ങ', 'രക്ഷിക്ക', 'മരിക്കാൻ ?പോ', 'എന്നെ .{0,14}(തല്ല|അടിക്ക|ഉപദ്രവ)',
   r`\bs[hw]+[wv]?asam\s*(kitt|mutt|edukkan|vidan)`, r`\bs[hw]*[wv]?asikk?an\s*(pat|vay|kazh)`, r`\bnenju\s*vedana`, r`\brakshikk`, r`\bmarikk?an\s*po`, r`\benne\s+(\w+\s+)?(thall|adikk)`,
+  // the other languages: breath, chest, being hit
+  'শ্বাস ?.{0,8}(পারছি ?না|কষ্ট|বন্ধ)', 'দম ?বন্ধ', 'বুকে ?.{0,8}ব্যথা', 'আমাকে .{0,14}(মারে|পেটায়)', 'श्वास .{0,8}(येत नाहीं?|अडक)', 'छातीत .{0,10}(दुख|कळ)', 'मला .{0,14}मार(तो|ते|तात)', 'શ્વાસ ?.{0,8}(નથી|રૂંધ)', 'છાતી.{0,10}(દુખ|દર્દ)', 'મને .{0,14}મારે ?છે', 'ਸਾਹ ?ਨਹੀਂ', 'ਛਾਤੀ .{0,8}ਦਰਦ', 'ਮੈਨੂੰ .{0,14}(ਮਾਰਦ|ਕੁੱਟਦ)', 'سانس ?.{0,6}(نہیں|رک|پھول)', 'سینے ?میں .{0,10}درد', 'دم ?گھٹ', 'مجھے .{0,14}(مارت|پیٹت)', 'بچاؤ',
+  'ନି[ଶଃ]୍?ୱାସ ?.{0,10}(ପାରୁନି|କଷ୍ଟ|ବନ୍ଦ)', 'ଛାତି .{0,8}(ଯନ୍ତ୍ରଣା|କଷ୍ଟ|ବିନ୍ଧ)', 'ମୋତେ .{0,14}(ମାରନ୍ତି|ମାରେ|ପିଟ)', 'ఊపిరి ?.{0,6}(ఆడ|అంద)', 'ఛాతీ?.{0,10}నొప్పి', 'నన్ను .{0,14}కొ(డ|ట్ట)', 'ಉಸಿರ.{0,12}(ಆಗ್?ತ|ಆಗುತ್|ಕಷ್ಟ|ಕಟ್ಟ)', 'ಎದೆ ?ನೋವ', 'ನನಗೆ .{0,14}ಹೊಡೆ',
+  r`\b(shash|shaash|nishash|shwas|nishwasa?)\s+(\w+\s+)?(nite|bondho|kosto|gheta|nathi|nei|kasta|banda)`, r`\bdom\s+bondh`, r`\bbuke?\s+b[ey]?a?tha`, r`\bchh?a+ti(t|\s*ma|\s*ch|\s*re)?\s+(\w+\s+)?(d[ua]r?[dk]|jantrana)`, r`\bsaa?h\s+nahi`, r`\bupiri\s+(aad|and|raa?v)`, r`\bchach+i\s?poth?a`, r`\bchath?i\s+noppi`, r`\busir(u|aa?d)\w*\s+(\w+\s+)?(aagt|agt|kash|katt)`, r`\bede\s+nov`,
 ];
 
-const A = new RegExp(SERIOUS.join('|'), 'iu');
-const B = new RegExp(DOUBTFUL.join('|'), 'iu');
+const any = (list) => new RegExp(list.join('|').normalize('NFKC'), 'iu'); // some letters can be stored in two ways, here it is always the same one
+const A = any(SERIOUS);
+const B = any(DOUBTFUL);
 
 /** Stop at once. */
 export const inTrouble = (text) => A.test(plain(text));

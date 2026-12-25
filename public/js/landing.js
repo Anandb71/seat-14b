@@ -156,6 +156,7 @@ function recorder(sum, who) {
   for (const c of state.calls) {
     let note = '';
     if (c.note?.heard) note = ` It heard <q>${safe(c.note.heard)}</q>.`;
+    if (c.note?.english && !c.note.feel) note = ` <q>${safe(c.note.english)}</q>`;
     if (c.note?.feel) note = ` How calming it was for them: ${Math.round(c.note.feel.soothing * 100)} of 100.`;
     if (c.note?.picked) note = ` <q>${safe(c.note.picked)}</q>`;
     if (typeof c.note === 'string') note = ` ${safe(c.note)}.`;

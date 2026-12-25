@@ -10,7 +10,7 @@ const FILES = [
 ];
 
 // changes with every file on the list, see scripts/stamp.js. A new stamp is how a browser learns that there is a new version
-const STAMP = 'd75db6502d';
+const STAMP = '62aba018dd';
 const SHELL = `seat14b.shell.${STAMP}`;
 
 // All files of one version or none. Half an old app and half a new one is no app

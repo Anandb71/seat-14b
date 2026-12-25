@@ -5,7 +5,7 @@ import { route, json, sign, spend, stillCares } from '../lib/guard.js';
 import { SarvamError } from '../lib/sarvam.js';
 import { CAST, FLIGHTS } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { answer, askedBy, best, borrowed, feel, mood, remember } from '../lib/reply.js';
+import { answer, askedBy, best, borrowed, judge, remember } from '../lib/reply.js';
 
 const clock = () => { const t = performance.now(); return () => Math.round(performance.now() - t); };
 
@@ -32,21 +32,24 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
   const ours = borrowed(who, words);
-  const f = ours ? undefined : await feel(who, n, words, second);
+  const j = ours ? { mood: 'ok' } : await judge(who, n, words, second);
+  const f = j.feel;
   if (!ours) ms.judged = took();
-  const out = { mood: ours ? 'ok' : mood(f, doubtful), feel: f, ours, ms };
-  if (out.mood !== 'ok' || !rich) return json(res, 200, out); // nobody in trouble should wait for a joke to be written
+  if (j.english) ms.english = j.translated;
+  const out = { mood: j.mood, feel: f, ours, ms, ...(j.english && { english: j.english }) };
+  if (out.mood !== 'ok' || !rich || j.doubtful) return json(res, 200, out); // nobody in trouble should wait for a joke to be written
 
   let kept = await writing;
   if (!again) {
+    if (kept.some((t) => inTrouble(t.heard))) return json(res, 200, { mood: 'distress' }); // the writer noted down what it had understood, and that is one more pair of ears
     if (f?.distress >= 0.2) for (const t of kept) delete t.later; // nobody wants to hear a heavy thing mumbled back at them
     const check = clock();
     const asked = askedBy(who, n, second);
-    const top = await best(kept, words, asked, before);
+    const top = await best(kept, words, asked, before, j.english);
     // neither of them any good? Then there is time for one more round, they are still saying "hmm"
     if (!top.answer && !top.refused) kept = [...kept, ...(await answer(who, n, words, before).catch(() => []))];
     out.tries = kept.length;
-    kept = top.answer || top.refused ? top : await best(kept, words, asked, before);
+    kept = top.answer || top.refused ? top : await best(kept, words, asked, before, j.english);
     ms.checked = check();
   }
   if (kept.refused) out.mood = 'what'; // whatever led to a line like that is best not heard over the engine
