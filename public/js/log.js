@@ -70,5 +70,5 @@ const fold = (line) => line.replace(/(.{70})(?=.)/g, '$1\r\n '); // the calendar
 export function boardingCall({ id, name }, when, home = location.origin) {
   const z = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const link = `${home}/?with=${id}`;
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', 'BEGIN:VEVENT', `UID:${when.getTime()}@seat14b`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(when)}`, `DTEND:${z(new Date(when.getTime() + 5 * 60000))}`, 'RRULE:FREQ=DAILY;COUNT=14', `SUMMARY:Seat 14B. ${name} is boarding.`, `DESCRIPTION:Two slow minutes next to ${name}. ${link}`, `URL:${link}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', 'BEGIN:VEVENT', 'UID:tonight@seat14b', `SEQUENCE:${Math.floor(Date.now() / 60000)}`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(when)}`, `DTEND:${z(new Date(when.getTime() + 5 * 60000))}`, 'RRULE:FREQ=DAILY;COUNT=14', `SUMMARY:Seat 14B. ${name} is boarding.`, `DESCRIPTION:Two slow minutes next to ${name}. ${link}`, `URL:${link}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map((l) => `${fold(l)}\r\n`).join('');
 }

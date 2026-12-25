@@ -10,7 +10,7 @@ const small = (en) => { const x = document.createElement('small'); x.lang = 'en'
 export function ask(open) {
   $('ask').hidden = !open;
   document.body.classList.toggle('asking', open);
-  if (!open) { state.mic?.cancel(); return; }
+  if (!open) { state.mic?.cancel(); state.mic = null; return; }
   $('hint').classList.add('small');
   const who = state.tonight;
   const q = who.lines.ask;
@@ -72,6 +72,7 @@ export async function tell(words, lang) {
   const unheard = doubtful && setTimeout(stopEverything, 4000);
   // until someone has judged what you said, the only safe answer is that the engine is loud
   const reply = (state.reply = { fallback: 'what', ready: false });
+  const { calls } = state; // of this flight, also when an answer comes after the next one has left
   bubble(words, lang);
   d.answer(reply, now());
   const t0 = performance.now();
@@ -82,9 +83,9 @@ export async function tell(words, lang) {
     if (j.mood === 'distress') return stopEverything(); // even if they have just left the seat
     if (!r.ok) throw new Error(j.error);
     if (d !== state.director) return;
-    state.calls.push({ what: 'Sarvam Prism judged what you said', ms: j.ms?.judged ?? performance.now() - t0, note: j });
-    if (j.ms?.written) state.calls.push({ what: 'Sarvam 105B wrote a reply at the same time', ms: j.ms.written, note: { wrote: j.answer?.text } });
-    if (j.ms?.checked) state.calls.push({ what: 'Prism read that reply before anybody heard it', ms: j.ms.checked });
+    calls.push({ what: 'Sarvam Prism judged what you said', ms: j.ms?.judged ?? performance.now() - t0, note: j });
+    if (j.ms?.written) calls.push({ what: 'Sarvam 105B wrote a reply at the same time', ms: j.ms.written, note: { wrote: j.answer?.text } });
+    if (j.ms?.checked) calls.push({ what: 'Prism read that reply before anybody heard it', ms: j.ms.checked });
     // only plain, calm words are kept for the boarding pass and for the next flight
     if (j.mood === 'ok' && !doubtful && (j.feel?.distress ?? 1) < 0.2) state.said = { text: words };
     if (j.mood !== 'ok') {
@@ -92,21 +93,21 @@ export async function tell(words, lang) {
       d.soothed(j.mood === 'what' ? 0 : -1, now());
       return;
     }
-    reply.fallback = 'honest';
+    reply.fallback = (j.feel?.distress ?? 0) < 0.2 ? 'honest' : 'what'; // the recorded line is a light one, so not for heavy words
     d.soothed(j.feel?.soothing ?? 0, now());
-    if (!j.answer) { reply.line = 'honest'; return; }
+    if (!j.answer) { reply.line = reply.fallback; return; }
     const t1 = performance.now();
     if (j.later) perform(j.later, 'later').then((l) => {
       reply.callback = l;
-      state.calls.push({ what: 'Sarvam text to speech whispered the line for falling asleep', ms: performance.now() - t1 });
+      calls.push({ what: 'Sarvam text to speech whispered the line for falling asleep', ms: performance.now() - t1 });
     }).catch(() => {});
     Object.assign(reply, await perform(j.answer, 'answer'), { ready: true });
-    state.calls.push({ what: 'Sarvam text to speech performed that line', ms: performance.now() - t1 });
+    calls.push({ what: 'Sarvam text to speech performed that line', ms: performance.now() - t1 });
   } catch (e) {
     if (doubtful) { clearTimeout(unheard); return stopEverything(); }
     if (d !== state.director) return;
     reply.line = reply.fallback;
-    state.calls.push({ what: 'No live answer this time, so a recorded one was used', ms: performance.now() - t0, note: plainly(e) });
+    calls.push({ what: 'No live answer this time, so a recorded one was used', ms: performance.now() - t0, note: plainly(e) });
   }
 }
 
@@ -115,6 +116,7 @@ export async function recall(d, f) {
   const said = pastWith(f.id).filter((x) => x.said).at(-1)?.said;
   if (f.n === 1 || !said) return;
   const t0 = performance.now();
+  const { calls } = state;
   d.recalling = true;
   try {
     const r = await post('/api/reply', { who: f.id, flight: f.n, said, again: true });
@@ -122,11 +124,11 @@ export async function recall(d, f) {
     if (d !== state.director) return;
     if (j.mood === 'distress') { forget(said); return stopEverything(); }
     if (!r.ok) throw new Error(j.error);
-    if (!j.answer) { state.calls.push({ what: 'Your last answer was read again, but the line about it was not good enough to say', ms: performance.now() - t0, note: j }); return; }
+    if (!j.answer) { calls.push({ what: 'Your last answer was read again, but the line about it was not good enough to say', ms: performance.now() - t0, note: j }); return; }
     d.memory = await perform(j.answer, 'answer');
-    state.calls.push({ what: 'Remembering your last flight: Prism, Sarvam 105B and the voice', ms: performance.now() - t0, note: j });
+    calls.push({ what: 'Remembering your last flight: Prism, Sarvam 105B and the voice', ms: performance.now() - t0, note: j });
   } catch (e) { // the recorded line covers for it
-    if (d === state.director) state.calls.push({ what: 'They could not remember it live this time, so a recorded line was used', ms: performance.now() - t0, note: plainly(e) });
+    if (d === state.director) calls.push({ what: 'They could not remember it live this time, so a recorded line was used', ms: performance.now() - t0, note: plainly(e) });
   } finally { d.recalling = false; }
 }
 
@@ -140,13 +142,13 @@ export async function speakUp() {
   const mic = (state.mic = new Mic());
   let waiting;
   try {
-    b.classList.add('on');
-    b.textContent = $('live').textContent = 'Listening';
+    b.textContent = 'One moment';
     d.touch(now());
     waiting = setInterval(() => d.touch(now()), 500); // the question stays open while you talk
-    const blob = await mic.listen();
+    const blob = await mic.listen({ onOpen: () => { b.classList.add('on'); b.textContent = $('live').textContent = 'Listening'; } });
     b.textContent = 'One moment';
-    if (!blob || state.director !== d || !d.open) return;
+    if (state.director !== d || !d.open) return;
+    if (!blob) { sorry('I heard nothing. Speak again, or type it'); return; }
     const t0 = performance.now();
     const r = await post('/api/hear', { who: state.who, audio: await toBase64(blob) });
     const j = await r.json();
@@ -160,9 +162,8 @@ export async function speakUp() {
     sorry(e?.name === 'NotAllowedError' || e?.name === 'NotFoundError' ? 'no microphone here, but you can type' : 'that did not get through, try typing it');
   } finally {
     clearInterval(waiting);
-    if (state.mic === mic) state.mic = null;
-    b.classList.remove('on');
-    b.replaceChildren(...said);
+    mic.release();
+    if (state.mic === mic || !state.mic) { state.mic = null; b.classList.remove('on'); b.replaceChildren(...said); }
   }
 }
 

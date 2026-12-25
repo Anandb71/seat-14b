@@ -27,16 +27,18 @@ export const view = { fear: 0.9, breath: 0, theirs: 0, mine: 0, sleep: 0, talk: 
 
 // The clock of the flight, in seconds. It is the real one, so breaths are timed right even when the picture
 // cannot keep up, minus the time you were away: a hidden tab or a closed laptop is not a long breath.
+const GAP = 1.5;
 let away = 0;
 let seen = performance.now() / 1000;
-export const now = () => performance.now() / 1000 - away;
+export const now = () => Math.min(performance.now() / 1000, seen + GAP) - away;
 /** Call it every frame. Returns the seconds since the last call, and leaves out any time away. */
 export function step() {
   const real = performance.now() / 1000;
-  let dt = real - seen;
+  const dt = real - seen;
   seen = real;
-  if (dt > 1.5) { away += dt - 0.05; dt = 0.05; }
-  return dt;
+  if (dt <= GAP) return dt;
+  away += dt - GAP;
+  return 0.05;
 }
 
 export const cap = (s) => s[0].toUpperCase() + s.slice(1);

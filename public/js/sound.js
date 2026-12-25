@@ -242,6 +242,6 @@ export class Cabin {
 
   async close() {
     this.quiet();
-    await this.ctx.close();
+    if (this.ctx.state !== 'closed') await this.ctx.close();
   }
 }

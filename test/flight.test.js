@@ -215,6 +215,34 @@ test('an answer that comes late is still answered', () => {
   assert.ok(lines.includes('laterKind'));
 });
 
+test('you answer and then sit still: they answer all the same, at once', () => {
+  for (const who of CAST_IDS) for (const reply of [{ line: 'kind' }, { fallback: 'what', ready: true, seconds: 2 }]) {
+    let asked;
+    const { spoken } = fly({ who, onAsk: (d, t) => { asked = t; d.answer({ ...reply }, t); }, pilot: (t) => !asked && t > 9 && (t - 9) % 8 < 3.5 });
+    const heard = spoken.find((x) => x.line === 'kind' || x.clip === 'live');
+    assert.ok(heard.t - asked < 4, `${who} answered after ${(heard.t - asked).toFixed(1)}s`);
+    assert.ok(!spoken.some((x) => x.line === 'idle' && x.t < heard.t));
+  }
+});
+
+test('a long slow breath out is not mistaken for somebody who has gone away', () => {
+  for (const [i, o] of [[4, 8], [5, 7], [4, 6]]) {
+    const { spoken, d } = fly({ pilot: (t) => t > 9 && (t - 9) % (i + o) < i });
+    assert.ok(!spoken.some((s) => s.line === 'idle'), `${i} in, ${o} out`);
+    assert.equal(d.summary().passengerAsleep, true);
+  }
+});
+
+test('nearly the right rhythm is good enough', () => {
+  for (const [i, o] of [[4.3, 3.5], [4, 3], [3.5, 2.8]]) assert.equal(fly({ pilot: (t) => t > 9 && (t - 9) % (i + o) < i }).d.summary().passengerAsleep, true, `${i} in, ${o} out`);
+});
+
+test('on a long flight with somebody restless there is never a long nothing', () => {
+  const { log } = fly({ long: 320, pilot: (t) => t > 9 && (t - 9) % 5 < 2.2 });
+  const alive = log.filter((l) => l.clip || l.event === 'hint').map((l) => l.t);
+  for (let i = 1; i < alive.length; i++) assert.ok(alive[i] - alive[i - 1] < 62, `${(alive[i] - alive[i - 1]).toFixed(0)}s of nothing`);
+});
+
 test('while you type, nobody hurries you', () => {
   let asked;
   let open = true;

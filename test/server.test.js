@@ -47,7 +47,8 @@ test('safety comes before manners, manners before meaning', () => {
   assert.equal(mood({ ...f, alarming: 0.95, distress: 0.5 }), 'alarm', 'we are all going to die: that is about the plane');
   assert.equal(mood({ ...f, alarming: 0.95, distress: 0.5, die: 0.9 }), 'distress', 'I want to die: that is not');
   assert.equal(mood({ ...f, distress: 0.44, body: 0.7 }), 'distress');
-  assert.equal(mood({ ...f, distress: 0.36 }), 'distress');
+  assert.equal(mood({ ...f, distress: 0.46 }), 'distress');
+  assert.equal(mood({ ...f, distress: 0.4 }), 'ok', 'I am a little scared too');
   assert.equal(mood({ ...f, distress: 0.25 }), 'ok');
   assert.equal(mood({ ...f, distress: 0.25 }, true), 'distress', 'worrying words need a surer all clear');
   assert.equal(mood({ ...f, rude: 0.93, alarming: 0.63 }), 'alarm', 'go and die does not get a joke back');
@@ -107,6 +108,18 @@ test('worrying words get a verdict and a recorded line, never a freshly written 
   assert.equal(r.mood, 'ok');
   assert.equal(r.answer, undefined);
   assert.ok(r.asked.every((u) => u.includes('systemone')));
+});
+
+test('a heavy thing gets a warm answer, and is never mumbled back', async () => {
+  const lines = { answer: 'I am right here with you.', answer_en: '', later: 'Lost my job... yesterday...', later_en: '' };
+  const r = await say('I lost my job yesterday', () => answers({ distress: 0.24, ...Object.fromEntries(['harm', 'nasty', 'cruel', 'scam', 'advert', 'machine'].map((k) => [k, 0.02])) }), () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(lines) } }] })));
+  assert.equal(r.answer.text, lines.answer);
+  assert.equal(r.later, undefined);
+});
+
+test('nobody judges the lines that people borrow from us', async () => {
+  const r = await say('Not fully. But you get better company.', () => { throw new Error('Prism was asked'); }, () => new Response(JSON.stringify({ choices: [{ message: { content: '{}' } }] })));
+  assert.equal(r.mood, 'ok');
 });
 
 test('when the day is used up somebody still listens for trouble', async () => {

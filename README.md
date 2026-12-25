@@ -127,7 +127,7 @@ Passengers live in [public/js/cast](public/js/cast), one file each. Change a lin
 node scripts/record.js murugan
 ```
 
-The studio records two to four takes of each new or changed line, and more if a hushed line is not a whisper yet. Saaras listens back, loudness, pitch and speed are measured, and the take that fits the mood is trimmed and kept. Lines you did not touch keep their recordings. It needs ffmpeg and a key. The committed default is the public Bulbul v4 Flash voice, which speaks the lines but does not act them. If your account has Sarvam's latest TTS model, [.env.example](.env.example) shows where its name and acting directions go.
+The studio records two to four takes of each new or changed line, and more if a hushed line is not a whisper yet. Saaras listens back, loudness, pitch and speed are measured, and the take that fits the mood is trimmed and kept. Lines you did not touch keep their recordings. It needs ffmpeg and a key. The committed default is the public Bulbul v4 Flash voice, which speaks the lines but does not act them, so the studio will not put it over the acted recordings unless you add `--flat`. If your account has Sarvam's latest TTS model, [.env.example](.env.example) shows where its name and acting directions go.
 
 ## Putting it online
 

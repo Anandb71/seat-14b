@@ -192,9 +192,8 @@ export class Director {
       const a = this.reply;
       if (!a && this.open && (this.busy(t) || t - this.askedAt < PATIENCE)) return; // it has only just opened, or you are typing
       if (a && !a.line && !a.ready && t - a.sentAt < 6) return; // the words are on their way, breathe once more
-      this.step++;
-      if (!a) { this.queue.push({ at: t + 0.3, clip: 'quiet' }); this.leaving = this.open; } // the question stays for one more breath
-      else this.queue.push({ at: t + 0.3, clip: a.line || 'live', live: a.ready ? a : null, fallback: a.fallback });
+      if (!a) this.leaving = this.open; // the question stays for one more breath
+      this.sayAnswer(t);
       return;
     }
     this.step++;
@@ -204,6 +203,19 @@ export class Director {
       else this.queue.push({ at: t + 0.35, clip: this.lines[later] ? later : 'callback' });
     } else if (beat === 'memory' && this.memory) this.queue.push({ at: t + 0.3, clip: 'live', live: this.memory, fallback: 'memory' });
     else this.queue.push({ at: t + 0.3, clip: beat, ask: beat === 'ask' });
+  }
+
+  sayAnswer(t) {
+    const a = this.reply;
+    this.step++;
+    this.quietSince = t;
+    this.queue.push({ at: t + 0.3, clip: a ? a.line || 'live' : 'quiet', live: a?.ready ? a : null, fallback: a?.fallback });
+  }
+
+  /** You answered, and now you wait with your hands still. Nobody should have to breathe in first to hear a reply. */
+  waiting(t) {
+    const a = this.reply;
+    return a && this.plan[this.step] === 'answer' && this.breath.phase !== 'in' && !this.queue.length && !this.talking(t) && t - a.sentAt > 1.2 && (a.line || a.ready || t - a.sentAt > 6);
   }
 
   /** A gentle word for someone breathing quickly, a few times at most and never twice in a row. Every second time they show you. */
@@ -292,6 +304,7 @@ export class Director {
     this.set('resting');
     this.queue.push({ at: t + 0.6, clip: 'rest' });
     this.landAt = Math.max(t + 7, this.t0 + this.long);
+    this.murmurAt = t + 8;
   }
 
   tick(t, dt) {
@@ -322,11 +335,17 @@ export class Director {
       if (!this.talking(t) && !this.saidLong) { this.saidLong = true; this.queue.unshift({ at: t, clip: 'long' }); }
     }
     if (this.chose && !this.auto && this.breath.phase !== 'in' && t - this.quietSince > 5) this.auto = true;
+    if (this.stage === 'breathing' && this.waiting(t)) this.sayAnswer(t);
     if (this.auto) this.breatheAlong(t);
     else if (this.open) { if (t - this.quietSince > 25) this.hush(t); }
     else if (this.stage === 'breathing') this.nudge(t);
 
-    if (this.murmurAt && this.stage === 'asleep' && t >= this.murmurAt && this.landAt - t > 20) {
+    if (this.murmurAt && this.stage === 'resting' && t >= this.murmurAt && this.landAt - t > 20) {
+      this.murmurAt = t + 45;
+      this.guideFrom = t + 0.5; // on a long flight there is still time, so the hand shows it again and again
+      this.on.hint?.('awake');
+    }
+    if (this.murmurAt && this.stage === 'asleep' && this.breath.phase !== 'in' && t >= this.murmurAt && this.landAt - t > 20) {
       this.murmurs = (this.murmurs || 0) + 1;
       this.murmurAt = t + 42;
       const dreams = Object.keys(this.lines).filter((l) => /^dream/.test(l));
@@ -343,8 +362,9 @@ export class Director {
   nudge(t) {
     if (this.breath.phase === 'in') return;
     const idle = t - Math.max(this.quietSince, this.talkingUntil);
-    if (!this.saidIdle && idle > 5) { this.saidIdle = true; this.on.hint?.('pulse'); if (!this.talking(t)) this.speak('idle', t); }
-    if (this.saidIdle && idle > 4 && t - this.quietSince > 11) { this.auto = true; this.listened = true; this.on.hint?.('listen'); this.quietSince = t; }
+    const slow = this.pressed ? 6 : 0; // somebody who has started may only be breathing out slowly
+    if (!this.saidIdle && idle > 5 + slow) { this.saidIdle = true; this.on.hint?.('pulse'); if (!this.talking(t)) this.speak('idle', t); }
+    if (this.saidIdle && idle > 4 + slow && t - this.quietSince > 11 + slow) { this.auto = true; this.listened = true; this.on.hint?.('listen'); this.quietSince = t; }
   }
 
   breatheAlong(t) {

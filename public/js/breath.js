@@ -74,6 +74,6 @@ export function pace(cycles) {
 export function judge(cycle) {
   if (cycle.total < 4) return 'rushed';
   // a longer breath out is lovely, but anyone breathing seven times a minute or slower is doing fine
-  if (cycle.total >= CALM && (cycle.out >= cycle.in * 0.85 || cycle.total >= 8)) return 'calm';
+  if (cycle.total >= CALM && (cycle.out >= cycle.in * 0.7 || cycle.total >= 7)) return 'calm';
   return 'middling';
 }

@@ -3,7 +3,7 @@ export class Mic {
   static ok() { return !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder); }
 
   /** Resolves with a blob, or null when nothing was said or the recording was cancelled. */
-  async listen({ most = 10, onLevel } = {}) {
+  async listen({ most = 10, onOpen, onLevel } = {}) {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     this.stream = stream;
     if (this.cancelled) { this.release(); return null; } // the permission was given after they had already left
@@ -42,6 +42,7 @@ export class Mic {
         ok(this.cancelled || spoke < 200 ? null : new Blob(chunks, { type: rec.mimeType || type }));
       };
       rec.start();
+      onOpen?.();
     });
   }
 

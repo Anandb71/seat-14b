@@ -5,8 +5,8 @@
 //   node scripts/record.js leela --only=relief,2/wake    a few lines, or --only=3 for a whole flight
 //   node scripts/record.js naina --whispers              another try for hushed lines that are only soft talking
 //
-// Needs ffmpeg and a key. Lines whose words, voice and mood have not changed are left alone, so running this with the
-// public voice will not replace the acted recordings that ship with the project. --force does.
+// Needs ffmpeg and a key. Lines whose words, voice and mood have not changed are left alone. The recordings that ship
+// with the project are acted, so without acting directions (TTS_DIRECTIONS) nothing is replaced unless you add --flat.
 // Raw takes stay in .takes/ (git ignored).
 
 import fs from 'node:fs';
@@ -25,6 +25,11 @@ const force = args.includes('--force');
 const whispers = args.includes('--whispers');
 const only = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const ids = args.filter((a) => CAST_IDS.includes(a));
+const strange = args.filter((a) => !CAST_IDS.includes(a) && !['--force', '--flat', '--whispers'].includes(a) && !/^--only=./.test(a));
+if (strange.length) {
+  console.error(`I do not know "${strange.join('", "')}". Passengers: ${CAST_IDS.join(', ')}. Options: --force, --flat, --whispers, --only=a,b. Nothing was changed.`);
+  process.exit(1);
+}
 const TAKES = { fear: 3, shaky: 3, unsure: 2, relief: 4, plain: 2, warm: 2, laugh: 3, hush: 3 };
 const WHISPER = 0.4; // a real whisper has a clear pitch in less than this share of it
 const LEVEL = { fear: -16, shaky: -17, unsure: -17.5, relief: -18, plain: -18, warm: -17.5, laugh: -17.5, hush: -21 };
@@ -68,8 +73,9 @@ function finish(buf, m, mood, out) {
     v *= Math.min(1, i / fade, (n - i) / (fade * 4));
     pcm.writeInt16LE(Math.round(v * 32767), i * 2);
   }
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', 'pipe:0', '-codec:a', 'libmp3lame', '-b:a', '64k', out], { input: pcm });
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', 'pipe:0', '-codec:a', 'libmp3lame', '-b:a', '64k', '-f', 'mp3', `${out}.part`], { input: pcm });
   if (r.status !== 0) throw new Error(`ffmpeg: ${r.stderr}`);
+  fs.renameSync(`${out}.part`, out);
   return +(n / rate).toFixed(2);
 }
 
@@ -97,6 +103,9 @@ for (const id of ids.length ? ids : CAST_IDS) {
   let chars = 0;
   const jobs = [];
   const all = clipList(id);
+  const said = new Set(all.map((c) => c.file));
+  // the list is written after every line, so stopping half way never leaves it wrong about a file
+  const save = () => fs.writeFileSync(mf, JSON.stringify({ voice: who.voice.speaker, acted: Object.keys(directions()).length > 0 || (!!old.acted && !args.includes('--flat')), clips: Object.fromEntries([...said].filter((f) => (clips[f] || old.clips[f]) && fs.existsSync(path.join(dir, `${f}.mp3`))).map((f) => [f, clips[f] || old.clips[f]])) }, null, 1) + '\n');
   for (const c of all) {
     const M = MOODS[c.mood];
     const sig = signature(c, who.voice);
@@ -107,6 +116,10 @@ for (const id of ids.length ? ids : CAST_IDS) {
     else if (wanted) jobs.push({ ...c, sig, M });
   }
   console.log(`${who.name}: ${jobs.length} lines to record, ${Object.keys(clips).length} kept`);
+  if (jobs.length && old.acted && !Object.keys(directions()).length && !args.includes('--flat')) {
+    console.log('  These recordings are acted, and there are no acting directions here, so new takes would come out flat. Nothing was changed. Add --flat if you mean it.');
+    continue;
+  }
   await pool(jobs, 3, async (c) => {
     const takes = [];
     // a hushed line gets up to four rounds, until one take is a whisper with the right words
@@ -125,21 +138,18 @@ for (const id of ids.length ? ids : CAST_IDS) {
         console.log(`  ${c.file} take ${k + 1} failed: ${e.message}`);
       }
     }));
-    if (!takes.length) { // keep what we had, a failed night in the studio should not silence anybody
-      if (old.clips[c.file]) clips[c.file] = old.clips[c.file];
-      return;
-    }
+    if (!takes.length) return; // the old recording stays, a failed night in the studio should not silence anybody
     takes.sort((a, b) => b.s - a.s);
     const best = takes[0];
     const dur = finish(best.audio, best.m, c.mood, path.join(dir, `${c.file}.mp3`));
     const { db, f0, rate, voiced } = best.m;
     clips[c.file] = { sig: c.sig, dur, take: best.k, takes: takes.length, match: +best.match.toFixed(2), db, f0, rate, voiced };
+    save();
     if (best.match < 0.86) console.log(`  check by ear: ${c.file} heard as "${best.heard}"`);
   });
-  const order = all.map((c) => c.file).filter((f) => clips[f]);
   for (const f of fs.readdirSync(dir, { recursive: true })) { // recordings of lines that nobody says any more
-    if (f.endsWith('.mp3') && !clips[f.slice(0, -4).split(path.sep).join('/')]) fs.unlinkSync(path.join(dir, f));
+    if (/\.mp3(\.part)?$/.test(f) && !said.has(f.replace(/\.mp3(\.part)?$/, '').split(path.sep).join('/'))) fs.unlinkSync(path.join(dir, f));
   }
-  fs.writeFileSync(mf, JSON.stringify({ voice: who.voice.speaker, acted: Object.keys(directions()).length > 0 || !!old.acted, clips: Object.fromEntries(order.map((f) => [f, clips[f]])) }, null, 1) + '\n');
+  save();
   console.log(`${who.name}: done, ${chars} characters spoken this run`);
 }

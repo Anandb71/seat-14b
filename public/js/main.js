@@ -18,13 +18,15 @@ const trail = []; // your last moments of breath, so that they can follow a litt
 
 // ------------------------------------------------------------------ taking the seat
 
-async function board() {
+async function board(cabin = new Cabin(), awake = cabin.wake()) {
   const me = ++state.flightNo;
   const f = state.tonight;
   const old = state.cabin;
-  const cabin = (state.cabin = new Cabin());
+  state.cabin = cabin;
+  state.director = null;
   old?.close();
-  await cabin.wake();
+  await Promise.race([awake.catch(() => {}), pause(1500)]); // no sound card, or a phone that never answers: fly with captions
+  if (me !== state.flightNo) { cabin.close(); return; }
   cabin.mute(!state.sound);
   cabin.start();
   cabin.chime();
@@ -36,11 +38,13 @@ async function board() {
   $('caption').hidden = $('hint').hidden = $('mine').hidden = true;
 
   // the first lines are decoded now, the rest during the small talk. On a slow line the captions start without the voice
-  const m = await Promise.race([state.manifest[f.id] ?? choose(f.id, f.n), pause(2500).then(() => ({ clips: {} }))]);
+  let m = { clips: {} };
+  const list = Promise.resolve(state.manifest[f.id] ?? choose(f.id, f.n)).then((x) => { m = x; });
+  await Promise.race([list, pause(2500)]);
   const ready = async (file) => {
     const k = `${f.id}/${file}`;
     if (cabin.clips.has(k)) return;
-    try { const bytes = await state.files.get(k); if (bytes) cabin.clips.set(k, await cabin.decode(bytes.slice(0))); } catch {}
+    try { await list; const bytes = await state.files.get(k); if (bytes) cabin.clips.set(k, await cabin.decode(bytes.slice(0))); } catch {}
   };
   await Promise.race([Promise.all(['open', 'pride', 'copy'].map((l) => ready(f.lines[l].clip))), pause(2500)]);
   if (me !== state.flightNo) { cabin.close(); return; }
@@ -118,8 +122,9 @@ function hint(kind) {
   };
   // on a laptop the key and the tide of your breath stay in the corner. A phone has the whole lower half for that
   const settle = () => { if (touch || !state.director?.presses) h.hidden = true; else h.classList.add('small'); };
-  if (kind === 'how') put(`Hold ${touch ? 'anywhere' : '<kbd>space</kbd>'} and breathe in, about four seconds. <br>Let go and breathe out, a little longer. ${cap(they)} copies you.`, { tide: !touch });
-  if (kind === 'pulse') { h.classList.add('pulse'); h.hidden = false; }
+  if (kind === 'how') put(`Hold ${touch ? 'anywhere' : '<kbd>space</kbd>'} and breathe in, about four seconds. <br>Let go and breathe out, a little longer. ${cap(they)} copies you.`, { tide: !touch, gone: state.director?.pressed && 16000 });
+  if (kind === 'pulse') { h.classList.remove('small'); h.classList.add('pulse'); h.hidden = false; }
+  if (kind === 'awake') put(`Only resting. Go down with ${they === 'he' ? 'his' : 'her'} hand and ${they} may still fall asleep. We land when five minutes are up.`, { tide: !touch, gone: 16000 });
   if (kind === 'pressed') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, 16000); }
   if (kind === 'follow') put(`A little slower. Breathe with ${they === 'he' ? 'his' : 'her'} hand: up is in, down is out.`, { tide: !touch, gone: 15000 });
   if (kind === 'listen') put('Just listen, and breathe along with the hands.', { gone: 6000 });
@@ -151,15 +156,36 @@ function up() { if (!holding) return; holding = false; if (flying()) state.direc
 
 const TYPING = 'input, textarea, button, summary, a, label';
 addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && e.target === $('l-title')) return e.preventDefault(); // still breathing when the card came, so do not scroll it away
   if (e.code !== 'Space' || !flying() || e.target.closest?.(TYPING)) return;
   e.preventDefault();
   if (!e.repeat) down();
 });
 addEventListener('keyup', (e) => { if (e.code === 'Space') { if (flying() && !e.target.closest?.(TYPING)) e.preventDefault(); up(); } });
-addEventListener('pointerdown', (e) => { if (flying() && !e.target.closest('button, form, input, header, dialog')) { e.preventDefault(); document.activeElement?.blur?.(); down(); } });
-for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, up);
+let resting; // a finger lying on the question
+let breathed = false;
+addEventListener('pointerdown', (e) => {
+  breathed = false;
+  if (!flying() || e.target.closest('input, header, dialog, a')) return;
+  if (!e.target.closest('form')) { e.preventDefault(); document.activeElement?.blur?.(); down(); return; }
+  // on a phone the question lies on top of the thumb pad: a tap answers it, a longer press is a breath
+  if (e.pointerType === 'touch') resting = setTimeout(() => { breathed = true; down(); }, 350);
+});
+for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, () => { clearTimeout(resting); up(); });
+$('ask').addEventListener('click', (e) => { if (breathed) { breathed = false; e.preventDefault(); e.stopPropagation(); } }, true);
 addEventListener('contextmenu', (e) => { if (flying()) e.preventDefault(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) up(); else step(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { up(); if (flying()) state.cabin.ctx.suspend(); return; } // the story waits for you, so the cabin does too
+  step();
+  if (flying()) { state.cabin.ctx.resume(); stayAwake(true); }
+});
+
+/** Nobody touches the screen while they only listen, so ask the phone not to go to sleep before the passenger does. */
+let lamp = null;
+async function stayAwake(on) {
+  try { await lamp?.release(); lamp = on ? await navigator.wakeLock?.request('screen') : null; } catch {}
+}
+document.addEventListener('screen', () => stayAwake(state.screen === 'flight'));
 
 // after a mouse click on Sound or Words the space bar has to breathe again. Keyboard users keep their place
 $('controls').addEventListener('click', (e) => { if (e.detail) document.activeElement?.blur(); });
@@ -168,12 +194,19 @@ $('b-words').onclick = (e) => { state.words = !state.words; document.body.classL
 
 const toGate = (n = state.n) => { clearCabin(); show('ticket'); choose(state.who, n); };
 $('b-leave').onclick = () => toGate();
-$('b-other').onclick = () => toGate(undefined);
+$('b-other').onclick = () => { clearCabin(); show('ticket'); choose(state.who); };
 $('b-board').onclick = () => { state.long = $('s-long').checked; board(); };
-$('b-again').onclick = async () => { state.long = false; await choose(state.next.who, state.next.n); board(); };
-$('b-long').onclick = async () => { state.long = true; await choose(state.next.who, state.next.n); board(); };
+const nextFlight = async (long) => {
+  state.long = long;
+  const cabin = new Cabin();
+  const awake = cabin.wake(); // at once, while the tap still counts for the browser
+  await choose(state.next.who, state.next.n);
+  board(cabin, awake);
+};
+$('b-again').onclick = () => nextFlight(false);
+$('b-long').onclick = () => nextFlight(true);
 $('s-long').onchange = (e) => { $('t-time').textContent = e.target.checked ? '5 minutes' : '2 minutes'; };
-$('b-mic').onclick = speakUp;
+$('b-mic').onclick = (e) => { if (e.detail) e.currentTarget.blur(); speakUp(); }; // the space bar goes back to breathing
 $('ask').onsubmit = (e) => { e.preventDefault(); const w = $('said').value.trim(); if (w) { document.activeElement?.blur(); tell(w); } };
 for (const k of ['input', 'pointermove', 'focusin']) $('ask').addEventListener(k, () => state.director?.touch(now())); // the question waits while you are busy with it
 $('b-notes').onclick = () => $('notes').showModal();

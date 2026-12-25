@@ -27,7 +27,9 @@ function paceLine(sum, name, who) {
   const words = paceWords(sum.paceStart, sum.paceEnd);
   const pace = words.startsWith('a steady') ? `Your pace: ${words} breaths a minute.` : `Your pace: ${sum.paceStart.toFixed(1)} breaths a minute at first, ${sum.paceEnd.toFixed(1)} by the end.`;
   if (sum.passengerAsleep) return pace;
-  return `${pace} ${sum.usual < CALM ? `That is about ${Math.round(sum.usual)} seconds for each breath, and ${name} settles at around seven. No hurry.` : `A few quick ones kept ${name} up. It happens.`}`;
+  if (sum.usual < CALM) return `${pace} That is about ${Math.round(sum.usual)} seconds for each breath, and ${name} settles at around seven. No hurry.`;
+  const quick = sum.cycles.filter((x) => x.total < CALM).length; // only blame quick breaths when there were some
+  return `${pace} ${quick > 1 ? `A few quick ones kept ${name} up. It happens.` : `A longer breath out is what settles ${name}.`}`;
 }
 
 export function land() {
@@ -42,6 +44,8 @@ export function land() {
 
   later(() => {
     show('landed');
+    document.querySelector('#landed .scroll').scrollTop = 0;
+    $('recorder').open = false;
     state.title = sum.passengerAsleep ? `${who.name} fell asleep next to you.` : `${who.name} was only resting, ${who.they} says.`;
     $('l-title').textContent = state.title;
     $('l-pace').textContent = paceLine(sum, name, who);
@@ -112,7 +116,7 @@ function threeWays(sum, who) {
   line.textContent = l.text;
   if (l.en) { const s = document.createElement('small'); s.lang = 'en'; s.textContent = l.en; line.append(s); }
   $('three-why').textContent = `Same words, same voice. ${sum.alone ? `Nobody was breathing with ${who.they === 'he' ? 'him' : 'her'} tonight, so you heard the ${WAYS[heard.mood]} one.` : `Tonight your breathing picked the ${WAYS[heard.mood]} one.`}`;
-  for (const b of $('three').querySelectorAll('button')) b.onclick = async () => { await state.cabin.wake(); state.cabin.speak(clip(b.dataset.mood)); };
+  for (const b of $('three').querySelectorAll('button')) b.onclick = async () => { await state.cabin.wake(); state.cabin.mute(false); state.cabin.speak(clip(b.dataset.mood)); }; // asked for, so heard even if the flight was silent
 }
 
 const WAYS = { shaky: 'shaky', plain: 'plain', hush: 'hushed' };
