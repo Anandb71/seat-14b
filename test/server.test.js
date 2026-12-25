@@ -33,7 +33,7 @@ test('a live line is refused when the script is wrong, it is too long, or the ro
   assert.ok(!usable('It is only clouds', 'ta-IN'));
   assert.ok(!usable('हवा तो कमाल है, चाचा।', 'hi-IN'));
   assert.ok(!usable('one two three four five six seven eight nine ten eleven twelve', 'en-IN'));
-  assert.ok(!usable('Nice try [LAUGH]', 'en-IN'));
+  assert.ok(!usable('Nice try [bang]', 'en-IN'));
   assert.ok(!usable('', 'en-IN'));
 });
 
