@@ -103,6 +103,7 @@ async function choose(id, n = nextFlight(id)) {
   $('t-to').textContent = f.to[0];
   $('t-name').textContent = `${f.name}, ${f.age}`;
   $('t-line').textContent = f.note;
+  state.nerves = f.fear / 100; // how they look while you read the ticket
   $('t-n').replaceChildren(...Array.from({ length: FLIGHTS }, (_, i) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -444,9 +445,9 @@ addEventListener('resize', () => { stage.size(); if (state.screen === 'landed') 
 $('b-board').onclick = () => { state.long = $('s-long').checked; board(); };
 $('b-again').onclick = async () => { state.long = false; await choose(state.who); board(); };
 $('b-long').onclick = async () => { state.long = true; await choose(state.who); board(); };
-$('b-other').onclick = () => { state.director = null; view.sleep = 0; view.dawn = 0; view.fear = 0.9; choose(state.who); show('ticket'); };
-$('b-leave').onclick = () => { state.cabin?.end(0.6); state.cabin?.quiet(); state.director = null; view.sleep = 0; view.fear = 0.9; show('ticket'); };
-$('b-ok').onclick = () => { $('help').hidden = true; view.fear = 0.9; show('ticket'); };
+$('b-other').onclick = () => { state.director = null; Object.assign(view, { sleep: 0, dawn: 0 }); choose(state.who); show('ticket'); };
+$('b-leave').onclick = () => { state.cabin?.end(0.6); state.cabin?.quiet(); state.director = null; Object.assign(view, { sleep: 0, dawn: 0 }); show('ticket'); };
+$('b-ok').onclick = () => { $('help').hidden = true; show('ticket'); };
 $('b-notes').onclick = () => { $('notes').showModal(); paper(); };
 $('b-sound').onclick = (e) => { state.sound = !state.sound; state.cabin?.mute(!state.sound); e.target.setAttribute('aria-pressed', String(state.sound)); };
 $('b-words').onclick = (e) => { state.words = !state.words; document.body.classList.toggle('nowords', !state.words); e.target.setAttribute('aria-pressed', String(state.words)); };
@@ -511,6 +512,7 @@ function frame() {
     }
   }
 
+  if (state.screen === 'ticket') view.fear += (state.nerves - view.fear) * Math.min(1, dt * 3);
   view.talk += ((state.cabin?.mouth() || 0) - view.talk) * Math.min(1, dt * 22);
   view.shake += ((still ? 0 : clamp(view.fear * 0.55 - 0.12) + (state.screen === 'ticket' ? 0.05 : 0)) - view.shake) * Math.min(1, dt * 1.3);
   view.flash *= Math.exp(-dt * 3.4);

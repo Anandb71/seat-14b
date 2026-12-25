@@ -95,7 +95,7 @@ body.nowords #caption { opacity: 0; }
 
 /* on the ground */
 #landed { position: fixed; right: max(4vw, 24px); top: 50%; translate: 0 -50%; width: min(520px, calc(100vw - 28px)); padding: 24px 28px 20px; rotate: -.6deg; max-height: calc(100dvh - 28px); }
-#landed .scroll { max-height: calc(100dvh - 92px); overflow: auto; }
+#landed .scroll { max-height: calc(100dvh - 78px); overflow: auto; margin: 0 -14px 0 -8px; padding: 0 14px 0 8px; scrollbar-width: thin; scrollbar-color: #a9997c transparent; }
 #l-title { margin: 3px 0 8px; font-size: 27px; line-height: 1.22; font-weight: 700; }
 #chart { display: block; width: 100%; height: 190px; }
 #l-pace { margin: 4px 0 0; font-size: 13.5px; }
