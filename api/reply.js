@@ -4,7 +4,7 @@ import { route, json, sign, spend, stillCares } from '../lib/guard.js';
 import { SarvamError } from '../lib/sarvam.js';
 import { CAST, FLIGHTS } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { answer, borrowed, feel, fit, mood, remember } from '../lib/reply.js';
+import { answer, best, borrowed, feel, mood, remember } from '../lib/reply.js';
 
 const clock = () => { const t = performance.now(); return () => Math.round(performance.now() - t); };
 
@@ -23,7 +23,7 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
   if (!rich) stillCares();
 
   const ms = {};
-  const writing = rich ? (async () => { const took = clock(); const lines = await (again ? remember : answer)(who, n, words).catch(() => ({})); ms.written = took(); return lines; })() : null;
+  const writing = rich ? (async () => { const took = clock(); const tries = await (again ? remember : answer)(who, n, words).catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
   const ours = borrowed(who, words);
   const f = ours ? undefined : await feel(who, n, words);
@@ -31,12 +31,15 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
   const out = { mood: ours ? 'ok' : mood(f, doubtful), feel: f, ms };
   if (out.mood !== 'ok' || !rich) return json(res, 200, out); // nobody in trouble should wait for a joke to be written
 
-  const written = await writing;
-  if (f?.distress >= 0.2) delete written.later; // nobody wants to hear a heavy thing mumbled back at them
-  const check = clock();
-  const kept = await fit(written, words, again ? 9 : 6); // remembering you means quoting you a little
-  ms.checked = check();
-  if (written.answer && !kept.answer) out.mood = 'what'; // whatever led to a line like that is best not heard over the engine
-  else for (const [as, line] of Object.entries(kept)) out[as] = { ...line, sig: sign([who, as, line.text]) };
+  let kept = await writing;
+  if (!again) {
+    if (f?.distress >= 0.2) for (const t of kept) delete t.later; // nobody wants to hear a heavy thing mumbled back at them
+    const check = clock();
+    out.tries = kept.length;
+    kept = await best(kept, words);
+    ms.checked = check();
+  }
+  if (kept.refused) out.mood = 'what'; // whatever led to a line like that is best not heard over the engine
+  for (const as of ['answer', 'later']) if (kept[as]) out[as] = { ...kept[as], sig: sign([who, as, kept[as].text]) };
   return json(res, 200, out);
 });

@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './env.js';
 import { CAST, CAST_IDS, MOODS } from '../public/js/cast.js';
-import { answer, feel, fit, mood } from '../lib/reply.js';
+import { answer, best, feel, mood } from '../lib/reply.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { sayStream } from '../lib/sarvam.js';
 
@@ -76,8 +76,8 @@ async function latency() {
   const rows = [];
   for (let round = 0; round < 2; round++) for (const [who, said] of T) {
     const t = performance.now();
-    const [, written] = await Promise.all([feel(who, 1, said), answer(who, 1, said)]);
-    const lines = await fit(written, said);
+    const [, tries] = await Promise.all([feel(who, 1, said), answer(who, 1, said)]);
+    const lines = await best(tries, said);
     const words = performance.now() - t;
     if (!lines.answer) { rows.push({ who, words, refused: true }); continue; }
     const p = CAST[who];
@@ -88,7 +88,7 @@ async function latency() {
   }
   const good = rows.filter((r) => r.all);
   const show = (k) => `${Math.round(median(good.map((r) => r[k])))} ms (${Math.round(Math.min(...good.map((r) => r[k])))} to ${Math.round(Math.max(...good.map((r) => r[k])))})`;
-  const md = `# How long does a live answer take?\n\n${good.length} typed answers from ${process.env.WHERE || 'one development machine'} to Sarvam and back on ${today}, spoken by ${process.env.TTS_MODEL ? "Sarvam's latest TTS model" : 'the public Bulbul v4 Flash'}. Median, then fastest to slowest.\n\n| From the moment our server gets your words | |\n|---|---|\n| Prism has judged them, Sarvam 105B has written a reply, and Prism has checked that reply | ${show('words')} |\n| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n\n${rows.length - good.length} of ${rows.length} written lines were refused by our own checks (wrong script, too long, roles swapped, not fit to say) and would have used a recorded answer.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so most of this hides behind your own breath. Your network comes on top, and a spoken answer adds the time Saaras needs to write it down.\n\nThe app itself does not run where this was measured, so expect other numbers there. This also runs next to the server and not in a browser. In the app, the flight recorder on the landing card shows the real times of your own flight.\n`;
+  const md = `# How long does a live answer take?\n\n${good.length} typed answers from ${process.env.WHERE || 'one development machine'} to Sarvam and back on ${today}, spoken by ${process.env.TTS_MODEL ? "Sarvam's latest TTS model" : 'the public Bulbul v4 Flash'}. Median, then fastest to slowest.\n\n| From the moment our server gets your words | |\n|---|---|\n| Prism has judged them, Sarvam 105B has written three replies, and Prism has read all of them and picked one | ${show('words')} |\n| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n\n${rows.length - good.length} of ${rows.length} answers had no reply that passed our own checks (wrong script, too long, roles swapped, nonsense, not fit to say) and would have used a recorded one.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so most of this hides behind your own breath. Your network comes on top, and a spoken answer adds the time Saaras needs to write it down.\n\nThe app itself does not run where this was measured, so expect other numbers there. This also runs next to the server and not in a browser. In the app, the flight recorder on the landing card shows the real times of your own flight.\n`;
   fs.writeFileSync(path.join(DOCS, 'LATENCY.md'), md);
   console.log(md);
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { usable, mood, parrots } from '../lib/reply.js';
+import { usable, mood, oneBreath, parrots } from '../lib/reply.js';
 import { script } from '../lib/sarvam.js';
 import { allow, body, once, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
 import voice from '../api/voice.js';
@@ -20,6 +20,12 @@ test('acting directions come from the environment only, and nothing in brackets 
   process.env.TTS_DIRECTIONS = 'not json';
   assert.equal(script('Hello there', 'hush'), 'Hello there');
   if (before === undefined) delete process.env.TTS_DIRECTIONS; else process.env.TTS_DIRECTIONS = before;
+});
+
+test('a line that runs on is cut at its first full stop, in both languages', () => {
+  assert.deepEqual(oneBreath('You forgot your own name. Mummy laughed and said at least I remembered all the theplas.', '', 14), { text: 'You forgot your own name.', en: '' });
+  assert.deepEqual(oneBreath('समोसा याद है। बेटे को घर जाकर सब कुछ बताऊँगा, वो बहुत हँसेगा आज।', 'I remember the samosa. I will tell my son everything at home, he will laugh a lot today.', 8), { text: 'समोसा याद है।', en: 'I remember the samosa.' });
+  assert.equal(oneBreath('Two samosas... one is mine.', '', 14).text, 'Two samosas... one is mine.');
 });
 
 test('a passenger is not a parrot', () => {

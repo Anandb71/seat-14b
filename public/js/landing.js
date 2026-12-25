@@ -78,7 +78,7 @@ export function land() {
 function liveLine() {
   const t = (word) => state.calls.find((c) => c.what.includes(word))?.ms;
   const s = (ms) => `${(ms / 1000).toFixed(1)} s`;
-  const parts = [[t('Saaras'), 'heard by Saaras in'], [t('judged'), 'judged by Prism in'], [t('wrote a reply'), 'answered by Sarvam 105B in'], [t('performed'), 'spoken by Sarvam in']].filter(([ms]) => ms).map(([ms, w]) => `${w} ${s(ms)}`);
+  const parts = [[t('Saaras'), 'heard by Saaras in'], [t('judged'), 'judged by Prism in'], [t('105B wrote'), 'answered by Sarvam 105B in'], [t('performed'), 'spoken by Sarvam in']].filter(([ms]) => ms).map(([ms, w]) => `${w} ${s(ms)}`);
   $('l-live').hidden = parts.length < 2;
   $('l-live').textContent = parts.length ? `Live: ${parts.join(', ')}.` : '';
 }
@@ -133,7 +133,7 @@ function recorder(sum, who) {
     let note = '';
     if (c.note?.heard) note = ` It heard <q>${safe(c.note.heard)}</q>.`;
     if (c.note?.feel) note = ` Soothing ${c.note.feel.soothing.toFixed(2)}, rude ${c.note.feel.rude.toFixed(2)}, alarming ${c.note.feel.alarming.toFixed(2)}.`;
-    if (c.note?.wrote) note = ` It wrote <q>${safe(c.note.wrote)}</q>`;
+    if (c.note?.picked) note = ` <q>${safe(c.note.picked)}</q>`;
     if (typeof c.note === 'string') note = ` ${safe(c.note)}.`;
     li(`${safe(c.what)}: ${Math.round(c.ms)} ms.${note}`);
   }

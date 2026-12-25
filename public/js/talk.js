@@ -84,8 +84,8 @@ export async function tell(words, lang) {
     if (!r.ok) throw new Error(j.error);
     if (d !== state.director) return;
     calls.push({ what: 'Sarvam Prism judged what you said', ms: j.ms?.judged ?? performance.now() - t0, note: j });
-    if (j.ms?.written) calls.push({ what: 'Sarvam 105B wrote a reply at the same time', ms: j.ms.written, note: { wrote: j.answer?.text } });
-    if (j.ms?.checked) calls.push({ what: 'Prism read that reply before anybody heard it', ms: j.ms.checked });
+    if (j.ms?.written) calls.push({ what: `Sarvam 105B wrote ${j.tries > 1 ? `${j.tries} replies` : 'a reply'} at the same time`, ms: j.ms.written });
+    if (j.ms?.checked) calls.push({ what: 'Prism read them before anybody heard one, and picked the one that made most sense', ms: j.ms.checked, note: { picked: j.answer?.text } });
     // only plain, calm words are kept for the boarding pass and for the next flight
     if (j.mood === 'ok' && !doubtful && (j.feel?.distress ?? 1) < 0.2) state.said = { text: words };
     if (j.mood !== 'ok') {

@@ -4,11 +4,11 @@
 
 | From the moment our server gets your words | |
 |---|---|
-| Prism has judged them, Sarvam 105B has written a reply, and Prism has checked that reply | 954 ms (843 to 2525) |
-| First sound of the new line | 1388 ms (1307 to 2954) |
-| Whole line ready to play | 1678 ms (1519 to 3289) |
+| Prism has judged them, Sarvam 105B has written three replies, and Prism has read all of them and picked one | 938 ms (852 to 2739) |
+| First sound of the new line | 1308 ms (1190 to 3116) |
+| Whole line ready to play | 1614 ms (1376 to 3596) |
 
-0 of 16 written lines were refused by our own checks (wrong script, too long, roles swapped, not fit to say) and would have used a recorded answer.
+0 of 16 answers had no reply that passed our own checks (wrong script, too long, roles swapped, nonsense, not fit to say) and would have used a recorded one.
 
 The passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so most of this hides behind your own breath. Your network comes on top, and a spoken answer adds the time Saaras needs to write it down.
 
