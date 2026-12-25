@@ -57,8 +57,8 @@
       <label><input type="checkbox" id="s-listen"> Just listen</label>
       <label><input type="checkbox" id="s-long"> Five minutes</label>
     </div>
-    <p class="fine">Bumpy, but nothing bad happens. This is practice, not medical care. Breathe softly and never force it. Dizzy? Stop, and breathe the way you normally do. Need a real person? Tele MANAS is free: <a href="tel:14416">14416</a>.</p>
-    <p class="fine links"><button id="b-notes" class="link">More about this</button><button id="b-log" class="link" hidden>Your logbook</button><button id="b-pack" class="link" hidden>Pack for airplane mode</button></p>
+    <p class="fine">Bumpy, but nothing bad happens. Voices, ears and answers by Sarvam AI. This is practice, not medical care. Breathe softly and never force it. Dizzy? Stop, and breathe the way you normally do. Need a real person? Tele MANAS is free: <a href="tel:14416">14416</a>.</p>
+    <p class="fine links"><button id="b-notes" class="link">More about this</button><button id="b-log" class="link" hidden>Your logbook</button><button id="b-pack" class="link" hidden>Pack for airplane mode, 11 MB</button></p>
   </section>
 
   <section id="flight" hidden aria-label="The flight">
@@ -71,6 +71,7 @@
       <p id="ask-q"></p>
       <p class="tiny" id="ask-how"></p>
       <button type="button" id="b-mic"><b>Speak</b><span>any language you like</span></button>
+      <button type="button" id="b-ways">or type, or tap an answer</button>
       <div class="own">
         <input id="said" maxlength="160" spellcheck="false" placeholder="or type it" aria-label="Your own answer">
         <button type="submit">Say it</button>
@@ -89,23 +90,26 @@
     <p id="l-pace"></p>
     <div id="l-talk" class="hand"></div>
     <p id="l-live" hidden></p>
-    <fieldset id="felt"><legend class="tiny">And you? Since take off you feel</legend></fieldset>
-    <p id="l-felt" role="status" hidden></p>
-    <p id="l-next" class="hand"></p>
-    <div class="acts">
-      <button id="b-again" class="go">Take flight 2 now</button>
-      <button id="b-cal">Remind me tomorrow</button>
-      <button id="b-long">Five minutes</button>
-      <button id="b-other">Someone else</button>
-      <button id="b-save">Save this stub</button>
-    </div>
-    <p id="l-cal" role="status" hidden>A calendar entry has been saved to your downloads. Open it, and you will be reminded at this time for two weeks.</p>
     <div id="three" hidden>
       <p class="tiny">One line, recorded three ways</p>
       <p id="three-line" class="hand"></p>
       <div class="ways"><button type="button" data-mood="shaky">Shaky</button><button type="button" data-mood="plain">Plain</button><button type="button" data-mood="hush">Hushed</button></div>
       <p id="three-why"></p>
     </div>
+    <fieldset id="felt"><legend class="tiny">And you? Since take off you feel</legend></fieldset>
+    <p id="l-felt" role="status" hidden></p>
+    <p id="l-next" class="hand"></p>
+    <div class="acts main">
+      <button id="b-night" class="go" hidden>Good night</button>
+      <button id="b-again" class="go">Take flight 2 now</button>
+      <button id="b-cal">Remind me nightly</button>
+    </div>
+    <div class="acts">
+      <button id="b-long">Five minutes</button>
+      <button id="b-other">Someone else</button>
+      <button id="b-save">Save as a picture</button>
+    </div>
+    <p id="l-cal" role="status" hidden>A calendar entry is in your downloads. Open it, and you will be reminded at this time every day for two weeks.</p>
     <form id="note" autocomplete="off">
       <label for="n-text" class="tiny">One line for your logbook</label>
       <div class="own">
@@ -122,7 +126,7 @@
   </section>
 </main>
 
-<div id="night" aria-hidden="true"></div>
+<div id="night" aria-hidden="true"><p class="hand"></p></div>
 
 <dialog id="help" class="paper" role="alertdialog" aria-labelledby="h-title" aria-describedby="h-body">
   <h2 id="h-title" class="hand" tabindex="-1">Let us stop the story here.</h2>
@@ -144,7 +148,7 @@
   <p>Breathe softly, about four seconds in and four or five out. There is no prize for going slower than that, and nobody is asked to hold their breath.</p>
   <p>On a phone you can lie down and put it on your belly. It feels you breathe by the way it tips, so there is nothing to press. That never leaves this page.</p>
   <p>Please do not use this while driving, in water, or when you have to stay alert. If you are pregnant, or have a heart, lung or seizure condition, ask your doctor before starting any breathing practice.</p>
-  <p>Your logbook, with your last answer to each passenger, stays in this browser. What you type or say to a passenger is sent to Sarvam to be understood, and your last answer is sent again on the next flight so that they can remember it. If you speak a line for the logbook, that recording is sent to be written down. If you type it, it stays here. Tearing up the logbook deletes it from here. We count how many flights take off and land, and not who was on them.</p>
+  <p>Your logbook, with your last answer to each passenger, stays in this browser. What you type or say to a passenger is sent to Sarvam to be understood, and your last answer is sent again on the next flight so that they can remember it. If you lie down and have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first. If you speak a line for the logbook, that recording is sent to be written down. If you type it, it stays here. Tearing up the logbook deletes it from here. We count how many flights take off and land, and not who was on them.</p>
   <p>The app looks for signs of real distress in what you type or say, and stops the story if it notices any. It can miss things, so please do not rely on it.</p>
   </div>
   <form method="dialog"><button class="go">Back to the gate</button></form>

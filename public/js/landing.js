@@ -46,9 +46,11 @@ export function land() {
   if (sum.belly) sum.curve = state.feel?.belly.curve.map(([t, h]) => [t - d.t0, h]); // your real breath, for the chart
   const name = firstName();
   const said = state.said?.text;
+  const all = state.talk.filter((x) => x.keep && x.them);
+  const talked = all.some((x) => x.them.buffer) ? all.filter((x) => x.them.buffer) : all; // what was written for you comes first
   view.sign = true;
   if (!d.soft) state.cabin.chime(); // nobody rings a bell next to somebody who may be asleep
-  const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null });
+  const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round });
   if (!sum.alone) count(sum.belly ? 'landed-belly' : 'landed');
   if (nights(log) > Math.max(1, nights(log.slice(0, -1)))) count('another-night');
 
@@ -62,11 +64,8 @@ export function land() {
     $('l-how').textContent = sum.belly ? 'Your breath is read from the way your belly tips the phone. That is a simple measurement and not a medical one.' : 'Pace is counted from your presses, not measured from your lungs.';
     const talk = $('l-talk');
     talk.replaceChildren();
-    if (said && state.answered) {
-      const line = (by, text, lang) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = by; p.append(b, text); if (lang) p.lang = lang; talk.append(p); };
-      line('You', said + (state.said.en ? ` (${state.said.en})` : ''));
-      line(name, state.answered.text + (state.answered.en ? ` (${state.answered.en})` : ''), who.lang);
-    }
+    const line = (by, { text, en }, lang) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = by; p.append(b, text + (en ? ` (${en})` : '')); if (lang) p.lang = lang; talk.append(p); };
+    for (const x of talked) { line('You', x.you); line(name, x.them, who.lang); }
     liveLine();
     feltPicker($('felt'), felt);
     $('l-felt').hidden = $('l-cal').hidden = true;
@@ -88,11 +87,12 @@ export function land() {
 
 /** One plain line about what was live tonight, right under the words it made. The flight recorder has the rest. */
 function liveLine() {
-  const t = (word) => state.calls.find((c) => c.what.includes(word))?.ms;
+  const took = (word) => { const all = state.calls.filter((c) => c.what.includes(word)).map((c) => c.ms); return all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0; };
   const s = (ms) => `${(ms / 1000).toFixed(1)} s`;
-  const parts = [[t('Saaras'), 'heard by Saaras in'], [t('judged'), 'judged by Prism in'], [t('105B wrote'), 'answered by Sarvam 105B in'], [t('performed'), 'spoken by Sarvam in']].filter(([ms]) => ms).map(([ms, w]) => `${w} ${s(ms)}`);
-  $('l-live').hidden = parts.length < 2;
-  $('l-live').textContent = parts.length ? `Live: ${parts.join(', ')}.` : '';
+  const spoken = state.calls.filter((c) => c.what.includes('performed')).length;
+  const [heard, wrote, read, said] = ['Saaras', '105B wrote', 'Prism read them', 'performed'].map(took);
+  $('l-live').hidden = !spoken;
+  $('l-live').textContent = spoken ? `Live tonight, made just for you: ${heard ? `heard by Saaras in ${s(heard)}, ` : ''}written by Sarvam 105B and picked by Prism in ${s(wrote + read)}, spoken by Sarvam in ${s(said)}.` : '';
 }
 
 /** On the very first night the story should go on. After that, tomorrow is the main button and now is always possible. */
@@ -103,8 +103,20 @@ function whatNext(who, name, debut, said) {
   $('b-again').textContent = other ? `Sit next to ${CAST[other].name}` : who.n < FLIGHTS ? `Take flight ${who.n + 1} now` : 'Fly again now';
   $('b-other').hidden = !!other;
   if (debut && said) $('l-next').textContent += ` ${cap(who.they)} will remember what you said.`;
-  $('b-again').classList.toggle('go', debut);
-  $('b-cal').classList.toggle('go', !debut);
+  // late in the evening the best next step is sleep, and everything else can wait
+  const hour = new Date().getHours();
+  const late = hour >= 21 || hour < 5;
+  $('b-night').hidden = !late;
+  $('b-again').classList.toggle('go', !late && debut);
+  $('b-cal').classList.toggle('go', !late && !debut);
+}
+
+/** The light goes out. A touch brings the card back. */
+function goodNight() {
+  const { name, they } = state.tonight;
+  $('night').firstElementChild.textContent = `Good night. ${touch() ? 'Put the phone away' : 'Close the laptop'}, ${name} will keep your seat. If you cannot sleep, ${they} will not mind you coming back.`;
+  view.asleep = true;
+  view.lightUntil = 0;
 }
 
 function felt(key) {
@@ -144,7 +156,7 @@ function recorder(sum, who) {
   for (const c of state.calls) {
     let note = '';
     if (c.note?.heard) note = ` It heard <q>${safe(c.note.heard)}</q>.`;
-    if (c.note?.feel) note = ` Soothing ${c.note.feel.soothing.toFixed(2)}, rude ${c.note.feel.rude.toFixed(2)}, alarming ${c.note.feel.alarming.toFixed(2)}.`;
+    if (c.note?.feel) note = ` How calming it was for them: ${Math.round(c.note.feel.soothing * 100)} of 100.`;
     if (c.note?.picked) note = ` <q>${safe(c.note.picked)}</q>`;
     if (typeof c.note === 'string') note = ` ${safe(c.note)}.`;
     li(`${safe(c.what)}: ${Math.round(c.ms)} ms.${note}`);
@@ -194,10 +206,11 @@ async function speakNote() {
 const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
 
 export function landingButtons() {
+  $('b-night').onclick = goodNight;
   $('note').onsubmit = (e) => { e.preventDefault(); keep($('n-text').value); };
   $('n-mic').onclick = speakNote;
   $('b-save').onclick = async () => {
-    const blob = await stubImage({ id: state.who, who: state.tonight, sum: state.sum, title: state.title, quote: state.answered && state.said?.text, answer: state.answered?.text });
+    const blob = await stubImage({ id: state.who, who: state.tonight, sum: state.sum, title: state.title, ...lastWords() });
     const file = new File([blob], 'seat-14b.png', { type: 'image/png' });
     if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) navigator.share({ files: [file] }).catch(() => {});
     else download(blob, 'seat-14b.png');
@@ -207,6 +220,12 @@ export function landingButtons() {
     download(new Blob([boardingCall({ id: who, name: CAST[who].name }, new Date(Date.now() + 864e5))], { type: 'text/calendar' }), 'seat-14b.ics');
     $('l-cal').hidden = false;
   };
+}
+
+/** The last thing you said that got an answer, for the picture. */
+function lastWords() {
+  const x = state.talk.filter((t) => t.keep && t.them).at(-1);
+  return x ? { quote: x.you.text, answer: x.them.text } : {};
 }
 
 export const redrawChart = () => state.sum && chart($('chart'), state.sum, firstName());

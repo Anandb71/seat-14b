@@ -34,8 +34,8 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   cabin.mute(!state.sound);
   cabin.start();
   cabin.chime();
-  Object.assign(state, { calls: [], said: null, answered: null, reply: null, sum: null });
-  Object.assign(view, { sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, night: 0, lightUntil: 0 });
+  Object.assign(state, { calls: [], said: null, talk: [], answered: null, reply: null, sum: null });
+  Object.assign(view, { sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, night: 0, lightUntil: 0, asleep: false });
   trail.length = 0;
   ask(false);
   show('flight');
@@ -66,6 +66,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
     fear: $('s-calm').checked ? Math.min(f.fear, 58) : f.fear,
     listen: !feel && $('s-listen').checked,
     long: state.long ? 320 : 0, // five minutes of breathing, and a little small talk before it
+    talks: navigator.onLine !== false,
     on: { say, hint, ask, bump, stage: onStage },
   }));
   later(() => cabin.bump(0.7), 700);
@@ -94,8 +95,13 @@ function say(clip, meta) {
   const { text, en, crew } = live || L[line];
   const buffer = live ? live.buffer : state.cabin.clips.get(crew ? clip : `${state.who}/${clip}`);
   if (buffer) state.cabin.speak(buffer);
-  if (live ? live === state.reply : HEARD_BACK.has(line)) state.answered = live || L[line]; // only what was really said aloud
+  if (live ? live === state.reply : HEARD_BACK.has(line)) { // only what was really said aloud
+    state.answered = live || L[line];
+    const last = state.talk.at(-1);
+    if (last && !last.them) last.them = state.answered;
+  }
   const drowsy = clip.endsWith('.hush') || L[line]?.feel === 'hush' || (live && live === state.reply?.callback);
+  view.mute = !!crew; // the crew speaks, not the face you see
   if (crew) { caption(text, '', 'en', false); $('caption').classList.add('crew'); view.lookTo = [0.1, -0.6]; return; }
   if (state.director?.open) onCard(text, en, state.tonight.lang);
   caption(text, en, state.tonight.lang, drowsy);
@@ -145,7 +151,7 @@ function hint(kind) {
   };
   // on a laptop the key and the tide of your breath stay in the corner. A phone has the whole lower half for that
   const settle = () => { if (touch || !state.director?.presses) h.hidden = true; else h.classList.add('small'); };
-  if (kind === 'how') put(`Hold ${touch ? 'anywhere' : '<kbd>space</kbd>'} and breathe in, about four seconds. <br>Let go and breathe out, a little longer. ${cap(they)} copies you.`, { tide: !touch, gone: state.director?.pressed && 16000 });
+  if (kind === 'how') put(`Press and hold ${touch ? 'the screen' : '<kbd>space</kbd>'} while you breathe in, about four seconds. <br>Let go and breathe out, a little longer. ${cap(they)} copies you.`, { tide: !touch, gone: state.director?.pressed && 16000 });
   if (kind === 'pulse' && !state.feel) { h.classList.remove('small'); h.classList.add('pulse'); h.hidden = false; }
   if (kind === 'awake') put(`Only resting. Go down with ${they === 'he' ? 'his' : 'her'} hand and ${they} may still fall asleep. We land when five minutes are up.`, { tide: !touch, gone: 16000 });
   if (kind === 'pressed') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, 16000); }
@@ -191,7 +197,8 @@ addEventListener('keyup', (e) => { if (e.code === 'Space') { if (flying() && !e.
 let blind = false;
 addEventListener('pointerdown', (e) => {
   blind = view.night > 0.3;
-  view.lightUntil = now() + 12;
+  if (state.screen === 'flight') stayAwake(true); // some phones only allow it during a tap, so after a look at WhatsApp ask again
+  if (!e.target.closest('#b-night')) view.lightUntil = now() + 12;
   if (blind) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 addEventListener('click', (e) => { if (blind) { blind = false; e.preventDefault(); e.stopPropagation(); } }, true);
@@ -227,6 +234,10 @@ $('controls').addEventListener('click', (e) => { if (e.detail) document.activeEl
 $('b-sound').onclick = (e) => { state.sound = !state.sound; state.cabin?.mute(!state.sound); e.currentTarget.setAttribute('aria-pressed', String(state.sound)); };
 $('b-words').onclick = (e) => { state.words = !state.words; document.body.classList.toggle('nowords', !state.words); e.currentTarget.setAttribute('aria-pressed', String(state.words)); };
 
+// the back button of a phone leads to the gate, and only from there out of the app
+document.addEventListener('screen', () => { if (state.screen === 'flight' && !history.state?.air) history.pushState({ air: true }, ''); });
+addEventListener('popstate', () => { if (state.screen !== 'ticket') toGate(); });
+
 const toGate = (n = state.n) => { clearCabin(); show('ticket'); choose(state.who, n); };
 $('b-leave').onclick = () => toGate();
 $('b-other').onclick = () => { clearCabin(); show('ticket'); choose(state.who); };
@@ -251,7 +262,7 @@ $('b-belly').onclick = async (e) => {
   const feel = await feelBelly(felt);
   b.disabled = false;
   if (state.screen !== 'ticket') { feel?.stop(); cabin.close(); return; } // they took an ordinary seat while the phone was still asking
-  if (!feel) { cabin.close(); $('t-belly').textContent = 'This phone does not tell web pages how it lies. Take seat 14B and hold the screen instead.'; return; }
+  if (!feel) { stayAwake(false); cabin.close(); $('t-belly').textContent = 'This phone does not tell web pages how it lies. Take seat 14B and hold the screen instead.'; return; }
   state.lying = true;
   board(cabin, awake, feel);
 };
@@ -262,6 +273,7 @@ $('s-long').onchange = (e) => { $('t-time').textContent = e.target.checked ? '5 
 $('b-mic').onclick = (e) => { if (e.detail) e.currentTarget.blur(); speakUp(); }; // the space bar goes back to breathing
 $('ask').onsubmit = (e) => { e.preventDefault(); const w = $('said').value.trim(); if (w) { document.activeElement?.blur(); tell(w); } };
 for (const k of ['input', 'pointermove', 'focusin']) $('ask').addEventListener(k, () => state.director?.touch(now())); // the question waits while you are busy with it
+$('b-ways').onclick = () => { $('ask').classList.remove('brief'); state.director?.touch(now()); };
 $('b-notes').onclick = () => $('notes').showModal();
 for (const b of ['b-log', 'b-log2']) $(b).onclick = () => openLogbook($('logbook'));
 $('logbook').addEventListener('wiped', () => toGate(1));
@@ -303,6 +315,9 @@ let phaseAt = 0;
 let busy = 0.02; // seconds between frames, on average
 const params = new URLSearchParams(location.search);
 const LIGHT = params.has('light'); // for filming: the light stays on
+// late in the evening a phone is a lamp in your face, so there it is always a little dimmer
+const hour = new Date().getHours();
+const LATE = !LIGHT && (hour >= 21 || hour < 5) && matchMedia('(pointer: coarse)').matches ? 0.2 : 0;
 
 function frame() {
   requestAnimationFrame(frame);
@@ -353,7 +368,7 @@ function frame() {
   }
 
   if (state.screen === 'ticket') view.fear = ease(view.fear, state.nerves ?? 0.9, 3);
-  view.talk = ease(view.talk, state.cabin?.mouth() || 0, 22);
+  view.talk = ease(view.talk, view.mute ? 0 : state.cabin?.mouth() || 0, 22);
   view.shake = ease(view.shake, still ? 0 : clamp(view.fear * 0.55 - 0.12) + (state.screen === 'ticket' ? 0.05 : 0), 1.3);
   view.flash *= Math.exp(-dt * 3.4);
   view.ease *= Math.exp(-dt * 0.55);
@@ -368,10 +383,13 @@ function frame() {
   }
 
   // your eyes are closed, so the light goes down with the fear. A touch or a phone that is picked up brings it back
-  const lights = !state.feel?.belly.found || t < view.lightUntil || t - (state.feel.belly.moved ?? -99) < 12 || state.screen === 'ticket' || LIGHT;
-  view.night = ease(view.night, lights ? 0 : d?.stage === 'breathing' ? 0.35 + 0.35 * (1 - view.fear) : 0.94, lights ? 6 : 0.5);
+  const awake = t < view.lightUntil || t - (state.feel?.belly.moved ?? -99) < 12 || LIGHT;
+  if (view.asleep && awake) view.asleep = false;
+  const dark = view.asleep ? 0.97 : state.feel?.belly.found && !awake && state.screen !== 'ticket' ? (d?.stage === 'breathing' ? 0.35 + 0.35 * (1 - view.fear) : 0.94) : LATE;
+  view.night = ease(view.night, dark, dark > view.night ? 0.5 : 6);
   $('night').style.opacity = view.night < 0.01 ? 0 : view.night.toFixed(2);
-  if (state.screen === 'landed' && state.feel && lights) noBelly(); // you are looking at the stub, so the light stays on
+  $('night').classList.toggle('good', view.asleep);
+  if (state.screen === 'landed' && state.feel && awake) noBelly(); // you are looking at the stub, so the light stays on
 
   // drawn at fifteen frames a second, like something filmed on paper
   if (t - lastDraw >= 1 / 15) paint(t);

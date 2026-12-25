@@ -262,7 +262,9 @@ test('every line is short enough for one breath, and has English under it', () =
     for (let n = 1; n <= FLIGHTS; n++) {
       const f = flight(id, n);
       assert.deepEqual(f.replies.map((r) => r.id), ['kind', 'funny', 'honest']);
-      for (const l of f.plan) assert.ok(f.lines[l] || l === 'answer' || l === 'last', `${id} ${n} ${l}`);
+      assert.equal(f.replies2.length, 3);
+      for (const r of f.replies2) assert.ok(r.text && (r.en || CAST[id].lang === 'en-IN'));
+      for (const l of f.plan) assert.ok(f.lines[l] || /^answer2?$/.test(l) || l === 'last', `${id} ${n} ${l}`);
     }
   }
 });

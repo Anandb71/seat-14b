@@ -13,10 +13,11 @@ export function ask(open) {
   if (!open) { state.mic?.cancel(); state.mic = null; return; }
   $('hint').classList.add('small');
   const who = state.tonight;
-  const q = who.lines.ask;
+  const second = state.director.round === 2;
+  const q = who.lines[second ? 'ask2' : 'ask'];
   onCard(q.text, q.en, who.lang);
   $('live').textContent = `${who.name} asks: ${q.en || q.text} You can answer, or just keep breathing.`;
-  $('slips').replaceChildren(...who.replies.map((r) => {
+  $('slips').replaceChildren(...(second ? who.replies2 : who.replies).map((r) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.lang = who.lang;
@@ -24,15 +25,19 @@ export function ask(open) {
     if (r.en) b.append(small(r.en));
     b.onclick = () => {
       if (!state.director?.open) return;
-      state.said = r;
+      b.blur();
+      if (second) { tell(r.text, who.lang, r.en); return; } // even a tapped answer gets a line that was written just for it
+      state.said = { ...r, round: 1 };
+      state.talk.push({ you: r, keep: true });
       bubble(r.text, who.lang);
       state.director.answer({ line: r.id }, now());
-      b.blur();
     };
     return b;
   }));
   const reach = navigator.onLine !== false; // in airplane mode nobody can write a new answer, but the borrowed lines are recorded
+  $('ask').classList.toggle('brief', reach && matchMedia('(pointer: coarse)').matches); // on a phone your thumb needs the room
   $('ask-how').textContent = reach ? 'In your own words, or just breathe' : 'No network up here. Borrow a line, or just breathe';
+  $('ask-or').textContent = second ? 'Or just say' : 'Or borrow a line';
   $('ask-or').hidden = document.querySelector('#ask .own').hidden = !reach;
   $('said').value = '';
   $('said').placeholder = 'or type it';
@@ -44,7 +49,7 @@ export function ask(open) {
 async function handsFree(d) {
   try {
     const may = await navigator.permissions.query({ name: 'microphone' });
-    if (may.state === 'granted' && Mic.ok() && state.director === d && d.open && !state.mic) speakUp();
+    if (may.state === 'granted' && Mic.ok() && state.director === d && d.open && !state.mic) { state.cabin.ding(); speakUp(); } // you hear it start to listen
   } catch {} // some browsers do not answer that question, and then you simply go on breathing
 }
 
@@ -76,7 +81,7 @@ async function perform(line, as) {
 const plainly = (e) => (e instanceof TypeError ? 'The network did not answer' : String(e.message || e));
 
 /** Something typed or spoken. The passenger says "hmm" at once, and the real answer lands on a later breath out. */
-export async function tell(words, lang) {
+export async function tell(words, lang, en) {
   if (inTrouble(words)) return stopEverything(); // before anything is sent, so it works with no network at all
   const d = state.director;
   if (!d?.open) return;
@@ -85,21 +90,24 @@ export async function tell(words, lang) {
   // until someone has judged what you said, the only safe answer is that the engine is loud
   const reply = (state.reply = { fallback: 'what', ready: false });
   const { calls } = state; // of this flight, also when an answer comes after the next one has left
+  const { round } = d;
+  const talk = { you: { text: words, en }, keep: false }; // on the stub only once somebody has read it with care
+  state.talk.push(talk);
   bubble(words, lang);
   d.answer(reply, now());
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, said: words });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, said: words, ...(round === 2 && { round, first: state.said?.text }) });
     const j = await r.json();
     if (r.ok) clearTimeout(unheard);
     if (j.mood === 'distress') return stopEverything(); // even if they have just left the seat
     if (!r.ok) throw new Error(j.error);
     if (d !== state.director) return;
-    calls.push({ what: 'Sarvam Prism judged what you said', ms: j.ms?.judged ?? performance.now() - t0, note: j });
-    if (j.ms?.written) calls.push({ what: `Sarvam 105B wrote ${j.tries > 1 ? `${j.tries} replies` : 'a reply'} at the same time`, ms: j.ms.written });
-    if (j.ms?.checked) calls.push({ what: 'Prism read them before anybody heard one, and picked the one that made most sense', ms: j.ms.checked, note: { picked: j.answer?.text } });
+    if (!j.ours) calls.push({ what: 'Sarvam Prism listened for how you are and how it lands on them', ms: j.ms?.judged ?? performance.now() - t0, note: j });
+    if (j.ms?.written) calls.push({ what: `Sarvam 105B wrote ${j.tries > 1 ? `${j.tries} answers` : 'an answer'} at the same time`, ms: j.ms.written });
+    if (j.ms?.checked) calls.push({ what: 'Prism read them before anybody heard one, and picked the one that had listened best', ms: j.ms.checked, note: { picked: j.answer?.text } });
     // only plain, calm words are kept for the boarding pass and for the next flight
-    if (j.mood === 'ok' && !doubtful && (j.feel?.distress ?? 1) < 0.2) state.said = { text: words };
+    if (j.mood === 'ok' && !doubtful && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { state.said = { text: words, en, round }; talk.keep = true; }
     if (j.mood !== 'ok') {
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());
@@ -125,13 +133,14 @@ export async function tell(words, lang) {
 
 /** On a later flight, ask for one line about what you said last time. It has about a minute to arrive. */
 export async function recall(d, f) {
-  const said = pastWith(f.id).filter((x) => x.said).at(-1)?.said;
+  const last = pastWith(f.id).filter((x) => x.said).at(-1);
+  const said = last?.said;
   if (f.n === 1 || !said) return;
   const t0 = performance.now();
   const { calls } = state;
   d.recalling = true;
   try {
-    const r = await post('/api/reply', { who: f.id, flight: f.n, said, again: true });
+    const r = await post('/api/reply', { who: f.id, flight: f.n, said, again: [last.n, last.round] });
     const j = await r.json();
     if (d !== state.director) return;
     if (j.mood === 'distress') { forget(said); return stopEverything(); }
@@ -144,11 +153,10 @@ export async function recall(d, f) {
   } finally { d.recalling = false; }
 }
 
-const sorry = (text) => { $('said').placeholder = $('live').textContent = text; };
+const sorry = (text) => { $('ask-how').textContent = $('live').textContent = text; $('ask').classList.remove('brief'); };
 
 export async function speakUp() {
   const b = $('b-mic');
-  const said = [...b.childNodes];
   if (state.mic) { state.mic.stop(); return; }
   const d = state.director;
   const mic = (state.mic = new Mic());
@@ -169,13 +177,13 @@ export async function speakUp() {
     if (!r.ok) throw new Error(j.error);
     state.calls.push({ what: 'Saaras v4 wrote down what you said', ms: performance.now() - t0, note: { heard: j.text, lang: j.lang } });
     if (j.text) await tell(j.text, j.lang);
-    else sorry('the engine was too loud, try typing it');
+    else sorry('The engine was too loud. Try typing it');
   } catch (e) {
-    sorry(e?.name === 'NotAllowedError' || e?.name === 'NotFoundError' ? 'no microphone here, but you can type' : 'that did not get through, try typing it');
+    sorry(e?.name === 'NotAllowedError' || e?.name === 'NotFoundError' ? 'No microphone here, but you can type' : 'That did not get through. Try typing it');
   } finally {
     clearInterval(waiting);
     mic.release();
-    if (state.mic === mic || !state.mic) { state.mic = null; b.classList.remove('on'); b.replaceChildren(...said); }
+    if (state.mic === mic || !state.mic) { state.mic = null; b.classList.remove('on'); b.innerHTML = '<b>Speak</b><span>any language you like</span>'; }
   }
 }
 
@@ -211,6 +219,7 @@ export function stopEverything() {
     show('ticket');
   } else state.cabin?.quiet();
   state.said = state.answered = state.reply = null; // never kept, never repeated
+  state.talk = [];
   const { lang } = state.tonight;
   $('h-local').hidden = !CLOSER[lang];
   $('h-local').lang = lang;

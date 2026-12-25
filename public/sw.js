@@ -1,7 +1,6 @@
 // After one visit the app opens without a network, so it also works in airplane mode.
-// Whenever there is a network, fresh files win. A recording never changes under the same address (see record.js),
+// Whenever the network answers, fresh files win. A recording never changes under the same address (see record.js),
 // so there a kept one is as good as a new one. Nothing you say or type ever goes through here.
-const SHELL = 'seat14b.shell';
 const VOICES = 'seat14b.voices'; // filled by js/pack.js
 const FILES = [
   '/', '/style.css', '/manifest.webmanifest', '/plane.svg', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-mask.png', '/apple-touch-icon.png',
@@ -10,33 +9,46 @@ const FILES = [
   ...['murugan', 'iqbal', 'leela', 'naina', 'crew'].flatMap((who) => [`/js/cast/${who}.js`, `/voice/${who}.json`]),
 ];
 
-addEventListener('install', (e) => e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => skipWaiting())));
-addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+// changes with every file on the list, see scripts/stamp.js. A new stamp is how a browser learns that there is a new version
+const STAMP = 'd75db6502d';
+const SHELL = `seat14b.shell.${STAMP}`;
+
+// All files of one version or none. Half an old app and half a new one is no app
+addEventListener('install', (e) => e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())));
+addEventListener('activate', (e) => e.waitUntil(caches.keys().then((names) => Promise.all(names.filter((n) => n.startsWith('seat14b.shell') && n !== SHELL).map((n) => caches.delete(n)))).then(() => clients.claim())));
+
+let quiet = 0; // until then the network does not answer, and everything comes from what we kept
 
 addEventListener('fetch', (e) => {
   const { pathname, origin } = new URL(e.request.url);
-  if (e.request.method !== 'GET' || origin !== location.origin || pathname.startsWith('/api/')) return;
-  e.respondWith(pathname.endsWith('.mp3') ? voice(e.request) : fresh(e.request, e.request.mode === 'navigate' ? '/' : pathname));
+  if (e.request.method !== 'GET' || origin !== location.origin) return;
+  if (pathname.endsWith('.mp3')) e.respondWith(voice(e.request));
+  else if (FILES.includes(pathname)) e.respondWith(file(e.request, pathname));
 });
 
-async function fresh(request, name) {
+/** Fresh from the network. But if that has not said a word after three seconds, the page opens from what we kept. */
+async function file(request, name) {
+  const kept = async () => (await caches.open(SHELL)).match(name);
+  if (Date.now() < quiet) { const k = await kept(); if (k) return k; }
+  let bell;
   try {
-    const r = await fetch(request);
-    if (r.ok && FILES.includes(name)) { const copy = r.clone(); caches.open(SHELL).then((c) => c.put(name, copy)).catch(() => {}); }
-    return r;
+    const late = request.mode === 'navigate' ? new Promise((_, no) => { bell = setTimeout(() => no(new Error('no answer')), 3000); }) : new Promise(() => {});
+    return await Promise.race([fetch(request), late]);
   } catch (e) {
-    const kept = await caches.match(name);
-    if (kept) return kept;
-    throw e;
-  }
+    const k = await kept();
+    if (!k) throw e;
+    if (request.mode === 'navigate') quiet = Date.now() + 20000; // the rest of the page from the same set
+    return k;
+  } finally { clearTimeout(bell); }
 }
 
 async function voice(request) {
-  const kept = await caches.open(VOICES).then((c) => c.match(request)).catch(() => {});
+  const box = await caches.open(VOICES).catch(() => null);
+  const kept = await box?.match(request);
   if (kept) return kept;
   try { return await fetch(request); } catch (e) {
-    const older = await caches.open(VOICES).then((c) => c.match(request, { ignoreSearch: true })).catch(() => {}); // an older take is better than silence
-    if (older) return older;
-    throw e;
+    const older = await box?.match(request, { ignoreSearch: true }); // an older take is better than silence
+    if (!older) throw e;
+    return new Response(older.body, { headers: { 'Content-Type': 'audio/mpeg', 'X-Older-Take': '1' } }); // so that nobody keeps it under the new address
   }
 }

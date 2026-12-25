@@ -6,6 +6,8 @@
 
 About two minutes, sound on. No login, on a laptop or a phone. It works in airplane mode too.
 
+Made with Sarvam AI. Saaras hears you in any of 22 Indian languages or English, Prism notices how you are, Sarvam 105B answers, and Sarvam's latest TTS model gives every passenger a voice that can be terrified and can whisper.
+
 <img src="docs/three-ways.webp" width="440" alt="Murugan says the same sentence three times: I drove a bus, where is the brake in this? First frightened, with rain at the window and scratchy lines. Then a little better. Then nearly asleep, under a calm sky.">
 
 The same sentence three times. Your breathing decides which one you hear.
@@ -21,7 +23,7 @@ On the way they tell you why they are flying.
 * **Leela teacher** taught physics. The pilot is her old student. He got 38 marks. (Malayalam)
 * **Naina** has her first job interview at nine tomorrow. (English)
 
-You can answer in your own words, and they remember it.
+They ask you things. Answer in your own words, in any language, and they answer that, mumble it half asleep, and still know it on the next flight.
 
 ![Four moments of one flight. Iqbal chacha is not scared, he is inspecting the chair. You tell him you have two samosas and one is his. Half asleep he mumbles about samosas. Then he sleeps.](docs/settling.jpg)
 
@@ -85,11 +87,11 @@ The voice is the interface, so most of this project is Sarvam.
 | You answer out loud, in English or any of 22 Indian languages | Saaras v4 | [hear.js](api/hear.js) |
 | Was that kind, rude, alarming, or is the person themselves in trouble? | Sarvam Prism, nine questions in one call | [reply.js](lib/reply.js) |
 | They reply to what you really said, mumble it back while falling asleep, and bring it up again on the next flight | Sarvam 105B Conversations, two tries at the same moment | [reply.js](lib/reply.js) |
-| Which of the two is clearer, and is it fit to say? Nothing harmful, cruel, or for sale | Sarvam Prism again, eight questions about each line in one call | [reply.js](lib/reply.js) |
+| Which of the two makes sense and really listened? Is it fit to say? Nothing harmful, cruel, or for sale, and nobody mumbles your own worry back at you | Sarvam Prism again, nine questions about each line in one call | [reply.js](lib/reply.js) |
 | The new line is performed in time for your next breath out | Sarvam text to speech, streamed | [voice.js](api/voice.js) |
 | After landing you can say one line for your logbook, and get it back without the ums | Dictate | [note.js](api/note.js) |
 
-After a flight the landing card says what was live and how fast. You can play one line all three ways, and the **Flight recorder** at the bottom lists every call and which recording your breathing picked for each line. The answers you can tap are recorded, so speak or type to hear the live ones.
+After a flight the landing card says what was live and how fast. You can play one line all three ways, and the **Flight recorder** at the bottom lists every call and which recording your breathing picked for each line. They ask you twice. The first time you can borrow a line, and that answer is recorded. The second time ("Who is waiting for you there?") every answer is written and spoken for you alone, even if you only tap "Nobody".
 
 ```mermaid
 flowchart LR
@@ -136,7 +138,7 @@ The app looks for signs of real distress in what you type or say, first with a l
 
 ## Privacy
 
-There are no accounts and there is no database. Your logbook stays in your browser, and you can tear it up there. The tilt of your phone never leaves the page. If you answer a passenger, your words or your voice clip go to Sarvam to be understood, and your last answer is sent again on the next flight so that the passenger can remember it. If you speak a line for your logbook, that clip goes to Sarvam to be written down. If you type it, it stays with you. How long Sarvam keeps it depends on the data policy of the account behind the key. The site counts how many flights take off and land and how often somebody comes back on another night, by fetching a [tiny file](public/js/count.js). There are no cookies and no ids, and nothing about you or your words is in it.
+There are no accounts and there is no database. Your logbook stays in your browser, and you can tear it up there. The tilt of your phone never leaves the page. If you answer a passenger, your words or your voice clip go to Sarvam to be understood, and your last answer is sent again on the next flight so that the passenger can remember it. If you lie down and have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first. If you speak a line for your logbook, that clip goes to Sarvam to be written down. If you type it, it stays with you. How long Sarvam keeps it depends on the data policy of the account behind the key. The site counts how many flights take off and land and how often somebody comes back on another night, by fetching a [tiny file](public/js/count.js). There are no cookies and no ids, and nothing about you or your words is in it.
 
 ## Recording your own cast
 
@@ -150,7 +152,7 @@ The studio records two to four takes of each new or changed line, and more if a 
 
 ## Putting it online
 
-It is a folder of static files and four small functions, set up for Vercel, where https://seat-14b.vercel.app runs. For your own copy, run `vercel deploy` and set `SARVAM_API_KEY` as an environment variable. The key never reaches the browser. The functions turn other websites away and slow down heavy use on each server, and the voice function speaks a line only if our own server wrote and signed it a moment ago, and only once. None of that is a hard ceiling. The real one is the credit on the key.
+It is a folder of static files and four small functions, set up for Vercel, where https://seat-14b.vercel.app runs. For your own copy, run `npm run stamp` and `vercel deploy`, and set `SARVAM_API_KEY` as an environment variable. The stamp tells browsers that kept an older version for airplane mode that there is a new one. The key never reaches the browser. The functions turn other websites away and slow down heavy use on each server, and the voice function speaks a line only if our own server wrote and signed it a moment ago, and only once. None of that is a hard ceiling. The real one is the credit on the key.
 
 ## Sources
 

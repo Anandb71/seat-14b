@@ -3,7 +3,7 @@ import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, clipList, flight } from './cast.js';
 import { readLog, tonight } from './log.js';
-import { packEverybody, packed, recordingOf } from './pack.js';
+import { packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { $, cap, state } from './state.js';
 
 export const pastWith = (id) => readLog().filter((f) => f.who === id);
@@ -50,7 +50,7 @@ function welcome(f) {
   const log = readLog();
   const last = log.filter((x) => x.who === f.id).at(-1);
   const tongue = f.lang === 'en-IN' ? '' : `${cap(f.they)} speaks ${f.langName}, with English on screen. `;
-  if (!log.length) return `Two minutes before sleep, an exam or an interview. ${tongue}Sound on, please.`;
+  if (!log.length) return `Two minutes before sleep, an exam or an interview. ${tongue}Answer in any language you like. Sound on, please.`;
   const news = last ? `Last time ${f.name} ${last.asleep ? 'fell asleep' : 'only pretended to sleep'}.` : tongue.trim() || `You have not met ${f.name} yet.`;
   return `Night ${tonight(log)}. ${news}`;
 }
@@ -120,10 +120,10 @@ export function packButton() {
   if (!('caches' in window && 'serviceWorker' in navigator)) return;
   b.hidden = false;
   const ready = () => { b.textContent = 'Airplane mode: packed'; b.disabled = true; };
-  packed().then((yes) => yes && ready());
+  packed(voiceList).then((yes) => yes && ready());
   b.onclick = async () => {
     b.disabled = true;
-    try { await packEverybody(voiceList, (n, all) => { b.textContent = `Packing ${n} of ${all}`; }); ready(); } catch { b.textContent = 'That did not work, try again'; b.disabled = false; }
+    try { await packEverybody(voiceList, (n, all) => { b.textContent = `Packing ${n} of ${all}`; }); await packedNow(voiceList); ready(); } catch { b.textContent = 'Not everything fitted. Try again'; b.disabled = false; }
   };
 }
 

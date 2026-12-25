@@ -11,7 +11,7 @@ function dice(seed) { let s = seed; return () => { s = (s * 1664525 + 1013904223
  * Somebody lies down, puts the phone on their belly, follows the crew a little late, and then breathes the way they like.
  * tips: how far the phone tips between empty and full, in degrees, and which way. own: seconds in and out when nobody leads.
  */
-function lieDown({ who = 'murugan', n = 1, tips = 2, own = () => [3.4, 4.6], late = 0.7, placed = 16, base = [5, -4], step = 0, wobble = 0.06, stubborn = false, slide = 0, reply, long = 0, seed = 3, limit = 420 } = {}) {
+function lieDown({ who = 'murugan', n = 1, tips = 2, own = () => [3.4, 4.6], late = 0.7, placed = 16, base = [5, -4], step = 0, wobble = 0.06, stubborn = false, slide = 0, inHand = 0, putBack = 0, reply, long = 0, seed = 3, limit = 420 } = {}) {
   const f = flight(who, n);
   const lines = { ...f.lines, ...Object.fromEntries(Object.entries(CREW.lines).map(([k, l]) => [k, { ...l, clip: `crew/${k}` }])) };
   const log = [];
@@ -26,6 +26,7 @@ function lieDown({ who = 'murugan', n = 1, tips = 2, own = () => [3.4, 4.6], lat
   let turned = 0;
   const led = []; // what the crew asked for, heard a little later
   let phase = 'rest';
+  const sway = [0, 0, 0, 0];
   const round = (x) => (step ? Math.round(x / step) * step : x);
   for (let t = 0; t < limit && d.stage !== 'landed'; t += 1 / 60) {
     d.tick(t, 1 / 60);
@@ -36,9 +37,16 @@ function lieDown({ who = 'murugan', n = 1, tips = 2, own = () => [3.4, 4.6], lat
     if (next !== way) { way = next; turned = t; if (belly.found) truth.push([t, way]); }
     const [ri, ro] = belly.found || !d.led || stubborn ? [i, o] : [3.5, 4.5];
     full = way === 'in' ? Math.min(1, full + 1 / 60 / ri) : Math.max(0, full - 1 / 60 / (ro * 0.8));
-    const h = tips * (0.5 - 0.5 * Math.cos(Math.PI * full)) + wobble * Math.sin(t * 6.9);
+    let h = tips * (0.5 - 0.5 * Math.cos(Math.PI * full)) + wobble * Math.sin(t * 6.9);
     const hand = t < placed ? 25 * Math.sin(t * 2.2) : 0; // the phone is still in your hand
     const slid = slide * Math.max(0, t - placed); // slowly off to the side
+    if (inHand) { // never put down: a hand that wanders a little in both directions
+      for (const i of [0, 1]) { sway[i] += (rnd() * 40 - sway[i]) * 0.03; sway[i + 2] += (sway[i] - sway[i + 2]) * 0.05; }
+      belly.feed(t, down(round(40 + sway[2] * inHand + rnd() * 0.1), round(5 + sway[3] * inHand + rnd() * 0.1)));
+      continue;
+    }
+    if (putBack && t > putBack && t < putBack + 2) { belly.feed(t, down(30 * Math.sin(t * 4), 20)); continue; } // picked up, turned round, put back
+    if (putBack && t > putBack) h *= -1;
     belly.feed(t, down(round(base[0] + h * 0.96 - slid * 0.28 + hand + rnd() * 0.05), round(base[1] + h * 0.28 + slid * 0.96 + hand + rnd() * 0.05)));
   }
   return { d, log, truth, belly, spoken: log.filter((l) => l.clip) };
@@ -111,6 +119,23 @@ test('a phone that slowly slides to the side is not mistaken for a breath', () =
     const theirs = d.breath.cycles.filter((c) => c.byHand).map((c) => c.at);
     const missed = ins.slice(1).filter((t) => !theirs.some((x) => x - t > -0.1 && x - t < 2.2)).length;
     assert.ok(missed <= 1, `slides ${slide}, tips ${tips}: ${missed} of ${ins.length} breaths were missed`);
+  }
+});
+
+test('a hand is not a belly', () => {
+  let fooled = 0;
+  for (const inHand of [0.5, 1, 2]) for (let seed = 1; seed <= 10; seed++) if (lieDown({ inHand, seed, limit: 60 }).belly.found) fooled++;
+  assert.ok(fooled <= 3, `${fooled} of 30 hands were taken for a belly`);
+});
+
+test('picked up, turned round and put back: in is found again and not swapped', () => {
+  for (const tips of [1.8, -1.8]) {
+    const { d, truth, belly } = lieDown({ tips, putBack: 62, long: 170, own: () => [2.8, 4.8], reply: { line: 'kind' } });
+    assert.ok(belly.sign, 'it knows again');
+    const ins = truth.filter(([, w]) => w === 'in').map(([t]) => t);
+    const theirs = d.breath.cycles.filter((c) => c.byHand && c.at > 95).map((c) => c.at);
+    assert.ok(theirs.length > 5, `${theirs.length}`);
+    for (const t of theirs) assert.ok(ins.some((x) => t - x > -0.1 && t - x < 2), `tips ${tips}: swapped at ${t.toFixed(1)}`);
   }
 });
 

@@ -125,6 +125,21 @@ export class Cabin {
     }
   }
 
+  /** One soft note: now somebody is listening. */
+  ding() {
+    const { ctx } = this;
+    const t = ctx.currentTime + 0.02;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = 784;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.09, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.5);
+    o.connect(g).connect(this.master);
+    o.start(t);
+    o.stop(t + 0.6);
+  }
+
   /** A bump of turbulence: a low thud and the overhead bins talking to each other. */
   bump(strength = 1) {
     const { ctx } = this;

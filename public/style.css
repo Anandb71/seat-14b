@@ -30,7 +30,9 @@ body[data-screen="flight"] { user-select: none; -webkit-user-select: none; touch
 #pad { display: none; }
 
 /* the light goes down when your eyes are closed */
-#night { position: fixed; inset: 0; z-index: 8; background: #0b0f16; opacity: 0; pointer-events: none; }
+#night { position: fixed; inset: 0; z-index: 8; background: #0b0f16; opacity: 0; pointer-events: none; display: grid; place-items: center; }
+#night p { margin: 0; padding: 0 34px; max-width: 460px; font-size: 24px; line-height: 1.45; text-align: center; color: #b9ab90; visibility: hidden; }
+#night.good p { visibility: visible; }
 
 /* paper: the outline and the torn edge are drawn by js/paper.js */
 .paper { position: relative; isolation: isolate; }
@@ -129,11 +131,13 @@ body.nowords #caption { opacity: 0; }
 .own input::placeholder { color: #665b4b; opacity: 1; }
 .own input { flex: 1; min-width: 0; font: 18px/1.2 var(--hand); padding: 10px 12px; border: 2px solid var(--ink); border-radius: 5px 7px 6px 8px; background: #fffaf0; color: var(--ink); user-select: text; -webkit-user-select: text; }
 
+#b-ways { display: none; }
+
 /* on the ground */
 #landed { position: fixed; right: max(4vw, 24px); top: 50%; translate: 0 -50%; width: min(520px, calc(100vw - 28px)); padding: 24px 28px 20px; rotate: -.6deg; max-height: calc(100dvh - 28px); }
 #landed .scroll { max-height: calc(100dvh - 78px); overflow: auto; margin: 0 -14px 0 -8px; padding: 0 14px 0 8px; scrollbar-width: thin; scrollbar-color: #a9997c transparent; }
 #l-title { margin: 3px 0 8px; font-size: 27px; line-height: 1.22; font-weight: 700; }
-#chart { display: block; width: 100%; height: 160px; }
+#chart { display: block; width: 100%; height: 138px; }
 #l-pace { margin: 4px 0 0; font-size: 13.5px; }
 #l-talk { margin: 11px 0 0; font-size: 18px; line-height: 1.36; padding-top: 10px; border-top: 2px dashed #a9997c; }
 #l-talk:empty { display: none; }
@@ -147,7 +151,7 @@ body.nowords #caption { opacity: 0; }
 #felt button { font: 12px/1.2 var(--print); display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 2px solid #a9997c; border-radius: 6px 8px 5px 7px; padding: 6px 2px 7px; cursor: pointer; }
 #felt button:hover { background: var(--paper2); }
 #felt button[aria-pressed=true] { border-color: var(--ink); background: #fffaf0; font-weight: 700; }
-#felt canvas { width: 64px; height: 34px; }
+#felt canvas { width: 64px; max-width: 100%; height: 34px; }
 #l-felt, #l-cal, #three-why { margin: 7px 0 0; font-size: 12.5px; color: #4e4537; }
 #three { margin-top: 14px; padding-top: 10px; border-top: 2px dashed #a9997c; }
 #three-line { margin: 3px 0 7px; font-size: 20px; line-height: 1.3; }
@@ -159,6 +163,13 @@ body.nowords #caption { opacity: 0; }
 .acts button:not(.go) { font: 13px/1 var(--print); background: none; border: 2px solid var(--ink); border-radius: 5px 7px 6px 8px; padding: 11px 12px; cursor: pointer; }
 .acts button:not(.go):hover { background: var(--paper2); }
 .acts .go { padding: 13px 18px; font-size: 15px; }
+.acts.main { position: sticky; bottom: 0; z-index: 1; margin: 8px -4px 0; padding: 9px 4px 10px; background: linear-gradient(rgba(247, 238, 219, 0), var(--paper) 9px); } /* always in sight, however much there is to read */
+.acts.main + .acts { margin-top: 0; }
+.acts.main button, .acts.main button:not(.go) { padding-left: 10px; padding-right: 10px; }
+@media (max-width: 560px) {
+  .acts.main { flex-wrap: nowrap; }
+  .acts.main button, .acts.main button:not(.go) { flex: 1 1 0; padding: 8px 5px; font-size: 13px; line-height: 1.2; }
+}
 details { margin-top: 13px; font-size: 12.5px; }
 summary { cursor: pointer; font-weight: 700; }
 #recorder ol { margin: 7px 0 0; padding: 0 0 0 20px; }
@@ -218,6 +229,11 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #ask { left: 14px; right: 14px; top: auto; bottom: 10px; width: auto; padding: 12px 14px 9px; }
   #slips { gap: 5px; }
   #b-mic { min-height: 48px; }
+  /* while you breathe the question stays up there, and the lower part still belongs to your thumb */
+  #ask.brief { top: calc(min(56vh, 100vw * .957) + 12px); bottom: auto; padding-bottom: 6px; }
+  #ask.brief :is(#ask-how, #ask-or, #slips, .own, .person) { display: none; }
+  #ask.brief #b-ways { display: block; width: 100%; min-height: 40px; background: none; border: 0; font: 14px/1 var(--print); color: var(--ink); text-decoration: underline; cursor: pointer; }
+  #ask.brief #b-mic { margin: 6px 0 0; }
   #mine { right: 16px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 62px); max-width: 78vw; font-size: 18px; }
   #hint { font-size: 18px; left: 50%; translate: -50% 0; text-align: center; }
 }

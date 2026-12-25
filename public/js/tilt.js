@@ -1,5 +1,5 @@
 // The browser side of the phone on your belly: asking for permission, and passing on which way the phone tips.
-// The readings stay in this page. Nothing about them is sent or stored, apart from the drawing on your stub.
+// The readings stay in this page and are gone when you close it. Your logbook only keeps the pace, in this browser.
 import { Belly, down } from './belly.js';
 import { pause } from './state.js';
 

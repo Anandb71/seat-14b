@@ -15,6 +15,7 @@ export default {
     in3: { feel: 'plain', text: 'Once more, in.' },
     out3: { feel: 'plain', text: 'And let it go.' },
     found: { feel: 'plain', text: 'Thank you. From here on, they follow you.' },
+    bye: { feel: 'hush', text: 'We have landed... no hurry... sleep well.' },
     lost: { feel: 'plain', text: 'I cannot feel your breath through the phone. Never mind. Just listen.' },
   },
 };

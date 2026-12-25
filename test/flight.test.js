@@ -48,7 +48,7 @@ test('a steady breather gets every passenger to sleep on every flight, in under 
       assert.equal(s.passengerAsleep, true, `${who} flight ${n}`);
       assert.ok(s.seconds < 120, `${who} flight ${n} took ${s.seconds}s`);
       const lines = spoken.map((x) => x.line);
-      for (const must of ['open', 'pride', 'copy', ...f.plan.filter((l) => l !== 'answer' && l !== 'last'), 'kind', 'laterKind', 'wake']) assert.ok(lines.includes(must), `${who} flight ${n} never said ${must}`);
+      for (const must of ['open', 'pride', 'copy', ...f.plan.filter((l) => !/^answer/.test(l) && l !== 'last'), 'kind', 'laterKind', 'wake']) assert.ok(lines.includes(must), `${who} flight ${n} never said ${must}`);
     }
   }
 });
@@ -138,9 +138,48 @@ test('a slow live answer falls back to a recorded one instead of dead air', () =
 
 test('a ready live answer is spoken, and comes back as the last thing said', () => {
   const live = { fallback: 'honest', ready: true, seconds: 2, callback: { seconds: 2, id: 'cb' } };
-  const { log, spoken } = fly({ pilot: rhythm(3.5, 4.5), onAsk: (d, t) => d.answer(live, t) });
+  const { spoken } = fly({ pilot: rhythm(3.5, 4.5), onAsk: (d, t) => { if (d.round === 1) d.answer(live, t); else d.hush(t); } });
   assert.equal(spoken.filter((s) => s.clip === 'live').length, 2);
-  assert.ok(log.length);
+  assert.equal(spoken.at(-2).clip, 'live', 'right before they wake up');
+});
+
+test('who answers is asked a second time, and the second answer is what they mumble in the end', () => {
+  for (const who of CAST_IDS) for (let n = 1; n <= FLIGHTS; n++) {
+    const heard = [];
+    const reply = (id) => ({ fallback: 'what', ready: true, seconds: 2, id, callback: { seconds: 2, id: `${id} later` } });
+    const f = flight(who, n);
+    let asked = 0;
+    const d = new Director({ lines: f.lines, plan: f.plan, fear: f.fear, seconds: () => 2.2, on: { say: (clip, m) => heard.push(m.live?.id || m.line), ask: (open) => { if (open) { asked++; d.answer(asked === 1 ? { line: 'funny' } : reply('second'), d.t); } } } });
+    d.begin(0);
+    for (let t = 0; t < 200 && d.stage !== 'landed'; t += 1 / 30) { d.tick(t, 1 / 30); if (t > 9 && (t - 9) % 8 < 3.5) d.press(t); else d.release(t); }
+    assert.equal(asked, 2, `${who} ${n}`);
+    assert.ok(heard.indexOf('funny') < heard.indexOf('ask2') && heard.indexOf('ask2') < heard.indexOf('second'), heard.join());
+    assert.equal(heard.at(-2), 'second later', `${who} ${n}: ${heard.join()}`);
+    assert.ok(d.summary().seconds < 125, `${who} ${n} took ${d.summary().seconds}s`);
+  }
+});
+
+test('who does not answer is not asked again, and neither is anybody when no new answer can be written', () => {
+  const silent = fly({ pilot: rhythm(3.5, 4.5), onAsk: (d, t) => d.hush(t) });
+  assert.equal(silent.log.filter((l) => l.event === 'ask' && l.open).length, 1);
+  assert.ok(!silent.spoken.some((s) => s.line === 'ask2'));
+  const f = flight('naina', 1);
+  const said = [];
+  const d = new Director({ lines: f.lines, plan: f.plan, seconds: () => 2, talks: false, on: { say: (c, m) => said.push(m.line), ask: (o) => o && d.answer({ line: 'kind' }, d.t) } });
+  d.begin(0);
+  for (let t = 0; t < 200 && d.stage !== 'landed'; t += 1 / 30) { d.tick(t, 1 / 30); if (t > 9 && (t - 9) % 8 < 3.5) d.press(t); else d.release(t); }
+  assert.ok(said.includes('kind') && !said.includes('ask2'));
+});
+
+test('leaving the second question open is fine, the story goes on without a hole', () => {
+  for (const who of CAST_IDS) {
+    const { log, spoken, d } = fly({ who, pilot: (t) => t > 9 && (t - 9) % 8 < 3.5, onAsk: (d, t) => { if (d.round === 1) d.answer({ line: 'honest' }, t); } });
+    assert.equal(log.filter((l) => l.event === 'ask' && l.open).length, 2);
+    assert.equal(spoken.filter((s) => s.line === 'quiet').length, 0);
+    const times = spoken.filter((x) => x.stage === 'breathing').map((x) => x.t);
+    for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] < 8.7, `${who}: ${(times[i] - times[i - 1]).toFixed(1)}s of silence`);
+    assert.equal(d.summary().passengerAsleep, true);
+  }
 });
 
 test('on later flights they remember what you said, live if it is ready and recorded if it is not', () => {

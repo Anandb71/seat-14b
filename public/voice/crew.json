@@ -122,6 +122,18 @@
    "voiced": 0.66,
    "v": "493ccafd"
   },
+  "bye": {
+   "sig": "9dcc499cc0",
+   "dur": 3.9,
+   "take": 6,
+   "takes": 6,
+   "match": 1,
+   "db": -20.3,
+   "f0": 167,
+   "rate": 11.8,
+   "voiced": 0.35,
+   "v": "13097e29"
+  },
   "lost": {
    "sig": "838c5c71fa",
    "dur": 4.47,

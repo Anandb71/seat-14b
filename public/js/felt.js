@@ -3,10 +3,10 @@ import { Pen } from './ink.js';
 
 /** From the tightest knot to a nearly flat line. knots: loops, r: how big they are. */
 export const FELT = {
-  tight: { word: 'tighter', knots: 8, r: 13 },
+  tight: { word: 'tenser', knots: 8, r: 13 },
   same: { word: 'the same', knots: 5, r: 10 },
-  loose: { word: 'a bit looser', knots: 3, r: 6, looser: true },
-  easy: { word: 'much looser', knots: 1.5, r: 3, looser: true },
+  loose: { word: 'a bit calmer', knots: 3, r: 6, looser: true },
+  easy: { word: 'much calmer', knots: 1.5, r: 3, looser: true },
 };
 
 function scribble(canvas, { knots, r }) {

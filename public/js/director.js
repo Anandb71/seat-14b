@@ -26,15 +26,16 @@ export class Director {
   /**
    * @param {object} o
    * @param {object} o.lines   tonight's lines, from flight() in cast.js
-   * @param {string[]} o.plan  one entry per breath out: line names, plus 'answer' and 'last'
+   * @param {string[]} o.plan  one entry per breath out: line names, plus 'answer', 'answer2' and 'last'
    * @param {(clip:string)=>number} o.seconds  how long a clip lasts
    * @param {object} o.on      say(clip, meta), hint(name), ask(open), bump(), stage(name)
    * @param {number} [o.fear]
    * @param {boolean} [o.listen]  breathe along without pressing anything
    * @param {number} [o.long]     stay in the air this many seconds, breathing next to someone asleep
-   * @param {object} [o.belly]    the phone lies on your belly and feels you breathe: { still(), begin(), learn(asked, t) }, see belly.js
+   * @param {boolean} [o.talks]   can somebody write new answers right now? Then they ask you a second time
+   * @param {object} [o.belly]    the phone lies on your belly and feels you breathe: { still(), begin(), learn(asked) }, see belly.js
    */
-  constructor({ lines, plan, seconds, on, fear = START_FEAR, listen = false, long = 0, belly = null }) {
+  constructor({ lines, plan, seconds, on, fear = START_FEAR, listen = false, long = 0, talks = true, belly = null }) {
     this.lines = lines;
     this.plan = [...plan];
     this.scale = fear / START_FEAR; // later flights start calmer, so every step is smaller
@@ -68,6 +69,9 @@ export class Director {
     this.pressed = false;
     this.presses = 0;
     this.reply = null;
+    this.round = 1; // they ask you something twice, the second time only if you answered the first
+    this.first = null; // your first answer, once the second question is on its way
+    this.talks = talks;
     this.recalling = false; // a live line about your last flight is being written
     this.waited = 0;
     this.open = false; // the question is on the screen. The story does not stop for it
@@ -80,7 +84,7 @@ export class Director {
     this.t = t;
     this.set('intro');
     let at = t + 1.1;
-    for (const clip of ['open', 'pride', 'copy']) {
+    for (const clip of this.belly ? ['open', 'pride'] : ['open', 'pride', 'copy']) {
       this.queue.push({ at, clip });
       at += this.seconds(clip) + 0.75;
       if (clip === 'open' && !this.belly) this.hintAt = at; // the one instruction comes early, while they are still talking
@@ -88,7 +92,7 @@ export class Director {
     if (this.belly) {
       this.on.hint?.('belly');
       this.chose = true; // until the phone can feel you, you only follow
-      for (const clip of ['lie', 'put', 'close']) {
+      for (const clip of ['lie', 'put', 'close', 'copy']) {
         this.queue.push({ at, clip });
         at += this.seconds(clip) + (clip === 'put' ? 1.8 : 0.7);
       }
@@ -177,8 +181,7 @@ export class Director {
       return;
     } else {
       if (t - b.since < GUIDE.out || this.talking(t) || this.queue.length) return;
-      const sure = this.led > 1 ? this.belly.learn(this.asked, t) : 0;
-      if (sure > (this.led > 2 ? 0.45 : 0.6)) return this.follow(t);
+      if (this.led > 1 && this.belly.learn(this.asked) > 0.5) return this.follow(t);
       if (this.led > 2) return this.letGo(t);
     }
     this.asked.push([t, 'in']);
@@ -200,7 +203,7 @@ export class Director {
     this.chose = this.auto = this.listened = !byHand;
     this.queue = this.queue.filter((q) => !this.lines[q.clip]?.crew);
     this.quietSince = t;
-    if (byHand) this.soft = false; // your eyes are open
+    if (byHand) { this.soft = false; this.breath.forget(); } // your eyes are open, and no finger is down yet
     this.on.hint?.(byHand ? 'how' : 'lost');
     if (!byHand) this.speak('lost', t);
   }
@@ -239,27 +242,30 @@ export class Director {
     }
     let beat = this.plan[this.step];
     if ((beat === 'relief' || beat === 'see') && !this.helped) beat = this.plan[++this.step]; // never claim it worked when it did not
+    if (beat === 'ask2' && !(this.reply && this.talks)) beat = this.plan[(this.step += 2)]; // who did not answer is not asked again
     if (!beat) { this.after++; return; } // their last words are said, so from here you only breathe together
     if (beat === 'last' && this.fear >= SLEEPY) {
       this.extra++;
       this.queue.push({ at: t + 0.3, clip: this.helped && this.extra % 2 === 0 ? 'relief' : 'again' });
       return;
     }
-    if (beat === 'answer') {
+    if (beat === 'answer' || beat === 'answer2') {
       const a = this.reply;
       if (!a && this.open && (this.busy(t) || t - this.askedAt < PATIENCE)) return; // it has only just opened, or you are typing
       if (a && !a.line && !a.ready && t - a.sentAt < 6) return; // the words are on their way, breathe once more
       if (!a) this.leaving = this.open; // the question stays for one more breath
-      this.sayAnswer(t);
-      return;
+      if (a || beat === 'answer') { this.sayAnswer(t); return; }
+      beat = this.plan[++this.step]; // nothing to say this time, so the story simply goes on
     }
     this.step++;
+    if (beat === 'ask2') { this.first = this.reply; this.reply = null; this.round = 2; }
     if (beat === 'last') {
-      const later = `later${(this.reply?.line || '').replace(/^./, (c) => c.toUpperCase())}`;
-      if (this.reply?.callback) this.queue.push({ at: t + 0.35, clip: 'live', live: this.reply.callback, fallback: 'callback' });
-      else this.queue.push({ at: t + 0.35, clip: this.lines[later] ? later : 'callback' });
+      const live = this.reply?.callback || this.first?.callback; // your own words come back, the last ones first
+      const later = [this.reply, this.first].map((r) => `later${(r?.line || '').replace(/^./, (c) => c.toUpperCase())}`).find((l) => this.lines[l]);
+      if (live) this.queue.push({ at: t + 0.35, clip: 'live', live, fallback: 'callback' });
+      else this.queue.push({ at: t + 0.35, clip: later || 'callback' });
     } else if (beat === 'memory' && this.memory) this.queue.push({ at: t + 0.3, clip: 'live', live: this.memory, fallback: 'memory' });
-    else this.queue.push({ at: t + 0.3, clip: beat, ask: beat === 'ask' });
+    else this.queue.push({ at: t + 0.3, clip: beat, ask: beat === 'ask' || beat === 'ask2' });
   }
 
   sayAnswer(t) {
@@ -272,7 +278,7 @@ export class Director {
   /** You answered, and now you wait with your hands still. Nobody should have to breathe in first to hear a reply. */
   waiting(t) {
     const a = this.reply;
-    return a && this.plan[this.step] === 'answer' && this.breath.phase !== 'in' && !this.queue.length && !this.talking(t) && t - a.sentAt > 1.2 && (a.line || a.ready || t - a.sentAt > 6);
+    return a && /^answer/.test(this.plan[this.step]) && this.breath.phase !== 'in' && !this.queue.length && !this.talking(t) && t - a.sentAt > 1.2 && (a.line || a.ready || t - a.sentAt > 6);
   }
 
   /** A gentle word for someone breathing quickly, a few times at most and never twice in a row. Every second time they show you. */
@@ -316,7 +322,7 @@ export class Director {
   }
 
   /**
-   * An answer to the question.
+   * An answer to the first or the second question.
    * tapped: { line: 'kind' | 'funny' | 'honest' }
    * typed or spoken: { fallback } first. Later the same object gets either line, for a recorded answer,
    * or ready, seconds and callback, for one that was written and performed just now
@@ -328,7 +334,7 @@ export class Director {
     if (t - this.breath.since > 9) this.breath.forget();
     this.quietSince = t;
     this.queue = this.queue.filter((q) => q.clip !== 'quiet');
-    if (this.plan[this.step] !== 'answer') this.plan.splice(this.step, 0, 'answer'); // they had stopped waiting, and here you are after all
+    if (!/^answer/.test(this.plan[this.step])) this.plan.splice(this.step, 0, 'answer'); // they had stopped waiting, and here you are after all
     if (reply.line) this.feel(-8, t);
     else if (!this.talking(t)) this.speak('hm', t);
   }
@@ -412,7 +418,7 @@ export class Director {
     if (this.landAt && t >= this.landAt && this.stage !== 'landed') {
       this.landAt = null;
       this.set('landed');
-      if (!this.soft) this.speak('wake', t);
+      this.speak(this.soft && this.lines.bye ? 'bye' : 'wake', t); // whoever lies there with closed eyes only gets a whisper
     }
   }
 
@@ -442,7 +448,7 @@ export class Director {
       belly: !!this.belly?.found, // these are breaths and not presses
       tried: this.tried, // the phone was on your belly, whether it felt anything or not
       listened: this.listened && n < 5,
-      alone: this.listened && !this.chose && n < 5, // nobody breathed with them, and nobody said they would only listen
+      alone: this.listened && !this.chose && !this.tried && n < 5, // nobody breathed with them, and nobody said they would only listen
       presses: this.presses,
       breaths: n,
       seconds: Math.round(this.t - this.t0),

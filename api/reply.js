@@ -1,5 +1,6 @@
-// POST { who, flight, said, again } -> { mood, feel, ms, answer: { text, en, sig }, later: { text, en, sig } }
-// With again: true, "said" is what you told them on your last flight and the answer is them remembering it.
+// POST { who, flight, said, round, first } -> { mood, feel, ms, answer: { text, en, sig }, later: { text, en, sig } }
+// The passenger asks twice. In round 2, first is what you told them the first time.
+// POST { who, flight, said, again: [flight, round] }: said is what you told them back then, the answer is them remembering it.
 import { route, json, sign, spend, stillCares } from '../lib/guard.js';
 import { SarvamError } from '../lib/sarvam.js';
 import { CAST, FLIGHTS } from '../public/js/cast.js';
@@ -8,10 +9,14 @@ import { answer, askedBy, best, borrowed, feel, mood, remember } from '../lib/re
 
 const clock = () => { const t = performance.now(); return () => Math.round(performance.now() - t); };
 
-export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, flight, said, again }, res) => {
+export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, flight, said, round, first, again }, res) => {
   if (!Object.hasOwn(CAST, who)) throw new SarvamError(400, 'Nobody by that name is on this flight');
-  const n = Math.min(FLIGHTS, Math.max(1, Math.trunc(Number(flight)) || 1));
-  let words = String(said || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+  const number = (x) => Math.min(FLIGHTS, Math.max(1, Math.trunc(Number(x)) || 1));
+  const n = number(flight);
+  const second = round === 2 ? 2 : 1;
+  const tidy = (x) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+  let words = tidy(said);
+  const before = second === 2 && !maybeTrouble(tidy(first)) && !inTrouble(tidy(first)) ? tidy(first) || 'nothing' : undefined;
   if (inTrouble(words)) return json(res, 200, { mood: 'distress' }); // no model has to agree
   if (!/\p{L}/u.test(words) && /\p{Extended_Pictographic}/u.test(words)) words = '(smiles and nods)';
   if (!/\p{L}/u.test(words)) return json(res, 200, { mood: 'what' });
@@ -23,24 +28,25 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
   if (!rich) stillCares();
 
   const ms = {};
-  const writing = rich ? (async () => { const took = clock(); const tries = await (again ? remember : answer)(who, n, words).catch(() => []); ms.written = took(); return tries; })() : null;
+  const write = () => (again ? remember(who, n, words, Array.isArray(again) ? askedBy(who, number(again[0]), again[1]) : undefined) : answer(who, n, words, before));
+  const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
   const ours = borrowed(who, words);
-  const f = ours ? undefined : await feel(who, n, words);
+  const f = ours ? undefined : await feel(who, n, words, second);
   if (!ours) ms.judged = took();
-  const out = { mood: ours ? 'ok' : mood(f, doubtful), feel: f, ms };
+  const out = { mood: ours ? 'ok' : mood(f, doubtful), feel: f, ours, ms };
   if (out.mood !== 'ok' || !rich) return json(res, 200, out); // nobody in trouble should wait for a joke to be written
 
   let kept = await writing;
   if (!again) {
     if (f?.distress >= 0.2) for (const t of kept) delete t.later; // nobody wants to hear a heavy thing mumbled back at them
     const check = clock();
-    const asked = askedBy(who, n);
-    const first = await best(kept, words, asked);
+    const asked = askedBy(who, n, second);
+    const top = await best(kept, words, asked, before);
     // neither of them any good? Then there is time for one more round, they are still saying "hmm"
-    if (!first.answer && !first.refused) kept = [...kept, ...(await answer(who, n, words).catch(() => []))];
+    if (!top.answer && !top.refused) kept = [...kept, ...(await answer(who, n, words, before).catch(() => []))];
     out.tries = kept.length;
-    kept = first.answer || first.refused ? first : await best(kept, words, asked);
+    kept = top.answer || top.refused ? top : await best(kept, words, asked, before);
     ms.checked = check();
   }
   if (kept.refused) out.mood = 'what'; // whatever led to a line like that is best not heard over the engine

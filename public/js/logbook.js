@@ -23,7 +23,7 @@ function row(f) {
 function sum(log) {
   const told = log.filter((f) => FELT[f.felt]);
   const looser = told.filter((f) => FELT[f.felt].looser).length;
-  return `${count(nights(log), 'night', 'nights')}, ${count(minutes(log), 'minute', 'minutes')} of breathing.${told.length ? ` You felt looser after ${looser} of the ${told.length} you marked.` : ''}`;
+  return `${count(nights(log), 'night', 'nights')}, ${count(minutes(log), 'minute', 'minutes')} of breathing.${told.length ? ` You felt calmer after ${looser} of the ${told.length} you marked.` : ''}`;
 }
 
 export function openLogbook(dialog) {
