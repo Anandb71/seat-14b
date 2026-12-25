@@ -328,6 +328,7 @@ function frame() {
   const t = now();
   view.t = t % 1000;
   const d = state.director;
+  if (d && !d.counted && d.breath.cycles.length > 2) { d.counted = true; count('breathing'); } // they stayed for three breaths
   const ease = (from, to, speed) => from + (to - from) * Math.min(1, dt * speed);
 
   if (d && state.screen !== 'ticket') {
@@ -416,7 +417,7 @@ if (canTilt()) $('b-belly').hidden = $('t-belly').hidden = false;
 const wanted = params.get('with');
 const nth = Math.trunc(Number(params.get('flight')));
 const spoken = (navigator.language || '').slice(0, 2);
-const first = Object.hasOwn(CAST, wanted) ? wanted : waiting() || CAST_IDS.find((id) => spoken !== 'en' && CAST[id].lang.startsWith(spoken)) || 'iqbal';
+const first = Object.hasOwn(CAST, wanted) ? wanted : waiting() || CAST_IDS.find((id) => spoken !== 'en' && CAST[id].lang.startsWith(spoken)) || 'murugan'; // the one from the film
 
 castPicker(first);
 choose(first, nth >= 1 && nth <= FLIGHTS ? nth : undefined);

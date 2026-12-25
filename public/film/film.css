@@ -1,0 +1,12 @@
+/* The film has a page of its own, on the same paper as everything else. */
+@font-face { font-family: "B612 Mono"; src: url(/fonts/b612mono-bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: Kalam; src: url(/fonts/kalam.woff2) format("woff2"); font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #efe2c6; color: #17130f; font: 22px/1.4 Kalam, cursive; }
+main { width: min(1120px, 100%, calc((100vh - 170px) * 16 / 9)); padding: 18px; }
+h1 { margin: 0 0 12px; font: 700 26px/1 "B612 Mono", ui-monospace, monospace; }
+video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #17130f; border: 3px solid #17130f; border-radius: 6px 9px 7px 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; justify-content: space-between; margin: 16px 0 0; }
+a { font: 700 16px/1 "B612 Mono", ui-monospace, monospace; color: #f7eedb; background: #17130f; text-decoration: none; padding: 16px 20px 15px; border-radius: 5px 8px 6px 9px; }
+a:focus-visible, video:focus-visible { outline: 3px solid #b63a26; outline-offset: 3px; }
+@media (max-width: 560px) { a { width: 100%; text-align: center; } }

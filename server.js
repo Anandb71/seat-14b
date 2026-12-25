@@ -10,7 +10,7 @@ const PUBLIC = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT) || 1414;
 const RULES = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers[0].headers; // the same security headers as in production
 const HOST = process.env.HOST || '127.0.0.1'; // set HOST=0.0.0.0 to try it on a phone on the same Wi Fi
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
 
 export const server = http.createServer(async (req, res) => {
   for (const { key, value } of RULES) res.setHeader(key, value);
@@ -32,6 +32,7 @@ export const server = http.createServer(async (req, res) => {
       return res.headersSent ? res.end() : res.writeHead(500).end('Something broke on our side');
     }
   }
+  if (pathname === '/film') pathname = '/film/'; // the way Vercel does it
   const file = path.normalize(path.join(PUBLIC, pathname.endsWith('/') ? `${pathname}index.html` : pathname));
   if (!file.startsWith(PUBLIC + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });

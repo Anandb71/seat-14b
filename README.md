@@ -4,6 +4,8 @@
 
 ### [Take your seat: seat-14b.vercel.app](https://seat-14b.vercel.app)
 
+**[Demo video: a hundred seconds, sound on](https://seat-14b.vercel.app/film/)**
+
 About two minutes, sound on. No login, on a laptop or a phone. It works in airplane mode too.
 
 Made with Sarvam AI. Saaras hears you in any of 22 Indian languages or English, Prism notices how you are, Sarvam 105B answers, and Sarvam's latest TTS model gives every passenger a voice that can be terrified and can whisper.
@@ -23,11 +25,13 @@ On the way they tell you why they are flying.
 * **Leela teacher** taught physics. The pilot is her old student. He got 38 marks. (Malayalam)
 * **Naina** has her first job interview at nine tomorrow. (English)
 
-They ask you things. Answer in your own words, in any language, and they answer that, mumble it half asleep, and still know it on the next flight.
+They ask you things. Answer in your own words, typed or spoken, and they answer that, mumble it half asleep, and still know it on the next flight.
+
+**Four languages out, twelve in.** You can answer any of them in Tamil, Hindi, Malayalam or English, and also in Telugu, Kannada, Bengali, Marathi, Gujarati, Punjabi, Odia or Urdu, in its own script or in Latin letters. Tell Murugan in Bengali that your mother has cooked hilsa, and he says in Tamil that she should add a little tamarind. [More of these](docs/LANGUAGES.md)
 
 ![Four moments of one flight. Iqbal chacha is not scared, he is inspecting the chair. You tell him you have two samosas and one is his. Half asleep he mumbles about samosas. Then he sleeps.](docs/settling.jpg)
 
-That is from [a short film](docs/flight.mp4) of one whole flight and the start of the next one, with sound. The breathing and the typed line in it are scripted, his answers were live. GitHub will not play it on the page, so download it or, better, [take your own seat](https://seat-14b.vercel.app).
+The same thing with sound is in [the demo video](https://seat-14b.vercel.app/film/). It was filmed in the running app. The breathing and the typed lines in it are scripted, and what he answers was written and spoken live. It is cut, but never sped up.
 
 Built for the Sarvam Year End Hackathon, Hit the Gym track.
 
@@ -86,8 +90,9 @@ The voice is the interface, so most of this project is Sarvam.
 | Every take is listened to again. A take with the wrong words loses, the best acted of the rest is kept, and anything doubtful is flagged to be checked by ear | Saaras v4 | [record.js](scripts/record.js) |
 | You answer out loud, in English or any of 22 Indian languages | Saaras v4 | [hear.js](api/hear.js) |
 | Was that kind, rude, alarming, or is the person themselves in trouble? | Sarvam Prism, nine questions in one call | [reply.js](lib/reply.js) |
-| They reply to what you really said, mumble it back while falling asleep, and bring it up again on the next flight | Sarvam 105B Conversations, two tries at the same moment | [reply.js](lib/reply.js) |
-| Which of the two makes sense and really listened? Is it fit to say? Nothing harmful, cruel, or for sale, and nobody mumbles your own worry back at you | Sarvam Prism again, nine questions about each line in one call | [reply.js](lib/reply.js) |
+| You typed Bengali, Telugu or Tamil in Latin letters? Prism can hardly read that, so your words are put into English first and it judges both | Mayura | [reply.js](lib/reply.js) |
+| They reply to what you really said, mumble it back while falling asleep, and bring it up again on the next flight | Sarvam 105B Conversations, three tries at the same moment. Each one first notes down what it understood | [reply.js](lib/reply.js) |
+| Which of the three makes sense, really listened, and got your nine o'clock right? Is it fit to say? Nothing harmful, cruel, or for sale, and nobody mumbles your own worry back at you | Sarvam Prism again, nine or ten questions about each line in one call | [reply.js](lib/reply.js) |
 | The new line is performed in time for your next breath out | Sarvam text to speech, streamed | [voice.js](api/voice.js) |
 | After landing you can say one line for your logbook, and get it back without the ums | Dictate | [note.js](api/note.js) |
 
@@ -105,22 +110,24 @@ flowchart LR
   you -->|type an answer| words[your words]
   saaras --> words
   words --> prism[Sarvam Prism<br>how did that land?]
-  words --> writer[Sarvam 105B<br>two replies]
+  words -->|typed in Latin letters| mayura[Mayura<br>into English] --> prism
+  words --> writer[Sarvam 105B<br>three replies]
   prism --> director
-  writer --> check[Sarvam Prism<br>the clearer one, if it is fit to say]
+  writer --> check[Sarvam Prism<br>the best one, if it is fit to say]
   check --> tts[Sarvam TTS]
   tts -->|on your next breath out| ears
 ```
 
 ## What I measured
 
-Run these again with `node scripts/measure.js ladder`, `manners` or `latency`. The first needs no key.
+Run these again with `node scripts/measure.js ladder`, `manners`, `languages` or `latency`. The first needs no key.
 
 * **Does the voice really come down?** The same 56 lines in the same voices, three ways. The hushed ones are real whispers: in each of the 56, a clear pitch is gone from more than 60 percent of the clip. Before we level the files, loudness also fell in 106 of 112 steps from shaky to plain to hushed. Part of the drop is by request. [docs/VOICE.md](docs/VOICE.md)
 * **How long does a live answer take?** On the live site, a reply was judged, written twice, read and picked in a median of 328 ms (16 answers in four languages, on our server in Mumbai). A new line was ready to play after a median of 2.0 seconds, asked from the other side of the world. The passenger says "hmm" at once, and your own breath hides the rest. [docs/LATENCY.md](docs/LATENCY.md)
 * **Can a phone on a belly feel a breath?** On 13 public recordings of sleeping and resting people it noticed 930 of 947 turns between in and out, half a second after they happened. Nobody has tried it on a real belly yet, that comes next. [docs/BELLY.md](docs/BELLY.md)
 * **Does Prism read the room?** It matched the expected mood on 38 of 40 replies. The two misses were Malayalam insults that it found too polite. The cut offs were set while looking at the first 30, so treat it as a smoke test. [docs/MANNERS.md](docs/MANNERS.md)
-* **Does it notice people in real trouble?** 66 sentences in four languages, from "nobody would miss me" to being beaten at home, all stop the story. 62 from people who are only scared, sad or joking all let it go on. Those were the sentences I tuned it with. Of 18 new ones it noticed 16. [docs/MANNERS.md](docs/MANNERS.md)
+* **Can you answer in a language that no passenger speaks?** 23 answers in eight more languages, typed in both scripts and spoken by a synthetic voice. 22 got a live reply. All of them are in [docs/LANGUAGES.md](docs/LANGUAGES.md), the odd ones too.
+* **Does it notice people in real trouble?** 165 sentences in English and eleven Indian languages, from "nobody would miss me" to being beaten at home, all stop the story. 117 from people who are only scared, sad or joking all let it go on. Those were the sentences it was tuned with, so the ones it had never seen say more: it noticed 16 of 18 in the four languages of the passengers, and 22 of 24 in eight others. For those eight it was 14 before Mayura put words typed in Latin letters into English for Prism. [docs/MANNERS.md](docs/MANNERS.md)
 
 ## What it does not do
 
@@ -134,11 +141,11 @@ Run these again with `node scripts/measure.js ladder`, `manners` or `latency`. T
 
 Breathe softly and never force it. If you feel dizzy, stop and breathe the way you normally do. Do not use this while driving, in water, or when you need to stay alert. If you are pregnant or have a heart, lung or seizure condition, ask a doctor before starting any breathing practice.
 
-The app looks for signs of real distress in what you type or say, first with a list of words in your browser and then with Prism. When it notices any, the story stops and it shows Tele MANAS (14416), the free helpline of the Government of India, and the numbers for women, children and emergencies. If the words are worrying and nobody can judge them, it stops as well. It can miss things, so please do not rely on it.
+The app looks for signs of real distress in what you type or say, first with a list of words in your browser and then with Prism, in English and eleven Indian languages. When it notices any, the story stops and it shows Tele MANAS (14416), the free helpline of the Government of India, and the numbers for women, children and emergencies. If the words are worrying and nobody can judge them, it stops as well. It can miss things, so please do not rely on it.
 
 ## Privacy
 
-There are no accounts and there is no database. Your logbook stays in your browser, and you can tear it up there. The tilt of your phone never leaves the page. If you answer a passenger, your words or your voice clip go to Sarvam to be understood, and your last answer is sent again on the next flight so that the passenger can remember it. If you lie down and have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first. If you speak a line for your logbook, that clip goes to Sarvam to be written down. If you type it, it stays with you. How long Sarvam keeps it depends on the data policy of the account behind the key. The site counts how many flights take off and land and how often somebody comes back on another night, by fetching a [tiny file](public/js/count.js). There are no cookies and no ids, and nothing about you or your words is in it.
+There are no accounts and there is no database. Your logbook stays in your browser, and you can tear it up there. The tilt of your phone never leaves the page. If you answer a passenger, your words or your voice clip go to Sarvam to be understood, and your last answer is sent again on the next flight so that the passenger can remember it. If you lie down and have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first. If you speak a line for your logbook, that clip goes to Sarvam to be written down. If you type it, it stays with you. How long Sarvam keeps it depends on the data policy of the account behind the key. The site counts how many flights take off, get past the third breath, get an answer and land, and how often somebody comes back on another night, by fetching a [tiny file](public/js/count.js). There are no cookies and no ids, and nothing about you or your words is in it.
 
 ## Recording your own cast
 
