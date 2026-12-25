@@ -6,7 +6,9 @@
 
 About two minutes, sound on. No login, on a laptop or a phone. It works in airplane mode too.
 
-![Four moments of one flight. Iqbal chacha is not scared, he is inspecting the chair. You tell him you have two samosas and one is his. Half asleep he mumbles about samosas. Then he sleeps.](docs/settling.jpg)
+<img src="docs/three-ways.webp" width="440" alt="Murugan says the same sentence three times: I drove a bus, where is the brake in this? First frightened, with rain at the window and scratchy lines. Then a little better. Then nearly asleep, under a calm sky.">
+
+The same sentence three times. Your breathing decides which one you hear.
 
 Seat 14B is a breathing exercise that takes about two minutes. You sit next to someone who is frightened and too proud to say so. Hold the space bar to breathe in, let go to breathe out. They copy you. As you slow down their voice comes down with you, from panic to shaky talk to a sigh to a whisper, and then they fall asleep in the next seat.
 
@@ -19,7 +21,11 @@ On the way they tell you why they are flying.
 * **Leela teacher** taught physics. The pilot is her old student. He got 38 marks. (Malayalam)
 * **Naina** has her first job interview at nine tomorrow. (English)
 
-The picture above is from [a short film](docs/flight.mp4) of one whole flight and the start of the next one, with sound. The breathing and the typed line in it are scripted, his answers were live. GitHub will not play it on the page, so download it or, better, [take your own seat](https://seat-14b.vercel.app).
+You can answer in your own words, and they remember it.
+
+![Four moments of one flight. Iqbal chacha is not scared, he is inspecting the chair. You tell him you have two samosas and one is his. Half asleep he mumbles about samosas. Then he sleeps.](docs/settling.jpg)
+
+That is from [a short film](docs/flight.mp4) of one whole flight and the start of the next one, with sound. The breathing and the typed line in it are scripted, his answers were live. GitHub will not play it on the page, so download it or, better, [take your own seat](https://seat-14b.vercel.app).
 
 Built for the Sarvam Year End Hackathon, Hit the Gym track.
 
