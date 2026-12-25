@@ -3,6 +3,7 @@
 //   SARVAM_API_KEY=... node scripts/record.js            all passengers, only what is missing or changed
 //   node scripts/record.js murugan --force               one passenger from scratch
 //   node scripts/record.js leela --only=relief,2/wake    a few lines, or --only=3 for a whole flight
+//   node scripts/record.js naina --whispers              another try for hushed lines that are only soft talking
 //
 // Needs ffmpeg and a key. Lines whose words, voice and mood have not changed are left alone, so running this with the
 // public voice will not replace the acted recordings that ship with the project. --force does.
@@ -21,9 +22,11 @@ import { measure, readWav, sameWords } from '../lib/acoustics.js';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const force = args.includes('--force');
+const whispers = args.includes('--whispers');
 const only = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const ids = args.filter((a) => CAST_IDS.includes(a));
 const TAKES = { fear: 3, shaky: 3, unsure: 2, relief: 4, plain: 2, warm: 2, laugh: 3, hush: 3 };
+const WHISPER = 0.4; // a real whisper has a clear pitch in less than this share of it
 const LEVEL = { fear: -16, shaky: -17, unsure: -17.5, relief: -18, plain: -18, warm: -17.5, laugh: -17.5, hush: -21 };
 
 /** How well a take fits its mood. Words come first: a beautiful take of the wrong sentence is useless. */
@@ -31,7 +34,7 @@ function score(mood, m, match, secs) {
   let s = match >= 0.86 ? 10 : match * 6;
   const lead = m.voicedFrom - m.start; // breath or laughter before the first voiced sound
   if (mood === 'fear' || mood === 'shaky') s += m.db / 12 + m.f0 / 160 + m.rate / 25;
-  if (mood === 'hush') s += -m.db / 9 - m.voiced * 1.6 - m.rate / 25;
+  if (mood === 'hush') s += -m.db / 9 - m.voiced * 1.6 - m.rate / 25 + (m.voiced < WHISPER ? 2 : 0);
   if (mood === 'relief') s += Math.min(lead, 1.2) * 1.8;
   if (mood === 'laugh') s += Math.min(secs, 3.6) * 0.5;
   if (mood === 'plain' || mood === 'warm' || mood === 'unsure') s += -Math.abs(m.db + 15) / 10;
@@ -99,13 +102,16 @@ for (const id of ids.length ? ids : CAST_IDS) {
     const sig = signature(c, who.voice);
     const had = old.clips[c.file];
     const wanted = !only || only.includes(c.line) || only.includes(c.file) || only.includes(c.file.split('/')[0]);
-    if (had && (!wanted || (!force && had.sig === sig)) && fs.existsSync(path.join(dir, `${c.file}.mp3`))) clips[c.file] = had;
+    const talking = whispers && c.mood === 'hush' && had?.voiced >= WHISPER;
+    if (had && !talking && (!wanted || (!force && had.sig === sig)) && fs.existsSync(path.join(dir, `${c.file}.mp3`))) clips[c.file] = had;
     else if (wanted) jobs.push({ ...c, sig, M });
   }
   console.log(`${who.name}: ${jobs.length} lines to record, ${Object.keys(clips).length} kept`);
   await pool(jobs, 3, async (c) => {
     const takes = [];
-    await Promise.all(Array.from({ length: TAKES[c.mood] }, async (_, k) => {
+    // a hushed line gets up to four rounds, until one take is a whisper with the right words
+    for (let round = 0; round < (c.mood === 'hush' ? 4 : 1) && !(round && takes.some((t) => t.match >= 0.86 && t.m.voiced < WHISPER)); round++) await Promise.all(Array.from({ length: TAKES[c.mood] }, async (_, i) => {
+      const k = round * TAKES[c.mood] + i;
       try {
         const r = await say({ text: c.text, mood: c.mood, lang: who.lang, ...who.voice, ...c.M });
         chars += script(c.text, c.mood).length;

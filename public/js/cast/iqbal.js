@@ -49,7 +49,7 @@ export default {
       to: ['JAI','Jaipur'],
       fear: 90,
       note: 'Iqbal chacha has made kites all his life. Tonight he is the one up in the wind. Breathe slowly and he will copy you.',
-      plan: ['like', 'again', 'relief', 'job', 'story1', 'ask', 'answer', 'story2', 'bump', 'story3', 'last'],
+      plan: ['like', 'relief', 'job', 'ask', 'answer', 'story1', 'story2', 'bump', 'story3', 'last'],
       lines: {
         open: { feel: 'fear', text: 'अरे... ये कैसी आवाज़ थी?', en: 'Arre... what was that sound?' },
         pride: { feel: 'shaky', text: 'डर नहीं रहा हूँ। कुर्सी देख रहा हूँ।', en: 'I am not scared. I am inspecting the chair.' },
@@ -79,7 +79,7 @@ export default {
       to: ['LKO','Lucknow'],
       fear: 74,
       note: 'Iqbal chacha is flying home from the kite festival, and he has your row again. Breathe slowly and he will copy you.',
-      plan: ['first', 'tale1', 'relief', 'tale2', 'tale3', 'ask', 'answer', 'memory', 'bump', 'tale4', 'last'],
+      plan: ['first', 'memory', 'tale1', 'tale2', 'tale3', 'ask', 'answer', 'relief', 'bump', 'tale4', 'last'],
       lines: {
         open: { feel: 'warm', text: 'अरे, आप! फिर साथ वाली सीट, वाह!', en: 'Arre, you! The seat next to me again, wonderful!' },
         pride: { feel: 'shaky', text: 'इस बार डर नहीं है। बस ज़रा सा।', en: 'No fear this time. Just a tiny bit.' },
@@ -97,6 +97,7 @@ export default {
         laterKind: { feel: 'hush', text: 'काग़ज़ के जहाज़... वाह...', en: 'Paper planes... wonderful...' },
         laterFunny: { feel: 'hush', text: 'चॉक... निशाना पक्का...', en: 'Chalk... a sure aim...' },
         laterHonest: { feel: 'hush', text: 'पतंग... पीली वाली...', en: 'A kite... the yellow one...' },
+        callback: { feel: 'hush', text: 'बेटे को बताऊँगा... हम फिर साथ उड़े...', en: 'I will tell my son... we flew together again...' },
         wake: { feel: 'warm', text: 'लखनऊ आ गया? मैं तो जाग रहा था!', en: 'Lucknow already? I was awake!' },
       },
       replies: [
@@ -130,6 +131,8 @@ export default {
         laterKind: { feel: 'hush', text: 'उस्ताद... आपने उस्ताद कहा...', en: 'Ustad... you called me ustad...' },
         laterFunny: { feel: 'hush', text: 'चाय... कुल्हड़ वाली...', en: 'Tea... in a clay cup...' },
         laterHonest: { feel: 'hush', text: 'एक दूसरे को... हाँ...', en: 'Each other... yes...' },
+        callback: { feel: 'hush', text: 'बेटे को बताऊँगा... आज मैंने सिखाया...', en: 'I will tell my son... today I was the teacher...' },
+        idle: { feel: 'warm', text: 'आप साँस लीजिए... वो हमें देखकर सीखेगी।', en: 'You breathe... she will learn by watching us.' },
         wake: { feel: 'warm', text: 'कौन सो रहा था? मैं? हरगिज़ नहीं!', en: 'Who was sleeping? Me? Certainly not!' },
       },
       replies: [

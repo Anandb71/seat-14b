@@ -147,14 +147,14 @@
   },
   "callback": {
    "sig": "cc4ab46e0f",
-   "dur": 4.23,
-   "take": 1,
+   "dur": 3.97,
+   "take": 3,
    "takes": 3,
    "match": 1,
-   "db": -21.5,
-   "f0": 202,
+   "db": -21.7,
+   "f0": 238,
    "rate": 8.7,
-   "voiced": 0.41
+   "voiced": 0.27
   },
   "dream1": {
    "sig": "bcc3ee0d53",
@@ -464,6 +464,17 @@
    "rate": 11,
    "voiced": 0.74
   },
+  "2/callback": {
+   "sig": "3befe743e0",
+   "dur": 3.78,
+   "take": 1,
+   "takes": 3,
+   "match": 1,
+   "db": -21.7,
+   "f0": 107,
+   "rate": 11.8,
+   "voiced": 0.08
+  },
   "2/open": {
    "sig": "ed1574eec9",
    "dur": 4.58,
@@ -598,14 +609,14 @@
   },
   "2/tale3.hush": {
    "sig": "718460b024",
-   "dur": 4.58,
-   "take": 2,
-   "takes": 3,
+   "dur": 3.57,
+   "take": 5,
+   "takes": 6,
    "match": 1,
-   "db": -20.8,
-   "f0": 205,
-   "rate": 7.6,
-   "voiced": 0.55
+   "db": -20.1,
+   "f0": 247,
+   "rate": 8.2,
+   "voiced": 0.39
   },
   "2/ask": {
    "sig": "0c26ccaf10",
@@ -708,14 +719,14 @@
   },
   "2/tale4.hush": {
    "sig": "f8054d771c",
-   "dur": 5.17,
-   "take": 2,
+   "dur": 4.78,
+   "take": 1,
    "takes": 3,
    "match": 1,
-   "db": -21.1,
-   "f0": 87,
-   "rate": 9,
-   "voiced": 0.07
+   "db": -23.5,
+   "f0": 353,
+   "rate": 9.7,
+   "voiced": 0.11
   },
   "2/laterKind": {
    "sig": "c68fc8df65",
@@ -771,6 +782,28 @@
    "f0": 238,
    "rate": 10.2,
    "voiced": 0.64
+  },
+  "3/idle": {
+   "sig": "7bcbd77ded",
+   "dur": 2.77,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -14.2,
+   "f0": 276,
+   "rate": 13.8,
+   "voiced": 0.81
+  },
+  "3/callback": {
+   "sig": "44f02329f8",
+   "dur": 4.46,
+   "take": 6,
+   "takes": 6,
+   "match": 1,
+   "db": -21.7,
+   "f0": 273,
+   "rate": 6.7,
+   "voiced": 0.34
   },
   "3/open": {
    "sig": "f67b6ef313",
@@ -994,14 +1027,14 @@
   },
   "3/memory.hush": {
    "sig": "c6136e9d98",
-   "dur": 5.04,
+   "dur": 4.4,
    "take": 2,
    "takes": 3,
    "match": 1,
-   "db": -21.4,
-   "f0": 188,
-   "rate": 10.8,
-   "voiced": 0.25
+   "db": -21.1,
+   "f0": 229,
+   "rate": 11.7,
+   "voiced": 0.28
   },
   "3/tale4.shaky": {
    "sig": "a2dc445fc8",

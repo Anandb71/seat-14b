@@ -49,7 +49,7 @@ export default {
       to: ['BLR','Bengaluru'],
       fear: 90,
       note: 'Naina has a job interview at nine tomorrow and has never been on a plane. Breathe slowly and she will copy you.',
-      plan: ['like', 'again', 'relief', 'job', 'story1', 'ask', 'answer', 'story2', 'bump', 'story3', 'last'],
+      plan: ['like', 'relief', 'job', 'ask', 'answer', 'story1', 'story2', 'bump', 'story3', 'last'],
       lines: {
         open: { feel: 'fear', text: 'Sorry... what was that sound?', en: '' },
         pride: { feel: 'shaky', text: 'I am fine. Totally fine. Are you fine?', en: '' },
@@ -79,7 +79,7 @@ export default {
       to: ['BDQ','Vadodara'],
       fear: 74,
       note: 'Naina is on her way home from the interview, and she has your row again. She has news. Breathe slowly and she will copy you.',
-      plan: ['first', 'tale1', 'relief', 'tale2', 'tale3', 'ask', 'answer', 'memory', 'bump', 'tale4', 'last'],
+      plan: ['first', 'memory', 'tale1', 'tale2', 'tale3', 'ask', 'answer', 'relief', 'bump', 'tale4', 'last'],
       lines: {
         open: { feel: 'warm', text: 'No way. It is you! Same row!', en: '' },
         pride: { feel: 'shaky', text: 'I am not nervous today. Okay, two percent.', en: '' },
@@ -97,6 +97,7 @@ export default {
         laterKind: { feel: 'hush', text: 'Someone... luckier...', en: '' },
         laterFunny: { feel: 'hush', text: 'Two at night... theplas...', en: '' },
         laterHonest: { feel: 'hush', text: 'Sting... then pass...', en: '' },
+        callback: { feel: 'hush', text: 'If they call... I will tell you first...', en: '' },
         wake: { feel: 'warm', text: 'Vadodara? Already? I was just blinking.', en: '' },
       },
       replies: [
@@ -130,6 +131,8 @@ export default {
         laterKind: { feel: 'hush', text: 'Better... than you...', en: '' },
         laterFunny: { feel: 'hush', text: 'Monday... okay...', en: '' },
         laterHonest: { feel: 'hush', text: 'I needed it... too...', en: '' },
+        callback: { feel: 'hush', text: 'My strengths... copying calm people...', en: '' },
+        idle: { feel: 'warm', text: 'You start. We will show him together.', en: '' },
         wake: { feel: 'warm', text: 'Who was sleeping? That was a meeting.', en: '' },
       },
       replies: [
