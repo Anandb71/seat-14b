@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { anyOf, FAMILY, POLITE } from '../lib/tongues.js';
 import { CAST, CAST_IDS, CREW, FLIGHTS, TONGUES, clipList, crewLines, flight, onPage, tape, tapes } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
@@ -12,7 +13,8 @@ process.env.SARVAM_API_KEY ||= 'test-key';
 
 const LETTERS = { hi: 'Devanagari', mr: 'Devanagari', bn: 'Bengali', gu: 'Gujarati', pa: 'Gurmukhi', or: 'Oriya', te: 'Telugu', kn: 'Kannada', ta: 'Tamil', ml: 'Malayalam' };
 const DUBS = Object.keys(LETTERS);
-const bare = (t) => t.replace(/14A|14B|14416|\{[ab]\}/g, '');
+const bare = (t) => t.replace(/14A|14B|\{[abc]\}|Sarvam( AI)?|Prism|Clef|Google Calendar|seat-14b\.ics/g, ''); // names stay as they are
+const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const alien = (tongue) => new RegExp(`[^\\p{Script=${LETTERS[tongue]}}\\P{L}]`, 'u');
 const foreigners = (tongue) => CAST_IDS.filter((id) => CAST[id].lang !== TONGUES[tongue].lang);
 
@@ -65,8 +67,16 @@ test('every dub is complete, in its own letters, short enough for one breath, an
     }
     for (const l of Object.values(crewLines(tongue))) { fair(l.text, `crew.${tongue} ${l.clip}`); assert.ok(l.en && l.clip.startsWith(`crew.${tongue}/`)); }
     for (const id of CAST_IDS) for (const k of ['asleep', 'resting', 'goal', 'note1', 'note2', 'note3']) fair(onPage(tongue, `${id}.${k}`), `${tongue} page ${id}.${k}`);
-    for (const k of ON_PAGE) fair(onPage(tongue, k), `${tongue} page ${k}`);
-    for (const k of ['pace', 'cooled']) assert.ok(/\{a\}/.test(onPage(tongue, k)) && /\{b\}/.test(onPage(tongue, k)), `${tongue} ${k} needs {a} and {b}`);
+    for (const k of ON_PAGE) {
+      const t = onPage(tongue, k);
+      assert.ok(new RegExp(`\\p{Script=${LETTERS[tongue]}}`, 'u').test(t), `${tongue} page ${k} is missing: ${t}`);
+      assert.ok(!alien(tongue).test(bare(t)), `${tongue} page ${k} has a letter of another script: ${t}`);
+      assert.ok(!/[—–"“”‘’«»()[\]<>]/u.test(t), `${tongue} page ${k} has a dash or a quote: ${t}`);
+      assert.ok(!/(?![0-9])\p{N}/u.test(t), `${tongue} page ${k} has digits that nobody dials: ${t}`);
+    }
+    for (const k of ON_PAGE) assert.equal([...onPage(tongue, k).matchAll(/\{(\w)\}/g)].map((m) => m[1]).sort().join(''), FILLED[k] || '', `${tongue} ${k} has other gaps than the English`);
+    for (const k of ['how_touch', 'how_space', 'worked_touch', 'worked_space']) assert.equal(onPage(tongue, k).match(/\*[^*]+\*/g)?.length, 2, `${tongue} ${k} does not show what the hand does`);
+    for (const [, k] of html.matchAll(/data-w="(\w+)"/g)) assert.ok(onPage(tongue, k), `${tongue} ${k} is on the page and stays English`);
     for (const k of ['person', 'closer']) assert.ok(onPage(tongue, k).includes('14416'), `${tongue} ${k} has no number to call`);
   }
   assert.equal(crewLines()[Object.keys(CREW.lines)[0]].clip.split('/')[0], 'crew');
@@ -74,7 +84,20 @@ test('every dub is complete, in its own letters, short enough for one breath, an
 const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats', 'calm', 'hear', 'five', 'gently', 'person', // the ticket
   'how_touch', 'how_space', 'worked_touch', 'worked_space', 'copies_he', 'copies_she', 'follow', 'listen', 'lying', 'lost', // the hints
   'ask_how', 'speak', 'type', 'say', 'borrow', 'closer', // the question
-  'pace', 'cooled', 'whisper_he', 'whisper_she', 'changed', 'felt', 'felt_tight', 'felt_same', 'felt_loose', 'felt_easy', 'again', 'whole', 'remind', 'bed', 'night']; // the card
+  'pace', 'cooled', 'whisper_he', 'whisper_she', 'changed', 'felt', 'felt_tight', 'felt_same', 'felt_loose', 'felt_easy', 'again', 'whole', 'remind', 'bed', 'night',
+  'exercise', 'flight', 'night_no', 'nth', 'beside', 'time', 'minutes', 'speaks', 'belly_why', 'twelve', 'last_time', 'arc',
+  'arc_all', 'practice', 'so_far', // the ticket
+  'sound', 'words', 'leave', 'let_go', 'awake', 'long', 'writing', 'picked', 'by', 'any', 'wait', 'listening', 'nothing',
+  'loud', 'no_mic', 'failed', 'offline', 'ways', 'dinner', 'treadmill', // in the air
+  'rest', 'watched', 'listened', 'longer', 'pressed', 'next1', 'next2', 'next3', 'next_other', 'remembers', 'sit', 'cal',
+  'cal1', 'google', 'ics', 'call', 'call_why', 'reminded', 'other', 'save', 'note', 'note_how', 'keep', 'kept', 'noted',
+  'thanks', 'three_ways', 'shaky', 'plain', 'hushed', 'picked_way', 'tonight', 'week', 'flown', 'fiction', 'still_shaky',
+  'still_plain', 'slower', // the card once more
+  'h_title', 'h_breathe', 'h_person', 'h_hurt', 'h_call', 'h_112', 'ok_back', // when somebody needs help
+]; // the card
+
+// what is filled in later: a number, a name, a date
+const FILLED = { pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', picked: 'a', by: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', h_hurt: 'ab' };
 
 test('a dub that nobody has fetched yet, or that does not exist, changes nothing on the page', () => {
   assert.equal(onPage('', 'board'), '');

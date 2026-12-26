@@ -1,5 +1,5 @@
 // The language everybody speaks tonight, and how its words get onto the page: theirs first, the English small below.
-import { TONGUES, knows, learn, onPage } from './cast.js';
+import { CAST, TONGUES, knows, learn, onPage } from './cast.js';
 import { keepWords } from './pack.js';
 import { state } from './state.js';
 
@@ -40,19 +40,52 @@ const sentences = (t) => t.match(/[^.!?।]+[.!?।]+\s*/g) || [t];
 export const yours = (note) => sentences(note).at(-1).trim();
 export const theirs = (note) => sentences(note).slice(0, -1).join('').trim();
 
-/** The words for a place on the page: in the chosen language with the English under it, or only the English. numbers: { a, b }. part: takes a piece of both */
-export function put(el, key, english, numbers = {}, part = (x) => x) {
-  const words = part(onPage(state.tongue, key).replace(/\{(\w)\}/g, (_, k) => numbers[k]));
-  english = part(english);
-  if (!words) { el.replaceChildren(english); return english; }
-  const main = make('span', words, tag(TONGUES[state.tongue].lang));
-  main.className = 'theirs';
-  el.replaceChildren(main, make('small', english, 'en'));
-  return words;
+const fill = (text, numbers) => text.replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
+/** The language of the page, for the lang attribute and for dates. */
+export const pageLang = () => (TONGUES[state.tongue] ? tag(TONGUES[state.tongue].lang) : 'en-IN');
+/** The words for a place on the page in the chosen language, or nothing when that is English. numbers: { a, b, c } */
+export const words = (key, numbers = {}) => fill(onPage(state.tongue, key), numbers);
+/** Somebody's name, in the letters of the page. */
+export const nameOf = (id) => words(`${id}.name`) || CAST[id].name;
+
+/** One language only, for labels, buttons and small print. */
+export function word(el, key, english, numbers = {}) {
+  const theirs = words(key, numbers);
+  el.textContent = theirs || fill(english, numbers);
+  el.lang = theirs ? pageLang() : 'en';
+  return el.textContent;
 }
 
-/** The same as html, for the hints. keys may be a few of them with a space in between. english may contain markup, and it is always ours. */
-export function both(keys, english) {
-  const words = keys.split(' ').map((k) => onPage(state.tongue, k));
-  return words.every(Boolean) ? `<span class="theirs" lang="${tag(TONGUES[state.tongue].lang)}">${words.join(' ')}</span><small lang="en">${english}</small>` : english;
+const born = new WeakMap(); // the English that the page came with
+const PHONES = /\b(14416|1098|181|112)\b/g;
+/** Everything on the page that never changes except for its language: <p data-w="key" data-a="...">. A number to call can be tapped in every language. */
+export function dress() {
+  for (const el of document.querySelectorAll('[data-w]')) {
+    const field = el.tagName === 'INPUT';
+    if (!born.has(el)) born.set(el, field ? el.placeholder : el.innerHTML);
+    const theirs = words(el.dataset.w, { a: el.dataset.a, b: el.dataset.b });
+    if (field) el.placeholder = theirs || born.get(el);
+    else el.innerHTML = !theirs ? born.get(el) : el.matches('a, button') ? theirs : theirs.replace(PHONES, '<a href="tel:$1">$1</a>');
+    el.lang = theirs ? pageLang() : 'en';
+  }
+}
+
+/** A sentence in the chosen language with the English under it, or only the English. part: takes a piece of both */
+export function put(el, key, english, numbers = {}, part = (x) => x) {
+  return pair(el, part(words(key, numbers)), part(english));
+}
+
+/** The same with words that are already put together. */
+export function pair(el, theirs, english) {
+  if (!theirs) { el.replaceChildren(english); return english; }
+  const main = make('span', theirs, pageLang());
+  main.className = 'theirs';
+  el.replaceChildren(main, make('small', english, 'en'));
+  return theirs;
+}
+
+/** The same as html, for the hints. keys may be a few of them with a space in between. *this* is what your hand does. english may contain markup, and it is always ours. */
+export function both(keys, english, shape = (x) => x) {
+  const all = keys.split(' ').map((k) => words(k));
+  return all.every(Boolean) ? `<span class="theirs" lang="${pageLang()}">${shape(all.join(' ').replace(/\*([^*]+)\*/g, '<b>$1</b>'))}</span><small lang="en">${shape(english)}</small>` : shape(english);
 }

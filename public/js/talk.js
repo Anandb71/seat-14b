@@ -1,13 +1,13 @@
 // The question, your answer, and what comes back. Also the one place where the story stops for real life.
 import { inTrouble, maybeTrouble } from './care.js';
-import { EAR, LEVEL, TONGUES, onPage } from './cast.js';
+import { EAR, LEVEL, TONGUES } from './cast.js';
 import { count } from './count.js';
 import { forget, howLongAgo } from './log.js';
 import { Mic, toBase64 } from './mic.js';
 import { develop } from './print.js';
 import { even, lift } from './sound.js';
 import { drawPhoto, pastWith } from './ticket.js';
-import { put, tag } from './tongue.js';
+import { put, tag, word, words as theirs } from './tongue.js';
 import { $, cap, now, pause, post, show, state, view } from './state.js';
 
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
@@ -47,8 +47,8 @@ export function ask(open) {
   }));
   const reach = navigator.onLine !== false; // in airplane mode nobody can write a new answer, but the borrowed lines are recorded
   $('ask').classList.toggle('brief', reach && matchMedia('(pointer: coarse)').matches); // on a phone your thumb needs the room
-  if (reach) put($('ask-how'), 'ask_how', 'In your own words, or just breathe'); else $('ask-how').textContent = 'No network up here. Borrow a line, or just breathe';
-  put($('ask-or'), 'borrow', recorded ? 'Or borrow a line' : 'Or just say');
+  put($('ask-how'), reach ? 'ask_how' : 'offline', reach ? 'Say what comes to mind, or just breathe' : 'No network up here. Pick a line, or just breathe');
+  put($('ask-or'), 'borrow', 'Or pick one of these');
   $('ask-or').hidden = document.querySelector('#ask .own').hidden = !reach;
   $('said').value = '';
   labels();
@@ -63,18 +63,16 @@ const say = (el, words, lang = 'en') => { el.textContent = words; el.lang = lang
 function labels() {
   const { tongue } = state;
   const lang = tongue ? tag(TONGUES[tongue].lang) : 'en';
-  $('said').placeholder = onPage(tongue, 'type') || 'or type it';
-  say(document.querySelector('#ask .own button'), onPage(tongue, 'say') || 'Say it', lang);
-  put($('b-ways'), 'type', 'or type, or tap an answer');
-  const [word, more] = [document.createElement('b'), document.createElement('span')];
-  say(word, onPage(tongue, 'speak') || 'Speak', lang);
-  more.textContent = 'English or any Indian language';
-  $('b-mic').replaceChildren(word, more);
+  $('said').placeholder = theirs('type') || 'or type it';
+  say(document.querySelector('#ask .own button'), theirs('say') || 'Say it', lang);
+  put($('b-ways'), 'ways', 'or type, or pick an answer');
+  const [speak, more] = [document.createElement('b'), document.createElement('span')];
+  say(speak, theirs('speak') || 'Speak', lang);
+  word(more, 'any', 'English or any Indian language');
+  $('b-mic').replaceChildren(speak, more);
   drawPhoto($('b-photo').firstElementChild);
-  say(document.querySelector('#b-photo b'), onPage(tongue, 'photo') || 'Show a photo', onPage(tongue, 'photo') ? lang : 'en');
-  document.querySelector('#b-photo span').textContent = state.winded ? 'the treadmill will do' : 'your dinner, or your run';
-  $('ask-person').textContent = onPage(tongue, 'person');
-  $('ask-person').lang = lang;
+  word(document.querySelector('#b-photo b'), 'photo', 'Show a photo');
+  word(document.querySelector('#b-photo span'), state.winded ? 'treadmill' : 'dinner', state.winded ? 'the treadmill will do' : 'your dinner, or your run');
 }
 
 /** With your eyes closed there is no button to find. If this page may listen already, it simply does. */
@@ -185,7 +183,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
     d.soothed(j.feel?.soothing ?? 0, now());
     if (j.resting) calls.push({ what: 'So many people have flown today that the live voice is resting, so this answer was a recorded one', ms: 0 });
     if (!j.answer) { reply.line = reply.fallback; progress(''); return; }
-    progress(`Prism and Clef picked the one by ${j.by}. Now for ${state.tonight.they === 'he' ? 'his' : 'her'} voice`);
+    progress(theirs('picked', { a: j.by }) || `Prism and Clef picked the one by ${j.by}. Now for ${state.tonight.they === 'he' ? 'his' : 'her'} voice`);
     const t1 = performance.now();
     if (j.later) perform(j.later, 'later').then((l) => {
       reply.callback = l;
@@ -269,7 +267,7 @@ export async function recall(d, f) {
   } finally { d.recalling = false; }
 }
 
-const sorry = (text) => { $('ask-how').textContent = $('live').textContent = text; $('ask').classList.remove('brief'); };
+const sorry = (key, english) => { $('live').textContent = word($('ask-how'), key, english); $('ask').classList.remove('brief'); };
 
 export async function speakUp() {
   const b = $('b-mic');
@@ -278,13 +276,13 @@ export async function speakUp() {
   const mic = (state.mic = new Mic());
   let waiting;
   try {
-    b.textContent = 'One moment';
+    word(b, 'wait', 'One moment');
     d.touch(now());
     waiting = setInterval(() => d.touch(now()), 500); // the question stays open while you talk
-    const blob = await mic.listen({ onOpen: () => { b.classList.add('on'); b.textContent = $('live').textContent = 'Listening'; } });
-    b.textContent = 'One moment';
+    const blob = await mic.listen({ onOpen: () => { b.classList.add('on'); $('live').textContent = word(b, 'listening', 'Listening'); } });
+    word(b, 'wait', 'One moment');
     if (state.director !== d || !d.open) return;
-    if (!blob) { sorry('I heard nothing. Speak again, or type it'); return; }
+    if (!blob) { sorry('nothing', 'I heard nothing. Speak again, or type it'); return; }
     const t0 = performance.now();
     const r = await post('/api/hear', { who: state.who, audio: await toBase64(blob) });
     const j = await r.json();
@@ -293,9 +291,9 @@ export async function speakUp() {
     if (!r.ok) throw new Error(j.error);
     state.calls.push({ what: 'Saaras v4 wrote down what you said', ms: performance.now() - t0, note: { heard: j.text, lang: j.lang } });
     if (j.text) await tell(j.text, j.lang);
-    else sorry('The engine was too loud. Try typing it');
+    else sorry('loud', 'The engine was too loud. Try typing it');
   } catch (e) {
-    sorry(e?.name === 'NotAllowedError' || e?.name === 'NotFoundError' ? 'No microphone here, but you can type' : 'That did not get through. Try typing it');
+    if (e?.name === 'NotAllowedError' || e?.name === 'NotFoundError') sorry('no_mic', 'No microphone here, but you can type'); else sorry('failed', 'That did not get through. Try typing it');
   } finally {
     clearInterval(waiting);
     mic.release();
@@ -364,12 +362,12 @@ export function stopEverything() {
   }
   $('b-out').hidden = !inTheAir;
   if (inTheAir) { put($('b-ok'), 'ok', 'I am all right, fly on'); put($('b-out'), 'out', 'Leave the flight'); }
-  else $('b-ok').textContent = 'I am all right, go back';
+  else word($('b-ok'), 'ok_back', 'I am all right, go back');
   const { lang } = state.tonight;
-  const words = CLOSER[lang] || onPage(state.tongue, 'closer') || '';
-  $('h-local').hidden = !words;
+  const local = theirs('h_title') ? '' : CLOSER[lang]; // the whole card is in the language of the page already
+  $('h-local').hidden = !local;
   $('h-local').lang = tag(lang);
-  $('h-local').textContent = words;
+  $('h-local').textContent = local || '';
   $('help').returnValue = '';
   if (!$('help').open) $('help').showModal();
   $('h-title').focus();

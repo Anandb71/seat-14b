@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, boardingCall, clearLog, forget, googleCall, howLongAgo, km, markLast, minutes, nights, paceWords, readLog, tonight } = await import('../public/js/log.js');
+const { addFlight, boardingCall, clearLog, forget, googleCall, howLongAgo, km, markLast, minutes, nextEvening, nights, paceWords, readLog, tonight } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -85,8 +85,8 @@ test('a change of pace too small to feel is not reported as one', () => {
 });
 
 test('the calendar entry ends with the twelfth flight, in lines a calendar can read', () => {
-  const ics = boardingCall(11, new Date(2030, 0, 1, 22, 5), 'https://seat.example');
-  assert.ok(ics.split('\r\n').every((l) => l.length <= 75));
+  const ics = boardingCall(11, new Date(2030, 0, 1, 22, 5), 'https://seat.example/');
+  assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
   const whole = ics.replaceAll('\r\n ', '');
   assert.match(whole, /SUMMARY:Seat 14B\. Your neighbour is boarding\./);
   assert.match(whole, /RRULE:FREQ=DAILY;COUNT=11\r/);
@@ -95,8 +95,28 @@ test('the calendar entry ends with the twelfth flight, in lines a calendar can r
   assert.match(whole, /DTEND:20300101T221000\r/);
 });
 
+test('in another language the entry is in that language, and its link opens the page in it', () => {
+  const [call, why] = ['सीट 14B। आपका पड़ोसी चढ़ रहा है।', 'उड़ने से डरने वाले किसी के पास, धीमी साँसों के दो मिनट।'];
+  const link = 'https://seat.example/?speak=hi';
+  const ics = boardingCall(3, new Date(2030, 0, 1, 22, 5), link, [call, why]);
+  assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75 && !l.includes('\ufffd')));
+  const whole = ics.replaceAll('\r\n ', '');
+  assert.ok(whole.includes(`SUMMARY:${call}\r`) && whole.includes(`URL:${link}\r`));
+  assert.ok(whole.includes('के पास\\, धीमी'), 'a comma would begin something new');
+  const u = new URL(googleCall(3, new Date(2030, 0, 1, 22, 5), link, [call, why]));
+  assert.equal(u.searchParams.get('text'), call);
+  assert.equal(u.searchParams.get('details'), `${why} ${link}`);
+});
+
+test('the reminder comes at the same time tomorrow, but nobody is woken at three', () => {
+  const at = (...t) => nextEvening(+new Date(2026, 11, ...t)).toString().slice(0, 21);
+  assert.equal(at(27, 21, 40), 'Mon Dec 28 2026 21:40');
+  assert.equal(at(28, 1, 15), 'Mon Dec 28 2026 22:00', 'quarter past one still belongs to the evening before');
+  assert.equal(at(28, 6, 30), 'Tue Dec 29 2026 06:30');
+});
+
 test('the same entry as a link for Google Calendar', () => {
-  const u = new URL(googleCall(11, new Date(2030, 0, 1, 22, 5), 'https://seat.example'));
+  const u = new URL(googleCall(11, new Date(2030, 0, 1, 22, 5), 'https://seat.example/'));
   assert.equal(u.origin + u.pathname, 'https://calendar.google.com/calendar/render');
   assert.equal(u.searchParams.get('dates'), '20300101T220500/20300101T221000');
   assert.equal(u.searchParams.get('recur'), 'RRULE:FREQ=DAILY;COUNT=11');

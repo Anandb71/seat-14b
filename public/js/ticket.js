@@ -1,11 +1,11 @@
 // The boarding pass: who sits next to you, and which of their three flights this is.
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
-import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, onPage, tape, tapes } from './cast.js';
+import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
 import { readLog, tonight } from './log.js';
-import { ALL, arc, arcWords, longDay, twelve, unflown } from './nights.js';
+import { ALL, arc, arcWords, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
-import { fetchWords, put, speak, tag, usual, theirs, yours } from './tongue.js';
+import { dress, fetchWords, nameOf, pageLang, put, speak, tag, usual, theirs, word, words, yours } from './tongue.js';
 import { $, cap, state } from './state.js';
 
 /** Your flights with somebody. Three breaths at the gate are not a flight. */
@@ -52,23 +52,30 @@ export function castPicker(first) {
 /** Everything on the ticket that is there in every language. */
 function translate() {
   const { tongue } = state;
+  dress();
   CAST_IDS.forEach((id) => {
+    word(document.querySelector(`#cast input[value="${id}"] ~ span`), `${id}.name`, CAST[id].name);
     const { lang, langNative } = TONGUES[tongue] || CAST[id];
     const em = document.querySelector(`#cast input[value="${id}"] ~ em`);
     em.textContent = langNative;
     em.lang = tag(lang);
   });
+  flightTime();
   put($('b-board'), 'board', 'Take seat 14B');
   put($('b-three').lastElementChild, 'three', 'Three breaths, half a minute');
   put($('b-worked').lastElementChild, 'worked', 'I just worked out');
   put($('b-belly').lastElementChild, 'belly', 'Lie down, phone on your belly');
   put($('s-seats'), 'seats', 'Who is in 14A?');
   for (const [id, key, english] of [['s-calm', 'calm', 'Start calmer'], ['s-listen', 'hear', 'Just listen'], ['s-long', 'five', 'Five minutes']]) put($(id).nextElementSibling, key, english);
-  const care = [onPage(tongue, 'gently'), onPage(tongue, 'person')].join(' ').trim(); // the part of the small print that everybody has to be able to read
+  const care = ['practice', 'gently', 'person'].map((k) => words(k)).join(' ').trim(); // the part of the small print that everybody has to be able to read
   $('t-gently').hidden = !care;
+  $('t-fine').hidden = !!care;
   $('t-gently').textContent = care;
   if (care) $('t-gently').lang = tag(TONGUES[tongue].lang);
 }
+
+/** Two minutes, or five. */
+export const flightTime = () => word($('t-time'), 'minutes', '{a} minutes', { a: $('s-long').checked ? 5 : 2 });
 
 /** The language somebody speaks tonight: the one you have picked for everybody, or their own. */
 const spoken = (id) => state.tongue || Object.keys(TONGUES).find((code) => TONGUES[code].lang === CAST[id].lang);
@@ -116,6 +123,8 @@ function welcome(f) {
   const log = readLog();
   const last = pastWith(f.id).at(-1);
   const end = arc(log).last;
+  const theirs = log.length ? words('arc', { a: 1, b: 1 }) && [last && words('last_time', { a: words(`${f.id}.${last.asleep ? 'asleep' : 'resting'}`) }), arcWords(log, Date.now(), { words, lang: pageLang() })].filter(Boolean).join(' ') : words('twelve', { a: shortDay(end, pageLang()) });
+  if (theirs) return theirs;
   const year = [11, 0].includes(new Date().getMonth()) ? 'New Year ' : '';
   if (!log.length) return `Twelve nights, after the gym or before bed, until ${longDay(end).replace(/^.*, /, '')}: a ${year}resolution you can finish.`;
   const news = last ? `Last time ${f.name} ${last.asleep ? 'fell asleep' : 'only pretended to sleep'}.` : log.some((x) => x.who === f.id) ? `So far you took a few breaths with ${f.name}.` : `You have not met ${f.name} yet.`;
@@ -128,8 +137,8 @@ function place(f) {
   const all = twelve(log);
   const flown = all.filter((x) => x.flown).length;
   const again = all.find((x) => x.who === f.id && x.n === f.n).flown;
-  $('t-when').textContent = again ? 'Flight' : tonight(log) === flown + 1 ? 'Night' : 'In all';
-  $('t-of').textContent = again ? 'once more' : `${flown + 1} of ${ALL}`;
+  word($('t-when'), 'night_no', again ? 'Flight' : tonight(log) === flown + 1 ? 'Night' : 'In all');
+  word($('t-of'), 'nth', again ? 'once more' : `${flown + 1} of ${ALL}`, { a: again ? flown : flown + 1 });
 }
 
 function voiceList(id) {
@@ -146,16 +155,17 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   state.nerves = f.fear / 100; // how they look while you read the ticket
   document.querySelector(`#cast input[value="${id}"]`).checked = true;
   document.querySelector(`#s-tongue input[value="${spoken(id)}"]`).checked = true;
-  $('t-speaks').textContent = speaks(f);
+  word($('t-speaks'), 'speaks', speaks(f));
   $('t-from').textContent = f.from[0];
   $('t-to').textContent = f.to[0];
   $('t-route').textContent = `${f.from[1]} to ${f.to[1]}`;
-  $('t-name').textContent = `${f.name}, ${f.age}`;
+  $('t-name').textContent = `${nameOf(id)}, ${f.age}`;
+  $('t-name').lang = pageLang();
   put($('t-goal'), `${id}.goal`, `Can you get ${f.they === 'he' ? 'him' : 'her'} to sleep before you land?`);
   put($('t-line'), `${id}.note${n}`, f.note, {}, yours); // the buttons come right after that, so that a phone shows all three of them at once
   put($('t-story'), `${id}.note${n}`, f.note, {}, theirs);
-  if (!readLog().length && onPage(state.tongue, 'first')) put($('t-calm'), 'first', 'Two minutes before bed, or after a workout. Answer in any Indian language. Sound on, please.');
-  else $('t-calm').textContent = welcome(f);
+  $('t-calm').textContent = welcome(f);
+  $('t-calm').lang = pageLang();
   place(f);
   $('t-n').replaceChildren(...Array.from({ length: FLIGHTS }, (_, i) => {
     const b = document.createElement('button');

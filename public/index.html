@@ -29,22 +29,22 @@
   <h1><span class="row">14</span><span class="letters"><i>A</i><b>B</b><i>C</i></span><span class="vh">Seat 14B</span></h1>
   <canvas id="way" width="1" height="1" aria-hidden="true" hidden></canvas>
   <nav id="controls" hidden>
-    <button id="b-sound" aria-pressed="true">Sound</button>
-    <button id="b-words" aria-pressed="true">Words</button>
-    <button id="b-leave">Leave</button>
+    <button id="b-sound" aria-pressed="true" data-w="sound">Sound</button>
+    <button id="b-words" aria-pressed="true" data-w="words">Words</button>
+    <button id="b-leave" data-w="leave">Leave</button>
   </nav>
 </header>
 
 <main>
   <section id="ticket" class="paper" aria-labelledby="t-goal t-line">
     <div class="print">
-      <p class="tiny top">A breathing exercise <span class="nth">Flight <span id="t-n"></span></span></p>
+      <p class="tiny top"><span data-w="exercise">A breathing exercise</span> <span class="nth"><span data-w="flight">Flight</span> <span id="t-n"></span></span></p>
       <p class="vh" id="t-route"></p>
       <p class="route" aria-hidden="true"><span id="t-from">IXM</span><span class="fly" aria-hidden="true"></span><span id="t-to">DEL</span></p>
       <dl>
         <div><dt id="t-when">Night</dt><dd id="t-of">1 of 12</dd></div>
-        <div><dt>Next to you</dt><dd id="t-name">Murugan, 61</dd></div>
-        <div><dt>Flight time</dt><dd id="t-time">2 minutes</dd></div>
+        <div><dt data-w="beside">Next to you</dt><dd id="t-name">Murugan, 61</dd></div>
+        <div><dt data-w="time">Flight time</dt><dd id="t-time">2 minutes</dd></div>
       </dl>
     </div>
     <p id="t-goal" class="hand"></p>
@@ -58,7 +58,7 @@
     <p class="hand small" id="t-speaks"></p>
     <fieldset id="s-tongue"><legend class="vh">The language they speak</legend></fieldset>
     <div class="or"><button id="b-belly" hidden><canvas width="1" height="1" aria-hidden="true"></canvas><span>Lie down, phone on your belly</span></button></div>
-    <p class="hand small" id="t-belly" hidden>On your belly it feels your real breath. Nothing to press.</p>
+    <p class="hand small" id="t-belly" data-w="belly_why" hidden>On your belly it feels your real breath. Nothing to press.</p>
     <p class="hand small" id="t-calm">Two minutes before bed, or after a workout.</p>
     <p class="tiny who" id="s-seats" aria-hidden="true">Who is in 14A?</p>
     <fieldset id="cast"><legend class="vh">Who is in 14A tonight?</legend></fieldset>
@@ -68,7 +68,7 @@
       <label><input type="checkbox" id="s-long"><span>Five minutes</span></label>
     </div>
     <p class="fine" id="t-gently" hidden></p>
-    <p class="fine">Bumpy, but nothing bad happens. Voices, ears and answers by Sarvam AI. This is practice, not medical care. Breathe softly and never force it. Dizzy? Stop, and breathe the way you normally do. Need a real person? Tele MANAS is free: <a href="tel:14416">14416</a>.</p>
+    <p class="fine" id="t-fine">Bumpy, but nothing bad happens. Voices, ears and answers by Sarvam AI. This is practice, not medical care. Breathe softly and never force it. Dizzy? Stop, and breathe the way you normally do. Need a real person? Tele MANAS is free: <a href="tel:14416">14416</a>.</p>
     <p class="fine links"><button id="b-notes" class="link">More about this</button><button id="b-log" class="link" hidden>Your logbook</button><button id="b-pack" class="link" hidden>Pack for airplane mode</button></p>
   </section>
 
@@ -94,7 +94,7 @@
       </div>
       <p class="tiny" id="ask-or">Or borrow a line</p>
       <div id="slips"></div>
-      <p class="person"><span id="ask-person"></span> Need a real person? Tele MANAS, free, any hour: <a href="tel:14416">14416</a></p>
+      <p class="person" data-w="person">Need a real person? Tele MANAS, free, any hour: <a href="tel:14416">14416</a></p>
     </form>
   </section>
 
@@ -106,11 +106,11 @@
     <canvas id="chart" height="170" aria-hidden="true"></canvas>
     <div id="l-talk" class="hand"></div>
     <p id="l-live" hidden></p>
-    <p id="l-care" hidden>If tonight was heavier than a bumpy flight, somebody real will listen. Tele MANAS, free, at any hour: <a href="tel:14416">14416</a>.</p>
+    <p id="l-care" data-w="person" hidden>If tonight was heavier than a bumpy flight, somebody real will listen. Tele MANAS, free, at any hour: <a href="tel:14416">14416</a>.</p>
     <div id="three" hidden>
-      <p class="tiny">One line, recorded three ways</p>
+      <p class="tiny" data-w="three_ways">One line, recorded three ways</p>
       <p id="three-line" class="hand"></p>
-      <div class="ways"><button type="button" data-mood="shaky">Shaky</button><button type="button" data-mood="plain">Plain</button><button type="button" data-mood="hush">Hushed</button></div>
+      <div class="ways"><button type="button" data-mood="shaky" data-w="shaky">Shaky</button><button type="button" data-mood="plain" data-w="plain">Plain</button><button type="button" data-mood="hush" data-w="hushed">Hushed</button></div>
       <p id="three-why"></p>
     </div>
     <fieldset id="felt"><legend class="tiny">And you? Since take off you feel</legend></fieldset>
@@ -124,22 +124,22 @@
       <button id="b-cal">Remind me nightly</button>
     </div>
     <div class="acts">
-      <button id="b-long">Five minutes</button>
-      <button id="b-other">Someone else</button>
-      <button id="b-save">Save as a picture</button>
+      <button id="b-long" data-w="five">Five minutes</button>
+      <button id="b-other" data-w="other">Someone else</button>
+      <button id="b-save" data-w="save">Save as a picture</button>
     </div>
     <form id="note" autocomplete="off">
-      <label for="n-text" class="tiny">One line for your logbook</label>
+      <label for="n-text" class="tiny" data-w="note">One line for your logbook</label>
       <div class="own">
-        <button type="button" id="n-mic">Speak</button>
-        <input id="n-text" maxlength="280" spellcheck="false" placeholder="how was tonight?">
-        <button type="submit">Keep it</button>
+        <button type="button" id="n-mic" data-w="speak">Speak</button>
+        <input id="n-text" maxlength="280" spellcheck="false" placeholder="how was tonight?" data-w="note_how">
+        <button type="submit" data-w="keep">Keep it</button>
       </div>
     </form>
-    <div id="kept" hidden><p>Kept: <q id="k-text" class="hand"></q> <button id="b-log2" class="link">Open your logbook</button></p><p id="k-care">If that was more than a hard day, Tele MANAS is free and somebody answers at any hour: <a href="tel:14416">14416</a>.</p></div>
+    <div id="kept" hidden><p><span data-w="kept">Kept:</span> <q id="k-text" class="hand"></q> <button id="b-log2" class="link">Open your logbook</button></p><p id="k-care" data-w="person">If that was more than a hard day, Tele MANAS is free and somebody answers at any hour: <a href="tel:14416">14416</a>.</p></div>
     <dl id="l-facts"></dl>
     <details id="recorder"><summary>Flight recorder</summary><ol></ol></details>
-    <p class="fine"><span id="l-how"></span> The passenger is fictional and the voice is AI generated. Need a real person? Tele MANAS: <a href="tel:14416">14416</a>. Something annoyed you? <a href="https://github.com/Anandb71/seat-14b/issues/new?template=flight.md" target="_blank" rel="noopener">Tell us on GitHub</a>, please.</p>
+    <p class="fine"><span id="l-how"></span> <span data-w="fiction">The passenger is fictional and the voice is AI generated.</span> <span data-w="person">Need a real person? Tele MANAS: <a href="tel:14416">14416</a>.</span> Something annoyed you? <a href="https://github.com/Anandb71/seat-14b/issues/new?template=flight.md" target="_blank" rel="noopener">Tell us on GitHub</a>, please.</p>
    </div>
   </section>
 </main>
@@ -147,15 +147,15 @@
 <div id="night" aria-hidden="true"><p class="hand"></p></div>
 
 <dialog id="help" class="paper" role="alertdialog" aria-labelledby="h-title" aria-describedby="h-body">
-  <h2 id="h-title" class="hand" tabindex="-1">Let us stop the story here.</h2>
+  <h2 id="h-title" class="hand" tabindex="-1" data-w="h_title">Let us stop the story here.</h2>
   <div id="h-body">
     <p id="h-local" class="hand"></p>
-    <p>Breathe the way you normally do. Look around and name five things you can see. If someone is nearby, talk to them.</p>
-    <p>If it does not pass, or you want to talk to a person, Tele MANAS is free, day and night, in many Indian languages.</p>
-    <p>If somebody is hurting you: <a href="tel:181">181</a> for women, <a href="tel:1098">1098</a> for children.</p>
+    <p data-w="h_breathe">Breathe the way you normally do. Look around and name five things you can see. If someone is nearby, talk to them.</p>
+    <p data-w="h_person">If it does not pass, or you want to talk to a person, Tele MANAS is free, day and night, in many Indian languages.</p>
+    <p data-w="h_hurt" data-a="181" data-b="1098">If somebody is hurting you: <a href="tel:181">181</a> for women, <a href="tel:1098">1098</a> for children.</p>
   </div>
-  <a class="go" href="tel:14416">Call 14416, Tele MANAS</a>
-  <a class="box" href="tel:112">Call 112, emergency</a>
+  <a class="go" href="tel:14416" data-w="h_call">Call 14416, Tele MANAS</a>
+  <a class="box" href="tel:112" data-w="h_112">Call 112, emergency</a>
   <div class="after"><button id="b-ok" class="link">I am all right, go back</button><button id="b-out" class="link" hidden>Leave the flight</button></div>
 </dialog>
 

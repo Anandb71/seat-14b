@@ -81,17 +81,34 @@ export function paceWords(start, end) {
   return Math.abs(start - end) < 0.5 ? `a steady ${end.toFixed(1)}` : `${start.toFixed(1)} to ${end.toFixed(1)}`;
 }
 
-const fold = (line) => line.replace(/(.{70})(?=.)/g, '$1\r\n '); // the calendar format wants short lines
+/** The calendar format wants lines of 75 bytes at most, and a letter of an Indian script takes three. */
+function fold(line) {
+  let out = '', n = 0;
+  for (const c of line) {
+    const bytes = c < '\x80' ? 1 : c < '\u0800' ? 2 : c.length > 1 ? 4 : 3;
+    if (n + bytes > 74) { out += '\r\n '; n = 1; }
+    out += c;
+    n += bytes;
+  }
+  return out;
+}
+const plain = (text) => text.replace(/[\\;,]/g, '\\$&'); // these three mean something else in there
 
 const z = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
 const wall = (d) => z(new Date(d.getTime() - d.getTimezoneOffset() * 6e4)).slice(0, -1); // the time on your own clock, also after it changes in spring
 const [CALL, WHY] = ['Seat 14B. Your neighbour is boarding.', 'Two slow minutes next to somebody who is afraid of flying.'];
 
+/** The same time tomorrow. Whoever is still awake at three gets the call at ten in the evening, because nobody wants to be woken by it. */
+export function nextEvening(now = Date.now()) {
+  const d = new Date(now + 864e5);
+  if (d.getHours() < 5) { d.setDate(d.getDate() - 1); d.setHours(22, 0, 0, 0); }
+  return d;
+}
+
 /** The same entry as a link, for people whose phone does not know what to do with a calendar file. Nothing is sent before they tap it. */
-export const googleCall = (left, when, home = location.origin) => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: CALL, details: `${WHY} ${home}/`, dates: `${wall(when)}/${wall(new Date(when.getTime() + 3e5))}`, recur: `RRULE:FREQ=DAILY;COUNT=${left}` })}`;
+export const googleCall = (left, when, link = `${location.origin}/`, [call, why] = [CALL, WHY]) => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: call, details: `${why} ${link}`, dates: `${wall(when)}/${wall(new Date(when.getTime() + 3e5))}`, recur: `RRULE:FREQ=DAILY;COUNT=${left}` })}`;
 
 /** A repeating calendar entry for the flights that are left, so they are in your own calendar and not in our database. */
-export function boardingCall(left, when, home = location.origin) {
-  const link = `${home}/`; // whoever is next is waiting there, also when you have missed a night
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', 'BEGIN:VEVENT', 'UID:tonight@seat14b', `SEQUENCE:${Math.floor(Date.now() / 60000)}`, `DTSTAMP:${z(new Date())}`, `DTSTART:${wall(when)}`, `DTEND:${wall(new Date(when.getTime() + 5 * 60000))}`, `RRULE:FREQ=DAILY;COUNT=${left}`, `SUMMARY:${CALL}`, `DESCRIPTION:${WHY} ${link}`, `URL:${link}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map((l) => `${fold(l)}\r\n`).join('');
+export function boardingCall(left, when, link = `${location.origin}/`, [call, why] = [CALL, WHY]) { // whoever is next is waiting there, also when you have missed a night
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', 'BEGIN:VEVENT', 'UID:tonight@seat14b', `SEQUENCE:${Math.floor(Date.now() / 60000)}`, `DTSTAMP:${z(new Date())}`, `DTSTART:${wall(when)}`, `DTEND:${wall(new Date(when.getTime() + 5 * 60000))}`, `RRULE:FREQ=DAILY;COUNT=${left}`, `SUMMARY:${plain(call)}`, `DESCRIPTION:${plain(why)} ${link}`, `URL:${link}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map((l) => `${fold(l)}\r\n`).join('');
 }

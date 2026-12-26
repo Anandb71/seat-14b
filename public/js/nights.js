@@ -20,14 +20,19 @@ export function arc(log, now = Date.now()) {
   return { flown, last: flown < ALL ? day : null };
 }
 
-export function arcWords(log, now = Date.now()) {
+/** The same on the page. words, lang and name come from tongue.js when the page is in another language. */
+export function arcWords(log, now = Date.now(), { words = () => '', lang } = {}) {
   const { flown, last } = arc(log, now);
+  const theirs = last ? words('arc', { a: flown, b: longDay(last, lang) }) : words('arc_all');
+  if (theirs) return theirs;
   if (!last) return 'All twelve flown. They will keep your seat for any night that needs it.';
   return `${flown} of ${ALL} flown. One a night, and the last one lands on ${longDay(last)}. If you miss a night, nothing is lost.`;
 }
 
 /** Tuesday, 6 January */
-export const longDay = (date) => date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+export const longDay = (date, lang = 'en-IN') => date.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', numberingSystem: 'latn' });
+/** 6 January */
+export const shortDay = (date, lang = 'en-IN') => date.toLocaleDateString(lang, { day: 'numeric', month: 'long', numberingSystem: 'latn' });
 
 // where these airports really are, in degrees north and east, and on which side their three letters fit
 const PLACES = { DEL: [28.57, 77.1, 0, -9], LKO: [26.76, 80.88, 0, -9], JAI: [26.82, 75.8, -1, 4], BDQ: [22.33, 73.22, -1, 4], BOM: [19.09, 72.87, 0, 18], BLR: [13.2, 77.71, 1, 4], COK: [10.15, 76.4, -1, 4], IXM: [9.83, 78.09, 1, 4] };
@@ -72,7 +77,8 @@ function drawMap(canvas, flights, tonight) {
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
 /** The map, and next to it everybody with their three flights. tonight is the flight you just took, if there is one. */
-export function nightsBlock(log, tonight) {
+export function nightsBlock(log, tonight, page = {}) {
+  const { name = (id) => CAST[id].name } = page;
   const flights = twelve(log);
   const canvas = el('canvas');
   canvas.setAttribute('aria-hidden', 'true');
@@ -82,8 +88,8 @@ export function nightsBlock(log, tonight) {
     const boxes = el('span', { className: 'boxes' }, ...mine.map((f) => el('i', { textContent: f.n, className: tonight && f.who === tonight.id && f.n === tonight.n ? 'flown now' : f.flown ? 'flown' : '' })));
     boxes.setAttribute('aria-hidden', 'true');
     const { from, to } = flight(id, 1);
-    return el('li', {}, el('b', { className: 'hand', textContent: CAST[id].name }), el('small', { textContent: `${from[1]}, ${to[1]}` }), boxes, el('span', { className: 'vh', textContent: `${done} of ${FLIGHTS} flown` }));
+    return el('li', {}, el('b', { className: 'hand', textContent: name(id) }), el('small', { textContent: `${from[1]}, ${to[1]}` }), boxes, el('span', { className: 'vh', textContent: `${done} of ${FLIGHTS} flown` }));
   }));
   document.fonts.load('700 11px "B612 Mono"').finally(() => drawMap(canvas, flights, tonight));
-  return el('div', { className: 'nights' }, canvas, people, el('p', { textContent: arcWords(log) }));
+  return el('div', { className: 'nights' }, canvas, people, el('p', { textContent: arcWords(log, Date.now(), page) }));
 }

@@ -3,7 +3,7 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, boardingCall, count as many, googleCall, km, markLast, minutes, nights, paceWords, readLog } from './log.js';
+import { addFlight, boardingCall, count as many, googleCall, km, markLast, minutes, nextEvening, nights, paceWords, readLog } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, nightsBlock, unflown } from './nights.js';
@@ -11,7 +11,7 @@ import { Mic, toBase64 } from './mic.js';
 import { fetchVoices, nextFlight, pastWith, somebodyNew } from './ticket.js';
 import { polaroid } from './print.js';
 import { stopEverything } from './talk.js';
-import { put, tag } from './tongue.js';
+import { nameOf, pageLang, pair, put, tag, word, words } from './tongue.js';
 import { $, cap, later, post, show, state, still, view } from './state.js';
 
 const firstName = (f = state.tonight) => f.name.split(' ')[0];
@@ -51,6 +51,12 @@ function paceLine(sum, name, who) {
   return `${pace} ${quick > 1 ? `A few quick ones kept ${name} up. It happens.` : `A longer breath out is what settles ${name}.`}`;
 }
 
+/** The same in the language of the page, as far as there are words for it. The numbers are always in there. */
+function paceTheirs(sum) {
+  const pace = sum.paceStart && !sum.alone ? words(cooled(sum) ? 'cooled' : 'pace', { a: sum.paceStart.toFixed(1), b: sum.paceEnd.toFixed(1) }) : '';
+  return [pace || words(sum.alone ? 'watched' : sum.listened ? 'listened' : 'longer'), pace && sum.paceEnd < 10 && words('rest'), pace && !sum.passengerAsleep && words('longer')].filter(Boolean).join(' ');
+}
+
 export function land() {
   const d = state.director;
   const who = state.tonight;
@@ -72,25 +78,26 @@ export function land() {
   later(() => {
     cardUp();
     state.title = put($('l-title'), `${who.id}.${sum.passengerAsleep ? 'asleep' : 'resting'}`, sum.passengerAsleep ? `${who.name} fell asleep next to you.` : `${who.name} was only resting, ${who.they} says.`);
-    put($('l-pace'), !sum.paceStart || sum.belly || sum.alone ? '' : cooled(sum) ? 'cooled' : 'pace', paceLine(sum, name, who), { a: sum.paceStart?.toFixed(1), b: sum.paceEnd?.toFixed(1) });
-    $('l-how').textContent = sum.belly ? 'Your breath is read from the way your belly tips the phone. That is a simple measurement and not a medical one.' : PRESSED;
+    pair($('l-pace'), paceTheirs(sum), paceLine(sum, name, who));
+    word($('l-how'), sum.belly ? '' : 'pressed', sum.belly ? 'Your breath is read from the way your belly tips the phone. That is a simple measurement and not a medical one.' : PRESSED);
     const talk = $('l-talk');
     talk.replaceChildren();
     const line = (by, { text, en }, lang) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = by; p.append(b, text + (en ? ` (${en})` : '')); if (lang) p.lang = tag(lang); talk.append(p); };
     for (const x of talked) {
       if (x.you.print) { talk.append(polaroid(x.you.print, x.you.title)); line('You held up a photo', { text: '' }); } else line('You', x.you);
-      line(name, x.them, who.lang);
+      line(nameOf(who.id).split(' ')[0], x.them, who.lang);
     }
     liveLine();
     $('l-care').hidden = !state.care;
     feltPicker($('felt'), felt);
     $('l-felt').hidden = true;
     whatNext(who, name, log.filter((f) => !f.short).length === 1, said);
-    $('l-nights').replaceChildren(nightsBlock(log, who));
+    $('l-nights').replaceChildren(nightsBlock(log, who, page()));
     fetchVoices(flight(state.next.who, state.next.n, state.tongue)); // so that the next flight starts at once, also tomorrow and without a network
     threeWays(sum, who);
     $('b-long').hidden = state.long;
-    $('l-facts').innerHTML = `<div><dt>Tonight</dt><dd>${km(sum.seconds)} km</dd></div><div><dt>This week</dt><dd>${many(minutes(log, Date.now(), 7), 'minute', 'minutes')}</dd></div><div><dt>Nights flown</dt><dd>${nights(log)}</dd></div>`;
+    const week = minutes(log, Date.now(), 7);
+    $('l-facts').innerHTML = `<div><dt>${words('tonight') || 'Tonight'}</dt><dd>${km(sum.seconds)} km</dd></div><div><dt>${words('week') || 'This week'}</dt><dd>${words('minutes', { a: week }) || many(week, 'minute', 'minutes')}</dd></div><div><dt>${words('flown') || 'Nights flown'}</dt><dd>${nights(log)}</dd></div>`;
     $('note').hidden = false;
     $('kept').hidden = true;
     $('n-text').value = '';
@@ -111,6 +118,9 @@ function cardUp() {
   buttons();
 }
 
+/** What nights.js has to know about the language of the page. */
+const page = () => ({ words, name: nameOf, lang: pageLang() });
+
 const secondNight = (log) => { if (nights(log) > Math.max(1, nights(log.slice(0, -1)))) count('another-night'); };
 
 const PRESSED = 'Pace is counted from your presses, not measured from your lungs.';
@@ -127,15 +137,15 @@ function landShort(d, who, sum) {
   later(() => {
     cardUp();
     const whispers = last === 'hush' && !sum.alone;
-    state.title = put($('l-title'), whispers ? `whisper_${who.they}` : '', whispers ? `${NUMBER[sum.spoken.length]}, and ${name} is whispering.` : last === 'shaky' ? `${name} is still holding the armrest.` : `${name} is a little calmer than before.`);
-    put($('l-pace'), whispers ? 'changed' : '', sum.alone
+    state.title = put($('l-title'), whispers ? `whisper_${who.they}` : last === 'shaky' ? 'still_shaky' : 'still_plain', whispers ? `${NUMBER[sum.spoken.length]}, and ${name} is whispering.` : last === 'shaky' ? `${name} is still holding the armrest.` : `${name} is a little calmer than before.`);
+    put($('l-pace'), whispers ? 'changed' : sum.alone ? 'watched' : 'slower', sum.alone
       ? `Nobody was breathing with ${them[1]}, so you only heard how it sounds. Hold ${touch() ? 'the lower half of the screen' : 'the space bar'} and it is your breath that does it.`
       : last === 'hush' ? `The words were the same every time. What changed ${them[0]} voice was your breath.` : `Longer breaths out are what bring ${them[0]} voice down. About four seconds in, and a little longer out.`);
-    $('l-how').textContent = PRESSED;
+    word($('l-how'), 'pressed', PRESSED);
     $('l-talk').replaceChildren();
     $('l-live').hidden = $('l-care').hidden = $('l-felt').hidden = true;
     feltPicker($('felt'), felt);
-    $('l-next').textContent = `On a whole flight ${who.they} asks you something, answers what you say, and falls asleep if you stay slow.`;
+    $('l-next').textContent = words('whole') ? '' : `On a whole flight ${who.they} asks you something, answers what you say, and falls asleep if you stay slow.`; // in the other languages the button says enough
     state.next = { who: who.id, n: who.n };
     put($('b-again'), 'whole', 'Take the whole flight');
     buttons();
@@ -143,9 +153,9 @@ function landShort(d, who, sum) {
     $('b-cal').classList.remove('go');
     $('b-night').hidden = $('b-long').hidden = true;
     $('b-other').hidden = false;
-    $('l-nights').replaceChildren(nightsBlock(log));
+    $('l-nights').replaceChildren(nightsBlock(log, undefined, page()));
     threeWays(sum, who);
-    if (new Set(sum.spoken.map((x) => x.mood)).size === 3) $('three-why').textContent = 'Same words, same Sarvam voice, recorded three ways. You have heard all three.';
+    if (new Set(sum.spoken.map((x) => x.mood)).size === 3) word($('three-why'), 'changed', 'Same words, same Sarvam voice, recorded three ways. You have heard all three.');
     recorder(sum, who);
     chart($('chart'), sum, name);
     $('l-title').focus({ preventScroll: true });
@@ -176,12 +186,14 @@ function whatNext(who, name, debut, said) {
   const open = unflown(readLog(), who.id);
   const other = (who.n >= FLIGHTS || !open) && somebodyNew(who.id);
   state.next = other ? { who: other, n: nextFlight(other) } : { who: who.id, n: nextFlight(who.id) };
-  $('l-next').textContent = other ? `That was ${name}'s last flight for now. ${CAST[other].name} is at the gate${pastWith(other).length ? ' again' : `, and ${CAST[other].they} has never flown`}.`
+  const mine = other ? 'next_other' : open ? `next${open}` : 'arc_all';
+  const news = other ? `That was ${name}'s last flight for now. ${CAST[other].name} is at the gate${pastWith(other).length ? ' again' : `, and ${CAST[other].they} has never flown`}.`
     : open ? NEXT[open](name, who) : `${name} will keep your seat. Any night you like.`;
-  put($('b-again'), other ? '' : 'again', other ? `Sit next to ${CAST[other].name}` : open ? `Take flight ${open} now` : 'Fly again now');
+  const kept = debut && said;
+  pair($('l-next'), [words(mine, { a: other && nameOf(other) }), kept && words('remembers')].filter(Boolean).join(' '), `${news}${kept ? ` ${cap(who.they)} will remember what you said.` : ''}`);
+  put($('b-again'), other ? 'sit' : 'again', other ? `Sit next to ${CAST[other].name}` : open ? `Take flight ${open} now` : 'Fly again now', { a: other && nameOf(other) });
   buttons();
   $('b-other').hidden = !!other;
-  if (debut && said) $('l-next').textContent += ` ${cap(who.they)} will remember what you said.`;
   // late in the evening the best next step is sleep, and everything else can wait
   const hour = new Date().getHours();
   const late = hour >= 21 || hour < 5;
@@ -202,9 +214,10 @@ function felt(key) {
   if (!readLog().at(-1)?.felt) count(`felt-${key}`); // the first tap of a flight, not every change of mind
   markLast({ felt: key });
   const p = $('l-felt');
-  p.textContent = key === 'tight'
+  const english = key === 'tight'
     ? 'Thank you for saying so. Slow breathing does not suit every night. Breathe the way you normally do, and stop here if you like.'
     : `${FELT[key].looser ? 'Good. That' : 'That is all right. It'} is in your logbook now. We only count how often each scribble is picked, not by whom.`;
+  word(p, key === 'tight' ? 'thanks' : 'noted', english);
   p.hidden = false;
 }
 
@@ -219,7 +232,8 @@ function threeWays(sum, who) {
   line.lang = tag(who.lang);
   line.textContent = l.text;
   if (l.en) { const s = document.createElement('small'); s.lang = 'en'; s.textContent = l.en; line.append(s); }
-  $('three-why').textContent = `Same words, same Sarvam voice. ${sum.alone ? `Nobody was breathing with ${who.they === 'he' ? 'him' : 'her'} tonight, so you heard the ${WAYS[heard.mood]} one.` : `Tonight your breathing picked the ${WAYS[heard.mood]} one.`}`;
+  const way = { shaky: 'shaky', plain: 'plain', hush: 'hushed' }[heard.mood];
+  word($('three-why'), sum.alone ? '' : 'picked_way', `Same words, same Sarvam voice. ${sum.alone ? `Nobody was breathing with ${who.they === 'he' ? 'him' : 'her'} tonight, so you heard the ${WAYS[heard.mood]} one.` : `Tonight your breathing picked the ${WAYS[heard.mood]} one.`}`, { a: words(way) });
   for (const b of $('three').querySelectorAll('button')) b.onclick = async () => { await state.cabin.wake(); state.cabin.mute(false); state.cabin.speak(clip(b.dataset.mood)); }; // asked for, so heard even if the flight was silent
 }
 
@@ -263,10 +277,10 @@ async function speakNote() {
   const mic = (state.mic = new Mic());
   try {
     b.classList.add('on');
-    b.textContent = 'Listening';
+    word(b, 'listening', 'Listening');
     const blob = await mic.listen({ most: 20 });
     if (!blob || state.screen !== 'landed') return;
-    b.textContent = 'One moment';
+    word(b, 'wait', 'One moment');
     const t0 = performance.now();
     const r = await post('/api/note', { audio: await toBase64(blob), ...(state.sum?.worked && { worked: true }) });
     const j = await r.json();
@@ -278,11 +292,11 @@ async function speakNote() {
     $('n-text').value = j.text; // shown first, so nothing is kept that you have not read
     $('n-text').focus();
   } catch {
-    $('n-text').placeholder = 'that did not work, but you can type it';
+    $('n-text').placeholder = words('failed') || 'that did not work, but you can type it';
   } finally {
     if (state.mic === mic) state.mic = null;
     b.classList.remove('on');
-    b.textContent = 'Speak';
+    word(b, 'speak', 'Speak');
   }
 }
 
@@ -301,13 +315,19 @@ export function landingButtons() {
   $('b-cal').onclick = () => {
     const { last } = arc(readLog());
     const left = last ? Math.max(1, Math.round((last - Date.now()) / 864e5)) : ALL; // from tomorrow until the day the card names. Who has heard it all may hear it all again
-    const tomorrow = new Date(Date.now() + 864e5);
-    download(new Blob([boardingCall(left, tomorrow)], { type: 'text/calendar' }), 'seat-14b.ics');
-    const a = Object.assign(document.createElement('a'), { href: googleCall(left, tomorrow), target: '_blank', rel: 'noopener', textContent: 'Google Calendar' });
-    const time = tomorrow.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-    $('l-cal').replaceChildren(`${left > 1 ? `The next ${left} evenings at ${time}` : `Tomorrow at ${time}`}: open seat-14b.ics from your downloads and save it. Or put it into `, a, '.');
+    const tomorrow = nextEvening();
+    const link = `${location.origin}/${state.tongue ? `?speak=${state.tongue}` : ''}`; // so that tomorrow the page speaks the language of tonight
+    const entry = words('call') ? [words('call'), words('call_why')] : undefined;
+    download(new Blob([boardingCall(left, tomorrow, link, entry)], { type: 'text/calendar' }), 'seat-14b.ics');
+    const time = words('cal') ? `${tomorrow.getHours() % 12 || 12}:${String(tomorrow.getMinutes()).padStart(2, '0')}` : tomorrow.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+    const [when, ics] = [document.createElement('span'), document.createElement('span')];
+    const a = Object.assign(document.createElement('a'), { href: googleCall(left, tomorrow, link, entry), target: '_blank', rel: 'noopener' });
+    word(when, left > 1 ? 'cal' : 'cal1', left > 1 ? `The next ${left} evenings, at ${time}.` : `Tomorrow, at ${time}.`, { a: left, b: time });
+    word(a, 'google', 'Put it into Google Calendar');
+    word(ics, 'ics', 'Or open seat-14b.ics from your downloads.');
+    $('l-cal').replaceChildren(when, ' ', a, '. ', ics);
     $('l-cal').hidden = false;
-    $('b-cal').textContent = 'Reminder made';
+    word($('b-cal'), 'reminded', 'Reminder made');
   };
   $('landed').addEventListener('click', (e) => { if (performance.now() - state.landedAt < 1200) { e.preventDefault(); e.stopPropagation(); } }, true);
 }
