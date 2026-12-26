@@ -52,7 +52,7 @@ export function castPicker(first) {
 /** Everything on the ticket that is there in every language. */
 function translate() {
   const { tongue } = state;
-  $('s-tongue').value = tongue;
+  document.querySelector(`#s-tongue input[value="${tongue}"]`).checked = true;
   CAST_IDS.forEach((id) => {
     const { lang, langNative } = TONGUES[tongue] || CAST[id];
     const em = document.querySelector(`#cast input[value="${id}"] ~ em`);
@@ -71,25 +71,36 @@ function translate() {
   if (care) $('t-gently').lang = tag(TONGUES[tongue].lang);
 }
 
-/** The list next to the faces, and the first ticket of the day. A language that does not arrive leaves everything as it was. */
+/** One name in the row under the faces. */
+function chip(code, words, name = '', lang = '') {
+  const label = document.createElement('label');
+  label.innerHTML = '<input type="radio" name="tongue"><span></span>';
+  const [input, span] = label.children;
+  input.value = code;
+  if (name) input.setAttribute('aria-label', `All in ${name}`);
+  span.textContent = words;
+  if (lang) span.lang = tag(lang);
+  return label;
+}
+
+/** Every language in its own letters, and the first ticket of the day. A language that does not arrive leaves everything as it was. */
 export async function tonguePicker(first, n) {
   const list = $('s-tongue');
-  for (const [code, t] of Object.entries(TONGUES)) {
-    const o = document.createElement('option');
-    o.value = code;
-    o.textContent = `all in ${t.langNative}${t.langNative === t.langName ? '' : `, ${t.langName}`}`;
-    list.append(o);
-  }
+  const { en, ...indian } = TONGUES;
+  const or = document.createElement('i');
+  or.textContent = 'or all in';
+  list.append(chip('', 'each in their own'), or, ...Object.entries({ ...indian, en }).map(([code, t]) => chip(code, t.langNative, t.langName, t.lang)));
+  const chosen = () => list.querySelector(':checked')?.value;
   const change = async (tongue, keep) => {
     const here = await fetchWords(tongue).then(() => true, () => false);
-    if (state.screen !== 'ticket' || (keep && list.value !== tongue)) return; // they are in the air by now, or they have picked another one
+    if (state.screen !== 'ticket' || (keep && chosen() !== tongue)) return; // they are in the air by now, or they have picked another one
     if (here) speak(tongue, { keep });
     translate();
     packButton();
     choose(state.who, state.n);
     if (!here) $('t-calm').textContent = $('live').textContent = 'That language needs a network the first time. Try again when there is one.';
   };
-  list.onchange = () => change(list.value, true);
+  list.onchange = () => change(chosen(), true);
   const usually = usual();
   translate();
   choose(first, n, !usually); // at once, so that nobody looks at an empty ticket. The voices wait until we know in which language

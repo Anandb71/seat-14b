@@ -6,6 +6,7 @@ const WORDS = 'seat14b.words'; // the dubs. Everybody only needs one of them, so
 const FILES = [
   '/', '/style.css', '/manifest.webmanifest', '/plane.svg', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-mask.png', '/apple-touch-icon.png',
   '/fonts/b612mono.woff2', '/fonts/b612mono-bold.woff2', '/fonts/kalam.woff2', '/fonts/kalam-bold.woff2', '/fonts/kavivanar.woff2', '/fonts/chilanka.woff2',
+  ...['ta', 'ml', 'bn', 'gu', 'pa', 'or', 'te', 'kn'].map((t) => `/fonts/name-${t}.woff2`),
   ...['belly', 'breath', 'care', 'cast', 'count', 'director', 'felt', 'ink', 'landing', 'log', 'logbook', 'main', 'mic', 'nights', 'pack', 'paper', 'passenger', 'scene', 'sound', 'state', 'stub', 'talk', 'ticket', 'tilt', 'tongue'].map((f) => `/js/${f}.js`),
   ...['murugan', 'iqbal', 'leela', 'naina', 'crew'].flatMap((who) => [`/js/cast/${who}.js`, `/voice/${who}.json`]),
 ];
