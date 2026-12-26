@@ -2,7 +2,7 @@
 
 **The passenger next to you has never flown before. Breathe slowly and they will copy you.**
 
-A breathing habit for people who never keep one. Two minutes a night, before bed or straight from the gym, for twelve nights.
+A New Year resolution you can finish: two minutes of slow breathing a night, straight from the gym or before bed, for twelve nights. Made for people who never keep a breathing habit.
 
 ### [Take your seat: seat-14b.vercel.app](https://seat-14b.vercel.app)
 
@@ -28,7 +28,7 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track, with eight Sarva
 
 ## Why
 
-Breathing slowly for two minutes is about the easiest resolution there is, and one of the first to go. In 2019 a study looked at 93 popular mental health apps on Android. On day thirty the typical app was still opened by 3.3 percent of its users. For the ones built around breathing exercises it was **0.0 percent** [1].
+Breathing slowly for two minutes is about the easiest resolution there is, and one of the first to go. In 2019 a study looked at 93 popular mental health apps on Android. On day thirty the typical app was still opened by 3.3 percent of its users. For the ones built around breathing exercises it was **0.0 percent** [1]. That is a pity, because such exercises do help a little: a review of 12 trials found a small to medium effect on stress [2].
 
 Most breathing apps give you a circle to follow. This one gives you somebody who needs you to slow down, and four things that are there to make it a habit:
 
@@ -44,7 +44,7 @@ Whether that brings people back is the bet. I have not tested it yet, and the ap
 ## Try it
 
 1. **Half a minute.** Open [the link](https://seat-14b.vercel.app) with the sound on and take *Three breaths* under the big button. Hold for four seconds, let go for five. Murugan says one sentence on every breath out: shaking, then plain, then whispering.
-2. **After a workout.** Do twenty squats, then take *I just worked out*. It starts as fast as you are really breathing and gets a little slower with every breath. The card at the end says where you came in and where you landed.
+2. **After a workout.** Do twenty squats, then take the red button, *I just worked out*. It starts as fast as you are really breathing and gets a little slower with every breath. The card at the end says where you came in and where you landed.
 3. **A whole flight.** When he asks you something, speak or type in English or any of the 22 Indian languages that Saaras knows. Try `my grandmother made two samosas and one is for you`, or in Bengali `আমার মা ইলিশ মাছ রান্না করে বসে আছে` (my mother has cooked hilsa and is waiting).
 4. **Show him something.** *Show a photo* takes your dinner, your medal, the display of the treadmill or a page of your handwriting. It turns into an ink drawing in your hand, and he says what he thinks of it. [Fifteen seconds of it](https://seat-14b.vercel.app/film/alive.mp4).
 5. **In another language.** Everybody [in Bengali](https://seat-14b.vercel.app/?speak=bn), [in Marathi](https://seat-14b.vercel.app/?speak=mr) or [in Telugu](https://seat-14b.vercel.app/?speak=te).
@@ -100,7 +100,7 @@ All of it, each with its method, its misses and what not to trust: [docs](docs/R
 ## What it does not do
 
 * It does not measure your breath. It counts how long you hold and let go, and the card says so. On a phone you can also lie down and put it on your belly, and it feels you breathe by the way it tips. That is new and has only met recordings so far.
-* It is practice, not treatment. The evidence for slow breathing is mixed: a review of 12 trials found a small to medium effect on stress [2], and a blinded trial with 400 people found no difference to a placebo pace [3]. Sessions under five minutes did worse in a review of 58 trials [4], so there is a five minute flight too.
+* It is practice, not treatment. The evidence for slow breathing is mixed: next to the review of 12 trials above there is a blinded trial with 400 people that found no difference to a placebo pace [3]. Sessions under five minutes did worse in a review of 58 trials [4], so there is a five minute flight too.
 * After a workout it is a way to come down and not a faster recovery [5].
 * Nobody who grew up with the ten dubbed languages has read their lines yet, and nobody listened to the recordings with headphones on. Programs checked them. If your grandmother would never say it like that, please [tell us](https://github.com/Anandb71/seat-14b/issues).
 * Calming a character by breathing is not a new idea. Sesame Street has a lovely app for children, and At Ease on itch.io lets you guide somebody through a panic attack. I have not found one with a grown stranger whose voice you hear settling, and who answers what you say.

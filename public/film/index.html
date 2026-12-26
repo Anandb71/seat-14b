@@ -20,7 +20,10 @@
 <body>
 <main>
   <h1>Seat 14B</h1>
-  <video controls playsinline preload="metadata" poster="/film/poster.jpg" src="/film/seat-14b.mp4"></video>
+  <video controls playsinline preload="metadata" poster="/film/poster.jpg">
+    <source src="/film/seat-14b-1080p.mp4" type="video/mp4" media="(min-width: 900px)">
+    <source src="/film/seat-14b.mp4" type="video/mp4">
+  </video>
   <p class="row"><span>Sound on, please.</span> <a href="/">Now take your own seat</a></p>
 </main>
 </body>
