@@ -1,6 +1,13 @@
-// Counts flights, not people. When somebody takes off, has taken three breaths, answers, lands, or comes back on another
-// night, a tiny file is fetched, and the host knows how often it was asked for. That is how we learn where people stop.
-// No cookies, no ids, and nothing about you or what you said.
+// Counts flights, not people. When somebody takes off, has taken three breaths, answers, lands, picks a scribble or comes
+// back on another night, a tiny file is fetched, and the host knows how often it was asked for. That is how we learn where
+// people stop, and whether it does them any good. No cookies, no ids, and nothing about you or what you said.
+export const COUNTED = [
+  'takeoff', 'breathing', 'answered', 'landed', 'another-night',
+  'three', 'landed-three', // only three breaths
+  'takeoff-belly', 'belly-found', 'belly-lost', 'landed-belly',
+  'felt-tight', 'felt-same', 'felt-loose', 'felt-easy',
+];
+
 export function count(what) {
   if (navigator.webdriver) return; // our own tests are not passengers
   try { fetch(`/count/${what}.txt`, { cache: 'no-store', keepalive: true }).catch(() => {}); } catch {}

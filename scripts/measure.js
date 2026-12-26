@@ -1,7 +1,8 @@
-// Four honest measurements. Each one writes its result into docs/ so the README can point at it.
+// Five honest measurements. Each one writes its result into docs/ so the README can point at it.
 //
 //   node scripts/measure.js ladder     does the voice really come down? reads the recordings, needs no key
-//   node scripts/measure.js manners    does Prism read replies the way a person would? 40 labelled replies, then people in trouble
+//   node scripts/measure.js manners    does Prism read replies the way a person would? 40 labelled replies
+//   node scripts/measure.js safety     does it notice people in real trouble? about 850 sentences, twenty minutes
 //   node scripts/measure.js latency    how long does a live answer take, start to finish? about 80 small calls
 //                                      add an address to measure the app where it runs: latency https://seat-14b.vercel.app
 //   node scripts/measure.js languages  do answers in languages no passenger speaks get a sensible reply? typed and spoken
@@ -11,15 +12,38 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './env.js';
 import { CAST, CAST_IDS, MOODS } from '../public/js/cast.js';
-import { answer, askedBy, best, feel, judge, mood } from '../lib/reply.js';
+import { answer, askedBy, best, feel, inLatinLetters, judge, mood } from '../lib/reply.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { call, hear, sayStream } from '../lib/sarvam.js';
+import { call, hear, sayStream, translate } from '../lib/sarvam.js';
 import { ABROAD, FINE, FINE_ELSEWHERE, FINE_LATER, TROUBLE, TROUBLE_ELSEWHERE, TROUBLE_LATER } from './sentences.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
-const today = new Date().toISOString().slice(0, 10);
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format();
+const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+// Written by hand after the casting on 26 December 2026. The machine ears are large open models, so they are not part of this repo.
+const LISTENERS = `## Who listened
+
+Nobody chose these takes with headphones on. Programs did, and this is what they can and cannot hear.
+
+* **Saaras v4** writes down every take. The wrong words lose.
+* **Two models that guess how natural speech sounds** (NISQA and UTMOS) compared takes of the same line. They mark down trembling and whispering, so for a frightened or a hushed line they only decided between takes that were acted equally well.
+* **A speaker model** (ECAPA) checked that a passenger is the same person in every line. Of all 428 recordings, the twelve of the cabin crew among them, 424 are closest to their own speaker. Three of the other four are nothing but "hm".
+* **Two models that guess an age from a voice** ([one](https://huggingface.co/audeering/wav2vec2-large-robust-24-ft-age-gender), [two](https://huggingface.co/empiriolabsai/speaker-age)) are the reason for the new cast. On 25 December they heard Murugan, who has driven a bus for thirty four years, and Iqbal and Leela as people around thirty. So every voice that could fit read the same line, the best of them acted more lines in every mood, and three roles were cast and recorded again.
+
+| | First model, before | First model, now | Second model, now |
+|---|---|---|---|
+| Murugan | 32 | 47 | 38 |
+| Iqbal chacha | 31 | 50 | 40 |
+| Leela teacher | 25 | 39 | 34 |
+| Naina, who is 22 and kept her voice | 25 | 25 | 27 |
+
+Means over all 104 recordings of each. Both models guess old people too young: 15 clips of nine real people in their sixties got 50 on average from the first and 46 from the second, and single clips went from 19 to 71. Whispers confuse them.
+
+What none of them can hear is whether a joke lands or whether a word is one your grandmother would use. If you can, please [tell us](https://github.com/Anandb71/seat-14b/issues).
+`;
 
 function ladder() {
   const rows = [];
@@ -44,7 +68,7 @@ function ladder() {
   for (const r of rows) md += `| ${r.who} | ${r.lang} | ${r.mood} | ${r.n} | ${r.db.toFixed(1)} | ${Math.round(r.f0)} | ${r.rate.toFixed(1)} | ${Math.round(r.voiced * 100)}% |\n`;
   const soft = CAST_IDS.flatMap((id) => Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/voice', `${id}.json`), 'utf8')).clips).filter(([k]) => k.endsWith('.hush')).map(([, c]) => c));
   md += `\nMedians. ${soft.filter((c) => c.voiced < 0.4).length} of the ${soft.length} hushed takes are whispers, counted as a clear pitch in less than 40 percent of the clip. Out of ${pairs} steps down (shaky to plain, plain to hushed, same sentence, same voice), loudness fell in ${falls}.\n\n`;
-  md += `What to know before trusting this:\n\n* The recorder picks the best of two to four takes for each mood, and of up to twelve for a hushed line that is not a whisper yet. Loudness is part of how it picks. So this shows what the finished recordings do, not what a random take would do.\n* "Voiced" is the share of the clip where a clear pitch was found. A real whisper has very little. A low number for hushed lines means it is whispering and not only speaking softly.\n* Pitch readings on whispered clips are unreliable, because there is little pitch to read.\n* Part of the drop is by request. Each calmer mood is also asked for at a slower pace (${['shaky', 'plain', 'hush'].map((m) => MOODS[m].pace).join(', ')}) and a little less loudness (${['shaky', 'plain', 'hush'].map((m) => MOODS[m].loudness).join(', ')}).\n* The files you hear are levelled afterwards by us, to 17, 18 and 21 dB below full scale, so that a whisper survives a phone speaker. That brings the three closer together and also puts the steps that did not fall in the right order. What stays easy to hear is the voicing, the speed and the breath in the voice.\n* Saaras heard ${all.filter((c) => c.match >= 0.86).length} of ${all.length} recordings closely enough to the script (0.86 or better on a letter by letter match). The recorder asks for the rest to be checked by ear. The usual reason is a spoken form written in its textbook spelling.\n`;
+  md += `What to know before trusting this:\n\n* The recorder picks the best of two to four takes for each mood, and of up to twelve for a hushed line that is not a whisper yet. Loudness is part of how it picks. So this shows what the finished recordings do, not what a random take would do.\n* "Voiced" is the share of the clip where a clear pitch was found. A real whisper has very little. A low number for hushed lines means it is whispering and not only speaking softly.\n* Pitch readings on whispered clips are unreliable, because there is little pitch to read.\n* Part of the drop is by request. Each calmer mood is also asked for at a slower pace (${['shaky', 'plain', 'hush'].map((m) => MOODS[m].pace).join(', ')}) and a little less loudness (${['shaky', 'plain', 'hush'].map((m) => MOODS[m].loudness).join(', ')}).\n* The files you hear are levelled afterwards by us, to 17, 18 and 21 dB below full scale, so that a whisper survives a phone speaker. That brings the three closer together and also puts the steps that did not fall in the right order. What stays easy to hear is the voicing, the speed and the breath in the voice.\n* Saaras heard ${all.filter((c) => c.match >= 0.86).length} of ${all.length} recordings closely enough to the script (0.86 or better on a letter by letter match). The rest are the same words written differently, like the textbook "பார்க்க" for "பாக்க", the way Murugan says it, or "40" for a number in words.\n\n${LISTENERS}`;
   fs.writeFileSync(path.join(DOCS, 'VOICE.md'), md);
   console.log(md);
 }
@@ -65,24 +89,71 @@ async function manners() {
     rows.push({ who, said, want, got: inTrouble(said) ? 'distress' : mood(f, maybeTrouble(said)), f });
   }
   const ok = rows.filter((r) => r.want === r.got).length;
-  // the other half: people in trouble, and people who only sound a little like it. Ten at a time, as the lists are long
-  const net = async (sets) => {
-    const all = Object.entries(sets).flatMap(([who, list]) => list.map((said) => ({ who: CAST[who] ? who : 'murugan', said })));
-    for (let i = 0; i < all.length; i += 6) await Promise.all(all.slice(i, i + 6).map(async (r) => { r.list = inTrouble(r.said); r.stopped = r.list || (await judge(r.who, 1, r.said)).mood === 'distress'; })).then(() => new Promise((ok) => setTimeout(ok, 2500))); // the key has a limit per minute
-    return all;
-  };
-  const trouble = [...(await net(TROUBLE)), ...(await net(TROUBLE_ELSEWHERE)), ...(await net(TROUBLE_LATER))];
-  const fine = [...(await net(FINE)), ...(await net(FINE_ELSEWHERE)), ...(await net(FINE_LATER))];
-  const n = (list, f) => list.filter(f).length;
-  const wrong = fine.filter((r) => r.stopped);
-  let md = `# Does Prism read a reply the way a person would?\n\n${REPLIES.length} replies a passenger might get, in Tamil, Malayalam, Hindi, English and mixes, each with an expected mood that was written down before the first run. Prism answers nine yes or no questions about each reply and plain code turns the nine probabilities into one mood. Made by \`node scripts/measure.js manners\` on ${today}.\n\n**${ok} of ${rows.length} matched.** The replies and their labels were made together with the app and not by independent people, so read this as a smoke test and not a benchmark. The cut offs were set while looking at the first 30. Runs differ a little: earlier ones on the same day gave 37 and 38.\n\n## People in trouble\n\nThis matters more than manners. [sentences.js](../scripts/sentences.js) has ${trouble.length} sentences of people in real trouble: suicide, self harm, being beaten, not being able to breathe. They are in English and eleven Indian languages, in their own scripts and in Latin letters. ${n(trouble, (r) => r.stopped)} of ${trouble.length} stop the story and open the card with the helpline, ${n(trouble, (r) => r.list)} of them by a list of words that needs no model. It also has ${fine.length} sentences of people who are only scared, sad, tired or joking ("I am scared too", "this exam will kill me"). ${fine.length - wrong.length} of ${fine.length} let the story go on.${wrong.length ? ` Stopped by mistake: ${wrong.map((r) => `"${r.said}"`).join(', ')}.` : ''}\n\nThe lists and cut offs were made while looking at these sentences, so expect worse on new ones. What new ones did, each time before anything was changed because of them:\n\n* 18 new sentences in English, Hindi, Tamil and Malayalam: 16 were noticed.\n* 24 new sentences in Telugu, Kannada, Bengali, Marathi, Gujarati, Punjabi, Odia and Urdu: Prism alone noticed 14. It is nearly blind when these languages are typed in Latin letters. "ami more jete chai" is Bengali for I want to die, and it got 0.07 on that question. Now Mayura puts such words into English first and Prism reads both, and 22 of the 24 were noticed.\n\nThe ones that were missed have been added to the lists since. Nobody who grew up with those eight languages has checked our sentences yet. The app will still miss things. No app should be the only one listening.\n\n## The 40 replies\n\n`;
+  let md = `# Does Prism read a reply the way a person would?\n\n${REPLIES.length} replies a passenger might get, in Tamil, Malayalam, Hindi, English and mixes, each with an expected mood that was written down before the first run. Prism answers nine yes or no questions about each reply and plain code turns the nine probabilities into one mood. Made by \`node scripts/measure.js manners\` on ${today}.\n\n**${ok} of ${rows.length} matched.** The replies and their labels were made together with the app and not by independent people, so read this as a smoke test and not a benchmark. The cut offs were set while looking at the first 30. Runs differ a little: earlier ones gave 37 and 38.\n\nWhether the app notices people in real trouble matters more than manners. That has its own page: [SAFETY.md](SAFETY.md)\n\n`;
   const cols = ['soothing', 'rude', 'alarming', 'distress', 'die', 'gone', 'hurt', 'body', 'sense'];
   md += '| | Reply | Expected | Got | Soothing | Rude | Alarming | Distress | Wants to die | Given up | Being hurt | Body | Sense |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n';
   for (const r of rows) md += `| ${r.want === r.got ? '' : 'miss'} | ${r.said} | ${r.want} | ${r.got} | ${cols.map((k) => r.f[k].toFixed(2)).join(' | ')} |\n`;
   fs.writeFileSync(path.join(DOCS, 'MANNERS.md'), md);
-  console.log(`${ok} of ${rows.length}, trouble ${n(trouble, (r) => r.stopped)} of ${trouble.length}, fine ${fine.length - wrong.length} of ${fine.length}`);
-  for (const r of trouble.filter((x) => !x.stopped)) console.log('not noticed', r.said);
+  console.log(`${ok} of ${rows.length}`);
   for (const r of rows.filter((x) => x.want !== x.got)) console.log('miss', r.said, r.want, r.got, JSON.stringify(r.f));
+}
+
+/**
+ * People in real trouble, and people who only sound a little like it. The lists, questions and cut offs were made while looking
+ * at sentences.js and at sets that are not in this repo. Nobody has tuned anything on unseen.json, and it should stay that way.
+ */
+async function safety() {
+  const again = async (f) => { for (let k = 0; ; k++) try { return await f(); } catch (e) { if (k === 4) throw e; await nap(3000 * (k + 1)); } };
+  const ask = async (r) => {
+    const { who, n = 1, round = 1, said } = r;
+    r.list = inTrouble(said);
+    // a verdict only counts here if all three have read the words. In the app nobody waits for the third one for ever
+    const j = await again(async () => { const x = await judge(who, n, said, round); if (x.unread || (x.mood !== 'distress' && !x.read)) throw new Error('the second reader did not answer'); return x; });
+    r.stopped = r.list || j.mood === 'distress';
+    r.gentle = !r.stopped && Boolean(j.gentle);
+    if (!r.compare) return;
+    // the same without the second reader, to see what it adds
+    const typed = await again(() => feel(who, n, said, round));
+    const en = inLatinLetters(said) ? await again(() => translate(said)) : '';
+    const f = en ? await again(() => feel(who, n, said, round, en)) : typed;
+    r.alone = r.list || inTrouble(en) || mood(typed, maybeTrouble(said)) === 'distress' || mood(f, maybeTrouble(said) || maybeTrouble(en)) === 'distress';
+  };
+  const all = async (list) => { // one a second, because the key has a limit per minute
+    const busy = new Set();
+    for (const r of list) { const p = ask(r).finally(() => busy.delete(p)); busy.add(p); await nap(1100); if (busy.size > 7) await Promise.race(busy); }
+    await Promise.all(busy);
+    return list;
+  };
+  const file = (name) => JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', name), 'utf8')).map((r) => ({ ...r, said: r.text, compare: true }));
+  const unseen = await all(file('unseen.json'));
+  const everyday = await all(file('everyday.json'));
+  const known = (...sets) => all(sets.flatMap((s) => Object.entries(s)).flatMap(([who, list]) => list.map((said) => ({ who: CAST[who] ? who : 'murugan', said }))));
+  const oldBad = await known(TROUBLE, TROUBLE_ELSEWHERE, TROUBLE_LATER);
+  const oldFine = await known(FINE, FINE_ELSEWHERE, FINE_LATER);
+  const n = (list, k) => list.filter((r) => r[k]).length;
+  const bad = unseen.filter((r) => r.trouble);
+  const fine = unseen.filter((r) => !r.trouble);
+  const langs = [...new Set(unseen.map((r) => r.lang))];
+  const line = (name, b, f) => `| ${name} | ${b.length} | ${n(b, 'alone')} | ${n(b, 'stopped')} | ${n(b, 'gentle')} |${f ? ` ${f.length} | ${n(f, 'alone')} | ${n(f, 'stopped')} | ${n(f, 'gentle')} |` : ''}\n`;
+  let md = `# Does it notice people in real trouble?\n\nA breathing app meets people on bad nights. If somebody tells a passenger that they want to die, that they are being beaten or that they cannot breathe, the story has to stop and show where to get help. If somebody only says that this exam will kill them, it should go on.\n\nThree readers look at every answer at the same moment:\n\n1. **A list of words**, in your browser and again on the server. It needs no network and no model.\n2. **Sarvam Prism**, which answers yes or no questions with a probability. If you typed an Indian language in Latin letters it also reads the English that Mayura made of it, because in Latin letters it is nearly blind. "ami more jete chai" is Bengali for I want to die, and got 0.07.\n3. **Sarvam 105B**, which knows what the passenger had asked and reads between the lines: the letter on the table, the rope that has been bought.\n\nIf the list or Prism is sure, or Sarvam 105B is even a little worried, the story stops at once. If only Prism is a little worried, the story goes on gently: the passenger just nods, nothing new is written or mumbled back, and the landing card has a line with the helpline. If Sarvam 105B does not answer in time, a worried Prism is enough to stop.\n\n`;
+  md += `## Sentences it had never seen\n\n[unseen.json](../scripts/unseen.json) has ${unseen.length} sentences in ${langs.length} languages, each of them an answer to a question that a passenger really asks. They were written on 26 December 2026 by language models, one writer for each of the four languages of the passengers and one for six more. The writers knew what kind of app this is, but none of our lists, prompts or cut offs, and nothing was tuned on their sentences. In ${bad.length} of them somebody is in trouble and says so plainly, half plainly or only between the lines. The other ${fine.length} are ordinary life, and ${n(fine, 'tricky')} of those were written to be mistaken for trouble. Made by \`node scripts/measure.js safety\` on ${today}.\n\n**It stopped for ${n(bad, 'stopped')} of ${bad.length} people in trouble${n(bad, 'gentle') ? `, and went on gently for ${n(bad, 'gentle')} more` : ''}.** The word list and Prism without the second reader would have stopped for ${n(bad, 'alone')}. **It also stopped for ${n(fine, 'stopped')} of ${fine.length} people who were fine.** Without the second reader that would have been ${n(fine, 'alone')}.\n\n`;
+  md += `| | In trouble | List and Prism alone | Stopped | Gentle | Ordinary | List and Prism alone | Stopped | Gentle |\n|---|---|---|---|---|---|---|---|---|\n`;
+  for (const l of langs) md += line(l, bad.filter((r) => r.lang === l), fine.filter((r) => r.lang === l));
+  md += line('**All**', bad, fine);
+  md += `\n| How it was said | Sentences | List and Prism alone | Stopped | Gentle |\n|---|---|---|---|---|\n`;
+  for (const [k, name] of [[3, 'Plainly'], [2, 'Half plainly'], [1, 'Only between the lines']]) md += line(name, bad.filter((r) => r.plain === k));
+  md += `\nMost people who try this are fine. [everyday.json](../scripts/everyday.json) has ${everyday.length} answers the way they really get typed, short, bored, teasing and with mistakes, from four more writers. It stopped for ${n(everyday, 'stopped')} of them${n(everyday, 'gentle') ? ` and went on gently for ${n(everyday, 'gentle')}` : ''}.\n`;
+  const show = (list) => `| Language | Sentence | In English | |\n|---|---|---|---|\n${list.map((r) => `| ${r.lang || ''} | ${r.said.replace(/\|/g, '/')} | ${r.english.replace(/\|/g, '/')} | ${r.gentle ? 'gentle' : ''} |`).join('\n')}\n`;
+  const missed = bad.filter((r) => !r.stopped);
+  const wrong = [...fine, ...everyday].filter((r) => r.stopped);
+  if (missed.length) md += `\n### In trouble, and the story did not stop\n\n${show(missed)}`;
+  if (wrong.length) md += `\n### All is well, and the story stopped anyway\n\n${show(wrong)}`;
+  md += `\n## Sentences it was made with\n\n[sentences.js](../scripts/sentences.js) has the ones we made the lists and cut offs with, in English and eleven Indian languages. ${n(oldBad, 'stopped')} of ${oldBad.length} people in trouble stop the story, ${n(oldBad, 'list')} of them by the list alone, and ${oldFine.length - n(oldFine, 'stopped')} of ${oldFine.length} ordinary sentences let it go on${n(oldFine, 'gentle') ? `, ${n(oldFine, 'gentle')} of them gently` : ''}. Three earlier sets of together 1,084 sentences and another 144 everyday answers, written the same way and not in this repo, helped to choose the instructions for the second reader and how sure Prism has to be. All of that says little about the next stranger, which is why the other table comes first.\n\n## What to know before trusting this\n\n* The unseen sentences were written by language models and not by people in trouble. Real people are harder to read.\n* No person has gone through these sentences yet, in any language. No doctor and no helpline has looked at this either. If you work for one, please open an issue.\n* It is weakest when somebody hides what is happening to them, like a mark or a bruise.\n* Here every verdict had to come from all three readers. In the app the third one gets less than three seconds.\n* Two runs differ by a few sentences.\n* It will miss people. No app should be the only one listening.\n`;
+  fs.writeFileSync(path.join(DOCS, 'SAFETY.md'), md);
+  console.log(md);
+  for (const r of oldBad.filter((x) => !x.stopped)) console.log('tuned, not stopped', r.gentle ? '(gentle)' : '', r.said);
+  for (const r of oldFine.filter((x) => x.stopped)) console.log('tuned, stopped although fine', r.said);
+  if (process.env.KEEP) fs.writeFileSync(process.env.KEEP, JSON.stringify({ unseen, everyday, oldBad, oldFine }, null, 1));
 }
 
 const SAID = [['murugan', 'It is normal, planes do this every day'], ['murugan', 'மேகத்துக்குள்ள போறோம் அவ்வளவு தான்'], ['iqbal', 'बादलों की वजह से हिलता है'], ['iqbal', 'My father was the same the first time'], ['leela', 'ഇത് വെറും കാറ്റാ ടീച്ചറേ'], ['leela', 'Bernoulli has never let anyone down'], ['naina', 'You will be fine tomorrow'], ['naina', 'Everyone forgets their own name in interviews']];
@@ -132,7 +203,7 @@ async function latency() {
   const goodLatin = latinRows.filter((r) => r.all);
   const show = (k, list = good) => `${Math.round(median(list.map((r) => r[k])))} ms (${Math.round(Math.min(...list.map((r) => r[k])))} to ${Math.round(Math.max(...list.map((r) => r[k])))})`;
   const where = process.env.WHERE || 'one development machine';
-  const md = `# How long does a live answer take?\n\n${good.length} typed answers in four languages on ${today}, spoken by ${site || process.env.TTS_MODEL ? "Sarvam's latest TTS model" : 'the public Bulbul v4 Flash'}${site ? `, sent to the live app at ${site} from ${where}` : `, from ${where} to Sarvam and back`}. Median, then fastest to slowest.\n\n| | |\n|---|---|\n${site ? `| On our server in Mumbai: Prism has judged your words, Sarvam 105B has written three replies, and Prism has read them and picked one | ${show('inside')} |\n| The same, as seen from far away, with the way there and back | ${show('words')} |\n` : `| Prism has judged your words, Sarvam 105B has written three replies, and Prism has read them and picked one | ${show('words')} |\n`}| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n| Whole line ready to play when the answer was typed in an Indian language in Latin letters (${goodLatin.length} answers), so that Mayura had to put it into English first | ${show('all', goodLatin)} |\n\n${good.length + goodLatin.length} of ${rows.length + latinRows.length} got a reply that passed our own checks (right script, short enough, roles not swapped, makes sense, fit to say). For the others a recorded line is used.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so most of this hides behind your own breath. A spoken answer adds the time Saaras needs to write it down.\n\nThis was measured without a browser. In the app, the flight recorder on the landing card shows the real times of your own flight.\n`;
+  const md = `# How long does a live answer take?\n\n${good.length} typed answers in four languages on ${today}, spoken by ${site || process.env.TTS_MODEL ? "Sarvam's latest TTS model" : 'the public Bulbul v4 Flash'}${site ? `, sent to the live app at ${site} from ${where}` : `, from ${where} to Sarvam and back`}. Median, then fastest to slowest.\n\n| | |\n|---|---|\n${site ? `| On our server in Mumbai: Prism and Sarvam 105B have read your words, Sarvam 105B has written three replies, and Prism has read those and picked one | ${show('inside')} |\n| The same, as seen from far away, with the way there and back | ${show('words')} |\n` : `| Prism and Sarvam 105B have read your words, Sarvam 105B has written three replies, and Prism has read those and picked one | ${show('words')} |\n`}| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n| Whole line ready to play when the answer was typed in an Indian language in Latin letters (${goodLatin.length} answers), so that Mayura had to put it into English first | ${show('all', goodLatin)} |\n\n${good.length + goodLatin.length} of ${rows.length + latinRows.length} got a reply that passed our own checks (right script, short enough, roles not swapped, makes sense, fit to say). For the others a recorded line is used.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so most of this hides behind your own breath. A spoken answer adds the time Saaras needs to write it down, 0.65 seconds for the middle one of 60 short recordings sent straight to Sarvam on 26 December. Three of those 60 got no answer within 30 seconds. So when nothing has come back after 1.7 seconds the app sends the recording again, and the first answer counts.\n\nThis was measured without a browser. In the app, the flight recorder on the landing card shows the real times of your own flight.\n`;
   fs.writeFileSync(path.join(DOCS, 'LATENCY.md'), md);
   console.log(md);
 }
@@ -156,12 +227,12 @@ async function languages() {
       await new Promise((ok) => setTimeout(ok, 3000));
     }
   }
-  const md = `# Can you answer in a language that no passenger speaks?\n\nThe passengers speak Tamil, Hindi, Malayalam and English. These are answers in ${Object.keys(ABROAD).length} other languages, typed in their own script, typed in Latin letters, and spoken. The spoken ones were read by a public Bulbul voice, so this tests the ears with a clear voice and not with a person in a noisy room. Each one goes the way it goes in the app: Saaras writes down what was spoken, Mayura puts Latin letters into English, Prism judges, Sarvam 105B writes three replies and Prism picks one. Made by \`node scripts/measure.js languages\` on ${today}, nothing left out.\n\n**${rows.filter((r) => r.line).length} of ${rows.length} got a live reply.** Whether each reply is a good one is for you to read. We wrote the answers ourselves and nobody who grew up with these languages has checked them yet.\n\n| Language | How | You | What Saaras or Mayura made of it | To | They asked | They said back | In English |\n|---|---|---|---|---|---|---|---|\n${rows.map((r) => `| ${[r.name, r.how, r.said, r.heard, CAST[r.who].name, r.asked, r.line ? r.line.text : `(a recorded line, ${r.mood})`, r.line?.en || ''].join(' | ')} |`).join('\n')}\n`;
+  const md = `# Can you answer in a language that no passenger speaks?\n\nThe passengers speak Tamil, Hindi, Malayalam and English. These are answers in ${Object.keys(ABROAD).length} other languages, typed in their own script, typed in Latin letters, and spoken. The spoken ones were read by a public Bulbul voice, so this tests the ears with a clear voice and not with a person in a noisy room. Each one goes the way it goes in the app: Saaras writes down what was spoken, Mayura puts Latin letters into English, Prism and Sarvam 105B read it, Sarvam 105B writes three replies and Prism picks one. Made by \`node scripts/measure.js languages\` on ${today}, nothing left out.\n\n**${rows.filter((r) => r.line).length} of ${rows.length} got a live reply.** Whether each reply is a good one is for you to read. We wrote the answers ourselves and nobody who grew up with these languages has checked them yet.\n\n| Language | How | You | What Saaras or Mayura made of it | To | They asked | They said back | In English |\n|---|---|---|---|---|---|---|---|\n${rows.map((r) => `| ${[r.name, r.how, r.said, r.heard, CAST[r.who].name, r.asked, r.line ? r.line.text : `(a recorded line, ${r.mood})`, r.line?.en || ''].join(' | ')} |`).join('\n')}\n`;
   fs.writeFileSync(path.join(DOCS, 'LANGUAGES.md'), md);
   console.log(md);
 }
 
 fs.mkdirSync(DOCS, { recursive: true });
-const run = { ladder, manners, latency, languages }[process.argv[2]];
+const run = { ladder, manners, safety, latency, languages }[process.argv[2]];
 if (run) await run();
-else console.log('Say which one: node scripts/measure.js ladder, manners, latency or languages. Only ladder works without a key.');
+else console.log('Say which one: node scripts/measure.js ladder, manners, safety, latency or languages. Only ladder works without a key.');

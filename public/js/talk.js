@@ -107,11 +107,13 @@ export async function tell(words, lang, en) {
     if (!r.ok) throw new Error(j.error);
     if (d !== state.director) return;
     if (j.english) calls.push({ what: 'Mayura put your words into English, so that Prism could read them too', ms: j.ms.english, note: { english: j.english } });
-    if (!j.ours) calls.push({ what: 'Sarvam Prism listened for how you are and how it lands on them', ms: j.ms?.judged ? j.ms.judged - (j.ms.english || 0) : performance.now() - t0, note: j });
+    if (!j.ours) calls.push({ what: 'Sarvam Prism listened for how you are and how it lands on them', ms: j.ms?.prism ? j.ms.prism - (j.ms.english || 0) : performance.now() - t0, note: j });
+    if (j.ms?.read) calls.push({ what: 'Sarvam 105B read them too, only to see whether you are all right', ms: j.ms.read });
     if (j.ms?.written) calls.push({ what: `Sarvam 105B wrote ${j.tries > 1 ? `${j.tries} answers` : 'an answer'} at the same time`, ms: j.ms.written });
-    if (j.ms?.checked) calls.push({ what: 'Prism read them before anybody heard one, and picked the one that had listened best', ms: j.ms.checked, note: { picked: j.answer?.text } });
+    if (j.ms?.checked) calls.push({ what: 'Prism read them before anybody heard one, and picked the one that had listened best', ms: j.ms.checked, note: { picked: j.answer?.text, en: j.answer?.en } });
+    if (j.gentle) state.care = true; // it sounded heavy, but nobody was sure. The story goes on without jokes about it, and the card has a number to call
     // only plain, calm words are kept for the boarding pass and for the next flight
-    if (j.mood === 'ok' && !doubtful && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { state.said = { text: words, en, round }; talk.keep = true; }
+    if (j.mood === 'ok' && !doubtful && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { state.said = { text: words, en, round }; talk.keep = true; }
     if (j.mood !== 'ok') {
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());
@@ -119,7 +121,7 @@ export async function tell(words, lang, en) {
     }
     // when nothing written tonight is good enough, a recorded line has to fit whatever you said. On the first question of the
     // first flight that is an offer to breathe together, later a nod. Both are too light for heavy words
-    reply.fallback = (j.feel?.distress ?? 0) >= 0.2 ? 'what' : round === 1 && state.n === 1 ? 'honest' : 'hm';
+    reply.fallback = j.gentle ? 'hm' : (j.feel?.distress ?? 0) >= 0.2 ? 'what' : round === 1 && state.n === 1 ? 'honest' : 'hm';
     d.soothed(j.feel?.soothing ?? 0, now());
     if (!j.answer) { reply.line = reply.fallback; return; }
     const t1 = performance.now();
@@ -189,7 +191,7 @@ export async function speakUp() {
   } finally {
     clearInterval(waiting);
     mic.release();
-    if (state.mic === mic || !state.mic) { state.mic = null; b.classList.remove('on'); b.innerHTML = '<b>Speak</b><span>any language you like</span>'; }
+    if (state.mic === mic || !state.mic) { state.mic = null; b.classList.remove('on'); b.innerHTML = '<b>Speak</b><span>English or any Indian language</span>'; }
   }
 }
 

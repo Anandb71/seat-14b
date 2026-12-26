@@ -13,13 +13,13 @@ export default {
   about: 'Makes kites in Lucknow. Has never been up there himself.',
   persona:
     'Iqbal chacha, 64, kite maker from Lucknow. Forty years of sending kites into the sky, first time going up himself. Flying to Jaipur for the kite festival. His son bought the ticket from his first salary. Gentle, courteous Lucknow Hindustani, always says aap, quietly funny. Compares everything to kites, string and wind.',
-  voice: { speaker: 'mahesh_hi_documentary' },
+  voice: { speaker: 'mani_hi_conversational', pitch: -0.15 },
 
   // said on any flight
   always: {
     again: { feel: 'unsure', text: 'अच्छा... फिर से। एक बार और।', en: 'All right... again. Once more.' },
     relief: { feel: 'relief', text: 'हाय... अब ज़रा आराम आया।', en: 'Haaye... that felt better.' },
-    bump: { feel: 'fear', text: 'फिर से! नहीं... आप साँस लीजिए, मैं भी।', en: 'Again! No... you breathe. I will too.' },
+    bump: { feel: 'fear', text: 'फिर से! नहीं... साँस लीजिए, मैं भी लेता हूँ।', en: 'Again! No... breathe. I will too.' },
     quiet: { feel: 'plain', text: 'कुछ कहना ज़रूरी नहीं। साँस ही काफ़ी है।', en: 'No need to say anything. The breath is enough.' },
     fast1: { feel: 'shaky', text: 'धीरे, धीरे। बूढ़ा आदमी हूँ मैं।', en: 'Slowly, slowly. I am an old man.' },
     fast2: { feel: 'fear', text: 'रुकिए। मेरा हाथ देखिए।', en: 'Wait. Watch my hand.' },
@@ -98,7 +98,7 @@ export default {
         ask2: { feel: 'unsure', text: 'आज आपके साथ क्या अच्छा हुआ?', en: 'What good thing happened to you today?' },
         kind: { feel: 'warm', text: 'तब तो आप बचपन से पायलट हैं!', en: 'Then you have been a pilot since childhood!' },
         funny: { feel: 'laugh', text: 'निशाना कैसा था आपका?', en: 'And how was your aim?' },
-        honest: { feel: 'relief', text: 'तो एक पतंग मैं भेजूँगा।', en: 'Then I will send you a kite.' },
+        honest: { feel: 'relief', text: 'तो मैं आपको एक पतंग भेजूँगा।', en: 'Then I will send you a kite.' },
         memory: { moods: M3, text: 'आपके बारे में बेटे को बताया।', en: 'I told my son about you.' },
         tale4: { moods: M3, text: 'बेटा कहता है, अब्बू, अब रुकिएगा मत।', en: 'My son says, Abbu, please do not stop now.' },
         laterKind: { feel: 'hush', text: 'काग़ज़ के जहाज़... वाह...', en: 'Paper planes... wonderful...' },
@@ -140,7 +140,7 @@ export default {
         honest: { feel: 'relief', text: 'हमने एक दूसरे को सिखाया।', en: 'We taught each other.' },
         memory: { moods: M3, text: 'आपके बारे में उसे भी बताया।', en: 'I told her about you too.' },
         bump: { feel: 'plain', text: 'हवा है। हवा ही तो है।', en: 'It is wind. It is only wind.' },
-        tale4: { moods: M3, text: 'सो गई। अब हमारी बारी।', en: 'She is asleep. Now it is our turn.' },
+        tale4: { moods: M3, text: 'बच्ची सो गई। अब हमारी बारी।', en: 'The little girl is asleep. Now it is our turn.' },
         laterKind: { feel: 'hush', text: 'उस्ताद... आपने उस्ताद कहा...', en: 'Ustad... you called me ustad...' },
         laterFunny: { feel: 'hush', text: 'चाय... कुल्हड़ वाली...', en: 'Tea... in a clay cup...' },
         laterHonest: { feel: 'hush', text: 'एक दूसरे को... हाँ...', en: 'Each other... yes...' },

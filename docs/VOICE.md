@@ -1,23 +1,23 @@
 # Does the voice really come down?
 
-The story lines are recorded three ways. This compares the chosen takes of the same sentences, before any volume matching. Made by `node scripts/measure.js ladder` on 2026-12-25.
+The story lines are recorded three ways. This compares the chosen takes of the same sentences, before any volume matching. Made by `node scripts/measure.js ladder` on 2026-12-26.
 
 | Passenger | Language | Mood | Lines | Loudness (dBFS) | Pitch (Hz) | Letters a second | Voiced |
 |---|---|---|---|---|---|---|---|
-| Murugan | Tamil | shaky | 14 | -13.3 | 161 | 16.7 | 76% |
-| Murugan | Tamil | plain | 14 | -15.1 | 138 | 14.8 | 74% |
-| Murugan | Tamil | hush | 14 | -23.5 | 125 | 10.9 | 20% |
-| Iqbal chacha | Hindi | shaky | 14 | -13.6 | 117 | 13.0 | 58% |
-| Iqbal chacha | Hindi | plain | 14 | -15.3 | 102 | 12.3 | 63% |
-| Iqbal chacha | Hindi | hush | 14 | -21.3 | 112 | 9.9 | 15% |
-| Leela teacher | Malayalam | shaky | 14 | -13.6 | 278 | 15.4 | 64% |
-| Leela teacher | Malayalam | plain | 14 | -14.5 | 225 | 15.1 | 72% |
-| Leela teacher | Malayalam | hush | 14 | -21.7 | 207 | 11.2 | 18% |
-| Naina | English | shaky | 14 | -13.9 | 252 | 13.8 | 62% |
-| Naina | English | plain | 14 | -15.8 | 230 | 13.0 | 63% |
-| Naina | English | hush | 14 | -26.3 | 207 | 10.1 | 22% |
+| Murugan | Tamil | shaky | 14 | -13.6 | 160 | 16.6 | 73% |
+| Murugan | Tamil | plain | 14 | -15.6 | 107 | 15.9 | 46% |
+| Murugan | Tamil | hush | 14 | -25.6 | 108 | 10.7 | 19% |
+| Iqbal chacha | Hindi | shaky | 14 | -13.4 | 111 | 11.9 | 59% |
+| Iqbal chacha | Hindi | plain | 14 | -15.9 | 90 | 10.1 | 47% |
+| Iqbal chacha | Hindi | hush | 14 | -22.3 | 93 | 8.4 | 15% |
+| Leela teacher | Malayalam | shaky | 14 | -14.4 | 213 | 16.9 | 66% |
+| Leela teacher | Malayalam | plain | 14 | -14.8 | 198 | 16.3 | 68% |
+| Leela teacher | Malayalam | hush | 14 | -21.1 | 189 | 12.4 | 29% |
+| Naina | English | shaky | 14 | -13.6 | 250 | 13.8 | 58% |
+| Naina | English | plain | 14 | -15.8 | 230 | 13.1 | 65% |
+| Naina | English | hush | 14 | -25.3 | 207 | 9.9 | 27% |
 
-Medians. 56 of the 56 hushed takes are whispers, counted as a clear pitch in less than 40 percent of the clip. Out of 112 steps down (shaky to plain, plain to hushed, same sentence, same voice), loudness fell in 106.
+Medians. 56 of the 56 hushed takes are whispers, counted as a clear pitch in less than 40 percent of the clip. Out of 112 steps down (shaky to plain, plain to hushed, same sentence, same voice), loudness fell in 107.
 
 What to know before trusting this:
 
@@ -26,4 +26,24 @@ What to know before trusting this:
 * Pitch readings on whispered clips are unreliable, because there is little pitch to read.
 * Part of the drop is by request. Each calmer mood is also asked for at a slower pace (0.98, 0.92, 0.82) and a little less loudness (0.95, 0.92, 0.9).
 * The files you hear are levelled afterwards by us, to 17, 18 and 21 dB below full scale, so that a whisper survives a phone speaker. That brings the three closer together and also puts the steps that did not fall in the right order. What stays easy to hear is the voicing, the speed and the breath in the voice.
-* Saaras heard 412 of 416 recordings closely enough to the script (0.86 or better on a letter by letter match). The recorder asks for the rest to be checked by ear. The usual reason is a spoken form written in its textbook spelling.
+* Saaras heard 408 of 416 recordings closely enough to the script (0.86 or better on a letter by letter match). The rest are the same words written differently, like the textbook "பார்க்க" for "பாக்க", the way Murugan says it, or "40" for a number in words.
+
+## Who listened
+
+Nobody chose these takes with headphones on. Programs did, and this is what they can and cannot hear.
+
+* **Saaras v4** writes down every take. The wrong words lose.
+* **Two models that guess how natural speech sounds** (NISQA and UTMOS) compared takes of the same line. They mark down trembling and whispering, so for a frightened or a hushed line they only decided between takes that were acted equally well.
+* **A speaker model** (ECAPA) checked that a passenger is the same person in every line. Of all 428 recordings, the twelve of the cabin crew among them, 424 are closest to their own speaker. Three of the other four are nothing but "hm".
+* **Two models that guess an age from a voice** ([one](https://huggingface.co/audeering/wav2vec2-large-robust-24-ft-age-gender), [two](https://huggingface.co/empiriolabsai/speaker-age)) are the reason for the new cast. On 25 December they heard Murugan, who has driven a bus for thirty four years, and Iqbal and Leela as people around thirty. So every voice that could fit read the same line, the best of them acted more lines in every mood, and three roles were cast and recorded again.
+
+| | First model, before | First model, now | Second model, now |
+|---|---|---|---|
+| Murugan | 32 | 47 | 38 |
+| Iqbal chacha | 31 | 50 | 40 |
+| Leela teacher | 25 | 39 | 34 |
+| Naina, who is 22 and kept her voice | 25 | 25 | 27 |
+
+Means over all 104 recordings of each. Both models guess old people too young: 15 clips of nine real people in their sixties got 50 on average from the first and 46 from the second, and single clips went from 19 to 71. Whispers confuse them.
+
+What none of them can hear is whether a joke lands or whether a word is one your grandmother would use. If you can, please [tell us](https://github.com/Anandb71/seat-14b/issues).

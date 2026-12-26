@@ -5,12 +5,12 @@ const VOICES = 'seat14b.voices'; // filled by js/pack.js
 const FILES = [
   '/', '/style.css', '/manifest.webmanifest', '/plane.svg', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-mask.png', '/apple-touch-icon.png',
   '/fonts/b612mono.woff2', '/fonts/b612mono-bold.woff2', '/fonts/kalam.woff2', '/fonts/kalam-bold.woff2', '/fonts/kavivanar.woff2', '/fonts/chilanka.woff2',
-  ...['belly', 'breath', 'care', 'cast', 'count', 'director', 'felt', 'ink', 'landing', 'log', 'logbook', 'main', 'mic', 'pack', 'paper', 'passenger', 'scene', 'sound', 'state', 'stub', 'talk', 'ticket', 'tilt'].map((f) => `/js/${f}.js`),
+  ...['belly', 'breath', 'care', 'cast', 'count', 'director', 'felt', 'ink', 'landing', 'log', 'logbook', 'main', 'mic', 'nights', 'pack', 'paper', 'passenger', 'scene', 'sound', 'state', 'stub', 'talk', 'ticket', 'tilt'].map((f) => `/js/${f}.js`),
   ...['murugan', 'iqbal', 'leela', 'naina', 'crew'].flatMap((who) => [`/js/cast/${who}.js`, `/voice/${who}.json`]),
 ];
 
 // changes with every file on the list, see scripts/stamp.js. A new stamp is how a browser learns that there is a new version
-const STAMP = '62aba018dd';
+const STAMP = '43e896c0dd';
 const SHELL = `seat14b.shell.${STAMP}`;
 
 // All files of one version or none. Half an old app and half a new one is no app

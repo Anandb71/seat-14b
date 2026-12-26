@@ -44,9 +44,12 @@ export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);
 // a flight where nobody breathed along is a nice story, but it is not practice
 const practice = (log, now, days) => log.filter((f) => !f.alone && now - f.at < days * 864e5);
 
+/** The evening a moment belongs to. Twenty past midnight is still tonight. */
+export const evening = (at) => new Date(at - 5 * 36e5);
+
 /** Nights flown, in local time. Missing a night costs nothing, so this only ever goes up. */
 export function nights(log, now = Date.now(), days = Infinity) {
-  return new Set(practice(log, now, days).map((f) => new Date(f.at).toDateString())).size;
+  return new Set(practice(log, now, days).map((f) => evening(f.at).toDateString())).size;
 }
 
 export const minutes = (log, now = Date.now(), days = Infinity) => Math.round(practice(log, now, days).reduce((a, f) => a + f.seconds, 0) / 60);
@@ -66,9 +69,10 @@ export function paceWords(start, end) {
 
 const fold = (line) => line.replace(/(.{70})(?=.)/g, '$1\r\n '); // the calendar format wants short lines
 
-/** A repeating calendar entry, so tomorrow's flight is in your own calendar and not in our database. */
-export function boardingCall({ id, name }, when, home = location.origin) {
+/** A repeating calendar entry for the flights that are left, so they are in your own calendar and not in our database. */
+export function boardingCall(left, when, home = location.origin) {
   const z = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const link = `${home}/?with=${id}`;
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', 'BEGIN:VEVENT', 'UID:tonight@seat14b', `SEQUENCE:${Math.floor(Date.now() / 60000)}`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(when)}`, `DTEND:${z(new Date(when.getTime() + 5 * 60000))}`, 'RRULE:FREQ=DAILY;COUNT=14', `SUMMARY:Seat 14B. ${name} is boarding.`, `DESCRIPTION:Two slow minutes next to ${name}. ${link}`, `URL:${link}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map((l) => `${fold(l)}\r\n`).join('');
+  const wall = (d) => z(new Date(d.getTime() - d.getTimezoneOffset() * 6e4)).slice(0, -1); // the time on your own clock, also after it changes in spring
+  const link = `${home}/`; // whoever is next is waiting there, also when you have missed a night
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', 'BEGIN:VEVENT', 'UID:tonight@seat14b', `SEQUENCE:${Math.floor(Date.now() / 60000)}`, `DTSTAMP:${z(new Date())}`, `DTSTART:${wall(when)}`, `DTEND:${wall(new Date(when.getTime() + 5 * 60000))}`, `RRULE:FREQ=DAILY;COUNT=${left}`, 'SUMMARY:Seat 14B. Your neighbour is boarding.', `DESCRIPTION:Two slow minutes next to somebody who is afraid of flying. ${link}`, `URL:${link}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map((l) => `${fold(l)}\r\n`).join('');
 }

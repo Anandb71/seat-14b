@@ -61,10 +61,15 @@ button { color: inherit; }
 #t-line { margin: 14px 0 14px; font-size: 22px; line-height: 1.32; }
 #ticket .go { width: 100%; }
 #ticket .small { margin: 9px 0 0; font-size: 15.5px; text-align: center; color: #4e4537; }
-#b-belly { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 9px; padding: 5px 12px; min-height: 52px; background: none; border: 2.5px solid var(--ink); border-radius: 6px 9px 5px 8px; font: 700 15px/1.2 var(--print); cursor: pointer; }
-#b-belly canvas { width: 92px; height: 40px; flex: none; }
-#b-belly span { text-align: left; }
-#b-belly:disabled { opacity: .6; }
+/* two smaller ways to begin. On a laptop there is only one of them, and then it lies flat */
+#or { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 9px; }
+#or button { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 5px 12px; min-height: 52px; background: none; border: 2.5px solid var(--ink); border-radius: 6px 9px 5px 8px; font: 700 15px/1.2 var(--print); cursor: pointer; }
+#or button:nth-child(2) { border-radius: 8px 5px 9px 6px; }
+#or button:hover { background: var(--paper2); }
+#or button:disabled { opacity: .6; }
+#or canvas { width: 92px; height: 40px; flex: none; }
+#or span { text-wrap: balance; }
+#or button:first-child:has(+ button:not([hidden])), #or button:first-child + button { flex-direction: column; gap: 3px; padding: 8px 8px 9px; font-size: 13px; text-align: center; }
 #ticket #t-belly { margin-top: 5px; }
 #cast { border: 0; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 #cast legend { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #6d6150; padding: 0 0 6px; }
@@ -74,7 +79,7 @@ button { color: inherit; }
 .face:hover canvas { border-color: #a9997c; }
 .face input:checked + canvas { border-color: var(--ink); border-width: 3px; }
 .face input:checked ~ span { font-weight: 700; }
-.face em { display: block; font: 13px/1.2 var(--hand); color: #5e5344; }
+.face em { display: block; margin-top: 2px; font: 13px/1.25 var(--hand); color: #5e5344; }
 .switches { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; font-size: 12.5px; }
 .switches label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
 input[type=checkbox] { accent-color: var(--red); width: 16px; height: 16px; margin: 0; }
@@ -143,15 +148,30 @@ body.nowords #caption { opacity: 0; }
 #l-talk:empty { display: none; }
 #l-talk p { margin: 0 0 3px; }
 #l-live { margin: 5px 0 0; font-size: 12px; color: #4e4537; }
+#l-care { margin: 9px 0 0; padding: 8px 11px; font-size: 13px; background: #fffaf0; border: 2px solid #a9997c; border-radius: 6px 8px 5px 7px; }
 #l-talk b { font: 700 11px var(--print); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; color: #6d6150; }
 #l-next { margin: 9px 0 0; font-size: 17.5px; line-height: 1.32; color: var(--red); }
 #l-facts { display: flex; gap: 26px; margin: 14px 0 0; }
+/* twelve nights: where you have been, and who is still waiting */
+.nights { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: center; margin: 12px 0 0; }
+.nights canvas { width: 172px; aspect-ratio: 172 / 262; }
+.nights ol { list-style: none; margin: 0; padding: 0; }
+.nights li { padding: 7px 0 9px; border-top: 2px dashed #cdbf9f; }
+.nights li:first-child { border-top: 0; }
+.nights li b { display: block; font-size: 17px; line-height: 1.15; font-weight: 400; }
+.nights li small { display: block; margin: 0 0 5px; font-size: 10.5px; color: #5e5344; }
+.boxes { display: flex; gap: 5px; }
+.boxes i { width: 22px; font: 700 11px/18px var(--print); text-align: center; color: #6d6150; border: 1.5px solid #a9997c; border-radius: 4px 5px 4px 6px; }
+.boxes i.flown { color: var(--paper); background: var(--blue); border-color: var(--blue); }
+.boxes i.now { background: var(--red); border-color: var(--red); }
+.nights p { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12.5px; color: #4e4537; }
 #felt { border: 0; margin: 11px 0 0; padding: 10px 0 0; border-top: 2px dashed #a9997c; display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; min-width: 0; }
 #felt legend { float: left; width: 100%; grid-column: 1 / -1; padding: 0; margin: 0 0 6px; }
 #felt button { font: 12px/1.2 var(--print); display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 2px solid #a9997c; border-radius: 6px 8px 5px 7px; padding: 6px 2px 7px; cursor: pointer; }
 #felt button:hover { background: var(--paper2); }
 #felt button[aria-pressed=true] { border-color: var(--ink); background: #fffaf0; font-weight: 700; }
 #felt canvas { width: 64px; max-width: 100%; height: 34px; }
+#landed.short :is(#l-talk, #b-save, #note, #kept, #l-facts) { display: none; }
 #l-felt, #l-cal, #three-why { margin: 7px 0 0; font-size: 12.5px; color: #4e4537; }
 #three { margin-top: 14px; padding-top: 10px; border-top: 2px dashed #a9997c; }
 #three-line { margin: 3px 0 7px; font-size: 20px; line-height: 1.3; }
@@ -182,7 +202,7 @@ dialog h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; }
 .face input:focus-visible { outline: none; box-shadow: none; }
 #l-title:focus, #h-title:focus, .scroll:focus, .inside:focus { outline: none; box-shadow: none; }
 .person { margin: 9px 0 0; font-size: 11.5px; color: #5e5344; }
-.person a, .fine a, #h-body a { color: var(--red); }
+.person a, .fine a, #h-body a, #l-care a { color: var(--red); }
 #note { margin-top: 14px; padding-top: 10px; border-top: 2px dashed #a9997c; }
 #note .own { margin-top: 5px; }
 #note .own button { font-size: 12.5px; padding: 0 11px; }
@@ -283,6 +303,8 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #hint { font-size: 16px; }
 }
 @media (max-width: 380px) {
+  .nights { gap: 0 8px; }
+  .nights canvas { width: 138px; }
   .top { letter-spacing: 0; }
   #ticket dl { gap: 0 12px; }
   #ticket dd { font-size: 13.5px; white-space: nowrap; }

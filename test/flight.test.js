@@ -4,7 +4,7 @@ import { Director, moodFor, START_FEAR } from '../public/js/director.js';
 import { CAST_IDS, FLIGHTS, clipList, flight } from '../public/js/cast.js';
 
 /** Fly a whole flight in fake time. pilot(t, d, state) returns true while the user is holding. */
-function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, onTime }) {
+function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime }) {
   const log = [];
   let ask = false;
   const f = flight(who, n);
@@ -15,6 +15,7 @@ function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk
     listen,
     fear: fear ?? f.fear,
     long,
+    short,
     on: {
       say: (clip, m) => log.push({ t: d.t, clip, line: m.line, phase: d.breath.phase, stage: d.stage, fear: d.fear }),
       stage: (s) => log.push({ t: d.t, stage: s, event: 'stage' }),
@@ -327,4 +328,35 @@ test('on a five minute flight it is never too late to calm them down', () => {
   const { d } = fly({ long: 300, pilot: (t, d, ask) => t > 9 && !ask && (t < 110 ? (t - 9) % 2.4 < 1 : (t - 110) % 8.8 < 3.8), onAsk: (d, t) => d.hush(t) });
   assert.equal(d.summary().passengerAsleep, true);
   assert.ok(d.summary().seconds >= 300);
+});
+
+test('three slow breaths are enough to bring one sentence from shaking to a whisper', () => {
+  for (const who of CAST_IDS) for (let n = 1; n <= FLIGHTS; n++) {
+    const { d, spoken } = fly({ who, n, short: true, fear: START_FEAR, pilot: rhythm(3.5, 4.5, 7) });
+    const s = d.summary();
+    assert.deepEqual(s.spoken.map((x) => x.mood), ['shaky', 'plain', 'hush'], `${who} ${n}`);
+    assert.equal(new Set(s.spoken.map((x) => x.line)).size, 1, 'the same words every time');
+    assert.equal(d.stage, 'landed');
+    assert.ok(s.seconds <= 36, `${who} ${n} took ${s.seconds}s`);
+    assert.ok(!spoken.some((x) => ['wake', 'pride', 'ask'].includes(x.line)));
+  }
+});
+
+test('ordinary breaths need a few more of them, and rushed ones do not get a whisper', () => {
+  const middling = fly({ short: true, fear: START_FEAR, pilot: rhythm(2.4, 2.6, 7) }).d.summary();
+  assert.equal(middling.spoken.at(-1).mood, 'hush');
+  assert.ok(middling.spoken.length > 3 && middling.seconds < 40, `${middling.spoken.length} in ${middling.seconds}s`);
+  const { d, spoken } = fly({ short: true, fear: START_FEAR, pilot: rhythm(1.1, 1.4, 7) });
+  assert.equal(d.stage, 'landed', 'but it still ends');
+  assert.ok(d.summary().spoken.every((x) => x.mood === 'shaky'));
+  assert.ok(spoken.some((x) => x.line === 'fast1'), 'and somebody says why');
+});
+
+test('who presses nothing for half a minute is shown how, and it still ends', () => {
+  for (const who of CAST_IDS) {
+    const { d } = fly({ who, short: true, fear: START_FEAR });
+    assert.equal(d.stage, 'landed');
+    assert.ok(d.summary().alone);
+    assert.ok(d.summary().spoken.every((x) => x.mood !== 'hush'), 'nobody whispers unless you breathe with them');
+  }
 });

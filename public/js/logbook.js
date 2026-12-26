@@ -2,6 +2,7 @@
 import { CAST, FLIGHTS, flight } from './cast.js';
 import { clearLog, count, km, minutes, nights, paceWords, readLog } from './log.js';
 import { FELT } from './felt.js';
+import { nightsBlock } from './nights.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; };
 const day = (at) => new Date(at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -10,6 +11,10 @@ function row(f) {
   const known = Object.hasOwn(CAST, f.who);
   const t = known ? flight(f.who, Math.min(FLIGHTS, Math.max(1, Math.trunc(f.n) || 1))) : null;
   const pace = paceWords(f.start, f.end);
+  if (f.short) return el('li', {},
+    el('div', { className: 'when' }, el('b', { textContent: day(f.at) })),
+    el('div', { className: 'what' }, el('p', { textContent: `${known ? CAST[f.who].name : 'Somebody'}, only a few breaths` }), FELT[f.felt] ? el('small', { textContent: `you felt ${FELT[f.felt].word}` }) : null),
+  );
   const facts = [`${km(f.seconds)} km`, f.alone ? 'you only watched' : f.listened ? 'listened' : pace && `pace ${pace}`, f.belly && 'phone on your belly', FELT[f.felt] && `you felt ${FELT[f.felt].word}`].filter(Boolean);
   return el('li', {},
     el('div', { className: 'when' }, el('b', { textContent: day(f.at) }), el('span', { textContent: t ? `${t.from[0]} to ${t.to[0]}` : '' })),
@@ -37,6 +42,7 @@ export function openLogbook(dialog) {
   dialog.querySelector('.inside').replaceChildren(
     el('h2', { className: 'hand', textContent: 'Your logbook' }),
     el('p', { textContent: log.length ? sum(log) : 'Nothing here yet. Your first flight will be the first line.' }),
+    nightsBlock(log),
     log.length ? el('ol', { className: 'log' }, ...log.slice().reverse().map(row)) : '',
     el('p', { className: 'fine' }, 'This is kept in your browser. Your last answer to each passenger is sent out again on your next flight, so that they can remember it. The lines you write here are not. ', log.length ? wipe : ''),
   );

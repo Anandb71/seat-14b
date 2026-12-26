@@ -13,7 +13,7 @@ export default {
   about: 'Taught physics for thirty one years. The pilot was her student.',
   persona:
     'Leela teacher, 66, retired physics teacher from Thrissur. Knows exactly how a plane stays up and is frightened anyway. The pilot of this flight is her old student, who got thirty eight marks in physics and sent her the ticket. Sharp, funny, strict, secretly very proud of him. Speaks everyday spoken Malayalam without a strong local dialect. Talks like a teacher.',
-  voice: { speaker: 'suman_hi_companion' },
+  voice: { speaker: 'shilpa_hi_narration', pitch: -0.2 },
 
   // said on any flight
   always: {
@@ -22,7 +22,7 @@ export default {
     bump: { feel: 'fear', text: 'ദേ, പിന്നേം! ഒന്നുമില്ല... ശ്വാസമെടുക്കൂ, ഞാനും എടുക്കാം.', en: 'There, again! It is nothing... breathe. I will too.' },
     quiet: { feel: 'plain', text: 'മിണ്ടാട്ടമില്ല അല്ലേ? സാരമില്ല, ശ്വാസം മതി.', en: 'Not a talker? No matter. The breath is enough.' },
     fast1: { feel: 'shaky', text: 'പതുക്കെ, പതുക്കെ. എനിക്ക് വയസ്സായി.', en: 'Slowly, slowly. I am old.' },
-    fast2: { feel: 'fear', text: 'നിൽക്കൂ. എന്റെ കൈ നോക്കൂ.', en: 'Wait. Watch my hand.' },
+    fast2: { feel: 'fear', text: 'നിൽക്കൂ. എന്റെ കൈയിലേക്ക് നോക്കൂ.', en: 'Wait. Watch my hand.' },
     idle: { feel: 'unsure', text: 'ഒന്ന് കാണിച്ചേ... നിങ്ങളെങ്ങനെയാ ശ്വാസമെടുക്കുന്നത്?', en: 'Go on, show me... how do you breathe?' },
     long: { feel: 'unsure', text: 'മതി മതി, ഇനി വിടൂ!', en: 'Enough, enough, now let it go!' },
     hm: { feel: 'plain', text: 'ഉം...', en: 'Mm...' },
@@ -52,7 +52,7 @@ export default {
       plan: ['like', 'relief', 'job', 'story1', 'ask', 'answer', 'story2', 'ask2', 'answer2', 'bump', 'story3', 'last'],
       lines: {
         open: { feel: 'fear', text: 'അയ്യോ... അതെന്താ ഒരു ശബ്ദം?', en: 'Ayyo... what was that sound?' },
-        pride: { feel: 'shaky', text: 'പേടിയൊന്നുമില്ല. ഞാൻ കൈപ്പിടി നോക്കിയതാ.', en: 'I am not scared. I was only checking the armrest.' },
+        pride: { feel: 'shaky', text: 'പേടിയൊന്നുമില്ല. ആംറെസ്റ്റിന് ഉറപ്പുണ്ടോന്ന് നോക്കിയതാ.', en: 'I am not scared. I was only checking that the armrest is firm.' },
         copy: { feel: 'shaky', text: 'നിങ്ങൾക്കൊരു കൂസലുമില്ലല്ലോ. ഞാനും അതുപോലെ ചെയ്യാം.', en: 'Nothing bothers you. I will do what you do.' },
         like: { feel: 'fear', text: 'ഇങ്... ഇങ്ങനെയാണോ?', en: 'Like... like this?' },
         job: { moods: M3, text: 'ഞാൻ ഫിസിക്സ് ടീച്ചറാ. ഇതെങ്ങനെ പറക്കുമെന്ന് അറിയാം.', en: 'I am a physics teacher. I know how this thing flies.' },
@@ -71,7 +71,7 @@ export default {
       },
       replies: [
         { id: 'kind', text: 'ടീച്ചർ പഠിപ്പിച്ചതല്ലേ? അവൻ മറക്കില്ല.', en: 'You taught him, did you not? He will not forget.' },
-        { id: 'funny', text: 'ഇപ്പോൾ കുറച്ചു മാർക്ക് കൂട്ടിക്കൊടുത്താലോ?', en: 'Maybe give him a few extra marks now?' },
+        { id: 'funny', text: 'ഇപ്പോ കുറച്ച് മാർക്ക് കൂടുതൽ കൊടുത്താലോ?', en: 'Maybe give him a few more marks now?' },
         { id: 'honest', text: 'എനിക്കും ചെറിയ പേടിയുണ്ട്.', en: 'I am a little scared too.' },
       ],
       replies2: [
@@ -129,13 +129,13 @@ export default {
         pride: { feel: 'unsure', text: 'അങ്ങോട്ട് നോക്കൂ. ഒരു കുട്ടി പേടിച്ചിരിപ്പുണ്ട്.', en: 'Look over there. A child is sitting there scared.' },
         copy: { feel: 'plain', text: 'ഇന്ന് ഞാൻ ക്ലാസെടുക്കാം.', en: 'Today I will take the class.' },
         first: { feel: 'plain', text: 'മോനേ, ഇങ്ങോട്ട് നോക്ക്. പതുക്കെ...', en: 'Little one, look here. Slowly...' },
-        tale1: { moods: M3, text: 'ഇനി പുറത്തേക്ക്... പതുക്കെ... പതുക്കെ...', en: 'Now out... slowly... slowly...' },
+        tale1: { moods: M3, text: 'ഇനി ശ്വാസം വിട്... പതുക്കെ... പതുക്കെ...', en: 'Now let the breath out... slowly... slowly...' },
         see: { feel: 'relief', text: 'കണ്ടോ? അവനും ചെയ്യുന്നുണ്ട്.', en: 'See? He is doing it too.' },
         tale2: { moods: M3, text: 'ഞാൻ ബെർണൂലിയെപ്പറ്റി പറഞ്ഞു. അവന് ഉറക്കം വന്നു.', en: 'I told him about Bernoulli. He got sleepy.' },
         tale3: { moods: M3, text: 'എന്റെ ക്ലാസ് എന്നും ഇങ്ങനെയാ.', en: 'My class is always like this.' },
         ask: { feel: 'unsure', text: 'ഞാൻ നന്നായി പഠിപ്പിച്ചോ?', en: 'Did I teach it well?' },
         ask2: { feel: 'unsure', text: 'നാളെ എന്താ പരിപാടി?', en: 'What is the plan for tomorrow?' },
-        kind: { feel: 'warm', text: 'ഫിസിക്സിന് പൈലറ്റിന് പോലും അത് കിട്ടിയിട്ടില്ല!', en: 'Even the pilot never got that in physics!' },
+        kind: { feel: 'warm', text: 'പൈലറ്റിന് പോലും ഫിസിക്സിന് അത്രേം കിട്ടിയിട്ടില്ല!', en: 'Even the pilot never got that much in physics!' },
         funny: { feel: 'laugh', text: 'ബെല്ലടിച്ചാലും ഞാൻ പറയാതെ ക്ലാസ് വിടില്ല!', en: 'Bell or no bell, class ends when I say so!' },
         honest: { feel: 'relief', text: 'അങ്ങോട്ടും ഇങ്ങോട്ടും പഠിപ്പിച്ചു. അത്രേയുള്ളൂ.', en: 'I taught you, you taught me. That is all.' },
         memory: { moods: M3, text: 'ഇത് പഠിപ്പിച്ചത് നിങ്ങളാണെന്ന് അവനോട് പറഞ്ഞു.', en: 'I told him it was you who taught me this.' },
@@ -143,7 +143,7 @@ export default {
         tale4: { moods: M3, text: 'അവൻ ഉറങ്ങി. ഇനി നമുക്കും ആവാം.', en: 'He is asleep. Now we may too.' },
         laterKind: { feel: 'hush', text: 'നൂറിൽ... നൂറ്...', en: 'A hundred... out of a hundred...' },
         laterFunny: { feel: 'hush', text: 'ബെല്ല്... അടിക്കല്ലേ...', en: 'The bell... do not ring it...' },
-        laterHonest: { feel: 'hush', text: 'അങ്ങോട്ടും... ഇങ്ങോട്ടും...', en: 'I taught you... you taught me...' },
+        laterHonest: { feel: 'hush', text: 'അങ്ങോട്ടും... ഇങ്ങോട്ടും... പഠിപ്പിച്ചു...', en: 'I taught you... you taught me...' },
         callback: { feel: 'hush', text: 'നിങ്ങൾക്ക്... നൂറിൽ നൂറ്...', en: 'For you... a hundred out of a hundred...' },
         idle: { feel: 'warm', text: 'നിങ്ങൾ തുടങ്ങൂ... അവൻ കണ്ടു പഠിക്കട്ടെ.', en: 'You begin... let him watch and learn.' },
         wake: { feel: 'warm', text: 'ആരുറങ്ങി? ഞാനോ? ഏയ്, ഇല്ലേയില്ല!', en: 'Who slept? Me? Not at all!' },

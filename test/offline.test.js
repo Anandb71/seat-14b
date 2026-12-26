@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VOICES, clipList } from '../public/js/cast.js';
 import { files, stamp } from '../scripts/stamp.js';
+import { COUNTED } from '../public/js/count.js';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../public');
 const all = (dir) => fs.readdirSync(path.join(PUBLIC, dir), { recursive: true }).map((f) => `/${path.posix.join(dir, String(f).split(path.sep).join('/'))}`).filter((f) => path.extname(f));
@@ -30,4 +31,12 @@ test('every recording is there, and its address changes with its sound', () => {
       assert.equal(clips[file]?.v, crypto.createHash('sha1').update(sound).digest('hex').slice(0, 8), `${id}/${file}: run node scripts/record.js ${id}`);
     }
   }
+});
+
+test('everything we count has its little file, and nothing else is counted', () => {
+  assert.deepEqual(all('count').map((f) => path.basename(f, '.txt')).sort(), [...COUNTED].sort());
+  const code = all('js').map((f) => fs.readFileSync(path.join(PUBLIC, f), 'utf8')).join('\n');
+  const asked = [...code.matchAll(/(?<![\w.])count\(((?:sum|state|feel|')[^;]*?)\)/g)].flatMap(([, x]) => [...x.matchAll(/'([a-z-]+)'/g)].map(([, name]) => name)).filter((x) => !['night', 'nights', 'minute', 'minutes'].includes(x));
+  assert.ok(asked.length > 8, asked.join());
+  for (const name of asked) assert.ok(COUNTED.includes(name), name);
 });

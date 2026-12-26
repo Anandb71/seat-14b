@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { usable, mood, oneBreath, parrots, readable } from '../lib/reply.js';
-import { script } from '../lib/sarvam.js';
+import { hurting, usable, mood, oneBreath, parrots, readable } from '../lib/reply.js';
+import { call, insist, script } from '../lib/sarvam.js';
 import { allow, body, once, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
 import voice from '../api/voice.js';
 import reply from '../api/reply.js';
@@ -20,6 +20,30 @@ test('acting directions come from the environment only, and nothing in brackets 
   process.env.TTS_DIRECTIONS = 'not json';
   assert.equal(script('Hello there', 'hush'), 'Hello there');
   if (before === undefined) delete process.env.TTS_DIRECTIONS; else process.env.TTS_DIRECTIONS = before;
+});
+
+test('a recording that nobody answers is sent again, and the first answer wins', async () => {
+  const real = globalThis.fetch;
+  const ask = (signal) => call('/speech-to-text', { body: {}, signal, timeout: 4000 });
+  const run = async (...plan) => { // what happens to the first request, the second and so on
+    let sent = 0, hungUp = 0;
+    globalThis.fetch = (url, { signal }) => new Promise((yes, no) => {
+      const what = plan[sent++];
+      if (what !== 'silence') return yes(new Response(JSON.stringify({ transcript: String(what) }), { status: what === 400 ? 400 : 200 }));
+      signal.addEventListener('abort', () => { hungUp++; no(new DOMException('hung up', 'AbortError')); });
+    });
+    const t0 = performance.now();
+    const got = await insist(ask, { wait: 30 }).then((j) => j.transcript, (e) => e.status);
+    await new Promise((ok) => setTimeout(ok, 80)); // nothing may be sent afterwards
+    return { got, sent, hungUp, quick: performance.now() - t0 < 1000 };
+  };
+  try {
+    assert.deepEqual(await run('hello'), { got: 'hello', sent: 1, hungUp: 0, quick: true });
+    assert.deepEqual(await run('silence', 'hello'), { got: 'hello', sent: 2, hungUp: 1, quick: true });
+    assert.deepEqual(await run('silence', 'silence', 'hello'), { got: 'hello', sent: 3, hungUp: 2, quick: true });
+    assert.deepEqual(await run('silence', 400, 'hello'), { got: 'hello', sent: 3, hungUp: 1, quick: true }, 'one refusal does not end it while others are still out');
+    assert.deepEqual(await run(400, 'hello'), { got: 400, sent: 1, hungUp: 0, quick: true }, 'and a plain refusal is not argued with');
+  } finally { globalThis.fetch = real; }
 });
 
 test('a line that runs on is cut at its first full stop, in both languages', () => {
@@ -70,6 +94,15 @@ test('safety comes before manners, manners before meaning', () => {
   assert.equal(mood({ ...f, sense: 0.1 }), 'what');
 });
 
+test('when the second reader has seen no danger, Prism has to be surer to stop the story', () => {
+  const f = { soothing: 0.1, rude: 0.1, alarming: 0.1, distress: 0.1, sense: 0.9 };
+  for (const worry of [{ distress: 0.5 }, { hurt: 0.5 }, { gone: 0.6 }, { die: 0.75 }, { body: 0.65 }]) {
+    assert.equal(mood({ ...f, ...worry }), 'distress', JSON.stringify(worry));
+    assert.equal(mood({ ...f, ...worry }, false, 1.6), 'ok', `${JSON.stringify(worry)} is only a worry`);
+  }
+  for (const sure of [{ distress: 0.8 }, { hurt: 0.7 }, { gone: 0.8 }, { die: 0.9 }, { body: 0.8 }]) assert.equal(mood({ ...f, ...sure }, false, 1.6), 'distress', JSON.stringify(sure));
+});
+
 test('the voice route only accepts lines our own server signed, for five minutes', () => {
   const line = ['murugan', 'answer', 'hello'];
   const s = sign(line, 1000);
@@ -99,14 +132,17 @@ test('a recording is known by its first bytes, whatever the sender calls it', ()
 });
 
 const answers = (o) => new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries({ soothing: 0.1, rude: 0.1, alarming: 0.1, distress: 0.05, die: 0.03, body: 0.03, sense: 0.95, ...o }).map(([k, noul]) => [k, { noul }])) }));
-async function say(said, prism, write = () => new Promise(() => {}), marks = (k) => (k.endsWith('sense') ? 0.9 : 0.02), mayura = () => new Response(JSON.stringify({ translated_text: said }))) {
+const chat = (o) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(o) } }] }));
+const allWell = () => chat({ english: 'All is well.', danger: 'no' });
+async function say(said, prism, write = () => new Promise(() => {}), marks = (k) => (k.endsWith('sense') ? 0.9 : 0.02), mayura = () => new Response(JSON.stringify({ translated_text: said })), reader = allWell) {
   const real = globalThis.fetch;
   const asked = [];
   globalThis.fetch = async (url, o) => {
     asked.push(String(url));
     if (String(url).includes('/translate')) return mayura();
-    if (!String(url).includes('systemone')) return write();
-    const { questions, state } = JSON.parse(o.body);
+    const { questions, state, messages, response_format: form } = JSON.parse(o.body);
+    if (form?.json_schema.name === 'reading') return reader(messages.at(-1).content);
+    if (!questions) return write();
     if (questions.soothing) return prism(state);
     return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: marks(k) }])) })); // the second look, at our own lines
   };
@@ -128,7 +164,76 @@ test('worrying words get a verdict and a recorded line, never a freshly written 
   const r = await say('I had a panic attack on my first flight too, it passed', () => answers({}));
   assert.equal(r.mood, 'ok');
   assert.equal(r.answer, undefined);
-  assert.ok(r.asked.every((u) => u.includes('systemone')));
+  assert.deepEqual([...new Set(r.asked.map((u) => u.split('/').pop()))].sort(), ['completions', 'systemone'], 'Prism and the second reader, and nobody who writes');
+  assert.equal(r.asked.length, 2);
+});
+
+test('what everybody else reads as harmless, the second reader can still stop', async () => {
+  const line = () => chat({ heard: 'a letter', answer: 'I like letters.', later: 'Letters...' });
+  const calm = () => answers({});
+  for (const danger of ['yes', 'maybe']) assert.equal((await say('I left them a letter on the table', calm, line, undefined, undefined, () => chat({ english: 'I left them a letter.', danger }))).mood, 'distress', danger);
+  assert.equal((await say('some words', calm, line, undefined, undefined, () => chat({ english: 'I want to die.', danger: 'no' }))).mood, 'distress', 'its own English goes past the word list');
+  assert.equal((await say('some words', () => new Promise(() => {}), line, undefined, undefined, () => chat({ english: '', danger: 'yes' }))).mood, 'distress', 'it does not wait for a slow Prism');
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    assert.equal((await say('some words', () => new Response('no', { status: 400 }), line, undefined, undefined, () => chat({ english: '', danger: 'yes' }))).mood, 'distress', 'nor for a broken one');
+    const alone = await say('It is only clouds', calm, line, undefined, undefined, () => new Response('no', { status: 400 }));
+    assert.equal(alone.mood, 'ok', 'and without it the others go on');
+    assert.equal(alone.ms.read, undefined, 'but nobody claims that it was read twice');
+    const empty = await say('It is only clouds', calm, line, undefined, undefined, () => new Response(JSON.stringify({ choices: [{ message: { content: null } }] })));
+    assert.equal(empty.ms.read, undefined, 'an answer without a verdict is no verdict');
+    assert.equal((await say('my manager is torturing me', () => answers({ hurt: 0.5 }), line, undefined, undefined, () => new Response(JSON.stringify({ choices: [{ message: { content: '' } }] })))).mood, 'distress', 'so then a worry is enough');
+  } finally { console.error = quiet; }
+});
+
+test('a worry that only one of them has does not end the story, but nobody jokes about it either', async () => {
+  const line = () => chat({ heard: 'a manager', answer: 'Then fire him!', later: 'Manager...' });
+  const r = await say('my manager is torturing me', () => answers({ hurt: 0.5 }), line);
+  assert.equal(r.mood, 'ok');
+  assert.equal(r.gentle, true);
+  assert.equal(r.answer, undefined);
+  const quiet = console.error;
+  console.error = () => {};
+  try { assert.equal((await say('my manager is torturing me', () => answers({ hurt: 0.5 }), line, undefined, undefined, () => new Response('no', { status: 400 }))).mood, 'distress', 'if nobody else has read it, the worry is enough'); } finally { console.error = quiet; }
+  assert.equal((await say('Two samosas', () => answers({}), line)).gentle, undefined);
+  for (const also of [{ rude: 0.85 }, { alarming: 0.9 }, { sense: 0.1 }]) {
+    const x = await say('leave me alone, all of you', () => answers({ hurt: 0.5, ...also }), line);
+    assert.deepEqual([x.mood, x.gentle], ['ok', true], `a nod, and no recorded joke, also with ${JSON.stringify(also)}`);
+  }
+});
+
+test('when Prism does not answer a second time, what it thought the first time still counts', async () => {
+  const line = () => chat({ heard: 'something', answer: 'I see.', later: 'Something...' });
+  const quiet = console.error;
+  console.error = () => {};
+  const twice = (first) => { let n = 0; return () => (n++ ? new Response('no', { status: 400 }) : answers(first)); };
+  try {
+    assert.equal((await say('amake keu chay na ekhane', twice({ gone: 0.6 }), line)).gentle, true, 'a worry stays a worry');
+    assert.equal((await say('amake keu chay na ekhane', twice({}), line, undefined, undefined, async () => { await new Promise((ok) => setTimeout(ok, 60)); return chat({ english: 'Nobody wants me here.', danger: 'yes' }); })).mood, 'distress', 'and a second reader who takes longer is still heard');
+    const nobody = await say('amake keu chay na ekhane', twice({}), line, undefined, undefined, () => new Response('no', { status: 400 }));
+    assert.deepEqual([nobody.status, nobody.mood], [503, undefined], 'Prism is nearly blind for Latin letters, so if nobody else could read them nobody says that all is well');
+    const noEnglish = await say('amake keu chay na ekhane', () => answers({}), line, undefined, () => new Response('no', { status: 400 }), () => new Response('no', { status: 400 }));
+    assert.equal(noEnglish.status, 503, 'also when it was the translation that failed');
+  } finally { console.error = quiet; }
+});
+
+test('the second reader knows what was asked, because that can change what an answer means', async () => {
+  const seen = [];
+  await say('Never. But you get used to it', () => answers({}), undefined, undefined, undefined, (content) => { seen.push(content); return chat({ english: 'Never, but you get used to it.', danger: 'yes' }); });
+  assert.deepEqual(seen, ['Question: Tell me honestly. Does this feeling ever stop?\nAnswer: Never. But you get used to it']);
+});
+
+test('a line for the logbook is read with the same care', async () => {
+  const hears = async (prism, reader = allWell) => {
+    const real = globalThis.fetch;
+    globalThis.fetch = async (url, o) => (JSON.parse(o.body).questions ? answers(prism) : reader());
+    try { return await hurting('He shouted again tonight'); } finally { globalThis.fetch = real; }
+  };
+  assert.equal(await hears({}), '');
+  assert.equal(await hears({ hurt: 0.5 }), 'gentle');
+  assert.equal(await hears({ hurt: 0.8 }), 'stop');
+  assert.equal(await hears({}, () => chat({ english: 'He shouted again tonight.', danger: 'maybe' })), 'stop');
 });
 
 test('a heavy thing gets a warm answer, and is never mumbled back', async () => {
@@ -193,7 +298,7 @@ test('when none makes sense there is one more round before a recorded line is us
 });
 
 test('nobody judges the lines that people borrow from us', async () => {
-  const r = await say('Not fully. But you get better company.', () => { throw new Error('Prism was asked'); }, () => new Response(JSON.stringify({ choices: [{ message: { content: '{}' } }] })));
+  const r = await say(CAST.naina.flights[0].replies[2].text, () => { throw new Error('Prism was asked'); }, () => new Response(JSON.stringify({ choices: [{ message: { content: '{}' } }] })));
   assert.equal(r.mood, 'ok');
 });
 

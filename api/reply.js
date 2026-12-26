@@ -28,15 +28,18 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
   if (!rich) stillCares();
 
   const ms = {};
-  const write = () => (again ? remember(who, n, words, Array.isArray(again) ? askedBy(who, number(again[0]), again[1]) : undefined) : answer(who, n, words, before));
+  const then = Array.isArray(again) && [number(again[0]), again[1] === 2 ? 2 : 1]; // the flight and the question that this was an answer to
+  const write = () => (again ? remember(who, n, words, then ? askedBy(who, ...then) : undefined) : answer(who, n, words, before));
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
   const ours = borrowed(who, words);
-  const j = ours ? { mood: 'ok' } : await judge(who, n, words, second);
+  const j = ours ? { mood: 'ok' } : await judge(who, then ? then[0] : n, words, then ? then[1] : second);
   const f = j.feel;
   if (!ours) ms.judged = took();
   if (j.english) ms.english = j.translated;
-  const out = { mood: j.mood, feel: f, ours, ms, ...(j.english && { english: j.english }) };
+  if (j.prism) ms.prism = j.prism;
+  if (j.read) ms.read = j.read;
+  const out = { mood: j.mood, feel: f, ours, ms, ...(j.gentle && { gentle: true }), ...(j.english && { english: j.english }) };
   if (out.mood !== 'ok' || !rich || j.doubtful) return json(res, 200, out); // nobody in trouble should wait for a joke to be written
 
   let kept = await writing;

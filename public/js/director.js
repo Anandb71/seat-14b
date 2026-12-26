@@ -16,6 +16,10 @@ export const PATIENCE = 3.5; // seconds before a breath out is taken as "I would
 
 export const RUNGS = ['hush', 'plain', 'shaky'];
 
+// Half a minute: one sentence, said again on every breath out until it is a whisper. Three calm breaths are enough.
+const SHORT = [44, 26, 20, 14, 12];
+const SHORT_MOST = 6;
+
 export function moodFor(fear) {
   if (fear >= 50) return 'shaky';
   if (fear >= 37) return 'plain';
@@ -33,11 +37,13 @@ export class Director {
    * @param {boolean} [o.listen]  breathe along without pressing anything
    * @param {number} [o.long]     stay in the air this many seconds, breathing next to someone asleep
    * @param {boolean} [o.talks]   can somebody write new answers right now? Then they ask you a second time
+   * @param {boolean} [o.short]   only three breaths. The plan is one line, again and again
    * @param {object} [o.belly]    the phone lies on your belly and feels you breathe: { still(), begin(), learn(asked) }, see belly.js
    */
-  constructor({ lines, plan, seconds, on, fear = START_FEAR, listen = false, long = 0, talks = true, belly = null }) {
+  constructor({ lines, plan, seconds, on, fear = START_FEAR, listen = false, long = 0, short = false, talks = true, belly = null }) {
     this.lines = lines;
-    this.plan = [...plan];
+    this.plan = short ? Array(SHORT_MOST).fill(plan.find((l) => lines[l]?.moods)) : [...plan];
+    this.short = short;
     this.scale = fear / START_FEAR; // later flights start calmer, so every step is smaller
     this.seconds = seconds;
     this.on = on;
@@ -84,7 +90,7 @@ export class Director {
     this.t = t;
     this.set('intro');
     let at = t + 1.1;
-    for (const clip of this.belly ? ['open', 'pride'] : ['open', 'pride', 'copy']) {
+    for (const clip of this.short ? ['open', 'copy'] : this.belly ? ['open', 'pride'] : ['open', 'pride', 'copy']) {
       this.queue.push({ at, clip });
       at += this.seconds(clip) + 0.75;
       if (clip === 'open' && !this.belly) this.hintAt = at; // the one instruction comes early, while they are still talking
@@ -212,12 +218,13 @@ export class Director {
   finish({ kind, byHand }, t) {
     const alone = !byHand && !this.chose; // nobody is breathing with them. They manage a little by themselves, and no more
     if (alone) kind = 'middling';
-    const drop = this.extra || this.after ? 12 : (DROPS[this.step - 1] ?? 6) * this.scale;
+    const drop = this.extra || this.after ? 12 : ((this.short ? SHORT : DROPS)[this.step - 1] ?? 6) * this.scale;
     this.helped = kind !== 'rushed';
     this.quick = alone || kind === 'calm' ? 0 : this.quick + (kind === 'rushed' ? 2 : 1); // two ordinary breaths, or one rushed one
     if (kind === 'calm') { this.feel(-drop, t); this.rushed = 0; }
-    else if (kind === 'middling') { this.feel(-drop * 0.45, t); this.rushed = 0; }
+    else if (kind === 'middling') { this.feel(-drop * (this.short && !alone ? 0.6 : 0.45), t); this.rushed = 0; }
     else if (++this.rushed > 1) this.feel(8, t);
+    if (this.short) return;
     if (this.step >= this.plan.length) this.maybeSleep(t, kind);
     else if (this.plan[this.step] === 'last' && this.fear >= SLEEPY && this.extra >= (alone ? 0 : this.helped ? 4 : 2)) this.rest(t);
     else if (this.plan[this.step] === 'bump' && !this.bumped) {
@@ -392,6 +399,7 @@ export class Director {
     }
     if (this.hintAt && t >= this.hintAt) { this.hintAt = null; this.on.hint?.(this.chose ? 'listen' : 'how'); }
     if (this.stage === 'intro' && t >= this.introEnds && !this.queue.length) this.set('breathing');
+    if (this.short && !this.landAt && !this.talking(t) && (this.spoken.at(-1)?.mood === 'hush' || this.spoken.length >= SHORT_MOST)) this.landAt = t + 1.2;
 
     if (this.stage === 'breathing' && this.breath.held(t) > LONGEST_IN) {
       this.release(t);
@@ -418,7 +426,7 @@ export class Director {
     if (this.landAt && t >= this.landAt && this.stage !== 'landed') {
       this.landAt = null;
       this.set('landed');
-      this.speak(this.soft && this.lines.bye ? 'bye' : 'wake', t); // whoever lies there with closed eyes only gets a whisper
+      if (!this.short) this.speak(this.soft && this.lines.bye ? 'bye' : 'wake', t); // whoever lies there with closed eyes only gets a whisper
     }
   }
 
@@ -445,10 +453,11 @@ export class Director {
     const n = mine.length;
     return {
       passengerAsleep: this.sleptAt !== undefined,
+      short: this.short,
       belly: !!this.belly?.found, // these are breaths and not presses
       tried: this.tried, // the phone was on your belly, whether it felt anything or not
       listened: this.listened && n < 5,
-      alone: this.listened && !this.chose && !this.tried && n < 5, // nobody breathed with them, and nobody said they would only listen
+      alone: this.listened && !this.chose && !this.tried && n < (this.short ? 1 : 5), // nobody breathed with them, and nobody said they would only listen
       presses: this.presses,
       breaths: n,
       seconds: Math.round(this.t - this.t0),

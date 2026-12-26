@@ -16,12 +16,14 @@ export const state = {
   files: new Map(), // clip name to promise of bytes, fetched while the ticket is being read
   manifest: {},
   long: false,
+  short: false, // only three breaths
   sound: true,
   words: true,
   calls: [], // what the flight recorder shows
   said: null, // your last answer tonight, the one they will remember
   talk: [], // both exchanges, for the stub: { you, them, keep }
   answered: null, // the line you really heard back
+  care: false, // something you said sounded heavy, but nobody was sure
   reply: null,
   sum: null,
 };

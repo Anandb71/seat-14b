@@ -3,20 +3,23 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, boardingCall, count as many, km, markLast, minutes, nights, paceWords } from './log.js';
+import { addFlight, boardingCall, count as many, km, markLast, minutes, nights, paceWords, readLog } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
+import { ALL, arc, nightsBlock, unflown } from './nights.js';
 import { Mic, toBase64 } from './mic.js';
-import { fetchVoices, somebodyNew } from './ticket.js';
+import { fetchVoices, nextFlight, pastWith, somebodyNew } from './ticket.js';
 import { stopEverything } from './talk.js';
 import { $, cap, later, post, show, state, view } from './state.js';
 
 const firstName = (f = state.tonight) => f.name.split(' ')[0];
 const touch = () => matchMedia('(pointer: coarse)').matches;
 
+// what the card says about somebody's flight that is still to come
 const NEXT = {
-  1: (name, who) => `Next time ${name} is flying home, and ${who.they} will be in your row again.`,
-  2: (name, who) => `Next time somebody else on the plane is scared, and ${name} thinks ${who.they} can help.`,
+  1: (name) => `Still to come: the night it all began, ${name}'s very first flight.`,
+  2: (name, who) => `Next time ${name} is flying home, and ${who.they} will be in your row again.`,
+  3: (name, who) => `Next time somebody else on the plane is scared, and ${name} thinks ${who.they} can help.`,
 };
 
 /** What your presses said about your breathing, without pretending to know more than that. */
@@ -49,10 +52,12 @@ export function land() {
   const all = state.talk.filter((x) => x.keep && x.them);
   const talked = all.some((x) => x.them.buffer) ? all.filter((x) => x.them.buffer) : all; // what was written for you comes first
   view.sign = true;
+  $('landed').classList.toggle('short', d.short);
+  if (d.short) return landShort(d, who, sum);
   if (!d.soft) state.cabin.chime(); // nobody rings a bell next to somebody who may be asleep
   const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round });
   if (!sum.alone) count(sum.belly ? 'landed-belly' : 'landed');
-  if (nights(log) > Math.max(1, nights(log.slice(0, -1)))) count('another-night');
+  secondNight(log);
 
   later(() => {
     show('landed');
@@ -61,15 +66,17 @@ export function land() {
     state.title = sum.passengerAsleep ? `${who.name} fell asleep next to you.` : `${who.name} was only resting, ${who.they} says.`;
     $('l-title').textContent = state.title;
     $('l-pace').textContent = paceLine(sum, name, who);
-    $('l-how').textContent = sum.belly ? 'Your breath is read from the way your belly tips the phone. That is a simple measurement and not a medical one.' : 'Pace is counted from your presses, not measured from your lungs.';
+    $('l-how').textContent = sum.belly ? 'Your breath is read from the way your belly tips the phone. That is a simple measurement and not a medical one.' : PRESSED;
     const talk = $('l-talk');
     talk.replaceChildren();
     const line = (by, { text, en }, lang) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = by; p.append(b, text + (en ? ` (${en})` : '')); if (lang) p.lang = lang; talk.append(p); };
     for (const x of talked) { line('You', x.you); line(name, x.them, who.lang); }
     liveLine();
+    $('l-care').hidden = !state.care;
     feltPicker($('felt'), felt);
     $('l-felt').hidden = $('l-cal').hidden = true;
-    whatNext(who, name, log.length === 1, said);
+    whatNext(who, name, log.filter((f) => !f.short).length === 1, said);
+    $('l-nights').replaceChildren(nightsBlock(log, who));
     fetchVoices(flight(state.next.who, state.next.n)); // so that the next flight starts at once, also tomorrow and without a network
     threeWays(sum, who);
     $('b-long').hidden = state.long;
@@ -85,6 +92,48 @@ export function land() {
   later(() => state.cabin.end(d.soft ? 25 : 4), d.soft ? 500 : 4200);
 }
 
+const secondNight = (log) => { if (nights(log) > Math.max(1, nights(log.slice(0, -1)))) count('another-night'); };
+
+const PRESSED = 'Pace is counted from your presses, not measured from your lungs.';
+const NUMBER = ['', 'One breath', 'Two breaths', 'Three breaths', 'Four breaths', 'Five breaths', 'Six breaths'];
+
+/** After three breaths: the same sentence once more, and the door to a whole flight. */
+function landShort(d, who, sum) {
+  const name = firstName();
+  const them = who.they === 'he' ? ['his', 'him'] : ['her', 'her'];
+  const last = sum.spoken.at(-1)?.mood;
+  const log = addFlight({ at: Date.now(), who: who.id, n: 0, short: true, seconds: sum.seconds, breaths: sum.breaths, alone: sum.alone });
+  if (!sum.alone) count('landed-three');
+  secondNight(log);
+  later(() => {
+    show('landed');
+    document.querySelector('#landed .scroll').scrollTop = 0;
+    $('recorder').open = false;
+    $('l-title').textContent = state.title = last === 'hush' && !sum.alone ? `${NUMBER[sum.spoken.length]}, and ${name} is whispering.` : last === 'shaky' ? `${name} is still holding the armrest.` : `${name} is a little calmer than before.`;
+    $('l-pace').textContent = sum.alone
+      ? `Nobody was breathing with ${them[1]}, so you only heard how it sounds. Hold ${touch() ? 'the lower half of the screen' : 'the space bar'} and it is your breath that does it.`
+      : last === 'hush' ? `The words were the same every time. What changed ${them[0]} voice was your breath.` : `Longer breaths out are what bring ${them[0]} voice down. About four seconds in, and a little longer out.`;
+    $('l-how').textContent = PRESSED;
+    $('l-talk').replaceChildren();
+    $('l-live').hidden = $('l-care').hidden = $('l-felt').hidden = $('l-cal').hidden = true;
+    feltPicker($('felt'), felt);
+    $('l-next').textContent = `On a whole flight ${who.they} asks you something, answers what you say, and falls asleep if you stay slow.`;
+    state.next = { who: who.id, n: who.n };
+    $('b-again').textContent = 'Take the whole flight';
+    $('b-again').classList.add('go');
+    $('b-cal').classList.remove('go');
+    $('b-night').hidden = $('b-long').hidden = true;
+    $('b-other').hidden = false;
+    $('l-nights').replaceChildren(nightsBlock(log));
+    threeWays(sum, who);
+    if (new Set(sum.spoken.map((x) => x.mood)).size === 3) $('three-why').textContent = 'Same words, same voice. You have heard all three.';
+    recorder(sum, who);
+    chart($('chart'), sum, name);
+    $('l-title').focus({ preventScroll: true });
+  }, 900);
+  later(() => state.cabin.end(3), 1200);
+}
+
 /** One plain line about what was live tonight, right under the words it made. The flight recorder has the rest. */
 function liveLine() {
   const took = (word) => { const all = state.calls.filter((c) => c.what.includes(word)).map((c) => c.ms); return all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0; };
@@ -97,10 +146,12 @@ function liveLine() {
 
 /** On the very first night the story should go on. After that, tomorrow is the main button and now is always possible. */
 function whatNext(who, name, debut, said) {
-  const other = who.n >= FLIGHTS && somebodyNew(who.id);
-  state.next = other ? { who: other } : { who: who.id, n: Math.min(FLIGHTS, who.n + 1) };
-  $('l-next').textContent = NEXT[who.n]?.(name, who) ?? (other ? `That was ${name}'s last flight for now. ${CAST[other].name} is at the gate, and ${CAST[other].they} has never flown.` : `${name} will keep your seat. Any night you like.`);
-  $('b-again').textContent = other ? `Sit next to ${CAST[other].name}` : who.n < FLIGHTS ? `Take flight ${who.n + 1} now` : 'Fly again now';
+  const open = unflown(readLog(), who.id);
+  const other = (who.n >= FLIGHTS || !open) && somebodyNew(who.id);
+  state.next = other ? { who: other, n: nextFlight(other) } : { who: who.id, n: nextFlight(who.id) };
+  $('l-next').textContent = other ? `That was ${name}'s last flight for now. ${CAST[other].name} is at the gate${pastWith(other).length ? ' again' : `, and ${CAST[other].they} has never flown`}.`
+    : open ? NEXT[open](name, who) : `${name} will keep your seat. Any night you like.`;
+  $('b-again').textContent = other ? `Sit next to ${CAST[other].name}` : open ? `Take flight ${open} now` : 'Fly again now';
   $('b-other').hidden = !!other;
   if (debut && said) $('l-next').textContent += ` ${cap(who.they)} will remember what you said.`;
   // late in the evening the best next step is sleep, and everything else can wait
@@ -120,11 +171,12 @@ function goodNight() {
 }
 
 function felt(key) {
+  if (!readLog().at(-1)?.felt) count(`felt-${key}`); // the first tap of a flight, not every change of mind
   markLast({ felt: key });
   const p = $('l-felt');
   p.textContent = key === 'tight'
     ? 'Thank you for saying so. Slow breathing does not suit every night. Breathe the way you normally do, and stop here if you like.'
-    : FELT[key].looser ? 'Good. That is in your logbook now.' : 'That is all right. It is in your logbook now.';
+    : `${FELT[key].looser ? 'Good. That' : 'That is all right. It'} is in your logbook now. We only count how often each scribble is picked, not by whom.`;
   p.hidden = false;
 }
 
@@ -155,10 +207,10 @@ function recorder(sum, who) {
   li(`${sum.alone ? 'You heard these recordings.' : 'Your breathing picked the recordings.'} ${heard}.${sum.breaths ? ` ${sum.calmBreaths} of your ${sum.breaths} breaths were calm ones.` : ''}`);
   for (const c of state.calls) {
     let note = '';
-    if (c.note?.heard) note = ` It heard <q>${safe(c.note.heard)}</q>.`;
+    if (c.note?.heard) note = ` It heard <q>${safe(c.note.heard)}</q>${/[.!?।]$/.test(c.note.heard) ? '' : '.'}`;
     if (c.note?.english && !c.note.feel) note = ` <q>${safe(c.note.english)}</q>`;
     if (c.note?.feel) note = ` How calming it was for them: ${Math.round(c.note.feel.soothing * 100)} of 100.`;
-    if (c.note?.picked) note = ` <q>${safe(c.note.picked)}</q>`;
+    if (c.note?.picked) note = ` <q>${safe(c.note.picked)}</q>${c.note.en ? ` In English: <q>${safe(c.note.en)}</q>` : ''}`;
     if (typeof c.note === 'string') note = ` ${safe(c.note)}.`;
     li(`${safe(c.what)}: ${Math.round(c.ms)} ms.${note}`);
   }
@@ -191,7 +243,8 @@ async function speakNote() {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
     if (j.mood === 'distress' || inTrouble(j.text)) { stopEverything(); return; }
-    state.calls.push({ what: 'Dictate wrote down your line, and Prism read it with care', ms: performance.now() - t0 });
+    state.calls.push({ what: 'Dictate wrote down your line, and it was read with care', ms: performance.now() - t0 });
+    if (j.gentle) $('l-care').hidden = false; // it sounded heavy, but nobody was sure
     recorder(state.sum, state.tonight);
     $('n-text').value = j.text; // shown first, so nothing is kept that you have not read
     $('n-text').focus();
@@ -217,8 +270,10 @@ export function landingButtons() {
     else download(blob, 'seat-14b.png');
   };
   $('b-cal').onclick = () => {
-    const { who } = state.next;
-    download(new Blob([boardingCall({ id: who, name: CAST[who].name }, new Date(Date.now() + 864e5))], { type: 'text/calendar' }), 'seat-14b.ics');
+    const { last } = arc(readLog());
+    const left = last ? Math.max(1, Math.round((last - Date.now()) / 864e5)) : ALL; // from tomorrow until the day the card names. Who has heard it all may hear it all again
+    download(new Blob([boardingCall(left, new Date(Date.now() + 864e5))], { type: 'text/calendar' }), 'seat-14b.ics');
+    $('l-cal').textContent = `A calendar entry is in your downloads. Open it, and you will be reminded ${left > 1 ? `at this time on the next ${left} evenings${last ? ', until the twelfth flight has landed' : ''}` : 'tomorrow at this time'}.`;
     $('l-cal').hidden = false;
   };
 }

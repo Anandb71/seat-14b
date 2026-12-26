@@ -1,6 +1,6 @@
 // POST { audio } (base64, up to about 25 seconds) -> { text } or { mood: 'distress' }
 // One spoken line for the logbook. Dictate drops the ums and false starts and spells our passengers' names right.
-// People write how they really feel in a logbook, so Prism reads it with the same care as an answer.
+// People say how they really feel to a logbook, so it is read with the same care as an answer.
 import { route, json, recording, spend } from '../lib/guard.js';
 import { dictate } from '../lib/sarvam.js';
 import { hurting } from '../lib/reply.js';
@@ -15,6 +15,7 @@ export default route({ name: 'note', perMinute: 8, max: 1_300_000 }, async ({ au
   spend();
   const { text, raw, lang } = await dictate(buf, { mime: type, names });
   const all = `${raw} ${text}`;
-  if (inTrouble(all) || (await hurting(text, maybeTrouble(all)))) return json(res, 200, { mood: 'distress' });
-  return json(res, 200, { text: text.slice(0, 280), lang });
+  const care = inTrouble(all) ? 'stop' : await hurting(text, maybeTrouble(all));
+  if (care === 'stop') return json(res, 200, { mood: 'distress' });
+  return json(res, 200, { text: text.slice(0, 280), lang, ...(care && { gentle: true }) });
 });

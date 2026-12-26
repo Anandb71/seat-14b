@@ -1,4 +1,4 @@
-// How you feel after a flight, as four scribbles. One tap, only for your own logbook.
+// How you feel after a flight, as four scribbles. One tap for your own logbook. How often each one is picked is counted, by whom is not.
 import { Pen } from './ink.js';
 
 /** From the tightest knot to a nearly flat line. knots: loops, r: how big they are. */

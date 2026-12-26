@@ -4,6 +4,7 @@
 //   node scripts/record.js murugan --force               one passenger from scratch
 //   node scripts/record.js leela --only=relief,2/wake    a few lines, or --only=3 for a whole flight
 //   node scripts/record.js naina --whispers              another try for hushed lines that are only soft talking
+//   node scripts/record.js iqbal --take=relief:2,2/wake:1  use another take that is already in .takes/, nothing new is spoken
 //
 // Needs ffmpeg and a key. Lines whose words, voice and mood have not changed are left alone. The recordings that ship
 // with the project are acted, so without acting directions (TTS_DIRECTIONS) nothing is replaced unless you add --flat.
@@ -24,10 +25,11 @@ const args = process.argv.slice(2);
 const force = args.includes('--force');
 const whispers = args.includes('--whispers');
 const only = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
+const chosen = new Map((args.find((a) => a.startsWith('--take='))?.slice(7).split(',') || []).map((x) => [x.slice(0, x.lastIndexOf(':')), Number(x.slice(x.lastIndexOf(':') + 1))]));
 const ids = args.filter((a) => VOICES.includes(a));
-const strange = args.filter((a) => !VOICES.includes(a) && !['--force', '--flat', '--whispers'].includes(a) && !/^--only=./.test(a));
+const strange = args.filter((a) => !VOICES.includes(a) && !['--force', '--flat', '--whispers'].includes(a) && !/^--only=./.test(a) && !/^--take=(.+:\d+,?)+$/.test(a));
 if (strange.length) {
-  console.error(`I do not know "${strange.join('", "')}". People: ${VOICES.join(', ')}. Options: --force, --flat, --whispers, --only=a,b. Nothing was changed.`);
+  console.error(`I do not know "${strange.join('", "')}". People: ${VOICES.join(', ')}. Options: --force, --flat, --whispers, --only=a,b, --take=a:2. Nothing was changed.`);
   process.exit(1);
 }
 const TAKES = { fear: 3, shaky: 3, unsure: 2, relief: 4, plain: 2, warm: 2, laugh: 3, hush: 3 };
@@ -115,6 +117,7 @@ for (const id of ids.length ? ids : VOICES) {
     const had = old.clips[c.file];
     const wanted = !only || only.includes(c.line) || only.includes(c.file) || only.includes(c.file.split('/')[0]);
     const talking = whispers && c.mood === 'hush' && had?.voiced >= WHISPER;
+    if (chosen.size) { if (chosen.has(c.file)) jobs.push({ ...c, sig, M, use: chosen.get(c.file) }); else if (had) clips[c.file] = had; continue; }
     if (had && !talking && (!wanted || (!force && had.sig === sig)) && fs.existsSync(path.join(dir, `${c.file}.mp3`))) clips[c.file] = had;
     else if (wanted) jobs.push({ ...c, sig, M });
   }
@@ -125,8 +128,15 @@ for (const id of ids.length ? ids : VOICES) {
   }
   await pool(jobs, 3, async (c) => {
     const takes = [];
+    if (c.use) {
+      const audio = fs.readFileSync(path.join(raw, `${c.file}.${c.use}.wav`));
+      const m = measure(audio, c.text);
+      m.voicedFrom = firstVoiced(audio);
+      const heard = await hear(audio, { lang: who.lang, mode: 'verbatim' });
+      takes.push({ k: c.use, audio, m, match: sameWords(c.text, heard.text), heard: heard.text, s: 0 });
+    }
     // a hushed line gets up to four rounds, until one take is a whisper with the right words
-    for (let round = 0; round < (c.mood === 'hush' ? 4 : 1) && !(round && takes.some((t) => t.match >= 0.86 && t.m.voiced < WHISPER)); round++) await Promise.all(Array.from({ length: TAKES[c.mood] }, async (_, i) => {
+    for (let round = 0; round < (c.use ? 0 : c.mood === 'hush' ? 4 : 1) && !(round && takes.some((t) => t.match >= 0.86 && t.m.voiced < WHISPER)); round++) await Promise.all(Array.from({ length: TAKES[c.mood] }, async (_, i) => {
       const k = round * TAKES[c.mood] + i;
       try {
         const r = await say({ text: c.text, mood: c.mood, lang: who.lang, ...who.voice, ...c.M });
@@ -146,7 +156,7 @@ for (const id of ids.length ? ids : VOICES) {
     const best = takes[0];
     const dur = finish(best.audio, best.m, c.mood, path.join(dir, `${c.file}.mp3`));
     const { db, f0, rate, voiced } = best.m;
-    clips[c.file] = { sig: c.sig, dur, take: best.k, takes: takes.length, match: +best.match.toFixed(2), db, f0, rate, voiced };
+    clips[c.file] = { sig: c.sig, dur, take: best.k, takes: c.use ? old.clips[c.file]?.takes : takes.length, match: +best.match.toFixed(2), db, f0, rate, voiced };
     save();
     if (best.match < 0.86) console.log(`  check by ear: ${c.file} heard as "${best.heard}"`);
   });

@@ -3,25 +3,28 @@ import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, clipList, flight } from './cast.js';
 import { readLog, tonight } from './log.js';
+import { ALL, arc, arcWords, longDay, twelve, unflown } from './nights.js';
 import { packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { $, cap, state } from './state.js';
 
-export const pastWith = (id) => readLog().filter((f) => f.who === id);
-const flown = (id) => pastWith(id).reduce((m, f) => Math.max(m, Math.trunc(Number(f.n)) || 1), 0);
+/** Your flights with somebody. Three breaths at the gate are not a flight. */
+export const pastWith = (id) => readLog().filter((f) => f.who === id && !f.short);
+const open = (id) => unflown(readLog(), id);
 
 /** The story moves on every time you fly: out, home, and the night they become the calm one. */
-export const nextFlight = (id) => Math.min(FLIGHTS, flown(id) + 1);
+export const nextFlight = (id) => open(id) ?? FLIGHTS;
 
 /** The next person whose story you have not finished, starting after this one. */
 export function somebodyNew(id) {
   const from = CAST_IDS.indexOf(id);
-  return [...CAST_IDS.slice(from + 1), ...CAST_IDS.slice(0, from)].find((x) => flown(x) < FLIGHTS) || null;
+  return [...CAST_IDS.slice(from + 1), ...CAST_IDS.slice(0, from)].find(open) || null;
 }
 
 /** Who is waiting when you open the app: the one you flew with last, or somebody new once their story is told. */
 export function waiting() {
-  const last = readLog().filter((f) => Object.hasOwn(CAST, f.who)).at(-1)?.who;
-  return last && (flown(last) < FLIGHTS ? last : somebodyNew(last) || last);
+  const last = readLog().filter((f) => Object.hasOwn(CAST, f.who)).at(-1);
+  if (!last) return undefined;
+  return open(last.who) && last.n !== FLIGHTS ? last.who : somebodyNew(last.who) || last.who;
 }
 
 export function castPicker(first) {
@@ -45,14 +48,25 @@ export function castPicker(first) {
   }
 }
 
-/** The small line under the button: what to expect the first time, and that they remember you every time after. */
+/** The small line under the button: what to expect the first time, and where the twelve nights end every time after. */
 function welcome(f) {
   const log = readLog();
-  const last = log.filter((x) => x.who === f.id).at(-1);
+  const last = pastWith(f.id).at(-1);
   const tongue = f.lang === 'en-IN' ? '' : `${cap(f.they)} speaks ${f.langName}, with English on screen. `;
-  if (!log.length) return `Two minutes before sleep, an exam or an interview. ${tongue}Answer in any language you like. Sound on, please.`;
-  const news = last ? `Last time ${f.name} ${last.asleep ? 'fell asleep' : 'only pretended to sleep'}.` : tongue.trim() || `You have not met ${f.name} yet.`;
-  return `Night ${tonight(log)}. ${news}`;
+  if (!log.length) return `Two minutes before bed, for twelve nights. ${tongue}Answer in English or any Indian language, ${f.they} will remember. Sound on, please.`;
+  const news = last ? `Last time ${f.name} ${last.asleep ? 'fell asleep' : 'only pretended to sleep'}.` : tongue.trim() || (log.some((x) => x.who === f.id) ? `So far you took a few breaths with ${f.name}.` : `You have not met ${f.name} yet.`);
+  const end = arc(log).last;
+  return `${news} ${end ? `One a night, and the twelfth lands on ${longDay(end)}.` : arcWords(log)}`;
+}
+
+/** Which of the twelve this is. Two in one evening are two flights, but still one night. */
+function place(f) {
+  const log = readLog();
+  const all = twelve(log);
+  const flown = all.filter((x) => x.flown).length;
+  const again = all.find((x) => x.who === f.id && x.n === f.n).flown;
+  $('t-when').textContent = again ? 'Flight' : tonight(log) === flown + 1 ? 'Night' : 'In all';
+  $('t-of').textContent = again ? 'once more' : `${flown + 1} of ${ALL}`;
 }
 
 function voiceList(id) {
@@ -74,6 +88,7 @@ export async function choose(id, n = nextFlight(id)) {
   $('t-name').textContent = `${f.name}, ${f.age}`;
   $('t-line').textContent = f.note;
   $('t-calm').textContent = welcome(f);
+  place(f);
   $('t-n').replaceChildren(...Array.from({ length: FLIGHTS }, (_, i) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -127,8 +142,8 @@ export function packButton() {
   };
 }
 
-/** A drawing that explains itself: somebody lies down, and the phone on their belly goes up and down. */
-export function drawBelly(canvas, t) {
+/** A fresh pen on a small drawing, 92 by 40. */
+function small(canvas, t) {
   const [w, h] = [92, 40];
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
@@ -137,6 +152,24 @@ export function drawBelly(canvas, t) {
   c.clearRect(0, 0, w, h);
   const pen = new Pen(c);
   pen.begin(0, Math.floor(t * 3) % 97);
+  return { c, pen };
+}
+
+/** Three breaths. The first one shakes, the last one does not. A dot shows where you would be. */
+export function drawThree(canvas, t) {
+  const { pen } = small(canvas, t);
+  const y = (x) => { const k = Math.min(2, Math.floor((x - 4) / 28)); return 33 - (0.5 - 0.5 * Math.cos(((x - 4) / 28) * Math.PI * 2)) * [27, 21, 15][k]; };
+  for (const [k, shake] of [[0, 2.6], [1, 1.1], [2, 0]]) {
+    const from = 4 + k * 28;
+    pen.line(Array.from({ length: 15 }, (_, i) => [from + i * 2, y(from + i * 2) + Math.sin(i * 2.6 + Math.floor(t * 3)) * shake]), 2.4, { raw: true, amp: 0.2, taper: 0.1 });
+  }
+  const x = 4 + ((t * 9) % 84);
+  pen.dot(x, y(x), 3.6, '#b63a26');
+}
+
+/** A drawing that explains itself: somebody lies down, and the phone on their belly goes up and down. */
+export function drawBelly(canvas, t) {
+  const { c, pen } = small(canvas, t);
   const full = 0.5 - 0.5 * Math.cos(t * 0.85);
   const up = full * 6.5;
   pen.line([[2, 37], [46, 37.6], [90, 37]], 2, { amp: 0.5 });

@@ -56,11 +56,13 @@ test('a change of pace too small to feel is not reported as one', () => {
   assert.equal(paceWords(null, 7.4), '');
 });
 
-test('the calendar entry leads back to the same passenger, in lines a calendar can read', () => {
-  const ics = boardingCall({ id: 'naina', name: 'Naina' }, new Date('2030-01-01T16:30:00Z'), 'https://seat.example');
+test('the calendar entry ends with the twelfth flight, in lines a calendar can read', () => {
+  const ics = boardingCall(11, new Date(2030, 0, 1, 22, 5), 'https://seat.example');
   assert.ok(ics.split('\r\n').every((l) => l.length <= 75));
   const whole = ics.replaceAll('\r\n ', '');
-  assert.match(whole, /SUMMARY:Seat 14B\. Naina is boarding\./);
-  assert.match(whole, /URL:https:\/\/seat\.example\/\?with=naina/);
-  assert.match(whole, /DTSTART:20300101T163000Z/);
+  assert.match(whole, /SUMMARY:Seat 14B\. Your neighbour is boarding\./);
+  assert.match(whole, /RRULE:FREQ=DAILY;COUNT=11\r/);
+  assert.match(whole, /URL:https:\/\/seat\.example\/\r/, 'whoever is next is waiting there');
+  assert.match(whole, /DTSTART:20300101T220500\r/, 'five past ten on your own clock, wherever you are and also after it changes');
+  assert.match(whole, /DTEND:20300101T221000\r/);
 });

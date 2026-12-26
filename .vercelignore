@@ -1,0 +1,9 @@
+# Only what the website needs goes up. This file replaces .gitignore for deployments, so secrets are named here again.
+.env
+.env.*
+.takes
+.vercel
+node_modules
+docs
+scripts
+test
