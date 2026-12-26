@@ -151,6 +151,7 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   $('t-to').textContent = f.to[0];
   $('t-route').textContent = `${f.from[1]} to ${f.to[1]}`;
   $('t-name').textContent = `${f.name}, ${f.age}`;
+  put($('t-goal'), `${id}.goal`, `Can you get ${f.they === 'he' ? 'him' : 'her'} to sleep before you land?`);
   put($('t-line'), `${id}.note${n}`, f.note);
   if (!readLog().length && onPage(state.tongue, 'first')) put($('t-calm'), 'first', 'Two minutes before bed, or after a workout. Answer in any Indian language. Sound on, please.');
   else $('t-calm').textContent = welcome(f);

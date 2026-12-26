@@ -81,7 +81,10 @@ button { color: inherit; }
 #ticket dl { display: grid; grid-template-columns: auto 1fr auto; gap: 0 20px; margin: 0; padding: 9px 0 12px; border-bottom: 2px dashed #a9997c; }
 #ticket dt, #l-facts dt { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: #6d6150; }
 #ticket dd, #l-facts dd { margin: 0; font-weight: 700; font-size: 14.5px; }
-#t-line { margin: 14px 0 14px; font-size: 22px; line-height: 1.32; }
+#t-goal { margin: 12px 0 6px; font-size: 25px; line-height: 1.22; font-weight: 700; color: var(--red); text-wrap: balance; }
+#t-line { margin: 0 0 14px; font-size: 20px; line-height: 1.32; }
+#t-goal .theirs { font-size: 1em; }
+#t-goal .theirs:is(:lang(hi), :lang(mr)) { font-weight: 700; } /* the other hands have no bold */
 #ticket .go { width: 100%; }
 #ticket .small { margin: 9px 0 0; font-size: 15.5px; text-align: center; color: #4e4537; }
 /* two more ways to begin. Whoever comes from the gym should not have to look for theirs. A phone has a third one further down */
@@ -309,9 +312,10 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   .or button:not(#b-belly) { flex-direction: column; gap: 1px; padding: 4px 4px 6px; text-align: center; }
   .or button:not(#b-belly) canvas { width: 46px; height: 20px; }
   .route { font-size: 40px; }
-  #t-line { font-size: 20px; }
+  #t-goal { margin-top: 10px; font-size: 22px; }
+  #t-line { font-size: 19px; }
   #t-line .theirs { font-size: .95em; line-height: 1.28; }
-  :is(#t-line, #b-board, #help .after) .theirs + small { display: none; } /* they have picked it, so they can read it, and the button should be on the first screen */
+  :is(#t-line, #t-goal, #b-board, #help .after) .theirs + small { display: none; } /* they have picked it, so they can read it, and the button should be on the first screen */
   #caption { left: 20px !important; right: 20px; top: calc(min(56vh, 100vw * .957) + 14px) !important; max-width: none; }
   #pad { display: block; position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: calc(100dvh - min(56dvh, 100vw * .957)); }
   #controls button { padding: 9px 8px; }
@@ -343,7 +347,9 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
 @media (max-height: 880px) and (min-aspect-ratio: 23/20) {
   #ticket { padding: 16px 22px 14px; }
   .route { font-size: 36px; }
-  #t-line { font-size: 19px; margin: 9px 0; }
+  #t-goal { margin: 8px 0 3px; font-size: 20.5px; }
+  #t-goal:has(small) { margin-bottom: 9px; }
+  #t-line { margin-bottom: 9px; font-size: 18px; }
   #ticket .go { padding: 13px; }
   .fine { margin-top: 8px; }
   .who { margin-top: 8px; }

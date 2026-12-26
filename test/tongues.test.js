@@ -64,7 +64,7 @@ test('every dub is complete, in its own letters, short enough for one breath, an
       }
     }
     for (const l of Object.values(crewLines(tongue))) { fair(l.text, `crew.${tongue} ${l.clip}`); assert.ok(l.en && l.clip.startsWith(`crew.${tongue}/`)); }
-    for (const id of CAST_IDS) for (const k of ['asleep', 'resting', 'note1', 'note2', 'note3']) fair(onPage(tongue, `${id}.${k}`), `${tongue} page ${id}.${k}`);
+    for (const id of CAST_IDS) for (const k of ['asleep', 'resting', 'goal', 'note1', 'note2', 'note3']) fair(onPage(tongue, `${id}.${k}`), `${tongue} page ${id}.${k}`);
     for (const k of ON_PAGE) fair(onPage(tongue, k), `${tongue} page ${k}`);
     for (const k of ['pace', 'cooled']) assert.ok(/\{a\}/.test(onPage(tongue, k)) && /\{b\}/.test(onPage(tongue, k)), `${tongue} ${k} needs {a} and {b}`);
     for (const k of ['person', 'closer']) assert.ok(onPage(tongue, k).includes('14416'), `${tongue} ${k} has no number to call`);
