@@ -12,6 +12,7 @@ import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
+import { drawWay } from './way.js';
 import { both, tag } from './tongue.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
 
@@ -35,8 +36,9 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   cabin.start();
   cabin.chime();
   Object.assign(state, { calls: [], said: null, talk: [], answered: null, recalled: null, reply: null, sum: null, care: false });
-  Object.assign(view, { sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, night: 0, lightUntil: 0, asleep: false });
+  Object.assign(view, { way: 0, sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, night: 0, lightUntil: 0, asleep: false });
   trail.length = tide = 0;
+  shore = null;
   ask(false);
   show('flight');
   const f = state.tonight; // only now, because until this moment a language could still arrive
@@ -218,6 +220,8 @@ function up() { if (!holding) return; holding = false; if (flying()) state.direc
 const TYPING = 'input, textarea, button, summary, a, label';
 addEventListener('keydown', (e) => {
   if (e.code === 'Space' && e.target === $('l-title')) return e.preventDefault(); // still breathing when the card came, so do not scroll it away
+  // they asked you something, and you simply start to type
+  if (state.director?.open && flying() && e.key.length === 1 && e.code !== 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.(TYPING)) { $('ask').classList.remove('brief'); $('said').focus(); return; }
   if (e.code !== 'Space' || !flying() || e.target.closest?.(TYPING)) return;
   e.preventDefault();
   if (!e.repeat) down();
@@ -339,32 +343,57 @@ function moveTide(b, dt, byHand) {
   else if (tide === 1 && !tapped) { tapped = true; if (byHand && !still) navigator.vibrate?.(18); }
 }
 
-/** The lower half of a phone is a place for your thumb. It fills like a tide while you breathe in, and the first few times a line shows how far. */
-function drawPad(level, teach) {
-  const c = $('pad');
-  const w = c.clientWidth;
-  const h = c.clientHeight;
-  if (!w || !h) return;
+/** A sheet to draw on, as sharp as the screen. Null while it is hidden. */
+function sheet(c) {
+  const [w, h] = [c.clientWidth, c.clientHeight];
+  if (!w || !h) return null;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const x = c.getContext('2d');
   x.setTransform(dpr, 0, 0, dpr, 0, 0);
   x.clearRect(0, 0, w, h);
+  return { x, w, h };
+}
+
+/** From where to where, and how far your breaths have brought you. */
+const map = () => ({ from: state.tonight.from[0], to: state.tonight.to[0], far: view.way });
+
+/** On a laptop the map hangs next to the seat sign. */
+function drawPlate() {
+  const s = sheet($('way'));
+  if (!s) return;
+  const p = new Pen(s.x);
+  p.begin(0.04 + view.fear * 0.2, pen.boil);
+  drawWay(s.x, p, { ...map(), left: 11, right: s.w - 11, y: s.h / 2, type: 16 });
+}
+
+let shore = null; // how far down the line is
+/** The lower half of a phone is a place for your thumb. It fills like a tide while you breathe in, up to a line, and the line is the map. */
+function drawPad(level, d) {
+  const s = sheet($('pad'));
+  if (!s) return;
+  const { x, w, h } = s;
   const p = new Pen(x);
   p.begin(0.04 + view.fear * 0.3, pen.boil);
-  const mark = Math.min(44, h * 0.2); // low enough that what they say never covers it
-  const y = h - 10 - level * (h - 14 - mark);
+  // Low enough that what they say never covers it, above the box that talks about it, and lower still while a question lies on top
+  const top = $('pad').getBoundingClientRect().top;
+  let low = 150 + Math.min(44, (h - 150) * 0.2);
+  if (!$('hint').hidden) low = Math.min(low, $('hint').getBoundingClientRect().top - top - 14);
+  if (!$('ask').hidden && $('ask').classList.contains('brief')) low = Math.min(h - 40, Math.max(low, $('ask').getBoundingClientRect().bottom - top + 34));
+  shore = shore === null ? low : mix(shore, low, 0.35);
+  const y = h - 10 - level * (h - 14 - shore);
   const wave = Array.from({ length: 7 }, (_, i) => [(w / 6) * i, y + Math.sin(i * 1.4 + view.t * 0.9) * 5]);
   p.hatch([...wave, [w + 10, h + 20], [-10, h + 20]], { angle: -0.95, gap: 15, w: 1.8, density: 1, color: 'rgba(47,86,115,.75)', raw: true, amp: 0 });
   p.line(wave, 4.5, { color: '#2f5673', taper: 0.1 });
-  if (!teach) return;
-  const now = level > 0.985;
-  for (let k = 0; k < 9; k++) p.line([[(w / 9) * k + 5, mark], [(w / 9) * (k + 0.66), mark]], now ? 5 : 3, { color: '#b63a26', raw: true, amp: 0.3, taper: 0.1 });
-  if (state.tongue && state.tongue !== 'en') return; // the line speaks every language
-  x.font = `700 ${now ? 27 : 19}px Kalam, cursive`;
+  if (!d || state.feel) return; // with the phone on your belly nobody looks
+  const full = level > 0.985;
+  if (d.short) for (let k = 0; k < 9; k++) p.line([[(w / 9) * k + 5, shore], [(w / 9) * (k + 0.66), shore]], full ? 5 : 3, { color: '#b63a26', raw: true, amp: 0.3, taper: 0.1 });
+  else drawWay(x, p, { ...map(), left: 12, right: w - 12, y: shore, strong: full, lift: clamp(level * 10 - 9) * 5 });
+  if (d.breath.cycles.length > 4 || (state.tongue && state.tongue !== 'en')) return; // by now they know, and the line speaks every language
+  x.font = `700 ${full ? 27 : 19}px Kalam, cursive`;
   x.textAlign = 'right';
   x.fillStyle = '#b63a26';
-  x.fillText('let go', w - 14, mark - 8);
+  x.fillText('let go', w - 14, shore - 12);
 }
 
 // ------------------------------------------------------------------ every frame
@@ -390,7 +419,10 @@ function frame() {
   const t = now();
   view.t = t % 1000;
   const d = state.director;
-  if (d && !d.short && !d.counted && d.breath.cycles.length > 2) { d.counted = true; count('breathing'); } // they stayed for three breaths
+  if (d && !d.short) {
+    if (!d.counted && d.breath.cycles.length > 2) { d.counted = true; count('breathing'); } // they stayed for three breaths
+    if (!d.halfway && d.way(t) >= 0.5) { d.halfway = true; count('halfway'); }
+  }
   const ease = (from, to, speed) => from + (to - from) * Math.min(1, dt * speed);
 
   if (state.held) { view.fear = ease(view.fear, 0.1, 3); view.lookTo = [0.3, 0]; } // behind the help card nobody is afraid
@@ -415,6 +447,7 @@ function frame() {
     const lids = asleep ? 1 : d.stage === 'resting' ? 0.75 : t < view.droopUntil ? view.droop : 0;
     view.sleep = ease(view.sleep, lids, lids ? 0.9 : 2);
     view.dawn = ease(view.dawn, d.stage === 'landed' ? 1 : 0, 0.8);
+    view.way = ease(view.way, d.way(t), asleep ? 0.6 : 1.4);
     state.cabin.settle(view.fear);
 
     const near = state.feel ? 2 : 1; // with your eyes closed their breath is all you have to go by
@@ -472,7 +505,8 @@ function paint(t) {
   const child = state.n === 3 ? view.theirs * 0.9 : undefined; // somebody small is copying the one who copies you
   stage.draw(pen, state.who, { ...view, n: state.n, child, t: still ? 1 : view.t, face, blink: view.ease > 0.55 ? 1 : view.blink }, view.shake);
   if (state.screen === 'flight') {
-    drawPad(tide, d && !state.feel && d.pressed && d.breath.cycles.length < 5);
+    drawPad(tide, d);
+    drawPlate();
     $('h-tide').firstChild.style.transform = `scaleX(${tide.toFixed(3)})`;
     $('h-tide').classList.toggle('full', tide > 0.985);
     $('hint').classList.toggle('down', d?.breath.phase === 'in');

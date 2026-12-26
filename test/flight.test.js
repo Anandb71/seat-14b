@@ -369,6 +369,48 @@ test('who presses nothing for half a minute is shown how, and it still ends', ()
   }
 });
 
+// ------------------------------------------------------------------ the small map
+
+/** Where the plane was after every breath out, and in every frame. */
+function journey(o) {
+  const outs = [];
+  const all = [];
+  let before = 'rest';
+  const { d } = fly({ ...o, onTime: (d, t) => {
+    const far = d.way(t);
+    all.push(far);
+    if (d.stage === 'breathing' && before === 'in' && d.breath.phase === 'out') outs.push(far);
+    before = d.breath.phase;
+  } });
+  return { d, outs, all };
+}
+
+test('the plane on the map moves on with every breath out, never backwards, and arrives when they fall asleep', () => {
+  const answers = [(d, t) => d.answer({ line: 'kind' }, t), (d, t) => d.hush(t), undefined];
+  for (const who of CAST_IDS) for (let n = 1; n <= FLIGHTS; n++) for (const onAsk of answers) {
+    const { d, outs, all } = journey({ who, n, onAsk, pilot: (t) => t > 9 && (t - 9) % 8 < 3.5 });
+    assert.equal(all[0], 0);
+    assert.equal(all.at(-1), 1, `${who} ${n} lands at the end of the line`);
+    for (let i = 1; i < all.length; i++) assert.ok(all[i] >= all[i - 1]);
+    for (let i = 1; i < outs.length; i++) assert.ok(outs[i] > outs[i - 1], `${who} ${n}: breath ${i + 1} did not move it`);
+    assert.ok(outs[0] > 0.04 && outs.at(-1) < 1, 'you see the first breath, and nobody arrives before they sleep');
+    assert.equal(d.summary().passengerAsleep, true);
+  }
+});
+
+test('after a workout, and for somebody who only listens, the plane moves too', () => {
+  for (const o of [{ winded: true, pilot: (t) => t > 9 && (t - 9) % 2.4 < 1.1 }, { listen: true }]) {
+    const { outs, all } = journey(o);
+    assert.equal(all.at(-1), 1);
+    for (let i = 1; i < outs.length; i++) assert.ok(outs[i] > outs[i - 1]);
+  }
+});
+
+test('a long flight lands by the clock, so the plane goes by the clock', () => {
+  const { all } = journey({ long: 320, pilot: rhythm(3.5, 4.5) });
+  assert.ok(Math.abs(all[30 * 160] - 0.5) < 0.02 && all.at(-1) > 0.99);
+});
+
 // ------------------------------------------------------------------ straight from a workout
 
 /** Somebody whose breath starts fast and gets a little longer every time. total(k) is the length of breath number k. */

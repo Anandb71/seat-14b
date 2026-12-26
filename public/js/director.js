@@ -89,6 +89,9 @@ export class Director {
     this.waited = 0;
     this.open = false; // the question is on the screen. The story does not stop for it
     this.touched = -9; // when somebody last typed, spoke or moved over it
+    this.outs = 0; // breaths out
+    this.mile = { step: 0, outs: 0 }; // where the story was when it last went on
+    this.flown = 0;
     this.t = 0;
   }
 
@@ -254,6 +257,7 @@ export class Director {
     if (this.quietly()) { this.breath.release(t); return; }
     if (this.stage !== 'breathing') return;
     if (!this.breath.release(t)) return;
+    this.outs++;
     if (this.leaving && !this.busy(t)) this.close();
     if (this.talking(t)) return; // still finishing the last sentence, so this breath out is quiet
     if (this.warm() && (this.queue.length || (t - this.saidAt < UNHURRIED && !(this.breath.cycles.at(-1)?.total > 5)))) return; // the breaths are quick, the story is not
@@ -377,6 +381,18 @@ export class Director {
     if (!/^answer/.test(this.plan[this.step])) this.plan.splice(this.step, 0, 'answer'); // they had stopped waiting, and here you are after all
     if (reply.line) this.feel(-8, t);
     else if (!this.talking(t) && !(this.lastClip === 'hm' && t - this.saidAt < 5)) this.speak('hm', t); // once is enough
+  }
+
+  /**
+   * How far the plane is, 0 to 1. Every breath out moves it on: a whole step when the story goes on with it, and a smaller
+   * one when they only breathe with you. It never flies backwards. A long flight goes by the clock, because it lands by the clock.
+   */
+  way(t) {
+    if (this.step !== this.mile.step) this.mile = { step: this.step, outs: this.outs };
+    const there = /^(asleep|resting|landed)$/.test(this.stage);
+    const far = this.long ? (t - this.t0) / this.long : there ? 1 : (this.step + 1 - 0.6 ** (this.outs - this.mile.outs)) / (this.plan.length + 1);
+    this.flown = clamp(far, this.flown, 1);
+    return this.flown;
   }
 
   /** The judged mood of a typed or spoken answer. */
