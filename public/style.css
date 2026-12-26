@@ -301,7 +301,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #ask.brief #b-ways { display: block; width: 100%; min-height: 40px; background: none; border: 0; font: 14px/1 var(--print); color: var(--ink); text-decoration: underline; cursor: pointer; }
   #ask.brief #b-mic { margin: 6px 0; }
   #ask.brief .else { margin: 0; }
-  #ask.brief #b-photo span { display: none; }
+  #ask.brief :is(#b-photo span, #b-ways small) { display: none; } /* one line each */
   #ask.brief .else button { flex: 1 1 0; min-height: 44px; }
   #print { right: 18px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 172px); height: 158px; }
   #mine { right: 16px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 62px); max-width: 78vw; font-size: 18px; }
