@@ -4,11 +4,11 @@
 
 | | |
 |---|---|
-| On our server in Mumbai: Prism and Sarvam 105B have read your words, Sarvam 105B has written three replies, and Prism has read those and picked one, with new English under it if that was off | 371 ms (310 to 733) |
-| The same, as seen from far away, with the way there and back | 878 ms (696 to 1189) |
-| First sound of the new line | 1487 ms (1192 to 2416) |
-| Whole line ready to play | 1879 ms (1352 to 2896) |
-| Whole line ready to play when the answer was typed in an Indian language in Latin letters (8 answers), so that Mayura had to put it into English first | 2858 ms (2515 to 3872) |
+| On our server in Mumbai: Prism and Sarvam 105B have read your words, four models have written five replies, and Prism and Clef have read those and picked one, with new English under it if that was off | 1336 ms (745 to 2022) |
+| The same, as seen from far away, with the way there and back | 1831 ms (1317 to 2425) |
+| First sound of the new line | 2467 ms (1828 to 4007) |
+| Whole line ready to play | 3005 ms (2084 to 4560) |
+| Whole line ready to play when the answer was typed in an Indian language in Latin letters (8 answers), so that Mayura had to put it into English first | 2955 ms (2589 to 3787) |
 
 24 of 24 got a reply that passed our own checks (right script, short enough, roles not swapped, makes sense, fit to say). For the others a recorded line is used.
 
