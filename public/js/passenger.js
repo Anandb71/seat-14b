@@ -185,7 +185,7 @@ export function drawPassenger(pen, L, s) {
   if (L.bindi) pen.dot(fx + 2, fy - 62, 7, L.bindi);
 
   // ------------------------------------------------ eyes
-  const open = clamp(mix(0.55, 1.25, fear) * (1 - sleep) * (1 - blink), 0, 1.25);
+  const open = clamp(mix(0.5, 1.28, fear ** 1.4) * (1 - sleep) * (1 - blink), 0, 1.25); // eyes are the first thing that relaxes
   both((k) => {
     const ex = fx + (k < 0 ? -49 : 53) * L.w;
     const ey = fy - 12;

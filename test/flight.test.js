@@ -249,7 +249,7 @@ test('the question waits for somebody who keeps breathing, and the story does no
     const opened = log.find((l) => l.event === 'ask' && l.open).t;
     const closed = log.find((l) => l.event === 'ask' && !l.open).t;
     assert.ok(closed - opened >= 12 && closed - opened < 15, `${who}: the question was open for ${(closed - opened).toFixed(1)}s`);
-    assert.ok(spoken.findIndex((x) => x.line === 'quiet') < spoken.findIndex((x) => x.line === 'hm'), 'the first time they say that silence is fine, the second time they only wait');
+    assert.ok(spoken.some((x) => x.line === 'quiet') && !spoken.some((x) => x.line === 'hm'), 'the first time they say that silence is fine, the second time they simply go on');
     const times = spoken.filter((x) => x.stage === 'breathing').map((x) => x.t);
     for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] < 8.6, `${who}: ${(times[i] - times[i - 1]).toFixed(1)}s of silence`);
     assert.equal(d.summary().passengerAsleep, true);

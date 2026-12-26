@@ -3,12 +3,12 @@
 // Pure logic, no audio and no DOM, so the whole flight can be played in a unit test. The director is told
 // what happened (press, release, tick, reply) and answers through the `on` callbacks.
 
-import { Breath, Descent, pace, GUIDE, LONGEST_IN } from './breath.js';
+import { Breath, Descent, pace, CALM, GUIDE, LONGEST_IN } from './breath.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// What a calm breath takes away, breath by breath. The first ones are small, so that nobody is cured by one breath.
-const DROPS = [5, 8, 12, 13, 12, 11, 11, 16, 18, 15, 14];
+// What a calm breath takes away, breath by breath. Each of the first ones already has to show, or nobody knows that it was them.
+const DROPS = [13, 13, 12, 10, 10, 10, 10, 14, 18, 15, 14];
 
 export const START_FEAR = 90;
 export const SLEEPY = 40; // above this nobody mumbles, and nobody falls asleep
@@ -247,19 +247,34 @@ export class Director {
     return this.winded && this.t - this.t0 > FIRST_MINUTE && this.descent.down < 0.3;
   }
 
+  /** What a calm breath takes away at this point of the story, or one that is only half as slow. */
+  worth(kind, alone) {
+    let drop = this.extra || this.after ? 12 : ((this.short ? SHORT : DROPS)[this.step - 1] ?? 6) * this.scale;
+    if (this.warm() && this.eased === this.step) drop *= 0.15; // many quick breaths between two lines are worth hardly more than one
+    return kind === 'calm' ? drop : drop * (this.short && !alone ? 0.6 : 0.45);
+  }
+
+  /** What this breath out is about to take away. Whoever looks at them sees it while they let go, and not only at the next breath in. */
+  giving(t) {
+    const b = this.breath;
+    if (this.stage !== 'breathing' || b.phase !== 'out' || b.inFor < 0.5) return 0;
+    const alone = !b.byHand && !this.chose;
+    const enough = this.winded ? (this.descent.now ?? 0) * 0.85 : CALM; // from here on it counts as a calm one
+    const done = clamp((t - b.since) / Math.max(1, enough - b.inFor), 0, 1);
+    return clamp(this.worth(alone || this.stuck() ? 'middling' : 'calm', alone), 0, Math.max(0, this.fear - this.floor)) * done;
+  }
+
   /** A breath is complete. This is where fear moves. */
   finish(cycle, t) {
     let { kind } = this.descend(cycle);
     const alone = !cycle.byHand && !this.chose; // nobody is breathing with them. They manage a little by themselves, and no more
     const stuck = this.stuck();
     if (alone || (stuck && kind === 'calm')) kind = 'middling';
-    let drop = this.extra || this.after ? 12 : ((this.short ? SHORT : DROPS)[this.step - 1] ?? 6) * this.scale;
-    if (this.warm() && this.eased === this.step) drop *= 0.15; // many quick breaths between two lines are worth hardly more than one
+    const drop = kind === 'rushed' ? 0 : this.worth(kind, alone);
     this.eased = this.step;
     this.helped = kind !== 'rushed' && !stuck;
     this.quick = alone || kind === 'calm' ? 0 : this.quick + (kind === 'rushed' ? 2 : 1); // two ordinary breaths, or one rushed one
-    if (kind === 'calm') { this.feel(-drop, t); this.rushed = 0; }
-    else if (kind === 'middling') { this.feel(-drop * (this.short && !alone ? 0.6 : 0.45), t); this.rushed = 0; }
+    if (kind !== 'rushed') { this.feel(-drop, t); this.rushed = 0; }
     else if (++this.rushed > 1) this.feel(8, t);
     if (this.short) return;
     if (this.step >= this.plan.length) this.maybeSleep(t, kind);
@@ -301,7 +316,7 @@ export class Director {
       if (a && !a.line && !a.ready && t - a.sentAt < 6) return; // the words are on their way, breathe once more
       if (!a && beat === 'answer') this.leaving = this.open; // silence is fine, they say, and the question stays for one more breath
       if (a || beat === 'answer') { this.sayAnswer(t); return; }
-      if (this.open && !this.hummed && this.withYou()) { this.hummed = true; this.queue.push({ at: t + 0.3, clip: 'hm' }); return; } // the second time they only look at you and wait
+      if (this.open && !this.hummed && this.first && this.withYou()) { this.hummed = true; this.queue.push({ at: t + 0.3, clip: 'hm' }); return; } // whoever answered before gets one more breath. They only look at you and wait
       this.close();
       beat = this.plan[++this.step]; // nothing to say this time, so the story simply goes on
     }

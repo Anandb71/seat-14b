@@ -124,6 +124,7 @@ function say(clip, meta) {
   if (line === 'pride') view.lookTo = state.n === 3 ? [-0.8, 0.1] : [0.35, 0.7];
   else if (L[line]?.moods || line === 'first' || line === 'see') view.lookTo = helping ? [-0.7, 0.1] : [0.12, -0.08];
   else if (line !== 'bump') view.lookTo = [0.75, 0.05];
+  if (line === 'bump') view.jolt = 1;
   if (L[line]?.feel === 'relief' || L[line]?.feel === 'hush') view.ease = 1;
   if (L[line]?.feel === 'laugh') view.grin = 1;
   if (drowsy) {
@@ -208,6 +209,7 @@ function bump() {
   state.cabin.bump(1);
   view.shake = still ? 0 : 1.6;
   view.flash = still ? 0 : 1;
+  view.jolt = 1;
   view.lookTo = [-0.9, -0.1];
 }
 
@@ -414,6 +416,7 @@ let nextBlink = 2;
 let openEyes = 0;
 let phase = 'rest';
 let phaseAt = 0;
+let sighed = 0; // the breath out that has already softened their face
 let busy = 0.02; // seconds between frames, on average
 const params = new URLSearchParams(location.search);
 const LIGHT = params.has('light'); // for filming: the light stays on
@@ -454,9 +457,12 @@ function frame() {
     view.rise = ease(view.rise, asleep ? 0.25 : d.breath.cycles.length < 3 ? 1 : 0.62, 1.2); // the first breaths are the clearest
     view.breath = ease(view.breath, view.theirs, 9);
     const most = { resting: 45, landed: 22 }[d.stage] ?? 100; // with the wheels on the ground everybody is braver
-    view.fear = ease(view.fear, Math.min(d.fear, most) / 100, 1.6);
-    const lids = asleep ? 1 : d.stage === 'resting' ? 0.75 : t < view.droopUntil ? view.droop : 0;
-    view.sleep = ease(view.sleep, lids, lids ? 0.9 : 2);
+    const giving = d.giving(t);
+    view.fear = ease(view.fear, Math.min(d.fear - giving, most) / 100, 1.6);
+    if (giving > 3 && !d.auto && sighed !== b.since) { sighed = b.since; view.ease = Math.max(view.ease, 0.54); } // you let go, and it goes through their face
+    const heavy = d.stage === 'breathing' ? 0.42 * clamp(1 - view.fear / 0.3 - view.jolt) * clamp((view.way - 0.4) * 2) : 0; // first they stop being afraid, and then they get tired
+    const lids = asleep ? 1 : d.stage === 'resting' ? 0.75 : t < view.droopUntil ? Math.max(view.droop, heavy) : heavy;
+    view.sleep = ease(view.sleep, lids, lids > view.sleep ? 0.9 : 2 + view.jolt * 4);
     view.dawn = ease(view.dawn, d.stage === 'landed' ? 1 : 0, 0.8);
     view.way = ease(view.way, d.way(t), asleep ? 0.6 : 1.4);
     state.cabin.settle(view.fear);
@@ -482,6 +488,7 @@ function frame() {
   view.flash *= Math.exp(-dt * 3.4);
   view.ease *= Math.exp(-dt * 0.55);
   view.grin *= Math.exp(-dt * 0.4);
+  view.jolt *= Math.exp(-dt * 0.7);
   for (const i of [0, 1]) view.look[i] = ease(view.look[i], view.lookTo[i], 5);
   if (t > openEyes) view.blink = 0;
   if (t > nextBlink) {
@@ -512,7 +519,7 @@ function paint(t) {
   const nerve = clamp(view.fear * 1.05 - 0.05);
   pen.begin(nerve, Math.floor(t * (still ? 0 : 3 + nerve * 6)) % 97);
   // a sigh or a joke softens the face for a moment, the rest of the cabin has to be earned
-  const face = clamp(view.fear * (1 - 0.55 * Math.max(view.ease, view.grin)));
+  const face = clamp(Math.max(view.fear * (1 - 0.55 * Math.max(view.ease, view.grin)), view.jolt * 0.75)); // and a bump goes through it as well
   const child = state.n === 3 ? view.theirs * 0.9 : undefined; // somebody small is copying the one who copies you
   stage.draw(pen, state.who, { ...view, n: state.n, child, t: still ? 1 : view.t, face, blink: view.ease > 0.55 ? 1 : view.blink }, view.shake);
   if (state.screen === 'flight') {
