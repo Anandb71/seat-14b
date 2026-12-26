@@ -15,7 +15,7 @@ function row(f) {
     el('div', { className: 'when' }, el('b', { textContent: day(f.at) })),
     el('div', { className: 'what' }, el('p', { textContent: `${known ? CAST[f.who].name : 'Somebody'}, only a few breaths` }), FELT[f.felt] ? el('small', { textContent: `you felt ${FELT[f.felt].word}` }) : null),
   );
-  const facts = [`${km(f.seconds)} km`, f.alone ? 'you only watched' : f.listened ? 'listened' : pace && `pace ${pace}`, f.belly && 'phone on your belly', FELT[f.felt] && `you felt ${FELT[f.felt].word}`].filter(Boolean);
+  const facts = [`${km(f.seconds)} km`, f.alone ? 'you only watched' : f.listened ? 'listened' : pace && `pace ${pace}`, f.belly && 'phone on your belly', f.winded && 'after a workout', FELT[f.felt] && `you felt ${FELT[f.felt].word}`].filter(Boolean);
   return el('li', {},
     el('div', { className: 'when' }, el('b', { textContent: day(f.at) }), el('span', { textContent: t ? `${t.from[0]} to ${t.to[0]}` : '' })),
     el('div', { className: 'what' },

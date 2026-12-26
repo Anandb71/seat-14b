@@ -29,6 +29,8 @@ export default {
     rude: { feel: 'relief', text: 'எங்க வீட்லயும் அப்படித்தான் சொல்லுவாங்க.', en: 'My wife says that too.' },
     alarm: { feel: 'fear', text: 'ஐயோ, அந்த பேச்சே வேணாம்!', en: 'Aiyo, let us not even talk of that!' },
     what: { feel: 'unsure', text: 'என்ன சொன்னீங்க? இன்ஜின் சத்தம் ஜாஸ்தி.', en: 'What did you say? The engine is loud.' },
+    ran: { feel: 'unsure', text: 'என்ன, இப்படி இரைக்குது? பஸ்ஸ புடிக்க ஓடி வந்தீங்களா?', en: 'Why are you panting? Did you run for the bus?' },
+    slow: { feel: 'shaky', text: 'எனக்கும் இரைக்குது... சும்மா உக்காந்தே. மெதுவாக்கலாம்.', en: 'Me too... just from sitting. Let us slow down.' },
     rest: { feel: 'hush', text: 'நான் தூங்கல... சும்மா ரெஸ்ட் எடுக்குறேன்.', en: 'I am not sleeping... just taking rest.' },
     callback: { feel: 'hush', text: 'மீனுகிட்ட சொல்றேன்... உங்கள பத்தி...', en: 'I will tell Meenu... about you...' },
     dream1: { feel: 'hush', text: 'ரைட்... ரைட்...', en: 'Right... right...' },

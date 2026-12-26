@@ -1,11 +1,12 @@
 // The question, your answer, and what comes back. Also the one place where the story stops for real life.
 import { inTrouble, maybeTrouble } from './care.js';
-import { LEVEL } from './cast.js';
+import { LEVEL, TONGUES, onPage } from './cast.js';
 import { count } from './count.js';
 import { forget } from './log.js';
 import { Mic, toBase64 } from './mic.js';
 import { even } from './sound.js';
 import { pastWith } from './ticket.js';
+import { put, tag } from './tongue.js';
 import { $, now, post, show, state, view } from './state.js';
 
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
@@ -18,35 +19,51 @@ export function ask(open) {
   const who = state.tonight;
   const second = state.director.round === 2;
   const q = who.lines[second ? 'ask2' : 'ask'];
-  onCard(q.text, q.en, who.lang);
+  onCard(q.text, q.en, tag(who.lang));
   $('live').textContent = `${who.name} asks: ${q.en || q.text} You can answer, or just keep breathing.`;
   $('slips').replaceChildren(...(second ? who.replies2 : who.replies).map((r) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.lang = who.lang;
+    b.lang = tag(who.lang);
     b.textContent = r.text;
     if (r.en) b.append(small(r.en));
     b.onclick = () => {
       if (!state.director?.open) return;
       b.blur();
-      if (second) { tell(r.text, who.lang, r.en); return; } // even a tapped answer gets a line that was written just for it
+      if (second) { tell(r.text, tag(who.lang), r.en); return; } // even a tapped answer gets a line that was written just for it
       state.said = { ...r, round: 1 };
       state.talk.push({ you: r, keep: true });
       count('answered');
-      bubble(r.text, who.lang);
+      bubble(r.text, tag(who.lang));
       state.director.answer({ line: r.id }, now());
     };
     return b;
   }));
   const reach = navigator.onLine !== false; // in airplane mode nobody can write a new answer, but the borrowed lines are recorded
   $('ask').classList.toggle('brief', reach && matchMedia('(pointer: coarse)').matches); // on a phone your thumb needs the room
-  $('ask-how').textContent = reach ? 'In your own words, or just breathe' : 'No network up here. Borrow a line, or just breathe';
-  $('ask-or').textContent = second ? 'Or just say' : 'Or borrow a line';
+  if (reach) put($('ask-how'), 'ask_how', 'In your own words, or just breathe'); else $('ask-how').textContent = 'No network up here. Borrow a line, or just breathe';
+  put($('ask-or'), 'borrow', second ? 'Or just say' : 'Or borrow a line');
   $('ask-or').hidden = document.querySelector('#ask .own').hidden = !reach;
   $('said').value = '';
-  $('said').placeholder = 'or type it';
+  labels();
   $('b-mic').hidden = !reach || !Mic.ok();
   if (state.feel && reach) handsFree(state.director);
+}
+
+/** The words on the buttons. There is only room for one language, and a button next to a field explains itself. */
+function labels() {
+  const { tongue } = state;
+  const lang = tongue ? tag(TONGUES[tongue].lang) : 'en';
+  const say = (el, words) => { el.textContent = words; el.lang = lang; };
+  $('said').placeholder = onPage(tongue, 'type') || 'or type it';
+  say(document.querySelector('#ask .own button'), onPage(tongue, 'say') || 'Say it');
+  put($('b-ways'), 'type', 'or type, or tap an answer');
+  const [word, more] = [document.createElement('b'), document.createElement('span')];
+  say(word, onPage(tongue, 'speak') || 'Speak');
+  more.textContent = 'English or any Indian language';
+  $('b-mic').replaceChildren(word, more);
+  $('ask-person').textContent = onPage(tongue, 'person');
+  $('ask-person').lang = lang;
 }
 
 /** With your eyes closed there is no button to find. If this page may listen already, it simply does. */
@@ -76,7 +93,7 @@ function bubble(text, lang = '') {
 
 /** Have a line that our server wrote spoken by the voice model. */
 async function perform(line, as) {
-  const v = await post('/api/voice', { who: state.who, as, text: line.text, sig: line.sig });
+  const v = await post('/api/voice', { who: state.who, as, text: line.text, sig: line.sig, tongue: state.tongue });
   if (!v.ok) throw new Error('no voice');
   const buffer = await state.cabin.decode(await v.arrayBuffer());
   for (let c = 0; c < buffer.numberOfChannels; c++) even(buffer.getChannelData(c), buffer.sampleRate, LEVEL[as === 'later' ? 'hush' : 'warm']);
@@ -103,7 +120,7 @@ export async function tell(words, lang, en) {
   d.answer(reply, now());
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, said: words, ...(round === 2 && { round, first: state.said?.text }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round === 2 && { round, first: state.said?.text }) });
     const j = await r.json();
     if (r.ok) clearTimeout(unheard);
     if (j.mood === 'distress') return stopEverything(); // even if they have just left the seat
@@ -151,7 +168,7 @@ export async function recall(d, f) {
   const { calls } = state;
   d.recalling = true;
   try {
-    const r = await post('/api/reply', { who: f.id, flight: f.n, said, again: [last.n, last.round] });
+    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said, again: [last.n, last.round] });
     const j = await r.json();
     if (d !== state.director) return;
     if (j.mood === 'distress') { forget(said); return stopEverything(); }
@@ -194,7 +211,7 @@ export async function speakUp() {
   } finally {
     clearInterval(waiting);
     mic.release();
-    if (state.mic === mic || !state.mic) { state.mic = null; b.classList.remove('on'); b.innerHTML = '<b>Speak</b><span>English or any Indian language</span>'; }
+    if (state.mic === mic || !state.mic) { state.mic = null; b.classList.remove('on'); labels(); }
   }
 }
 
@@ -232,9 +249,10 @@ export function stopEverything() {
   state.said = state.answered = state.reply = null; // never kept, never repeated
   state.talk = [];
   const { lang } = state.tonight;
-  $('h-local').hidden = !CLOSER[lang];
-  $('h-local').lang = lang;
-  $('h-local').textContent = CLOSER[lang] || '';
+  const words = CLOSER[lang] || onPage(state.tongue, 'closer') || '';
+  $('h-local').hidden = !words;
+  $('h-local').lang = tag(lang);
+  $('h-local').textContent = words;
   if (!$('help').open) $('help').showModal();
   $('h-title').focus();
   state.helpAt = performance.now();

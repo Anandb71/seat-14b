@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Director, moodFor, START_FEAR } from '../public/js/director.js';
 import { CAST_IDS, FLIGHTS, clipList, flight } from '../public/js/cast.js';
+import { GUIDE, LADDER, cooling, judge } from '../public/js/breath.js';
 
 /** Fly a whole flight in fake time. pilot(t, d, state) returns true while the user is holding. */
-function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime }) {
+function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime, winded, hello }) {
   const log = [];
   let ask = false;
   const f = flight(who, n);
@@ -16,6 +17,8 @@ function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk
     fear: fear ?? f.fear,
     long,
     short,
+    winded,
+    hello,
     on: {
       say: (clip, m) => log.push({ t: d.t, clip, line: m.line, phase: d.breath.phase, stage: d.stage, fear: d.fear }),
       stage: (s) => log.push({ t: d.t, stage: s, event: 'stage' }),
@@ -359,4 +362,43 @@ test('who presses nothing for half a minute is shown how, and it still ends', ()
     assert.ok(d.summary().alone);
     assert.ok(d.summary().spoken.every((x) => x.mood !== 'hush'), 'nobody whispers unless you breathe with them');
   }
+});
+
+// ------------------------------------------------------------------ straight from a workout
+
+/** Somebody whose breath starts fast and gets a little longer every time. total(k) is the length of breath number k. */
+function coolDown(total, { n = 1, hello = ['open', 'ran', 'slow'], from = 6 } = {}) {
+  let k = 0;
+  let at = from; // when this breath began
+  return fly({ n, winded: true, hello, onAsk: (d, t) => d.answer({ line: 'kind' }, t), pilot: (t) => {
+    if (t < from) return false;
+    if (t - at >= total(k)) { at += total(k); k++; }
+    return t - at < total(k) * 0.45;
+  } });
+}
+
+test('whoever comes from a workout may start fast, is never told off for it, and cools down in about two minutes', () => {
+  const { d, spoken } = coolDown((k) => Math.min(7.5, 1.9 + k * 0.42)); // 32 breaths a minute at first, 8 at the end
+  const s = d.summary();
+  assert.equal(s.passengerAsleep, true);
+  assert.ok(s.winded && s.paceStart > 25 && s.paceEnd < 9, `${s.paceStart} to ${s.paceEnd}`);
+  assert.ok(s.seconds > 90 && s.seconds < 150, `${s.seconds} s`);
+  const lines = spoken.map((x) => x.line);
+  assert.deepEqual(lines.slice(0, 3), ['open', 'ran', 'slow']); // the joke about sitting is worth waiting for, also when you begin early
+  assert.ok(!lines.some((l) => /^fast/.test(l)), 'nobody says slowly, slowly to somebody who is panting');
+  for (const [i, x] of spoken.entries()) if (i > 2 && x.t < 60) assert.ok(x.t - spoken[i - 1].t > 4, `${x.line} came too soon after ${spoken[i - 1].line}`);
+});
+
+test('a cool down that never gets slower is not called one', () => {
+  const { d, spoken } = coolDown(() => 2);
+  assert.equal(d.summary().passengerAsleep, false);
+  assert.ok(spoken.some((x) => /^fast/.test(x.line)), 'after the first minute somebody says so');
+});
+
+test('the pace that counts as slow rises with every breath after a workout, and is the usual one for everybody else', () => {
+  assert.equal(judge({ in: 1, out: 1.2, total: 2.2 }), 'rushed');
+  assert.equal(judge({ in: 1, out: 1.2, total: 2.2 }, cooling(0)), 'calm');
+  assert.equal(judge({ in: 1, out: 1.2, total: 2.2 }, cooling(LADDER)), 'rushed');
+  assert.deepEqual(cooling(LADDER + 5), GUIDE);
+  for (let k = 1; k <= LADDER; k++) assert.ok(cooling(k).in > cooling(k - 1).in && cooling(k).out > cooling(k - 1).out);
 });

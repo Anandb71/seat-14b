@@ -5,8 +5,15 @@
 @font-face { font-family: Kalam; src: url(/fonts/kalam-bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: Kavivanar; src: url(/fonts/kavivanar.woff2) format("woff2"); font-display: swap; unicode-range: U+0B80-0BFF; }
 @font-face { font-family: Chilanka; src: url(/fonts/chilanka.woff2) format("woff2"); font-display: swap; unicode-range: U+0D00-0D7F; }
+/* for the dubs. A browser only fetches the one it needs */
+@font-face { font-family: Atma; src: url(/fonts/atma.woff2) format("woff2"); font-display: swap; unicode-range: U+0980-09FF, U+200C-200D; }
+@font-face { font-family: Farsan; src: url(/fonts/farsan.woff2) format("woff2"); font-display: swap; unicode-range: U+0A80-0AFF; }
+@font-face { font-family: "Baloo Paaji"; src: url(/fonts/baloo-paaji.woff2) format("woff2"); font-display: swap; unicode-range: U+0A00-0A7F; }
+@font-face { font-family: "Baloo Bhaina"; src: url(/fonts/baloo-bhaina.woff2) format("woff2"); font-display: swap; unicode-range: U+0B00-0B7F; }
+@font-face { font-family: "Akaya Telivigala"; src: url(/fonts/akaya-telivigala.woff2) format("woff2"); font-display: swap; unicode-range: U+0C00-0C7F; }
+@font-face { font-family: "Akaya Kanadaka"; src: url(/fonts/akaya-kanadaka.woff2) format("woff2"); font-display: swap; unicode-range: U+0C80-0CFF; }
 
-:root { --ink: #17130f; --paper: #f7eedb; --paper2: #efe2c6; --red: #b63a26; --blue: #2f5673; --print: "B612 Mono", ui-monospace, monospace; --hand: Kalam, Kavivanar, Chilanka, "Noto Sans Tamil", "Noto Sans Malayalam", "Noto Sans Devanagari", cursive; }
+:root { --ink: #17130f; --paper: #f7eedb; --paper2: #efe2c6; --red: #b63a26; --blue: #2f5673; --print: "B612 Mono", ui-monospace, monospace; --hand: Kalam, Kavivanar, Chilanka, Farsan, "Baloo Paaji", "Baloo Bhaina", "Akaya Telivigala", "Akaya Kanadaka", Atma, "Noto Sans Tamil", "Noto Sans Malayalam", "Noto Sans Devanagari", cursive; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { background: #5b7682; color: var(--ink); font: 15px/1.5 var(--print); overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -44,6 +51,10 @@ body[data-screen="flight"] { user-select: none; -webkit-user-select: none; touch
 .link { font: inherit; color: var(--red); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 .link:disabled { color: #5e5344; text-decoration: none; cursor: default; }
 button { color: inherit; }
+/* a dub: their words first, the English small underneath */
+.theirs { display: block; font: 400 1.12em/1.3 var(--hand); letter-spacing: 0; text-transform: none; }
+.theirs + small { display: block; margin-top: 3px; font: 400 .74em/1.35 var(--print); letter-spacing: 0; text-transform: none; opacity: .82; }
+.hand .theirs + small, .hand.theirs + small { font-family: var(--hand); font-size: .78em; }
 
 .go { font: 700 17px/1 var(--print); color: var(--paper); background: var(--ink); border: 0; padding: 17px 20px 16px; border-radius: 5px 8px 6px 9px; cursor: pointer; }
 .go:hover { background: var(--red); }
@@ -61,18 +72,23 @@ button { color: inherit; }
 #t-line { margin: 14px 0 14px; font-size: 22px; line-height: 1.32; }
 #ticket .go { width: 100%; }
 #ticket .small { margin: 9px 0 0; font-size: 15.5px; text-align: center; color: #4e4537; }
-/* two smaller ways to begin. On a laptop there is only one of them, and then it lies flat */
-#or { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 9px; }
-#or button { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 5px 12px; min-height: 52px; background: none; border: 2.5px solid var(--ink); border-radius: 6px 9px 5px 8px; font: 700 15px/1.2 var(--print); cursor: pointer; }
+/* smaller ways to begin: two next to each other, and on a phone a third one below them that lies flat */
+#or { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+#or button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 8px 8px 9px; min-height: 52px; background: none; border: 2.5px solid var(--ink); border-radius: 6px 9px 5px 8px; font: 700 13px/1.2 var(--print); text-align: center; cursor: pointer; }
 #or button:nth-child(2) { border-radius: 8px 5px 9px 6px; }
+#or button:nth-child(3) { grid-column: 1 / -1; flex-direction: row; gap: 12px; padding: 5px 12px; }
 #or button:hover { background: var(--paper2); }
 #or button:disabled { opacity: .6; }
 #or canvas { width: 92px; height: 40px; flex: none; }
+.switches .theirs, .who .theirs { display: inline; }
+.switches .theirs + small, .who .theirs + small { display: inline; margin-left: 5px; }
 #or span { text-wrap: balance; }
-#or button:first-child:has(+ button:not([hidden])), #or button:first-child + button { flex-direction: column; gap: 3px; padding: 8px 8px 9px; font-size: 13px; text-align: center; }
 #ticket #t-belly { margin-top: 5px; }
-#cast { border: 0; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-#cast legend { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #6d6150; padding: 0 0 6px; }
+/* who is in 14A, and in which language */
+.who { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 10px; margin-top: 14px; }
+#s-tongue { max-width: 100%; font: 12px/1.3 var(--print); color: var(--ink); background: none; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; padding: 4px 2px 3px; cursor: pointer; }
+#s-tongue option { color: var(--ink); background: #fffaf0; }
+#cast { border: 0; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .face { position: relative; text-align: center; font-size: 11.5px; line-height: 1.25; cursor: pointer; padding: 0 0 3px; border-radius: 6px; }
 .face input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .face canvas { display: block; width: 100%; aspect-ratio: 1; border: 2px solid transparent; border-radius: 9px 7px 10px 8px; margin-bottom: 4px; }
@@ -257,13 +273,20 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #mine { right: 16px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 62px); max-width: 78vw; font-size: 18px; }
   #hint { font-size: 18px; left: 50%; translate: -50% 0; text-align: center; }
 }
-@media (max-height: 790px) and (min-aspect-ratio: 23/20) {
+/* wide screens: the ticket lies next to them. When it is longer than the screen the page scrolls */
+@media (min-aspect-ratio: 23/20) {
+  body[data-screen="ticket"] { overflow: auto; }
+  body[data-screen="ticket"] main { display: grid; align-items: center; justify-items: end; min-height: 100%; padding: 16px max(4vw, 24px) 20px; }
+  #ticket { position: relative; right: auto; top: auto; translate: none; max-height: none; }
+}
+@media (max-height: 880px) and (min-aspect-ratio: 23/20) {
   #ticket { padding: 16px 22px 14px; }
   .route { font-size: 36px; }
   #t-line { font-size: 19px; margin: 9px 0; }
   #ticket .go { padding: 13px; }
   .fine { margin-top: 8px; }
-  #cast { margin-top: 8px; }
+  .who { margin-top: 8px; }
+  #cast { margin-top: 5px; }
 }
 @media (max-height: 745px) and (min-aspect-ratio: 23/20) { .face em { display: none; } }
 /* short phones: the question matters more than the space around it */
@@ -283,7 +306,6 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
 /* phones on their side, and laptops at 200 percent: let the page scroll */
 @media (max-height: 700px) and (min-aspect-ratio: 23/20) {
   body:not([data-screen="flight"]) { overflow: auto; }
-  #ticket { position: absolute; top: 16px; translate: none; max-height: none; margin-bottom: 24px; }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 23/20) {
   #ask { right: 14px; top: auto; bottom: 8px; width: min(42vw, 400px); padding: 9px 12px; }
@@ -323,6 +345,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #t-n button[aria-pressed=true]::before { background: var(--ink); }
   .switches { gap: 0 16px; }
   .switches label { min-height: 44px; }
+  #s-tongue { min-height: 44px; font-size: 16px; }
   .link, summary { padding: 12px 0; }
 }
 @media (prefers-reduced-motion: reduce) { #caption.shake, #hint.pulse kbd, #b-mic.on, #n-mic.on { animation: none; } }

@@ -4,10 +4,15 @@
 
 export const GUIDE = { in: 3.5, out: 4.5 }; // seven and a half breaths a minute, easy for most people
 export const LONGEST_IN = 6; // nobody is asked to hold their breath
+/** Straight from a workout nobody can breathe that slowly. So the hand begins near where you are, and every breath may be a
+ *  little longer than the one before. After fourteen of them, a bit over a minute, it is the same pace as for everybody. */
+export const LADDER = 14;
+export const cooling = (breaths) => { const k = Math.min(1, breaths / LADDER); return { in: 1.2 + (GUIDE.in - 1.2) * k, out: 1.4 + (GUIDE.out - 1.4) * k }; };
 export const CALM = 5.8; // seconds for a whole breath, about ten a minute. An ordinary adult takes twelve to twenty
 
 export class Breath {
-  constructor() {
+  constructor(guide = GUIDE) {
+    this.guide = guide; // the pace that counts as slow right now
     this.phase = 'rest'; // rest, in, out
     this.since = 0;
     this.level = 0; // how full the lungs look, 0 to 1
@@ -22,7 +27,7 @@ export class Breath {
     let done = null;
     if (this.phase === 'out' && this.startedAt !== null) {
       done = { at: t, in: this.inFor, out: t - this.since, total: t - this.startedAt, byHand: byHand && this.byHand };
-      done.kind = judge(done);
+      done.kind = judge(done, this.guide);
       this.cycles.push(done);
     }
     this.phase = 'in';
@@ -53,7 +58,7 @@ export class Breath {
   /** Call every frame. Shoulders rise and fall smoothly whatever the fingers do. */
   update(dt) {
     const target = this.phase === 'in' ? 1 : 0;
-    const speed = this.phase === 'in' ? 1 / GUIDE.in : 1 / GUIDE.out;
+    const speed = this.phase === 'in' ? 1 / this.guide.in : 1 / this.guide.out;
     const d = target - this.level;
     this.level += Math.sign(d) * Math.min(Math.abs(d), dt * speed * 1.15);
     return this.level;
@@ -71,9 +76,10 @@ export function pace(cycles) {
 }
 
 /** What kind of breath was that? */
-export function judge(cycle) {
-  if (cycle.total < 4) return 'rushed';
+export function judge(cycle, guide = GUIDE) {
+  const k = (guide.in + guide.out) / (GUIDE.in + GUIDE.out); // 1, and less while somebody cools down
+  if (cycle.total < 4 * k) return 'rushed';
   // a longer breath out is lovely, but anyone breathing seven times a minute or slower is doing fine
-  if (cycle.total >= CALM && (cycle.out >= cycle.in * 0.7 || cycle.total >= 7)) return 'calm';
+  if (cycle.total >= CALM * k && (cycle.out >= cycle.in * 0.7 || cycle.total >= 7 * k)) return 'calm';
   return 'middling';
 }

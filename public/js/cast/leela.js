@@ -29,6 +29,8 @@ export default {
     rude: { feel: 'relief', text: 'ബാക്ക് ബെഞ്ചിലായിരുന്നു അല്ലേ?', en: 'You sat on the last bench, did you not?' },
     alarm: { feel: 'fear', text: 'അയ്യോ, അത് മാത്രം പറയല്ലേ!', en: 'Ayyo, say anything but that!' },
     what: { feel: 'unsure', text: 'എന്താ? എൻജിന്റെ ശബ്ദം കൂടുതലാ.', en: 'What? The engine is too loud.' },
+    ran: { feel: 'unsure', text: 'കിതയ്ക്കുന്നുണ്ടല്ലോ. ബെല്ലടിച്ചിട്ടാണോ ഓടി വന്നത്?', en: 'You are panting. Did you come running after the bell?' },
+    slow: { feel: 'shaky', text: 'എനിക്കും കിതപ്പുണ്ട്... വെറുതെ ഇരുന്നിട്ട്. നമുക്ക് പതുക്കെയാക്കാം.', en: 'I am panting too... just from sitting. Let us slow down.' },
     rest: { feel: 'hush', text: 'ഉറങ്ങിയിട്ടില്ല... വെറുതെ ചാരിയിരുന്നതാ.', en: 'I have not slept... I only leaned back.' },
     callback: { feel: 'hush', text: 'അവനോട് പറയാം... നിങ്ങളുടെ കാര്യം...', en: 'I will tell him... about you...' },
     dream1: { feel: 'hush', text: 'സൈലൻസ്... സൈലൻസ്...', en: 'Silence... silence...' },

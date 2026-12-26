@@ -1,10 +1,11 @@
 // The boarding pass: who sits next to you, and which of their three flights this is.
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
-import { CAST, CAST_IDS, FLIGHTS, clipList, flight } from './cast.js';
+import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, onPage, tape, tapes } from './cast.js';
 import { readLog, tonight } from './log.js';
 import { ALL, arc, arcWords, longDay, twelve, unflown } from './nights.js';
 import { packEverybody, packed, packedNow, recordingOf } from './pack.js';
+import { fetchWords, put, speak, tag, usual } from './tongue.js';
 import { $, cap, state } from './state.js';
 
 /** Your flights with somebody. Three breaths at the gate are not a flight. */
@@ -32,7 +33,7 @@ export function castPicker(first) {
     const who = CAST[id];
     const label = document.createElement('label');
     label.className = 'face';
-    label.innerHTML = `<input type="radio" name="who" value="${id}"><canvas width="150" height="150" aria-hidden="true"></canvas><span>${who.name}</span><em lang="${who.lang}">${who.langNative}</em>`;
+    label.innerHTML = `<input type="radio" name="who" value="${id}"><canvas width="150" height="150" aria-hidden="true"></canvas><span>${who.name}</span><em></em>`;
     const input = label.querySelector('input');
     input.checked = id === first;
     input.addEventListener('change', () => choose(id));
@@ -48,12 +49,60 @@ export function castPicker(first) {
   }
 }
 
+/** Everything on the ticket that is there in every language. */
+function translate() {
+  const { tongue } = state;
+  $('s-tongue').value = tongue;
+  CAST_IDS.forEach((id) => {
+    const { lang, langNative } = TONGUES[tongue] || CAST[id];
+    const em = document.querySelector(`#cast input[value="${id}"] ~ em`);
+    em.textContent = langNative;
+    em.lang = tag(lang);
+  });
+  put($('b-board'), 'board', 'Take seat 14B');
+  put($('b-three').lastElementChild, 'three', 'Only three breaths, half a minute');
+  put($('b-worked').lastElementChild, 'worked', 'I just worked out');
+  put($('b-belly').lastElementChild, 'belly', 'Lie down, phone on your belly');
+  put($('s-seats'), 'seats', 'Who is in 14A?');
+  for (const [id, key, english] of [['s-calm', 'calm', 'Start calmer'], ['s-listen', 'hear', 'Just listen'], ['s-long', 'five', 'Five minutes']]) put($(id).nextElementSibling, key, english);
+  const care = [onPage(tongue, 'gently'), onPage(tongue, 'person')].join(' ').trim(); // the part of the small print that everybody has to be able to read
+  $('t-gently').hidden = !care;
+  $('t-gently').textContent = care;
+  if (care) $('t-gently').lang = tag(TONGUES[tongue].lang);
+}
+
+/** The list next to the faces, and the first ticket of the day. A language that does not arrive leaves everything as it was. */
+export async function tonguePicker(first, n) {
+  const list = $('s-tongue');
+  for (const [code, t] of Object.entries(TONGUES)) {
+    const o = document.createElement('option');
+    o.value = code;
+    o.textContent = `all in ${t.langNative}${t.langNative === t.langName ? '' : `, ${t.langName}`}`;
+    list.append(o);
+  }
+  const change = async (tongue, keep) => {
+    const here = await fetchWords(tongue).then(() => true, () => false);
+    if (state.screen !== 'ticket' || (keep && list.value !== tongue)) return; // they are in the air by now, or they have picked another one
+    if (here) speak(tongue, { keep });
+    translate();
+    packButton();
+    choose(state.who, state.n);
+    if (!here) $('t-calm').textContent = $('live').textContent = 'That language needs a network the first time. Try again when there is one.';
+  };
+  list.onchange = () => change(list.value, true);
+  const usually = usual();
+  translate();
+  choose(first, n, !usually); // at once, so that nobody looks at an empty ticket. The voices wait until we know in which language
+  if (usually) await change(usually);
+  else packButton();
+}
+
 /** The small line under the button: what to expect the first time, and where the twelve nights end every time after. */
 function welcome(f) {
   const log = readLog();
   const last = pastWith(f.id).at(-1);
   const tongue = f.lang === 'en-IN' ? '' : `${cap(f.they)} speaks ${f.langName}, with English on screen. `;
-  if (!log.length) return `Two minutes before bed, for twelve nights. ${tongue}Answer in English or any Indian language, ${f.they} will remember. Sound on, please.`;
+  if (!log.length) return `Two minutes before bed, or after a workout. ${tongue}Answer in English or any Indian language. Sound on, please.`;
   const news = last ? `Last time ${f.name} ${last.asleep ? 'fell asleep' : 'only pretended to sleep'}.` : tongue.trim() || (log.some((x) => x.who === f.id) ? `So far you took a few breaths with ${f.name}.` : `You have not met ${f.name} yet.`);
   const end = arc(log).last;
   return `${news} ${end ? `One a night, and the twelfth lands on ${longDay(end)}.` : arcWords(log)}`;
@@ -76,18 +125,19 @@ function voiceList(id) {
   return state.manifest[id];
 }
 
-export async function choose(id, n = nextFlight(id)) {
+export async function choose(id, n = nextFlight(id), voices = true) {
   state.who = id;
   state.n = n;
-  const f = (state.tonight = flight(id, n));
+  const f = (state.tonight = flight(id, n, state.tongue));
   state.nerves = f.fear / 100; // how they look while you read the ticket
   document.querySelector(`#cast input[value="${id}"]`).checked = true;
   $('t-from').textContent = f.from[0];
   $('t-to').textContent = f.to[0];
   $('t-route').textContent = `${f.from[1]} to ${f.to[1]}`;
   $('t-name').textContent = `${f.name}, ${f.age}`;
-  $('t-line').textContent = f.note;
-  $('t-calm').textContent = welcome(f);
+  put($('t-line'), `${id}.note${n}`, f.note);
+  if (!readLog().length && onPage(state.tongue, 'first')) put($('t-calm'), 'first', 'Two minutes before bed, or after a workout. Answer in any Indian language. Sound on, please.');
+  else $('t-calm').textContent = welcome(f);
   place(f);
   $('t-n').replaceChildren(...Array.from({ length: FLIGHTS }, (_, i) => {
     const b = document.createElement('button');
@@ -99,15 +149,15 @@ export async function choose(id, n = nextFlight(id)) {
     return b;
   }));
   $('b-log').hidden = !readLog().length;
-  return fetchVoices(f);
+  return voices ? fetchVoices(f) : undefined;
 }
 
 /** All recordings of one flight. On a slow line the first words matter most, so the rest waits until those have arrived. */
 export async function fetchVoices(f) {
-  const m = await voiceList(f.id);
+  const m = await voiceList(f.tape);
   const order = ['open', 'pride', 'copy', ...f.plan];
   const place = ({ line }) => (order.includes(line) ? order.indexOf(line) : order.length);
-  const files = clipList(f.id, f.n).filter(({ file }) => m.clips[file]).sort((a, b) => place(a) - place(b)).map(({ file }) => [`${f.id}/${file}`, m.clips[file].v]);
+  const files = clipList(f.tape, f.n).filter(({ file }) => m.clips[file]).sort((a, b) => place(a) - place(b)).map(({ file }) => [`${f.tape}/${file}`, m.clips[file].v]);
   const first = Promise.all(files.slice(0, 5).map(([k, v]) => voice(k, v)));
   for (const [k, v] of files.slice(5)) voice(k, v, first);
   return m;
@@ -115,8 +165,9 @@ export async function fetchVoices(f) {
 
 /** What the crew says to people who lie down. */
 export async function fetchCrew() {
-  const m = await voiceList('crew');
-  for (const { file } of clipList('crew')) if (m.clips[file]) voice(`crew/${file}`, m.clips[file].v);
+  const crew = tape('crew', state.tongue);
+  const m = await voiceList(crew);
+  for (const { file } of clipList(crew)) if (m.clips[file]) voice(`${crew}/${file}`, m.clips[file].v);
   return m;
 }
 
@@ -133,12 +184,16 @@ function voice(k, v, after) {
 export function packButton() {
   const b = $('b-pack');
   if (!('caches' in window && 'serviceWorker' in navigator)) return;
-  b.hidden = false;
-  const ready = () => { b.textContent = 'Airplane mode: packed'; b.disabled = true; };
-  packed(voiceList).then((yes) => yes && ready());
+  const { tongue } = state;
+  const names = tapes(tongue); // everybody, in the language of tonight
+  const mine = () => tongue === state.tongue; // somebody may pick another one while this one is still being packed
+  const ready = () => { if (mine()) { b.textContent = 'Airplane mode: packed'; b.disabled = true; } };
+  b.hidden = b.disabled = false;
+  b.textContent = 'Pack for airplane mode';
+  packed(voiceList, names).then((yes) => yes && ready());
   b.onclick = async () => {
     b.disabled = true;
-    try { await packEverybody(voiceList, (n, all) => { b.textContent = `Packing ${n} of ${all}`; }); await packedNow(voiceList); ready(); } catch { b.textContent = 'Not everything fitted. Try again'; b.disabled = false; }
+    try { await packEverybody(voiceList, names, (n, all) => { if (mine()) b.textContent = `Packing ${n} of ${all}`; }); await packedNow(voiceList, names); ready(); } catch { if (mine()) { b.textContent = 'Not everything fitted. Try again'; b.disabled = false; } }
   };
 }
 
@@ -165,6 +220,17 @@ export function drawThree(canvas, t) {
   }
   const x = 4 + ((t * 9) % 84);
   pen.dot(x, y(x), 3.6, '#b63a26');
+}
+
+/** Out of breath, and then less and less so. */
+export function drawWorked(canvas, t) {
+  const { pen } = small(canvas, t);
+  let phase = 0;
+  const at = (x) => { const k = (x - 4) / 84; return 20 - Math.sin((phase += 1.3 - k * 1.08)) * (13 - k * 4); }; // each step is a little shorter in time than the one before
+  const line = Array.from({ length: 43 }, (_, i) => [4 + i * 2, at(4 + i * 2)]);
+  pen.line(line, 2.4, { raw: true, amp: 0.25, taper: 0.1 });
+  const i = Math.floor((t * 5) % 43);
+  pen.dot(...line[i], 3.6, '#b63a26');
 }
 
 /** A drawing that explains itself: somebody lies down, and the phone on their belly goes up and down. */

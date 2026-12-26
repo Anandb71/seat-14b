@@ -6,7 +6,8 @@ export const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const state = {
   who: null,
   n: 1, // which of the three flights with this passenger
-  tonight: null, // flight(who, n): their lines, your replies, the route
+  tongue: '', // the language everybody speaks, or '' for each in their own
+  tonight: null, // flight(who, n, tongue): their lines, your replies, the route
   screen: 'ticket',
   flightNo: 0, // goes up with every boarding and every leaving, so late answers know they are late
   director: null,
@@ -17,6 +18,7 @@ export const state = {
   manifest: {},
   long: false,
   short: false, // only three breaths
+  winded: false, // you come from a workout
   sound: true,
   words: true,
   calls: [], // what the flight recorder shows

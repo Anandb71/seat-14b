@@ -1,5 +1,6 @@
 // How you feel after a flight, as four scribbles. One tap for your own logbook. How often each one is picked is counted, by whom is not.
 import { Pen } from './ink.js';
+import { put } from './tongue.js';
 
 /** From the tightest knot to a nearly flat line. knots: loops, r: how big they are. */
 export const FELT = {
@@ -30,13 +31,16 @@ function scribble(canvas, { knots, r }) {
 /** Puts the four scribbles into a fieldset. pick(key) is called when one is chosen. */
 export function feltPicker(box, pick) {
   for (const b of box.querySelectorAll('button')) b.remove();
+  put(box.querySelector('legend'), 'felt', 'And you? Since take off you feel');
   for (const [key, f] of Object.entries(FELT)) {
     const b = document.createElement('button');
     const canvas = document.createElement('canvas');
     canvas.setAttribute('aria-hidden', 'true');
     b.type = 'button';
     b.setAttribute('aria-pressed', 'false');
-    b.append(canvas, f.word);
+    const word = document.createElement('span');
+    put(word, `felt_${key}`, f.word);
+    b.append(canvas, word);
     b.onclick = () => {
       for (const x of box.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
       pick(key);

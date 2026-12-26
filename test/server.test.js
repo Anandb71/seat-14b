@@ -365,8 +365,8 @@ test('junk requests cost nothing: a line we did not write is refused before it i
   try {
     for (let i = 0; i < 5; i++) assert.equal(await ask('made.up'), 403);
     assert.equal(calls, 0);
-    assert.equal(await ask(sign(['naina', 'answer', 'Hello'])), 200, 'the day is still open for a real visitor');
-    assert.equal(await ask(sign(['naina', 'answer', 'Hello'], Date.now() + 5)), 429);
+    assert.equal(await ask(sign(['naina', '', 'answer', 'Hello'])), 200, 'the day is still open for a real visitor');
+    assert.equal(await ask(sign(['naina', '', 'answer', 'Hello'], Date.now() + 5)), 429);
     assert.equal(calls, 1);
   } finally {
     globalThis.fetch = real;

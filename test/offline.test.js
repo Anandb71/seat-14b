@@ -4,17 +4,22 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VOICES, clipList } from '../public/js/cast.js';
+import '../lib/tongues.js';
+import { TONGUES, clipList, tapes } from '../public/js/cast.js';
 import { files, stamp } from '../scripts/stamp.js';
 import { COUNTED } from '../public/js/count.js';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../public');
 const all = (dir) => fs.readdirSync(path.join(PUBLIC, dir), { recursive: true }).map((f) => `/${path.posix.join(dir, String(f).split(path.sep).join('/'))}`).filter((f) => path.extname(f));
 
+const TAPES = [...new Set(['', ...Object.keys(TONGUES)].flatMap(tapes))];
+const LATER = eval(fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8').match(/const LATER = (\/.*\/);/)[1]);
+
 test('everything the app needs is on the list of things to keep for airplane mode', () => {
   const FILES = files();
-  const needed = [...all('js'), ...all('fonts'), ...VOICES.map((id) => `/voice/${id}.json`), '/style.css', '/manifest.webmanifest', '/plane.svg', '/icon.svg'];
-  for (const f of needed) assert.ok(FILES.includes(f), `sw.js forgets ${f}`);
+  const needed = [...all('js'), ...all('fonts'), ...TAPES.map((id) => `/voice/${id}.json`), '/style.css', '/manifest.webmanifest', '/plane.svg', '/icon.svg'];
+  for (const f of needed) assert.ok(FILES.includes(f) !== LATER.test(f), `sw.js forgets ${f}, or has it twice`); // a dub is kept once somebody has picked it
+  assert.ok(!tapes('').some((id) => LATER.test(`/voice/${id}.json`)));
   for (const f of FILES) if (f !== '/') assert.ok(fs.existsSync(path.join(PUBLIC, f)), `${f} is on the list but not there`);
   assert.equal(new Set(FILES).size, FILES.length);
 });
@@ -24,7 +29,7 @@ test('the stamp in sw.js belongs to these files, so that browsers notice the new
 });
 
 test('every recording is there, and its address changes with its sound', () => {
-  for (const id of VOICES) {
+  for (const id of TAPES) {
     const { clips } = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'voice', `${id}.json`), 'utf8'));
     for (const { file } of clipList(id)) {
       const sound = fs.readFileSync(path.join(PUBLIC, 'voice', id, `${file}.mp3`));

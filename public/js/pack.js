@@ -1,7 +1,8 @@
 // Keeps recordings in this browser, so that a flight you have started once also works without a network.
-import { VOICES, clipList } from './cast.js';
+import { clipList } from './cast.js';
 
-const BOX = 'seat14b.voices'; // the same name as in sw.js
+const BOX = 'seat14b.voices'; // the same names as in sw.js
+const WORDS = 'seat14b.words';
 const box = async () => { try { return await caches.open(BOX); } catch { return null; } }; // private windows may say no
 
 /** Fetches one recording and keeps a copy. The kept copy wins next time, because an address never changes its sound. */
@@ -23,13 +24,15 @@ async function older(kept, url) {
   for (const k of await kept.keys(url, { ignoreSearch: true })) if (!k.url.endsWith(url)) await kept.delete(k);
 }
 
-/** Every recording of everybody, about eleven megabytes. told(done, all) is called after each one. */
-export async function packEverybody(listOf, told) {
+/** Every recording of everybody, about ten megabytes. names is who, see tapes() in cast.js. told(done, all) is called after each one. */
+export async function packEverybody(listOf, names, told) {
   const urls = [];
-  for (const id of VOICES) {
+  for (const id of names) {
     const { clips } = await listOf(id);
     for (const { file } of clipList(id)) if (clips[file]) urls.push(`/voice/${id}/${file}.mp3?v=${clips[file].v}`);
   }
+  const dubs = names.filter((id) => id.includes('.')); // what the shell of the app does not bring along
+  if (dubs.length) await (await caches.open(WORDS)).addAll([...dubs.map((id) => `/voice/${id}.json`), ...(dubs[0].endsWith('.en') ? [] : [`/js/cast/tongues/${dubs[0].split('.')[1]}.js`])]);
   if (!urls.length || !(await box())) throw new Error('nothing to pack, or nowhere to put it');
   navigator.storage?.persist?.().catch(() => {});
   let i = 0;
@@ -44,19 +47,19 @@ export async function packEverybody(listOf, told) {
 const FLAG = 'seat14b.packed';
 const note = { get: () => { try { return localStorage.getItem(FLAG); } catch { return null; } }, set: (v) => { try { localStorage.setItem(FLAG, v); } catch {} } };
 
-/** Which takes there are now, as a short number. A new recording changes it. */
-async function takes(listOf) {
+/** Which takes there are now, as a short number. A new recording changes it, and so does another language. */
+async function takes(listOf, names) {
   let n = 7;
-  for (const id of VOICES) for (const { v } of Object.values((await listOf(id)).clips)) for (const c of v) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  for (const id of names) for (const { v } of Object.values((await listOf(id)).clips)) for (const c of v) n = (n * 31 + c.charCodeAt(0)) >>> 0;
   return String(n);
 }
 
-export const packedNow = async (listOf) => note.set(await takes(listOf));
+export const packedNow = async (listOf, names) => note.set(await takes(listOf, names));
 
 /** Has everybody been packed already, and is that still what they sound like? */
-export async function packed(listOf) {
+export async function packed(listOf, names) {
   const was = note.get();
   if (!was) return false;
-  const all = VOICES.reduce((n, id) => n + clipList(id).length, 0);
-  return ((await (await box())?.keys().catch(() => []))?.length || 0) >= all && was === (await takes(listOf));
+  const all = names.reduce((n, id) => n + clipList(id).length, 0);
+  return ((await (await box())?.keys().catch(() => []))?.length || 0) >= all && was === (await takes(listOf, names));
 }

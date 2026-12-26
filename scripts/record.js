@@ -4,6 +4,7 @@
 //   node scripts/record.js murugan --force               one passenger from scratch
 //   node scripts/record.js leela --only=relief,2/wake    a few lines, or --only=3 for a whole flight
 //   node scripts/record.js naina --whispers              another try for hushed lines that are only soft talking
+//   node scripts/record.js murugan.bn                     the dubs. bn alone is everybody who has to be dubbed into Bengali
 //   node scripts/record.js iqbal --take=relief:2,2/wake:1  use another take that is already in .takes/, nothing new is spoken
 //
 // Needs ffmpeg and a key. Lines whose words, voice and mood have not changed are left alone. The recordings that ship
@@ -16,7 +17,8 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import './env.js';
-import { CAST, CREW, LEVEL, MOODS, VOICES, clipList } from '../public/js/cast.js';
+import { CAST, CREW, LEVEL, MOODS, TONGUES, clipList, tapes } from '../public/js/cast.js';
+import '../lib/tongues.js'; // the words of all dubs
 import { say, hear, script, directions } from '../lib/sarvam.js';
 import { measure, readWav, sameWords } from '../lib/acoustics.js';
 
@@ -26,10 +28,11 @@ const force = args.includes('--force');
 const whispers = args.includes('--whispers');
 const only = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const chosen = new Map((args.find((a) => a.startsWith('--take='))?.slice(7).split(',') || []).map((x) => [x.slice(0, x.lastIndexOf(':')), Number(x.slice(x.lastIndexOf(':') + 1))]));
-const ids = args.filter((a) => VOICES.includes(a));
-const strange = args.filter((a) => !VOICES.includes(a) && !['--force', '--flat', '--whispers'].includes(a) && !/^--only=./.test(a) && !/^--take=(.+:\d+,?)+$/.test(a));
+const TAPES = [...new Set(['', ...Object.keys(TONGUES)].flatMap(tapes))];
+const ids = args.flatMap((a) => (Object.hasOwn(TONGUES, a) ? tapes(a).filter((t) => t.endsWith(`.${a}`)) : TAPES.includes(a) ? [a] : []));
+const strange = args.filter((a) => !TAPES.includes(a) && !Object.hasOwn(TONGUES, a) && !['--force', '--flat', '--whispers'].includes(a) && !/^--only=./.test(a) && !/^--take=(.+:\d+,?)+$/.test(a));
 if (strange.length) {
-  console.error(`I do not know "${strange.join('", "')}". People: ${VOICES.join(', ')}. Options: --force, --flat, --whispers, --only=a,b, --take=a:2. Nothing was changed.`);
+  console.error(`I do not know "${strange.join('", "')}". People: ${tapes('').join(', ')}, and dubs like murugan.bn or bn. Options: --force, --flat, --whispers, --only=a,b, --take=a:2. Nothing was changed.`);
   process.exit(1);
 }
 const TAKES = { fear: 3, shaky: 3, unsure: 2, relief: 4, plain: 2, warm: 2, laugh: 3, hush: 3 };
@@ -60,7 +63,7 @@ function firstVoiced(buf) {
   return 0;
 }
 
-function finish(buf, m, mood, out) {
+function finish(buf, m, mood, out, bitrate) {
   const { x, rate } = readWav(buf);
   const a = Math.max(0, Math.round((m.start - 0.04) * rate));
   const b = Math.min(x.length, Math.round((m.end + 0.12) * rate));
@@ -74,7 +77,7 @@ function finish(buf, m, mood, out) {
     v *= Math.min(1, i / fade, (n - i) / (fade * 4));
     pcm.writeInt16LE(Math.round(v * 32767), i * 2);
   }
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', 'pipe:0', '-codec:a', 'libmp3lame', '-b:a', '64k', '-f', 'mp3', `${out}.part`], { input: pcm });
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', 'pipe:0', '-codec:a', 'libmp3lame', '-b:a', bitrate, '-f', 'mp3', `${out}.part`], { input: pcm });
   if (r.status !== 0) throw new Error(`ffmpeg: ${r.stderr}`);
   fs.renameSync(`${out}.part`, out);
   return +(n / rate).toFixed(2);
@@ -96,11 +99,15 @@ if (!process.env.SARVAM_API_KEY) {
   process.exit(1);
 }
 
-for (const id of ids.length ? ids : VOICES) {
-  const who = id === 'crew' ? CREW : CAST[id];
+for (const id of ids.length ? ids : TAPES) {
+  const [name, tongue] = id.split('.');
+  const who = name === 'crew' ? CREW : CAST[name];
+  const lang = tongue ? TONGUES[tongue].lang : who.lang;
+  const label = tongue ? `${who.name} in ${TONGUES[tongue].langName}` : who.name;
+  const bitrate = tongue ? '40k' : '64k'; // forty dubs have to fit onto a free host, and through a phone nobody hears the difference
   const dir = path.join(ROOT, 'public/voice', id);
   const raw = path.join(ROOT, '.takes', id);
-  for (const d of [dir, raw]) for (const n of id === 'crew' ? [''] : ['', '2', '3']) fs.mkdirSync(path.join(d, n), { recursive: true });
+  for (const d of [dir, raw]) for (const n of name === 'crew' ? [''] : ['', '2', '3']) fs.mkdirSync(path.join(d, n), { recursive: true });
   const mf = path.join(ROOT, 'public/voice', `${id}.json`);
   const old = fs.existsSync(mf) ? JSON.parse(fs.readFileSync(mf, 'utf8')) : { clips: {} };
   const clips = {};
@@ -120,7 +127,7 @@ for (const id of ids.length ? ids : VOICES) {
     if (had && !talking && (!wanted || (!force && had.sig === sig)) && fs.existsSync(path.join(dir, `${c.file}.mp3`))) clips[c.file] = had;
     else if (wanted) jobs.push({ ...c, sig, M });
   }
-  console.log(`${who.name}: ${jobs.length} lines to record, ${Object.keys(clips).length} kept`);
+  console.log(`${label}: ${jobs.length} lines to record, ${Object.keys(clips).length} kept`);
   if (jobs.length && old.acted && !Object.keys(directions()).length && !args.includes('--flat')) {
     console.log('  These recordings are acted, and there are no acting directions here, so new takes would come out flat. Nothing was changed. Add --flat if you mean it.');
     continue;
@@ -131,19 +138,19 @@ for (const id of ids.length ? ids : VOICES) {
       const audio = fs.readFileSync(path.join(raw, `${c.file}.${c.use}.wav`));
       const m = measure(audio, c.text);
       m.voicedFrom = firstVoiced(audio);
-      const heard = await hear(audio, { lang: who.lang, mode: 'verbatim' });
+      const heard = await hear(audio, { lang, mode: 'verbatim' });
       takes.push({ k: c.use, audio, m, match: sameWords(c.text, heard.text), heard: heard.text, s: 0 });
     }
     // a hushed line gets up to four rounds, until one take is a whisper with the right words
     for (let round = 0; round < (c.use ? 0 : c.mood === 'hush' ? 4 : 1) && !(round && takes.some((t) => t.match >= 0.86 && t.m.voiced < WHISPER)); round++) await Promise.all(Array.from({ length: TAKES[c.mood] }, async (_, i) => {
       const k = round * TAKES[c.mood] + i;
       try {
-        const r = await say({ text: c.text, mood: c.mood, lang: who.lang, ...who.voice, ...c.M });
+        const r = await say({ text: c.text, mood: c.mood, lang, ...who.voice, ...c.M });
         chars += script(c.text, c.mood).length;
         fs.writeFileSync(path.join(raw, `${c.file}.${k + 1}.wav`), r.audio);
         const m = measure(r.audio, c.text);
         m.voicedFrom = firstVoiced(r.audio);
-        const heard = await hear(r.audio, { lang: who.lang, mode: 'verbatim' });
+        const heard = await hear(r.audio, { lang, mode: 'verbatim' });
         const match = sameWords(c.text, heard.text);
         takes.push({ k: k + 1, audio: r.audio, m, match, heard: heard.text, warnings: r.warnings, s: score(c.mood, m, match, m.end - m.start) });
       } catch (e) {
@@ -153,7 +160,7 @@ for (const id of ids.length ? ids : VOICES) {
     if (!takes.length) return; // the old recording stays, a failed night in the studio should not silence anybody
     takes.sort((a, b) => b.s - a.s);
     const best = takes[0];
-    const dur = finish(best.audio, best.m, c.mood, path.join(dir, `${c.file}.mp3`));
+    const dur = finish(best.audio, best.m, c.mood, path.join(dir, `${c.file}.mp3`), bitrate);
     const { db, f0, rate, voiced } = best.m;
     clips[c.file] = { sig: c.sig, dur, take: best.k, takes: c.use ? old.clips[c.file]?.takes : takes.length, match: +best.match.toFixed(2), db, f0, rate, voiced };
     save();
@@ -163,5 +170,5 @@ for (const id of ids.length ? ids : VOICES) {
     if (/\.mp3(\.part)?$/.test(f) && !said.has(f.replace(/\.mp3(\.part)?$/, '').split(path.sep).join('/'))) fs.unlinkSync(path.join(dir, f));
   }
   save();
-  console.log(`${who.name}: done, ${chars} characters spoken this run`);
+  console.log(`${label}: done, ${chars} characters spoken this run`);
 }

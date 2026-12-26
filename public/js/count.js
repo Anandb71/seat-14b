@@ -4,6 +4,8 @@
 export const COUNTED = [
   'takeoff', 'breathing', 'answered', 'landed', 'another-night',
   'three', 'landed-three', // only three breaths
+  'takeoff-worked', 'landed-worked', // straight from a workout
+  'dubbed', // in another language than their own
   'takeoff-belly', 'belly-found', 'belly-lost', 'landed-belly',
   'felt-tight', 'felt-same', 'felt-loose', 'felt-easy',
 ];

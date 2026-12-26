@@ -50,18 +50,21 @@
     <button id="b-board" class="go">Take seat 14B</button>
     <div id="or">
       <button id="b-three"><canvas width="1" height="1" aria-hidden="true"></canvas><span>Only three breaths, half a minute</span></button>
+      <button id="b-worked"><canvas width="1" height="1" aria-hidden="true"></canvas><span>I just worked out</span></button>
       <button id="b-belly" hidden><canvas width="1" height="1" aria-hidden="true"></canvas><span>Lie down, phone on your belly</span></button>
     </div>
     <p class="hand small" id="t-belly" hidden>On your belly it feels your real breath. Nothing to press.</p>
     <p class="hand small" id="t-calm">Two minutes before bed, for twelve nights. Sound on, please.</p>
-    <fieldset id="cast"><legend>Who is in 14A tonight?</legend></fieldset>
+    <p class="tiny who"><span id="s-seats" aria-hidden="true">Who is in 14A?</span><select id="s-tongue" aria-label="The language they speak"><option value="">each in their own language</option></select></p>
+    <fieldset id="cast"><legend class="vh">Who is in 14A tonight?</legend></fieldset>
     <div class="switches">
-      <label><input type="checkbox" id="s-calm"> Start calmer</label>
-      <label><input type="checkbox" id="s-listen"> Just listen</label>
-      <label><input type="checkbox" id="s-long"> Five minutes</label>
+      <label><input type="checkbox" id="s-calm"><span>Start calmer</span></label>
+      <label><input type="checkbox" id="s-listen"><span>Just listen</span></label>
+      <label><input type="checkbox" id="s-long"><span>Five minutes</span></label>
     </div>
+    <p class="fine" id="t-gently" hidden></p>
     <p class="fine">Bumpy, but nothing bad happens. Voices, ears and answers by Sarvam AI. This is practice, not medical care. Breathe softly and never force it. Dizzy? Stop, and breathe the way you normally do. Need a real person? Tele MANAS is free: <a href="tel:14416">14416</a>.</p>
-    <p class="fine links"><button id="b-notes" class="link">More about this</button><button id="b-log" class="link" hidden>Your logbook</button><button id="b-pack" class="link" hidden>Pack for airplane mode, 11 MB</button></p>
+    <p class="fine links"><button id="b-notes" class="link">More about this</button><button id="b-log" class="link" hidden>Your logbook</button><button id="b-pack" class="link" hidden>Pack for airplane mode</button></p>
   </section>
 
   <section id="flight" hidden aria-label="The flight">
@@ -81,7 +84,7 @@
       </div>
       <p class="tiny" id="ask-or">Or borrow a line</p>
       <div id="slips"></div>
-      <p class="person">Need a real person? Tele MANAS, free, any hour: <a href="tel:14416">14416</a></p>
+      <p class="person"><span id="ask-person"></span> Need a real person? Tele MANAS, free, any hour: <a href="tel:14416">14416</a></p>
     </form>
   </section>
 
@@ -151,10 +154,11 @@
   <div class="scroll" tabindex="0">
   <p>You sit in 14B. The person in 14A is frightened and copies the way you breathe. Slow down and their voice slowly comes down with you.</p>
   <p>Breathe softly, about four seconds in and four or five out. There is no prize for going slower than that, and nobody is asked to hold their breath.</p>
+  <p>Straight from the gym or a run? Take the seat with "I just worked out". You may start as fast as you need. The passenger is out of breath too, only from sitting, and every breath can be a little longer than the one before.</p>
   <p>No time tonight? Take only three breaths. The passenger says one sentence three times, and your breath does the rest. It counts as a night in your logbook, but it is not one of the twelve flights.</p>
   <p id="a-belly">On a phone you can lie down and put it on your belly. It feels you breathe by the way it tips, so there is nothing to press. This is new, and nobody has told us yet how it does on a real belly. What it feels never leaves this page.</p>
   <p>Please do not use this while driving, in water, or when you have to stay alert. If you are pregnant, or have a heart, lung or seizure condition, ask your doctor before starting any breathing practice.</p>
-  <p>Your logbook, with your last answer to each passenger, stays in this browser. What you type or say to a passenger is sent to Sarvam to be understood, and your last answer is sent again on the next flight so that they can remember it. If you lie down and have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first. If you speak a line for the logbook, that recording is sent to be written down. If you type it, it stays here. Tearing up the logbook deletes it from here. We count how many flights take off, get past the third breath, get an answer and land, how many of them are the short one or with a phone on a belly and whether the phone could feel a breath, how often somebody comes back on another night, and how often each scribble is picked. Never who it was.</p>
+  <p>Your logbook, with your last answer to each passenger, stays in this browser. What you type or say to a passenger is sent to Sarvam to be understood, and your last answer is sent again on the next flight so that they can remember it. If you lie down and have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first. If you speak a line for the logbook, that recording is sent to be written down. If you type it, it stays here. Tearing up the logbook deletes it from here. We count how many flights take off, get past the third breath, get an answer and land, how many of them are the short one, after a workout, in another language than their own or with a phone on a belly, whether the phone could feel a breath, how often somebody comes back on another night, and how often each scribble is picked. Never who it was.</p>
   <p>The app looks for signs of real distress in what you type or say, and stops the story if it notices any. It can miss things, so please do not rely on it.</p>
   </div>
   <form method="dialog"><button class="go">Back to the gate</button></form>

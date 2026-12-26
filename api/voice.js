@@ -1,14 +1,15 @@
-// POST { who, as: 'answer' | 'later', text, sig } -> mp3. Only speaks lines that /api/reply wrote a moment ago, once.
+// POST { who, tongue, as: 'answer' | 'later', text, sig } -> mp3. Only speaks lines that /api/reply wrote a moment ago, once.
 import { once, route, signed, spend } from '../lib/guard.js';
 import { SarvamError, sayStream } from '../lib/sarvam.js';
-import { CAST, MOODS } from '../public/js/cast.js';
+import { CAST, MOODS, TONGUES } from '../public/js/cast.js';
 
-export default route({ name: 'voice', perMinute: 30, max: 4000 }, async ({ who, as, text, sig }, res) => {
-  if (!Object.hasOwn(CAST, who) || !signed(sig, [who, as, text]) || !once(sig)) throw new SarvamError(403, 'That line is not from this flight');
+export default route({ name: 'voice', perMinute: 30, max: 4000 }, async ({ who, tongue, as, text, sig }, res) => {
+  const dub = Object.hasOwn(TONGUES, tongue) ? tongue : '';
+  if (!Object.hasOwn(CAST, who) || !signed(sig, [who, dub, as, text]) || !once(sig)) throw new SarvamError(403, 'That line is not from this flight');
   spend();
   const p = CAST[who];
   const mood = as === 'later' ? 'hush' : 'warm';
-  const up = await sayStream({ text, mood, lang: p.lang, ...p.voice, ...MOODS[mood] });
+  const up = await sayStream({ text, mood, lang: TONGUES[dub]?.lang || p.lang, ...p.voice, ...MOODS[mood] });
   res.statusCode = 200;
   res.setHeader('Content-Type', 'audio/mpeg');
   res.setHeader('Cache-Control', 'no-store');

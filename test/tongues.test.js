@@ -1,0 +1,132 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { anyOf, FAMILY } from '../lib/tongues.js';
+import { CAST, CAST_IDS, CREW, FLIGHTS, TONGUES, clipList, crewLines, flight, onPage, tape, tapes } from '../public/js/cast.js';
+import { inTrouble, maybeTrouble } from '../public/js/care.js';
+import { borrowed, prompt } from '../lib/reply.js';
+import { sign } from '../lib/guard.js';
+import reply from '../api/reply.js';
+import voice from '../api/voice.js';
+
+process.env.SARVAM_API_KEY ||= 'test-key';
+
+const LETTERS = { hi: 'Devanagari', mr: 'Devanagari', bn: 'Bengali', gu: 'Gujarati', pa: 'Gurmukhi', or: 'Oriya', te: 'Telugu', kn: 'Kannada', ta: 'Tamil', ml: 'Malayalam' };
+const DUBS = Object.keys(LETTERS);
+const bare = (t) => t.replace(/14B|14416|\{[ab]\}/g, '');
+const alien = (tongue) => new RegExp(`[^\\p{Script=${LETTERS[tongue]}}\\P{L}]`, 'u');
+const foreigners = (tongue) => CAST_IDS.filter((id) => CAST[id].lang !== TONGUES[tongue].lang);
+
+test('whoever speaks the language anyway is not dubbed, and everybody else has a tape of their own', () => {
+  assert.deepEqual(tapes(''), ['murugan', 'iqbal', 'leela', 'naina', 'crew']);
+  assert.deepEqual(tapes('bn'), ['murugan.bn', 'iqbal.bn', 'leela.bn', 'naina.bn', 'crew.bn']);
+  assert.deepEqual(tapes('ta'), ['murugan', 'iqbal.ta', 'leela.ta', 'naina.ta', 'crew.ta']);
+  assert.deepEqual(tapes('en'), ['murugan.en', 'iqbal.en', 'leela.en', 'naina', 'crew']);
+  assert.equal(tape('murugan'), 'murugan');
+  assert.deepEqual(flight('murugan', 1, 'ta').lines, flight('murugan', 1).lines);
+  assert.equal(flight('murugan', 1, 'ta').dubbed, '');
+});
+
+test('in a dub the language, the lines and the sketch change, and the person, the story and the English do not', () => {
+  for (const id of CAST_IDS) for (const tongue of [...DUBS, 'en']) for (let n = 1; n <= FLIGHTS; n++) {
+    const [own, dub] = [flight(id, n), flight(id, n, tongue)];
+    if (CAST[id].lang === TONGUES[tongue].lang) continue;
+    assert.equal(dub.lang, TONGUES[tongue].lang);
+    assert.equal(dub.dubbed, tongue);
+    assert.deepEqual([dub.name, dub.plan, dub.voice, dub.fear, dub.note], [own.name, own.plan, own.voice, own.fear, own.note]);
+    assert.deepEqual(Object.keys(dub.lines), Object.keys(own.lines));
+    for (const [k, l] of Object.entries(dub.lines)) {
+      assert.equal(l.clip, own.lines[k].clip);
+      assert.equal(tongue === 'en' ? l.text : l.en, own.lines[k].en || own.lines[k].text, `${id}.${tongue} ${n} ${k}`);
+    }
+    assert.ok(dub.persona.includes(`speaks ${TONGUES[tongue].langName}`), dub.persona);
+    if (own.langName !== 'English') assert.ok(!dub.persona.replace(/Tamil Nadu/g, '').includes(own.langName), dub.persona);
+  }
+});
+
+test('every dub is complete, in its own letters, short enough for one breath, and nothing in it sounds like somebody in trouble', () => {
+  for (const tongue of DUBS) {
+    const fair = (t, what) => {
+      assert.ok(new RegExp(`\\p{Script=${LETTERS[tongue]}}`, 'u').test(t), `${what} is missing: ${t}`);
+      assert.ok(!alien(tongue).test(bare(t)), `${what} has a letter of another script: ${t}`);
+      assert.ok(!/\p{N}|[—–"“”«»()[\]<>]/u.test(bare(t)), `${what} has a digit, a dash or a quote: ${t}`);
+      assert.ok(!inTrouble(t) && !maybeTrouble(t), `${what} would stop the story: ${t}`);
+    };
+    for (const id of foreigners(tongue)) {
+      for (const c of clipList(`${id}.${tongue}`)) {
+        fair(c.text, `${id}.${tongue} ${c.file}`);
+        assert.ok(c.en, `${id}.${tongue} ${c.file} has no English`);
+        assert.ok(c.text.split(/\s+/).length <= 10, `${id}.${tongue} ${c.file} is too long: ${c.text}`);
+      }
+      for (let n = 1; n <= FLIGHTS; n++) {
+        const f = flight(id, n, tongue);
+        for (const r of [...f.replies, ...f.replies2]) { fair(r.text, `${id}.${tongue} ${n} answer`); assert.ok(r.en); assert.ok(borrowed(id, r.text, tongue)); }
+        for (const [, line, en] of f.remembers) { fair(line, `${id}.${tongue} remembers`); assert.ok(en); }
+      }
+    }
+    for (const l of Object.values(crewLines(tongue))) { fair(l.text, `crew.${tongue} ${l.clip}`); assert.ok(l.en && l.clip.startsWith(`crew.${tongue}/`)); }
+    for (const id of CAST_IDS) for (const k of ['asleep', 'resting', 'note1', 'note2', 'note3']) fair(onPage(tongue, `${id}.${k}`), `${tongue} page ${id}.${k}`);
+    for (const k of ON_PAGE) fair(onPage(tongue, k), `${tongue} page ${k}`);
+    for (const k of ['pace', 'cooled']) assert.ok(/\{a\}/.test(onPage(tongue, k)) && /\{b\}/.test(onPage(tongue, k)), `${tongue} ${k} needs {a} and {b}`);
+    for (const k of ['person', 'closer']) assert.ok(onPage(tongue, k).includes('14416'), `${tongue} ${k} has no number to call`);
+  }
+  assert.equal(crewLines()[Object.keys(CREW.lines)[0]].clip.split('/')[0], 'crew');
+});
+const ON_PAGE = ['board', 'three', 'belly', 'worked', 'first', 'seats', 'calm', 'hear', 'five', 'gently', 'person', // the ticket
+  'how_touch', 'how_space', 'worked_touch', 'worked_space', 'copies_he', 'copies_she', 'follow', 'listen', 'lying', 'lost', // the hints
+  'ask_how', 'speak', 'type', 'say', 'borrow', 'closer', // the question
+  'pace', 'cooled', 'whisper_he', 'whisper_she', 'changed', 'felt', 'felt_tight', 'felt_same', 'felt_loose', 'felt_easy', 'again', 'whole', 'remind', 'bed', 'night']; // the card
+
+test('a dub that nobody has fetched yet, or that does not exist, changes nothing on the page', () => {
+  assert.equal(onPage('', 'board'), '');
+  assert.equal(onPage('en', 'board'), '');
+  assert.equal(onPage('fr', 'iqbal.note1'), '');
+});
+
+test('nobody is called uncle or sister in a dub, unless they spoke of one', async () => {
+  assert.ok(anyOf(['दादा']).test('अहो दादा, इकडे बघा.') && !anyOf(['दादा']).test('दादागिरी नको.'), 'only as a whole word');
+  for (const tongue of DUBS) assert.ok(FAMILY[TONGUES[tongue].lang], tongue);
+});
+
+const chat = (o) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(o) } }] }));
+async function ask(body, line) {
+  const real = globalThis.fetch;
+  let told = '';
+  globalThis.fetch = async (url, o) => {
+    const { questions, messages, response_format: form } = JSON.parse(o.body);
+    if (form?.json_schema.name === 'reading') return chat({ english: 'fine', danger: 'no' });
+    if (!questions) { told = messages[0].content; return chat(line); }
+    return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: questions.soothing ? (k === 'sense' ? 0.95 : 0.05) : /sense|same|detail/.test(k) ? 0.9 : 0.02 }])) }));
+  };
+  let out = '';
+  const res = { headersSent: false, setHeader() {}, end(t) { out = t; } };
+  try { await reply({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250)}` }, body: { who: 'murugan', flight: 1, ...body } }, res); } finally { globalThis.fetch = real; }
+  return { ...JSON.parse(out), told };
+}
+
+test('in a dub the answer is written in that language, and one in another script is not said', async () => {
+  const bangla = { heard: 'potholes', answer_en: 'Potholes? My bus knows them all.', answer: 'গর্ত? আমার বাস সব চেনে।', later_en: 'Potholes...', later: 'গর্ত...' };
+  const yes = await ask({ said: 'our road has more potholes', tongue: 'bn' }, bangla);
+  assert.equal(yes.answer.text, bangla.answer);
+  assert.ok(yes.told.includes('Write in Bengali in its own script') && !/Tamil/.test(yes.told), yes.told);
+  assert.equal((await ask({ said: 'our road has more potholes' }, bangla)).answer, undefined, 'in his own language he does not suddenly speak Bengali');
+  const nobody = await ask({ said: 'our road has more potholes', tongue: '__proto__' }, bangla);
+  assert.ok(nobody.told.includes('Write in Tamil'), 'a language we do not have is his own');
+});
+
+test('a line that was written for one language is not spoken in another', async () => {
+  const quiet = console.error;
+  console.error = () => {};
+  const speak = async (body) => { const res = { headersSent: false, setHeader() {}, end() {} }; await voice({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': '198.51.100.251' }, body }, res); return res.statusCode; };
+  try {
+    const sig = sign(['murugan', 'bn', 'answer', 'গর্ত?']);
+    assert.equal(await speak({ who: 'murugan', as: 'answer', text: 'গর্ত?', sig }), 403);
+    assert.equal(await speak({ who: 'murugan', tongue: 'hi', as: 'answer', text: 'গর্ত?', sig }), 403);
+  } finally { console.error = quiet; }
+});
+
+test('the examples for the writer are in the language of the dub too', () => {
+  const messages = prompt('murugan', 1, 'hello', undefined, 'en');
+  const shown = messages.filter((m) => m.role === 'assistant').map((m) => JSON.parse(m.content).answer).join(' ');
+  assert.ok(/^[\p{Script=Latin}\P{L}]+$/u.test(shown), shown);
+  assert.ok(messages[0].content.includes('Write in English, plain and warm'));
+});

@@ -4,6 +4,10 @@ import { drawScene } from './scene.js';
 import { km } from './log.js';
 import { sheet } from './paper.js';
 
+// the hands of the other scripts, see style.css. A browser only fetches the ones whose letters are in the picture
+const SCRIPTS = ['Kavivanar', 'Chilanka', 'Farsan', '"Baloo Paaji"', '"Baloo Bhaina"', '"Akaya Telivigala"', '"Akaya Kanadaka"', 'Atma'];
+const HAND = `Kalam, ${SCRIPTS.join(', ')}`;
+
 const BLUE = '#2f5673';
 const RED = '#b63a26';
 
@@ -95,7 +99,7 @@ const wrap = (c, text, x, y, max, lh, most = 3) => {
 /** The stub as a picture, 1080 by 1350, drawn from scratch. */
 export async function stubImage({ id, who, sum, title, quote, answer }) {
   const sample = `${title} ${quote || ''} ${answer || ''}`;
-  await Promise.all(['700 66px "B612 Mono"', '22px "B612 Mono"', '700 40px Kalam', '32px Kalam', '32px Kavivanar', '32px Chilanka'].map((f) => document.fonts.load(f, sample)));
+  await Promise.all(['700 66px "B612 Mono"', '22px "B612 Mono"', '700 40px Kalam', '32px Kalam', ...SCRIPTS.map((x) => `32px ${x}`)].map((f) => document.fonts.load(f, sample)));
   const cv = document.createElement('canvas');
   cv.width = 1080;
   cv.height = 1350;
@@ -135,7 +139,7 @@ export async function stubImage({ id, who, sum, title, quote, answer }) {
   c.textAlign = 'right';
   c.fillText('14B', W - 44, 128);
   c.textAlign = 'left';
-  c.font = '700 40px Kalam, Kavivanar, Chilanka';
+  c.font = `700 40px ${HAND}`;
   let y = wrap(c, title, 44, 192, W - 88, 48, 2);
   c.save();
   c.translate(40, y - 14);
@@ -144,7 +148,7 @@ export async function stubImage({ id, who, sum, title, quote, answer }) {
   c.restore();
   y += 226;
   if (quote) {
-    c.font = '32px Kalam, Kavivanar, Chilanka';
+    c.font = `32px ${HAND}`;
     c.fillStyle = '#17130f';
     y = wrap(c, `You: ${quote}`, 44, y, W - 88, 40, 1);
     if (answer) wrap(c, `${who.name.split(' ')[0]}: ${answer}`, 44, y, W - 88, 40, 1);

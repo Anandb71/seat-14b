@@ -29,6 +29,8 @@ export default {
     rude: { feel: 'relief', text: 'Wow. Okay. My cousin says that too.', en: '' },
     alarm: { feel: 'fear', text: 'No no no. Not that word. Please.', en: '' },
     what: { feel: 'unsure', text: 'Sorry, what? The engine is so loud.', en: '' },
+    ran: { feel: 'unsure', text: 'Did you run here? I got tired just packing.', en: '' },
+    slow: { feel: 'shaky', text: 'Same. And I only sat down. Slower, together?', en: '' },
     rest: { feel: 'hush', text: 'I am not sleeping... only buffering.', en: '' },
     callback: { feel: 'hush', text: 'I will tell Mummy... about you...', en: '' },
     dream1: { feel: 'hush', text: 'My strengths... are...', en: '' },

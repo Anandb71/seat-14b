@@ -146,6 +146,30 @@
    "voiced": 0.68,
    "v": "ed45fe9f"
   },
+  "ran": {
+   "sig": "7833e9cf24",
+   "dur": 3.31,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -14.7,
+   "f0": 203,
+   "rate": 18.6,
+   "voiced": 0.73,
+   "v": "fff25465"
+  },
+  "slow": {
+   "sig": "18929b9b13",
+   "dur": 4.63,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -14.8,
+   "f0": 218,
+   "rate": 19.9,
+   "voiced": 0.6,
+   "v": "70d17a87"
+  },
   "rest": {
    "sig": "0e25e6e04d",
    "dur": 3.69,

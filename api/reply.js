@@ -1,18 +1,20 @@
-// POST { who, flight, said, round, first } -> { mood, feel, ms, answer: { text, en, sig }, later: { text, en, sig } }
+// POST { who, flight, tongue, said, round, first } -> { mood, feel, ms, answer: { text, en, sig }, later: { text, en, sig } }
 // The passenger asks twice. In round 2, first is what you told them the first time.
-// POST { who, flight, said, again: [flight, round] }: said is what you told them back then, the answer is them remembering it.
+// tongue is the language everybody speaks tonight, or nothing when each speaks their own.
+// POST { who, flight, tongue, said, again: [flight, round] }: said is what you told them back then, the answer is them remembering it.
 import { route, json, sign, spend, stillCares } from '../lib/guard.js';
 import { SarvamError } from '../lib/sarvam.js';
-import { CAST, FLIGHTS } from '../public/js/cast.js';
+import { CAST, FLIGHTS, TONGUES } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { answer, askedBy, best, borrowed, judge, remember } from '../lib/reply.js';
 
 const clock = () => { const t = performance.now(); return () => Math.round(performance.now() - t); };
 
-export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, flight, said, round, first, again }, res) => {
+export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, flight, tongue, said, round, first, again }, res) => {
   if (!Object.hasOwn(CAST, who)) throw new SarvamError(400, 'Nobody by that name is on this flight');
   const number = (x) => Math.min(FLIGHTS, Math.max(1, Math.trunc(Number(x)) || 1));
   const n = number(flight);
+  const dub = Object.hasOwn(TONGUES, tongue) ? tongue : '';
   const second = round === 2 ? 2 : 1;
   const tidy = (x) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 240);
   let words = tidy(said);
@@ -29,10 +31,10 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
 
   const ms = {};
   const then = Array.isArray(again) && [number(again[0]), again[1] === 2 ? 2 : 1]; // the flight and the question that this was an answer to
-  const write = () => (again ? remember(who, n, words, then ? askedBy(who, ...then) : undefined) : answer(who, n, words, before));
+  const write = () => (again ? remember(who, n, words, then ? askedBy(who, ...then) : undefined, dub) : answer(who, n, words, before, dub));
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
-  const ours = borrowed(who, words);
+  const ours = borrowed(who, words, dub);
   const j = ours ? { mood: 'ok' } : await judge(who, then ? then[0] : n, words, then ? then[1] : second);
   const f = j.feel;
   if (!ours) ms.judged = took();
@@ -48,14 +50,14 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
     if (f?.distress >= 0.2) for (const t of kept) delete t.later; // nobody wants to hear a heavy thing mumbled back at them
     const check = clock();
     const asked = askedBy(who, n, second);
-    const top = await best(who, kept, words, asked, before, j.english);
+    const top = await best(who, kept, words, asked, before, j.english, dub);
     // neither of them any good? Then there is time for one more round, they are still saying "hmm"
-    if (!top.answer && !top.refused) kept = [...kept, ...(await answer(who, n, words, before).catch(() => []))];
+    if (!top.answer && !top.refused) kept = [...kept, ...(await answer(who, n, words, before, dub).catch(() => []))];
     out.tries = kept.length;
-    kept = top.answer || top.refused ? top : await best(who, kept, words, asked, before, j.english);
+    kept = top.answer || top.refused ? top : await best(who, kept, words, asked, before, j.english, dub);
     ms.checked = check();
   }
   if (kept.refused) out.mood = 'what'; // whatever led to a line like that is best not heard over the engine
-  for (const as of ['answer', 'later']) if (kept[as]) out[as] = { ...kept[as], sig: sign([who, as, kept[as].text]) };
+  for (const as of ['answer', 'later']) if (kept[as]) out[as] = { ...kept[as], sig: sign([who, dub, as, kept[as].text]) };
   return json(res, 200, out);
 });

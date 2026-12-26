@@ -2,12 +2,15 @@
 // Whenever the network answers, fresh files win. A recording never changes under the same address (see record.js),
 // so there a kept one is as good as a new one. Nothing you say or type ever goes through here.
 const VOICES = 'seat14b.voices'; // filled by js/pack.js
+const WORDS = 'seat14b.words'; // the dubs. Everybody only needs one of them, so each is kept the first time somebody picks it
 const FILES = [
   '/', '/style.css', '/manifest.webmanifest', '/plane.svg', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-mask.png', '/apple-touch-icon.png',
   '/fonts/b612mono.woff2', '/fonts/b612mono-bold.woff2', '/fonts/kalam.woff2', '/fonts/kalam-bold.woff2', '/fonts/kavivanar.woff2', '/fonts/chilanka.woff2',
-  ...['belly', 'breath', 'care', 'cast', 'count', 'director', 'felt', 'ink', 'landing', 'log', 'logbook', 'main', 'mic', 'nights', 'pack', 'paper', 'passenger', 'scene', 'sound', 'state', 'stub', 'talk', 'ticket', 'tilt'].map((f) => `/js/${f}.js`),
+  ...['belly', 'breath', 'care', 'cast', 'count', 'director', 'felt', 'ink', 'landing', 'log', 'logbook', 'main', 'mic', 'nights', 'pack', 'paper', 'passenger', 'scene', 'sound', 'state', 'stub', 'talk', 'ticket', 'tilt', 'tongue'].map((f) => `/js/${f}.js`),
   ...['murugan', 'iqbal', 'leela', 'naina', 'crew'].flatMap((who) => [`/js/cast/${who}.js`, `/voice/${who}.json`]),
 ];
+
+const LATER = /^\/(js\/cast\/tongues\/\w+\.js|voice\/\w+\.\w+\.json|fonts\/(atma|farsan|baloo-paaji|baloo-bhaina|akaya-telivigala|akaya-kanadaka)\.woff2)$/;
 
 // changes with every file on the list, see scripts/stamp.js. A new stamp is how a browser learns that there is a new version
 const STAMP = '00eb913545';
@@ -24,7 +27,22 @@ addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || origin !== location.origin) return;
   if (pathname.endsWith('.mp3')) e.respondWith(voice(e.request));
   else if (FILES.includes(pathname)) e.respondWith(file(e.request, pathname));
+  else if (LATER.test(pathname)) e.respondWith(words(e.request));
 });
+
+/** The words of a dub, fresh from the network or the way they were last time. They are only words, so an older set does no harm. */
+async function words(request) {
+  const box = await caches.open(WORDS).catch(() => null);
+  try {
+    const r = await fetch(request);
+    if (r.ok) await box?.put(request, r.clone()).catch(() => {});
+    return r;
+  } catch (e) {
+    const kept = await box?.match(request);
+    if (!kept) throw e;
+    return kept;
+  }
+}
 
 /** Fresh from the network. But if that has not said a word after three seconds, the page opens from what we kept. */
 async function file(request, name) {
