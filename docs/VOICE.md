@@ -19,6 +19,25 @@ The story lines are recorded three ways. This compares the chosen takes of the s
 
 Medians. 56 of the 56 hushed takes are whispers, counted as a clear pitch in less than 40 percent of the clip. Out of 112 steps down (shaky to plain, plain to hushed, same sentence, same voice), loudness fell in 107.
 
+## And in the other languages?
+
+Everybody can also speak the language you pick, in the same voice. The same lines, recorded and checked by the same program.
+
+| Language | Recordings | Saaras heard the script | Hushed takes that are whispers | Steps down where loudness fell |
+|---|---|---|---|---|
+| English | 318 | 315 | 42 of 42 | 79 of 84 |
+| Hindi | 330 | 329 | 42 of 42 | 78 of 84 |
+| Bengali | 436 | 432 | 56 of 56 | 110 of 112 |
+| Marathi | 436 | 431 | 55 of 56 | 106 of 112 |
+| Gujarati | 436 | 429 | 56 of 56 | 108 of 112 |
+| Punjabi | 436 | 434 | 56 of 56 | 106 of 112 |
+| Odia | 436 | 430 | 55 of 56 | 100 of 112 |
+| Telugu | 436 | 431 | 55 of 56 | 105 of 112 |
+| Kannada | 436 | 435 | 54 of 56 | 107 of 112 |
+| Tamil | 330 | 327 | 41 of 42 | 78 of 84 |
+| Malayalam | 330 | 323 | 40 of 42 | 84 of 84 |
+| All | 4360 | 4316 | 552 of 560 | 1061 of 1120 |
+
 What to know before trusting this:
 
 * The recorder picks the best of two to four takes for each mood, and of up to twelve for a hushed line that is not a whisper yet. Loudness is part of how it picks. So this shows what the finished recordings do, not what a random take would do.
@@ -26,7 +45,7 @@ What to know before trusting this:
 * Pitch readings on whispered clips are unreliable, because there is little pitch to read.
 * Part of the drop is by request. Each calmer mood is also asked for at a slower pace (0.98, 0.92, 0.82) and a little less loudness (0.95, 0.92, 0.9).
 * The files you hear are levelled afterwards by us, to 17, 18 and 21 dB below full scale, so that a whisper survives a phone speaker. That brings the three closer together and also puts the steps that did not fall in the right order. What stays easy to hear is the voicing, the speed and the breath in the voice.
-* Saaras heard 408 of 416 recordings closely enough to the script (0.86 or better on a letter by letter match). The rest are the same words written differently, like the textbook "பார்க்க" for "பாக்க", the way Murugan says it, or "40" for a number in words.
+* Saaras heard 416 of 424 recordings closely enough to the script (0.86 or better on a letter by letter match). The rest are the same words written differently, like the textbook "பார்க்க" for "பாக்க", the way Murugan says it, or "40" for a number in words.
 
 ## Who listened
 

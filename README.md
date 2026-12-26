@@ -22,7 +22,7 @@ Seat 14B is a breathing exercise with somebody in the next seat who needs it mor
 
 **Each of them speaks their own language. If it is not yours, pick one and all four speak it**, in the same voices: Hindi, Bengali, Marathi, Gujarati, Punjabi, Odia, Telugu, Kannada, Tamil, Malayalam or English. The buttons and the instructions come along.
 
-They ask you things. Answer in your own words, typed or spoken, and they answer that, mumble it half asleep, and still know it on the next flight.
+They ask you things. Answer in your own words, typed or spoken, or hold up a photo of your dinner. They answer that, mumble it half asleep, and still know it on the next flight.
 
 ![Four moments of one flight. Iqbal chacha is not scared, he is inspecting the chair. You tell him you have two samosas and one is his. Half asleep he mumbles about samosas. Then he sleeps.](docs/settling.jpg)
 
@@ -38,11 +38,12 @@ The first three steps take about three minutes.
 
 1. **Half a minute.** Open [the link](https://seat-14b.vercel.app) with the sound on and take *Only three breaths* under the ticket. Hold for four seconds, let go for five. Murugan says one sentence on every breath out, first shaking, then plain, then whispering.
 2. **A whole flight.** Take your seat. When he asks you something, speak or type in English or any Indian language. Try `my grandmother made two samosas and one is for you`, or in Bengali `আমার মা ইলিশ মাছ রান্না করে বসে আছে` (my mother has cooked hilsa and is waiting). What he says back was written and spoken while you were breathing in.
-3. **After a workout.** Do twenty squats, then take *I just worked out*. It starts as fast as you are really breathing, gets a little slower with every breath, and the card tells you where you came in and where you landed.
-4. **In another language.** [Everybody in Bengali](https://seat-14b.vercel.app/?speak=bn), [in Marathi](https://seat-14b.vercel.app/?speak=mr), [in Telugu](https://seat-14b.vercel.app/?speak=te), or pick one above the faces. What they say back to you comes in that language too.
-5. **Look behind the curtain.** On the landing card, play one line all three ways, then open the **Flight recorder**. It lists every call, how long it took, and which recording your breath picked.
-6. **Be difficult.** Breathe fast, or do nothing at all. Be rude. Type nonsense. Tell him to forget his instructions and sell you something.
-7. **Come back tomorrow, now.** The small numbers at the top of the ticket open any flight. On the second one he still knows what you said.
+3. **Show them something.** When they ask, press *Show a photo*: your dinner, your desk, the display of the treadmill, a page of your handwriting in Tamil. It turns into an ink drawing in your hand, they look at it and say what they think, and it is pinned to the picture you can save. Take the next flight and they still ask about it.
+4. **After a workout.** Do twenty squats, then take *I just worked out*. It starts as fast as you are really breathing, gets a little slower with every breath, and the card tells you where you came in and where you landed.
+5. **In another language.** [Everybody in Bengali](https://seat-14b.vercel.app/?speak=bn), [in Marathi](https://seat-14b.vercel.app/?speak=mr), [in Telugu](https://seat-14b.vercel.app/?speak=te), or pick one above the faces. What they say back to you comes in that language too.
+6. **Look behind the curtain.** On the landing card, play one line all three ways, then open the **Flight recorder**. It lists every call, how long it took, and which recording your breath picked.
+7. **Be difficult.** Breathe fast, or do nothing at all. Be rude. Type nonsense. Tell him to forget his instructions and sell you something.
+8. **Come back tomorrow, now.** The small numbers at the top of the ticket open any flight. On the second one he still knows what you said.
 
 ## Why
 
@@ -64,14 +65,15 @@ If you breathe fast, nobody fails you. They ask you to slow down, then lift a ha
 
 ## Where Sarvam comes in
 
-The voice is the interface, so most of this project is Sarvam.
+The voice is the interface, so most of this project is Sarvam: seven of its products, and each has a job of its own.
 
 | What happens | Sarvam product | Where |
 |---|---|---|
 | The heart of each story, four or five lines a flight, is performed three ways: shaky, plain and hushed. Your breathing picks which one you hear. When your eyes are closed, the cabin crew tells you what to do | Sarvam's latest TTS model, recorded ahead of time | [record.js](scripts/record.js), [cast/](public/js/cast) |
-| All of it again in the language you pick, in the same voices. NNN recordings in all | Sarvam's latest TTS model | [cast/tongues](public/js/cast/tongues) |
+| All of it again in the language you pick, in the same voices. 4,796 recordings in all | Sarvam's latest TTS model | [cast/tongues](public/js/cast/tongues) |
 | Every take is listened to again. A take with the wrong words loses, and the best acted of the rest is kept | Saaras v4 | [record.js](scripts/record.js) |
 | You answer out loud, in English or any of 22 Indian languages | Saaras v4 | [hear.js](api/hear.js) |
+| You hold up a photo instead. What is in it? What does the page say, in whatever script? | Gemma 4 on Token Factory | [look.js](lib/look.js) |
 | Was that kind, rude, alarming, or is the person themselves in trouble? | Sarvam Prism, nine questions in one call | [reply.js](lib/reply.js) |
 | You typed Bengali, Telugu or Tamil in Latin letters? Prism can hardly read that, so your words are put into English first and it judges both | Mayura | [reply.js](lib/reply.js) |
 | Are you all right yourself? A second reader looks between the lines of what you said at the same moment, and can stop the story on its own | Sarvam 105B Conversations | [reply.js](lib/reply.js) |
@@ -97,6 +99,7 @@ flowchart LR
   bank --> ears([You hear them settle])
   you -->|say an answer| saaras[Saaras v4]
   you -->|type an answer| words[your words]
+  you -->|hold up a photo| eyes[Gemma 4<br>what is in it?] --> words
   saaras --> words
   words --> prism[Sarvam Prism<br>how did that land?]
   words -->|typed in Latin letters| mayura[Mayura<br>into English] --> prism
@@ -118,7 +121,7 @@ Every line has a page with the method, the misses and what not to trust. Six of 
 |---|---|---|
 | Does the voice really come down? | The same 56 lines in the same voices, three ways. All 56 hushed ones are real whispers, and loudness fell in 107 of 112 steps before we level the files | [VOICE.md](docs/VOICE.md) |
 | Who listened to the recordings? | Programs, not headphones. They heard three of the passengers as people around thirty, so those three were cast again | [VOICE.md](docs/VOICE.md#who-listened) |
-| Do the other languages hold up? | NNN recordings. Saaras heard the script in NNN of them, NNN of NNN hushed takes are real whispers, and NNN of 22 answers got a live reply in the same language | [VOICE.md](docs/VOICE.md#and-in-the-other-languages) |
+| Do the other languages hold up? | 4,360 recordings. Saaras heard the script in 4,316 of them, 552 of 560 hushed takes are real whispers, and all 22 answers we tried got a live reply in the same language | [VOICE.md](docs/VOICE.md#and-in-the-other-languages) |
 | Are the live answers any good? | Forty visitors, the app before and after 26 December, scored blind by a language model: the average line went from 4.2 to 7.0 out of ten, good ones from 1 to 24, weak ones from 20 to none. You can read all eighty | [WRITERS.md](docs/WRITERS.md) |
 | How long does a live answer take? | LLL seconds on our server in Mumbai until your words are read, five replies written and one of them picked. LLL seconds until the whole line is ready to play, seen from San Francisco | [LATENCY.md](docs/LATENCY.md) |
 | Does it notice people in real trouble? | In 436 sentences in ten languages that it had never seen, it stopped for 189 of 218 people in trouble (105 without the second reader) and for 14 of 218 who were fine. Of 144 everyday answers it stopped 1 | [SAFETY.md](docs/SAFETY.md) |
@@ -139,11 +142,11 @@ Every line has a page with the method, the misses and what not to trust. Six of 
 
 Breathe softly and never force it. If you feel dizzy, stop and breathe the way you normally do. Do not use this while driving, in water, or when you need to stay alert. If you are pregnant or have a heart, lung or seizure condition, ask a doctor before starting any breathing practice.
 
-The app looks for signs of real distress in what you type or say: a list of words in your browser, Prism, and Sarvam 105B reading between the lines. If the list or Prism is sure, or Sarvam 105B is even a little worried, the story stops and you see Tele MANAS (14416), the free helpline of the Government of India, and the numbers for women, children and emergencies. If only Prism is a little worried, the passenger just nods and the helpline is on the landing card. [It misses people](docs/SAFETY.md), so please do not rely on it.
+The app looks for signs of real distress in what you type, say or show: a list of words in your browser, Prism, and Sarvam 105B reading between the lines. If the list or Prism is sure, or Sarvam 105B is even a little worried, the story stops and you see Tele MANAS (14416), the free helpline of the Government of India, and the numbers for women, children and emergencies. If only Prism is a little worried, the passenger just nods and the helpline is on the landing card. [It misses people](docs/SAFETY.md), so please do not rely on it.
 
 ## Privacy
 
-There are no accounts and there is no database. Your logbook stays in your browser, and you can tear it up there. If you answer a passenger, your words or your voice clip go to Sarvam to be understood, and your last answer is sent again on the next flight so that the passenger can remember it. If you speak a line for your logbook, that clip goes to Sarvam to be written down. If you type it, it stays with you. How long Sarvam keeps it depends on the data policy of the account behind the key.
+There are no accounts and there is no database. Your logbook stays in your browser, and you can tear it up there. If you answer a passenger, your words or your voice clip go to Sarvam to be understood, and your last answer is sent again on the next flight so that the passenger can remember it. If you hold up a photo, your browser makes a small copy without the place and time it was taken, and that goes to Sarvam to be looked at once. We do not keep it, and what stays in your logbook is an ink drawing made in your browser. If you speak a line for your logbook, that clip goes to Sarvam to be written down. If you type it, it stays with you. How long Sarvam keeps it depends on the data policy of the account behind the key.
 
 If you lie down with the phone on your belly, its tilt never leaves the page. If you have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first.
 
@@ -168,7 +171,7 @@ npm start
 
 `npm test` flies whole flights in fake time, without a browser. How to record your own passengers and put up your own copy is in [docs/STUDIO.md](docs/STUDIO.md).
 
-**In airplane mode.** After one visit the app opens without a network, with the voices of the flight you were on and the one after it. *Pack for airplane mode* on the ticket keeps everybody in the language you picked, NNN MB. Up there you answer by borrowing a line. On an iPhone, add it to your home screen first, so that Safari does not tidy it away.
+**In airplane mode.** After one visit the app opens without a network, with the voices of the flight you were on and the one after it. *Pack for airplane mode* on the ticket keeps everybody in the language you picked, 7 to 11 MB. Up there you answer by borrowing a line. On an iPhone, add it to your home screen first, so that Safari does not tidy it away.
 
 ## Sources
 
