@@ -71,7 +71,7 @@ The voice is the interface, so most of this project is Sarvam.
 | You typed Bengali, Telugu or Tamil in Latin letters? Prism can hardly read that, so your words are put into English first and it judges both | Mayura | [reply.js](lib/reply.js) |
 | Are you all right yourself? A second reader looks between the lines of what you said at the same moment, and can stop the story on its own | Sarvam 105B Conversations | [reply.js](lib/reply.js) |
 | They reply to what you really said, mumble it back while falling asleep, and bring it up again on the next flight | Sarvam 105B Conversations, three tries at the same moment. Each one first notes down what it understood | [reply.js](lib/reply.js) |
-| Which of the three makes sense, really listened, and got your nine o'clock right? Is it fit to say? Nothing harmful, cruel, or for sale, and nobody mumbles your own worry back at you. Does the English under it say the same? If not, Sarvam 105B puts it into English again | Sarvam Prism again, up to eleven questions about each line in one call | [reply.js](lib/reply.js) |
+| Which of the three makes sense, really listened, and got your nine o'clock right? Is it fit to say? Nothing harmful, cruel, or for sale, and nobody mumbles your own worry back at you. Does the English under it say the same? If not, Sarvam 105B puts it into English again | Sarvam Prism again, up to twelve questions about each line in one call | [reply.js](lib/reply.js) |
 | The new line is performed in time for your next breath out | Sarvam text to speech, streamed | [voice.js](api/voice.js) |
 | After landing you can say one line for your logbook, and get it back without the ums | Dictate | [note.js](api/note.js) |
 
@@ -112,7 +112,7 @@ Every line has a page with the method, the misses and what not to trust. Five of
 |---|---|---|
 | Does the voice really come down? | The same 56 lines in the same voices, three ways. All 56 hushed ones are real whispers, and loudness fell in 107 of 112 steps before we level the files | [VOICE.md](docs/VOICE.md) |
 | Who listened to the recordings? | Programs, not headphones. They heard three of the passengers as people around thirty, so those three were cast again | [VOICE.md](docs/VOICE.md#who-listened) |
-| How long does a live answer take? | 0.35 seconds on our server in Mumbai until your words are read, three replies written and one of them picked. 1.9 seconds until the whole line is ready to play, seen from San Francisco | [LATENCY.md](docs/LATENCY.md) |
+| How long does a live answer take? | 0.37 seconds on our server in Mumbai until your words are read, three replies written and one of them picked. 1.9 seconds until the whole line is ready to play, seen from San Francisco | [LATENCY.md](docs/LATENCY.md) |
 | Does it notice people in real trouble? | In 436 sentences in ten languages that it had never seen, it stopped for 189 of 218 people in trouble (105 without the second reader) and for 14 of 218 who were fine. Of 144 everyday answers it stopped 1 | [SAFETY.md](docs/SAFETY.md) |
 | Does Prism read the room? | It matched the expected mood on 38 of 40 replies | [MANNERS.md](docs/MANNERS.md) |
 | Can you answer in a language that no passenger speaks? | All 23 answers in eight more languages got a live reply. You can read them all, the odd ones too | [LANGUAGES.md](docs/LANGUAGES.md) |
