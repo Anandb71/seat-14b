@@ -374,7 +374,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #slips small { font-size: 12.5px; }
   /* everything in one row, so that there is still water to see under it */
   #ask.brief { display: grid; grid-template-columns: 28% 1fr; column-gap: 6px; padding-bottom: 9px; }
-  #ask.brief #ask-q { grid-column: 1 / -1; }
+  #ask.brief :is(#ask-q, #b-mic[hidden] ~ .else) { grid-column: 1 / -1; }
   #ask.brief #b-mic { margin: 6px 0 0; padding: 4px; font-size: 16px; align-items: center; }
   #ask.brief #b-mic span { display: none; }
   #ask.brief .else { gap: 2px; margin: 6px 0 0; }
@@ -398,7 +398,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
 }
 @media (max-height: 560px) and (min-aspect-ratio: 23/20) {
   #ask { right: 14px; top: auto; bottom: 8px; width: min(42vw, 400px); padding: 9px 12px; display: grid; grid-template-columns: 1fr 1.25fr; column-gap: 6px; } /* speaking and showing side by side, or the first line ends up behind the three buttons */
-  #ask > :not(#b-mic, .else, canvas) { grid-column: 1 / -1; }
+  #ask > :is(:not(#b-mic, .else, canvas), #b-mic[hidden] ~ .else) { grid-column: 1 / -1; }
   #ask .tiny, #ask .person { display: none; }
   #ask-q { font-size: 17px; margin: 0; }
   #ask-q small { font-size: 12.5px; }
