@@ -13,7 +13,7 @@ process.env.SARVAM_API_KEY ||= 'test-key';
 
 const LETTERS = { hi: 'Devanagari', mr: 'Devanagari', bn: 'Bengali', gu: 'Gujarati', pa: 'Gurmukhi', or: 'Oriya', te: 'Telugu', kn: 'Kannada', ta: 'Tamil', ml: 'Malayalam' };
 const DUBS = Object.keys(LETTERS);
-const bare = (t) => t.replace(/14A|14B|\{[abc]\}|Sarvam( AI)?|Prism|Clef|Google Calendar|seat-14b\.ics/g, ''); // names stay as they are
+const bare = (t) => t.replace(/14A|14B|\{[abc]\}|Sarvam( AI)?|Prism|Clef|Google Calendar|seat-14b\.ics|\bAI\b/g, ''); // names stay as they are
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const alien = (tongue) => new RegExp(`[^\\p{Script=${LETTERS[tongue]}}\\P{L}]`, 'u');
 const foreigners = (tongue) => CAST_IDS.filter((id) => CAST[id].lang !== TONGUES[tongue].lang);
@@ -85,7 +85,7 @@ const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats',
   'how_touch', 'how_space', 'worked_touch', 'worked_space', 'copies_he', 'copies_she', 'follow', 'listen', 'lying', 'lost', // the hints
   'ask_how', 'speak', 'type', 'say', 'borrow', 'closer', // the question
   'pace', 'cooled', 'whisper_he', 'whisper_she', 'changed', 'felt', 'felt_tight', 'felt_same', 'felt_loose', 'felt_easy', 'again', 'whole', 'remind', 'bed', 'night',
-  'exercise', 'flight', 'night_no', 'nth', 'beside', 'time', 'minutes', 'speaks', 'belly_why', 'twelve', 'last_time', 'arc',
+  'c_fear', 'c_you', 'c_off', 'exercise', 'flight', 'night_no', 'nth', 'beside', 'time', 'minutes', 'speaks', 'belly_why', 'twelve', 'last_time', 'arc',
   'arc_all', 'practice', 'so_far', // the ticket
   'sound', 'words', 'leave', 'let_go', 'awake', 'long', 'writing', 'picked', 'by', 'any', 'wait', 'listening', 'nothing',
   'loud', 'no_mic', 'failed', 'offline', 'ways', 'dinner', 'treadmill', // in the air
@@ -97,7 +97,7 @@ const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats',
 ]; // the card
 
 // what is filled in later: a number, a name, a date
-const FILLED = { pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', picked: 'a', by: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', h_hurt: 'ab' };
+const FILLED = { c_fear: 'a', pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', picked: 'a', by: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', h_hurt: 'ab' };
 
 test('a dub that nobody has fetched yet, or that does not exist, changes nothing on the page', () => {
   assert.equal(onPage('', 'board'), '');

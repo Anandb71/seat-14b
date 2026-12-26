@@ -12,7 +12,7 @@ const BLUE = '#2f5673';
 const RED = '#b63a26';
 
 /** Your pace and their fear, on the same clock. */
-export function chart(canvas, sum, name) {
+export function chart(canvas, sum, name, theirs) {
   const w = canvas.clientWidth || 460;
   const h = canvas.clientHeight || 190;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -20,10 +20,10 @@ export function chart(canvas, sum, name) {
   canvas.height = h * dpr;
   const c = canvas.getContext('2d');
   c.scale(dpr, dpr);
-  drawChart(c, w, h, sum, name);
+  drawChart(c, w, h, sum, name, 'your pace', theirs);
 }
 
-function drawChart(c, w, h, sum, name, note = 'your pace') {
+function drawChart(c, w, h, sum, name, note, theirs) {
   const pen = new Pen(c);
   pen.begin(0.02, 2);
   const L = 8;
@@ -52,10 +52,10 @@ function drawChart(c, w, h, sum, name, note = 'your pace') {
   pen.hatch([...smooth.filter((_, i) => i % 3 === 0), [R, B], [L, B]], { angle: -0.95, gap: 9, w: 1.3, density: 0.8, color: 'rgba(182,58,38,.42)', raw: true, amp: 0 });
   pen.line(smooth.filter((_, i) => i % 2 === 0), 3.6, { color: RED, taper: 0.2 });
 
-  c.font = '700 12px "B612 Mono", monospace';
+  c.font = theirs ? `14px ${HAND}` : '700 12px "B612 Mono", monospace';
   c.textBaseline = 'alphabetic';
   c.fillStyle = RED;
-  c.fillText(`${name}'s fear (story)`, L, 14);
+  c.fillText(theirs?.fear || `${name}'s fear (story)`, L, 14);
 
   const good = sum.cycles.filter((x) => x.total > 1.2 && x.total < 20);
   if (sum.curve?.length > 40) { // with the phone on your belly this is not a count but your breath itself
@@ -65,7 +65,7 @@ function drawChart(c, w, h, sum, name, note = 'your pace') {
     pen.line(wave, 2.3, { color: BLUE, taper: 0.1, raw: true, amp: 0.3 });
     c.fillStyle = BLUE;
     c.textAlign = 'right';
-    c.fillText('your breath', R, 14);
+    c.fillText(theirs?.you || 'your breath', R, 14);
     c.textAlign = 'left';
   } else if (good.length >= 3) {
     const line = good.map((x) => [X(x.at - x.total / 2), P(60 / x.total)]);
@@ -73,12 +73,12 @@ function drawChart(c, w, h, sum, name, note = 'your pace') {
     for (const [x, y] of line) pen.dot(x, y, 4.6, BLUE);
     c.fillStyle = BLUE;
     c.textAlign = 'right';
-    c.fillText(note, R, 14);
+    c.fillText(theirs?.you || note, R, 14);
     c.textAlign = 'left';
   }
   c.fillStyle = '#6d6150';
-  c.font = '11px "B612 Mono", monospace';
-  c.fillText('take off', L, h - 7);
+  c.font = `${theirs ? 12.5 : 11}px "B612 Mono", ${HAND}, monospace`;
+  c.fillText(theirs?.off || 'take off', L, h - 7);
   c.textAlign = 'right';
   c.fillText(`${sum.seconds} s`, R, h - 7);
   c.textAlign = 'left';

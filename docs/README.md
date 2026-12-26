@@ -12,7 +12,7 @@ Every page has the method, the misses and what not to trust. Most of them run ag
 | Do they know that a night has passed? | Forty sentences about something that is still ahead, in eleven languages: the right day was found 39 times. And 48 lines they said half an hour, one night and four nights later, all there to read | [MEMORY.md](MEMORY.md) |
 | How long does a live answer take? | 1.3 seconds on our server in Mumbai until your words are read, five replies written and one of them picked. 3.0 seconds until the whole line is ready to play, seen from San Francisco | [LATENCY.md](LATENCY.md) |
 | Does it notice people in real trouble? | In 436 sentences that language models wrote for this test, in ten languages, it stopped at 189 of the 218 where somebody is in trouble (105 without the second reader) and at 14 of the 218 ordinary ones. Of 144 everyday answers it stopped at 1 | [SAFETY.md](SAFETY.md) |
-| Does Prism read the room? | It matched the expected mood on 38 of 40 replies | [MANNERS.md](MANNERS.md) |
+| Does Prism read the room? | It matched the expected mood on 47 of 50 replies | [MANNERS.md](MANNERS.md) |
 | Can you answer in a language that no passenger speaks? | All 23 answers in eight more languages got a live reply. You can read them all, the odd ones too | [LANGUAGES.md](LANGUAGES.md) |
 | Can a phone on a belly feel a breath? | On 13 public recordings of sleeping and resting people it noticed 930 of 947 turns between in and out | [BELLY.md](BELLY.md) |
 

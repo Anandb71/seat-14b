@@ -103,7 +103,7 @@ export function land() {
     $('n-text').value = '';
     $('n-mic').hidden = !Mic.ok();
     recorder(sum, who);
-    chart($('chart'), sum, name);
+    chart($('chart'), sum, name, labels());
     $('l-title').focus({ preventScroll: true }); // the title, not a button: people are still breathing with the space bar
   }, 3600);
   later(() => state.cabin.end(d.soft ? 25 : 4), d.soft ? 500 : 4200);
@@ -157,7 +157,7 @@ function landShort(d, who, sum) {
     threeWays(sum, who);
     if (new Set(sum.spoken.map((x) => x.mood)).size === 3) word($('three-why'), 'changed', 'Same words, same Sarvam voice, recorded three ways. You have heard all three.');
     recorder(sum, who);
-    chart($('chart'), sum, name);
+    chart($('chart'), sum, name, labels());
     $('l-title').focus({ preventScroll: true });
   }, 900);
   later(() => state.cabin.end(3), 1200);
@@ -319,7 +319,7 @@ export function landingButtons() {
     const link = `${location.origin}/${state.tongue ? `?speak=${state.tongue}` : ''}`; // so that tomorrow the page speaks the language of tonight
     const entry = words('call') ? [words('call'), words('call_why')] : undefined;
     download(new Blob([boardingCall(left, tomorrow, link, entry)], { type: 'text/calendar' }), 'seat-14b.ics');
-    const time = words('cal') ? `${tomorrow.getHours() % 12 || 12}:${String(tomorrow.getMinutes()).padStart(2, '0')}` : tomorrow.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+    const time = tomorrow.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: !words('cal') }); // am and pm are English
     const [when, ics] = [document.createElement('span'), document.createElement('span')];
     const a = Object.assign(document.createElement('a'), { href: googleCall(left, tomorrow, link, entry), target: '_blank', rel: 'noopener' });
     word(when, left > 1 ? 'cal' : 'cal1', left > 1 ? `The next ${left} evenings, at ${time}.` : `Tomorrow, at ${time}.`, { a: left, b: time });
@@ -338,4 +338,6 @@ function lastWords() {
   return x ? { quote: x.you.print ? '' : x.you.text, print: x.you.print, caption: x.you.title, answer: x.them.text, english: x.them.en } : {};
 }
 
-export const redrawChart = () => state.sum && chart($('chart'), state.sum, firstName());
+export const redrawChart = () => state.sum && chart($('chart'), state.sum, firstName(), labels());
+/** What stands on the chart, in the language of the page. */
+const labels = () => words('c_fear') && { fear: words('c_fear', { a: nameOf(state.tonight.id) }), you: words('c_you'), off: words('c_off') };

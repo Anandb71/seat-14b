@@ -340,9 +340,12 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   /* while you breathe the question stays up there, and the lower part still belongs to your thumb */
   #ask.brief { top: calc(min(56vh, 100vw * .957) + 12px); bottom: auto; padding-bottom: 6px; }
   #ask.brief :is(#ask-or, #slips, .own, .person) { display: none; }
-  #ask.brief #ask-how { margin: 3px 0 0; font-size: 12.5px; line-height: 1.3; }
+  #ask.brief #ask-how { margin: 3px 0 0; font: 15.5px/1.3 var(--hand); letter-spacing: 0; text-transform: none; }
   #ask.brief #ask-how .theirs { font-size: 15.5px; }
-  :is(#ask-how, #ask-or, #b-ways, #l-pace, #l-next, #felt, .acts) .theirs + small { display: none; }
+  :is(#ask-how, #ask-or, #b-ways, #l-title, #l-pace, #l-next, #felt, .acts) .theirs + small { display: none; }
+  #note .own { flex-wrap: wrap; }
+  #note input { order: -1; flex: 1 1 100%; } /* a line of its own, or its hint does not fit */
+  #note .own button { flex: 1; min-height: 44px; }
   #ask.brief #b-ways { display: block; width: 100%; min-height: 40px; background: none; border: 0; font: 14px/1 var(--print); color: var(--ink); text-decoration: underline; cursor: pointer; }
   #ask.brief #b-mic { margin: 6px 0; }
   #ask.brief .else { margin: 0; }
@@ -391,7 +394,9 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #slips small { font-size: 12.5px; }
   /* everything in one row, so that there is still water to see under it */
   #ask.brief { display: grid; grid-template-columns: 28% 1fr; column-gap: 6px; padding-bottom: 9px; }
-  #ask.brief :is(#ask-q, #b-mic[hidden] ~ .else) { grid-column: 1 / -1; }
+  #ask.brief :is(#ask-q, #ask-how, #b-mic[hidden] ~ .else) { grid-column: 1 / -1; }
+  #ask.brief #ask-how { display: block; } /* nobody has to answer, and that has to be readable here too */
+  #ask.brief #ask-how, #ask.brief #ask-how .theirs { margin: 1px 0 0; font-size: 14px; line-height: 1.2; }
   #ask.brief #b-mic { margin: 6px 0 0; padding: 4px; font-size: 16px; align-items: center; }
   #ask.brief #b-mic span { display: none; }
   #ask.brief .else { gap: 2px; margin: 6px 0 0; }
