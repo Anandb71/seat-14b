@@ -8,7 +8,7 @@ import { develop } from './print.js';
 import { even } from './sound.js';
 import { drawPhoto, pastWith } from './ticket.js';
 import { put, tag } from './tongue.js';
-import { $, now, post, show, state, view } from './state.js';
+import { $, now, pause, post, show, state, view } from './state.js';
 
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
 
@@ -205,7 +205,7 @@ export async function showPhoto(file) {
     say(b.querySelector('b'), 'One moment');
     b.querySelector('span').textContent = '';
     const t0 = performance.now();
-    const r = await post('/api/look', { who: state.who, photo });
+    const r = await Promise.race([post('/api/look', { who: state.who, photo }), pause(12_000).then(() => { throw new TypeError('too long'); })]);
     const j = await r.json();
     if (j.mood === 'distress') return stopEverything();
     if (gone()) return;

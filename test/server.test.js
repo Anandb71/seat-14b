@@ -6,6 +6,7 @@ import { call, insist, script } from '../lib/sarvam.js';
 import { allow, body, once, picture, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
 import voice from '../api/voice.js';
 import reply from '../api/reply.js';
+import lookAt from '../api/look.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { PHOTO, look } from '../lib/look.js';
 import { measure, sameWords } from '../lib/acoustics.js';
@@ -182,6 +183,21 @@ test('a photo is put into words once, and trouble in it stops the story like tro
   assert.equal((await seen({ what: 'Something dark.', kind: 'unclear', trouble: 'no' })).mood, 'unclear');
   assert.equal((await seen('no idea')).mood, 'unclear');
   assert.equal((await seen({ what: `<b>{x}</b> ${'long '.repeat(90)}`, kind: 'thing', trouble: 'no' })).text.length < 240, true, 'it has to fit through the same door as typed words');
+});
+
+test('a page that somebody holds up is read to the end, not only the one sentence about it', async () => {
+  const real = globalThis.fetch;
+  const page = async (written, danger, distress) => {
+    let out = '';
+    globalThis.fetch = async (_, o) => { const b = JSON.parse(o.body); return b.model === 'gemma4' ? chat({ written, what: 'A page. It says "a long day".', kind: 'page', trouble: 'no' }) : b.questions ? answers({ distress }) : chat({ english: 'x', danger }); };
+    try { await lookAt({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `203.0.113.${Math.floor(Math.random() * 250)}` }, body: { who: 'naina', photo: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(900)]).toString('base64') } }, { headersSent: false, setHeader() {}, end(t) { out = t; } }); } finally { globalThis.fetch = real; }
+    return JSON.parse(out);
+  };
+  assert.equal((await page('A long day. Bus was late. Mother made kheer.', 'no', 0.05)).text, `${PHOTO} A page. It says "a long day".`);
+  assert.equal((await page('A long day. He hit me again.', 'yes', 0.9)).mood, 'distress');
+  const heavy = await page('A long day.', 'no', 0.62);
+  assert.equal(heavy.gentle, true);
+  assert.equal(heavy.written, undefined, 'the page itself is not sent back');
 });
 
 test('what Gemma saw is English already and is never sent to the translator', async () => {

@@ -12,7 +12,7 @@ process.env.SARVAM_API_KEY ||= 'test-key';
 
 const LETTERS = { hi: 'Devanagari', mr: 'Devanagari', bn: 'Bengali', gu: 'Gujarati', pa: 'Gurmukhi', or: 'Oriya', te: 'Telugu', kn: 'Kannada', ta: 'Tamil', ml: 'Malayalam' };
 const DUBS = Object.keys(LETTERS);
-const bare = (t) => t.replace(/14B|14416|\{[ab]\}/g, '');
+const bare = (t) => t.replace(/14A|14B|14416|\{[ab]\}/g, '');
 const alien = (tongue) => new RegExp(`[^\\p{Script=${LETTERS[tongue]}}\\P{L}]`, 'u');
 const foreigners = (tongue) => CAST_IDS.filter((id) => CAST[id].lang !== TONGUES[tongue].lang);
 
