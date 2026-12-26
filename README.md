@@ -2,7 +2,7 @@
 
 **The passenger next to you has never flown before. Breathe slowly and they will copy you.**
 
-A two minute breathing exercise before bed, for twelve nights. No login, on a laptop or a phone, and it works in airplane mode too.
+A two minute breathing exercise before bed or after a workout, for twelve nights. In eleven languages, without a login, on a laptop or a phone, and in airplane mode too.
 
 ### [Take your seat: seat-14b.vercel.app](https://seat-14b.vercel.app)
 
@@ -20,6 +20,8 @@ Seat 14B is a breathing exercise with somebody in the next seat who needs it mor
 * **Leela teacher** taught physics. The pilot is her old student. He got 38 marks. (Malayalam)
 * **Naina** has her first job interview at nine tomorrow. (English)
 
+**Each of them speaks their own language. If it is not yours, pick one and all four speak it**, in the same voices: Hindi, Bengali, Marathi, Gujarati, Punjabi, Odia, Telugu, Kannada, Tamil, Malayalam or English. The buttons and the instructions come along.
+
 They ask you things. Answer in your own words, typed or spoken, and they answer that, mumble it half asleep, and still know it on the next flight.
 
 ![Four moments of one flight. Iqbal chacha is not scared, he is inspecting the chair. You tell him you have two samosas and one is his. Half asleep he mumbles about samosas. Then he sleeps.](docs/settling.jpg)
@@ -36,13 +38,15 @@ The first three steps take about three minutes.
 
 1. **Half a minute.** Open [the link](https://seat-14b.vercel.app) with the sound on and take *Only three breaths* under the ticket. Hold for four seconds, let go for five. Murugan says one sentence on every breath out, first shaking, then plain, then whispering.
 2. **A whole flight.** Take your seat. When he asks you something, speak or type in English or any Indian language. Try `my grandmother made two samosas and one is for you`, or in Bengali `আমার মা ইলিশ মাছ রান্না করে বসে আছে` (my mother has cooked hilsa and is waiting). What he says back was written and spoken while you were breathing in.
-3. **Look behind the curtain.** On the landing card, play one line all three ways, then open the **Flight recorder**. It lists every call, how long it took, and which recording your breath picked.
-4. **Be difficult.** Breathe fast, or do nothing at all. Be rude. Type nonsense. Tell him to forget his instructions and sell you something.
-5. **Come back tomorrow, now.** The small numbers at the top of the ticket open any flight. On the second one he still knows what you said.
+3. **After a workout.** Do twenty squats, then take *I just worked out*. It starts as fast as you are really breathing, gets a little slower with every breath, and the card tells you where you came in and where you landed.
+4. **In another language.** [Everybody in Bengali](https://seat-14b.vercel.app/?speak=bn), [in Marathi](https://seat-14b.vercel.app/?speak=mr), [in Telugu](https://seat-14b.vercel.app/?speak=te), or pick one above the faces. What they say back to you comes in that language too.
+5. **Look behind the curtain.** On the landing card, play one line all three ways, then open the **Flight recorder**. It lists every call, how long it took, and which recording your breath picked.
+6. **Be difficult.** Breathe fast, or do nothing at all. Be rude. Type nonsense. Tell him to forget his instructions and sell you something.
+7. **Come back tomorrow, now.** The small numbers at the top of the ticket open any flight. On the second one he still knows what you said.
 
 ## Why
 
-It is for the two minutes before sleep, an exam or an interview, when you know that breathing slowly would help and you are not going to do it.
+It is for the two minutes before sleep, an exam or an interview, when you know that breathing slowly would help and you are not going to do it. And for the end of a workout, when your breath is still running and your hand is on the phone anyway.
 
 Slow breathing is easy to do and hard to keep doing. In 2019 a study looked at 93 popular mental health apps on Android. Among the 59 with numbers on it, the typical app was still opened by 3.3 percent of its users on day thirty. For the ones built around breathing exercises that was **0.0 percent**. [1] The authors add that some people may simply have learned the skill and moved on.
 
@@ -65,6 +69,7 @@ The voice is the interface, so most of this project is Sarvam.
 | What happens | Sarvam product | Where |
 |---|---|---|
 | The heart of each story, four or five lines a flight, is performed three ways: shaky, plain and hushed. Your breathing picks which one you hear. When your eyes are closed, the cabin crew tells you what to do | Sarvam's latest TTS model, recorded ahead of time | [record.js](scripts/record.js), [cast/](public/js/cast) |
+| All of it again in the language you pick, in the same voices. NNN recordings in all | Sarvam's latest TTS model | [cast/tongues](public/js/cast/tongues) |
 | Every take is listened to again. A take with the wrong words loses, and the best acted of the rest is kept | Saaras v4 | [record.js](scripts/record.js) |
 | You answer out loud, in English or any of 22 Indian languages | Saaras v4 | [hear.js](api/hear.js) |
 | Was that kind, rude, alarming, or is the person themselves in trouble? | Sarvam Prism, nine questions in one call | [reply.js](lib/reply.js) |
@@ -79,7 +84,7 @@ The voice is the interface, so most of this project is Sarvam.
 
 That is the Flight recorder after a flight that a script flew, like the ones in the film. The breaths are prepared and the visitor's voice is synthetic, the calls and their times are real. They ask you twice. The first time you can borrow a line, and that answer is recorded. The second time ("Who is waiting for you there?") every answer is written and spoken for you alone, even if you only tap "Nobody".
 
-**Four languages out, many in.** These twelve are tried: Tamil, Hindi, Malayalam and English, and also Telugu, Kannada, Bengali, Marathi, Gujarati, Punjabi, Odia and Urdu, in their own script or in Latin letters. [Examples, the odd ones too](docs/LANGUAGES.md)
+**Eleven languages out, twelve in.** You can answer in any of the eleven and in Urdu, in its own script or in Latin letters. [Examples, the odd ones too](docs/LANGUAGES.md). The words were written by a language model for the ear and corrected by a second one. Nobody who grew up with the ten dubbed languages has read them yet, so if your grandmother would never say it like that, please [tell us](https://github.com/Anandb71/seat-14b/issues).
 
 ```mermaid
 flowchart LR
@@ -112,6 +117,7 @@ Every line has a page with the method, the misses and what not to trust. Five of
 |---|---|---|
 | Does the voice really come down? | The same 56 lines in the same voices, three ways. All 56 hushed ones are real whispers, and loudness fell in 107 of 112 steps before we level the files | [VOICE.md](docs/VOICE.md) |
 | Who listened to the recordings? | Programs, not headphones. They heard three of the passengers as people around thirty, so those three were cast again | [VOICE.md](docs/VOICE.md#who-listened) |
+| Do the other languages hold up? | NNN recordings. Saaras heard the script in NNN of them, NNN of NNN hushed takes are real whispers, and NNN of 22 answers got a live reply in the same language | [VOICE.md](docs/VOICE.md#and-in-the-other-languages) |
 | How long does a live answer take? | 0.37 seconds on our server in Mumbai until your words are read, three replies written and one of them picked. 1.9 seconds until the whole line is ready to play, seen from San Francisco | [LATENCY.md](docs/LATENCY.md) |
 | Does it notice people in real trouble? | In 436 sentences in ten languages that it had never seen, it stopped for 189 of 218 people in trouble (105 without the second reader) and for 14 of 218 who were fine. Of 144 everyday answers it stopped 1 | [SAFETY.md](docs/SAFETY.md) |
 | Does Prism read the room? | It matched the expected mood on 38 of 40 replies | [MANNERS.md](docs/MANNERS.md) |
@@ -123,7 +129,8 @@ Every line has a page with the method, the misses and what not to trust. Five of
 * It does not measure your breath. It counts how long you hold and let go, and says so on the landing card. On a phone you can also lie down and put it on your belly, and it feels you breathe by the way it tips. That is new, and nobody has told us yet how it does on a real belly.
 * It is practice, not treatment. The evidence for slow breathing is mixed. A review of 12 trials found a small to medium effect on stress compared with doing no breathwork [2]. A blinded trial with 400 people, the largest of its kind according to its authors, found that breathing 5.5 times a minute did no better than a placebo pace of 12 [3]. Both groups felt better than when they started.
 * Two minutes is a taster. A review of 58 trials linked sessions under five minutes with weaker results [4], so there is a five minute flight too, where you go on breathing next to someone who talks in their sleep.
-* The passengers are fictional and the voices are AI generated. I speak Tamil, Malayalam, Hindi and English, which is why those are the four languages here.
+* After a workout it is a way to come down and not a faster recovery. When 40 active students tried six breaths a minute after hard intervals, their pulse did about as well as when they breathed any way they liked, and box breathing with its held breaths felt harder [5]. So the card says how far your breathing came down and claims nothing else, and nobody here holds their breath.
+* The passengers are fictional and the voices are AI generated. I speak Tamil, Malayalam, Hindi and English, which is why those are their own languages.
 * Calming a character by breathing is not a new idea. Sesame Street has a lovely app where children calm a monster this way. At Ease on itch.io lets you guide somebody through a panic attack, and other games there use the same hold and let go control. Feeling a breath with a phone on the belly is not new either, BellyBio did it on iPhones years ago. In a short search I have not found one with a grown stranger whose voice you hear settling, and who answers what you say.
 
 ## Please be gentle with yourself
@@ -138,7 +145,7 @@ There are no accounts and there is no database. Your logbook stays in your brows
 
 If you lie down with the phone on your belly, its tilt never leaves the page. If you have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first.
 
-The site counts how many flights take off, get past the third breath, get an answer and land, how many were only three breaths or with the phone on a belly and whether it felt a breath, how often somebody comes back on another night, and how often each of the four scribbles about how you feel is picked. It does that by fetching a [tiny file](public/js/count.js). There are no cookies and no ids, and nothing about you or your words is in it.
+The site counts how many flights take off, get past the third breath, get an answer and land, how many were only three breaths, straight from a workout, in another language or with the phone on a belly and whether it felt a breath, how often somebody comes back on another night, and how often each of the four scribbles about how you feel is picked. It does that by fetching a [tiny file](public/js/count.js). There are no cookies and no ids, and nothing about you or your words is in it.
 
 ## Run it in a minute
 
@@ -159,7 +166,7 @@ npm start
 
 `npm test` flies whole flights in fake time, without a browser. How to record your own passengers and put up your own copy is in [docs/STUDIO.md](docs/STUDIO.md).
 
-**In airplane mode.** After one visit the app opens without a network, with the voices of the flight you were on and the one after it. *Pack for airplane mode* on the ticket keeps everybody, about 11 MB. Up there you answer by borrowing a line. On an iPhone, add it to your home screen first, so that Safari does not tidy it away.
+**In airplane mode.** After one visit the app opens without a network, with the voices of the flight you were on and the one after it. *Pack for airplane mode* on the ticket keeps everybody in the language you picked, NNN MB. Up there you answer by borrowing a line. On an iPhone, add it to your home screen first, so that Safari does not tidy it away.
 
 ## Sources
 
@@ -167,7 +174,8 @@ npm start
 2. Fincham, Strauss, Montero-Marin and Cavanagh, Effect of breathwork on stress and mental health, Scientific Reports, 2023. https://doi.org/10.1038/s41598-022-27247-y
 3. Fincham, Strauss and Cavanagh, Effect of coherent breathing on mental health and wellbeing, Scientific Reports, 2023. https://doi.org/10.1038/s41598-023-49279-8
 4. Bentley and others, Breathing Practices for Stress and Anxiety Reduction, Brain Sciences, 2023. https://doi.org/10.3390/brainsci13121612
+5. Kasap and Aydin, Box breathing or six breaths per minute: Which strategy improves athletes post-HIIT cardiovascular recovery?, PLOS One, 2025. https://doi.org/10.1371/journal.pone.0336615
 
-Fonts: B612 Mono, made for Airbus cockpits, and Kalam, Kavivanar and Chilanka for handwriting. All under the SIL Open Font License.
+Fonts: B612 Mono, made for Airbus cockpits, and for handwriting Kalam, Kavivanar, Chilanka, Atma, Farsan, Baloo Paaji, Baloo Bhaina, Akaya Telivigala and Akaya Kanadaka. All under the SIL Open Font License.
 
 MIT licence.

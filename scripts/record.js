@@ -6,6 +6,7 @@
 //   node scripts/record.js naina --whispers              another try for hushed lines that are only soft talking
 //   node scripts/record.js murugan.bn                     the dubs. bn alone is everybody who has to be dubbed into Bengali
 //   node scripts/record.js iqbal --take=relief:2,2/wake:1  use another take that is already in .takes/, nothing new is spoken
+//   node scripts/record.js bn --repack                   the same takes once more, trimmed, levelled and packed. Nothing is spoken
 //
 // Needs ffmpeg and a key. Lines whose words, voice and mood have not changed are left alone. The recordings that ship
 // with the project are acted, so without acting directions (TTS_DIRECTIONS) nothing is replaced unless you add --flat.
@@ -26,13 +27,14 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const force = args.includes('--force');
 const whispers = args.includes('--whispers');
+const repack = args.includes('--repack');
 const only = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const chosen = new Map((args.find((a) => a.startsWith('--take='))?.slice(7).split(',') || []).map((x) => [x.slice(0, x.lastIndexOf(':')), Number(x.slice(x.lastIndexOf(':') + 1))]));
 const TAPES = [...new Set(['', ...Object.keys(TONGUES)].flatMap(tapes))];
 const ids = args.flatMap((a) => (Object.hasOwn(TONGUES, a) ? tapes(a).filter((t) => t.endsWith(`.${a}`)) : TAPES.includes(a) ? [a] : []));
-const strange = args.filter((a) => !TAPES.includes(a) && !Object.hasOwn(TONGUES, a) && !['--force', '--flat', '--whispers'].includes(a) && !/^--only=./.test(a) && !/^--take=(.+:\d+,?)+$/.test(a));
+const strange = args.filter((a) => !TAPES.includes(a) && !Object.hasOwn(TONGUES, a) && !['--force', '--flat', '--whispers', '--repack'].includes(a) && !/^--only=./.test(a) && !/^--take=(.+:\d+,?)+$/.test(a));
 if (strange.length) {
-  console.error(`I do not know "${strange.join('", "')}". People: ${tapes('').join(', ')}, and dubs like murugan.bn or bn. Options: --force, --flat, --whispers, --only=a,b, --take=a:2. Nothing was changed.`);
+  console.error(`I do not know "${strange.join('", "')}". People: ${tapes('').join(', ')}, and dubs like murugan.bn or bn. Options: --force, --flat, --whispers, --repack, --only=a,b, --take=a:2. Nothing was changed.`);
   process.exit(1);
 }
 const TAKES = { fear: 3, shaky: 3, unsure: 2, relief: 4, plain: 2, warm: 2, laugh: 3, hush: 3 };
@@ -63,7 +65,7 @@ function firstVoiced(buf) {
   return 0;
 }
 
-function finish(buf, m, mood, out, bitrate) {
+function finish(buf, m, mood, out, size) {
   const { x, rate } = readWav(buf);
   const a = Math.max(0, Math.round((m.start - 0.04) * rate));
   const b = Math.min(x.length, Math.round((m.end + 0.12) * rate));
@@ -77,7 +79,7 @@ function finish(buf, m, mood, out, bitrate) {
     v *= Math.min(1, i / fade, (n - i) / (fade * 4));
     pcm.writeInt16LE(Math.round(v * 32767), i * 2);
   }
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', 'pipe:0', '-codec:a', 'libmp3lame', '-b:a', bitrate, '-f', 'mp3', `${out}.part`], { input: pcm });
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', 'pipe:0', '-codec:a', 'libmp3lame', ...size, '-f', 'mp3', `${out}.part`], { input: pcm });
   if (r.status !== 0) throw new Error(`ffmpeg: ${r.stderr}`);
   fs.renameSync(`${out}.part`, out);
   return +(n / rate).toFixed(2);
@@ -104,7 +106,7 @@ for (const id of ids.length ? ids : TAPES) {
   const who = name === 'crew' ? CREW : CAST[name];
   const lang = tongue ? TONGUES[tongue].lang : who.lang;
   const label = tongue ? `${who.name} in ${TONGUES[tongue].langName}` : who.name;
-  const bitrate = tongue ? '40k' : '64k'; // forty dubs have to fit onto a free host, and through a phone nobody hears the difference
+  const size = tongue ? ['-q:a', '8'] : ['-b:a', '64k']; // forty dubs have to fit onto a free host. That is about 36 kbit/s, and closer to the raw take than a steady 40
   const dir = path.join(ROOT, 'public/voice', id);
   const raw = path.join(ROOT, '.takes', id);
   for (const d of [dir, raw]) for (const n of name === 'crew' ? [''] : ['', '2', '3']) fs.mkdirSync(path.join(d, n), { recursive: true });
@@ -117,6 +119,19 @@ for (const id of ids.length ? ids : TAPES) {
   const said = new Set(all.map((c) => c.file));
   // the list is written after every line, so stopping half way never leaves it wrong about a file
   const save = () => fs.writeFileSync(mf, JSON.stringify({ voice: who.voice.speaker, acted: Object.keys(directions()).length > 0 || (!!old.acted && !args.includes('--flat')), clips: Object.fromEntries([...said].filter((f) => (clips[f] || old.clips[f]) && fs.existsSync(path.join(dir, `${f}.mp3`))).map((f) => [f, { ...(clips[f] || old.clips[f]), v: address(path.join(dir, `${f}.mp3`)) }])) }, null, 1) + '\n');
+  if (repack) {
+    let n = 0;
+    for (const c of all) {
+      const take = path.join(raw, `${c.file}.${old.clips[c.file]?.take}.wav`);
+      if (!fs.existsSync(take)) continue;
+      const audio = fs.readFileSync(take);
+      finish(audio, measure(audio, c.text), c.mood, path.join(dir, `${c.file}.mp3`), size);
+      n++;
+    }
+    save();
+    console.log(`${label}: ${n} of ${all.length} packed again`);
+    continue;
+  }
   for (const c of all) {
     const M = MOODS[c.mood];
     const sig = signature(c, who.voice);
@@ -160,7 +175,7 @@ for (const id of ids.length ? ids : TAPES) {
     if (!takes.length) return; // the old recording stays, a failed night in the studio should not silence anybody
     takes.sort((a, b) => b.s - a.s);
     const best = takes[0];
-    const dur = finish(best.audio, best.m, c.mood, path.join(dir, `${c.file}.mp3`), bitrate);
+    const dur = finish(best.audio, best.m, c.mood, path.join(dir, `${c.file}.mp3`), size);
     const { db, f0, rate, voiced } = best.m;
     clips[c.file] = { sig: c.sig, dur, take: best.k, takes: c.use ? old.clips[c.file]?.takes : takes.length, match: +best.match.toFixed(2), db, f0, rate, voiced };
     save();

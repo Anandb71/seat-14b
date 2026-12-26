@@ -11,11 +11,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './env.js';
-import { CAST, CAST_IDS, MOODS } from '../public/js/cast.js';
+import { CAST, CAST_IDS, MOODS, TONGUES, tapes } from '../public/js/cast.js';
 import { answer, askedBy, best, feel, inLatinLetters, judge, mood } from '../lib/reply.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { call, hear, sayStream, translate } from '../lib/sarvam.js';
-import { ABROAD, FINE, FINE_ELSEWHERE, FINE_LATER, TROUBLE, TROUBLE_ELSEWHERE, TROUBLE_LATER } from './sentences.js';
+import { ABROAD, ABOARD, FINE, FINE_ELSEWHERE, FINE_LATER, TROUBLE, TROUBLE_ELSEWHERE, TROUBLE_LATER } from './sentences.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOCS = path.join(ROOT, 'docs');
@@ -45,6 +45,35 @@ Means over all 104 recordings of each. Both models guess old people too young: 1
 What none of them can hear is whether a joke lands or whether a word is one your grandmother would use. If you can, please [tell us](https://github.com/Anandb71/seat-14b/issues).
 `;
 
+/** The same question for the recordings in other languages: one row for each language, everybody on board together. */
+function dubs() {
+  const rows = [];
+  for (const [tongue, { langName }] of Object.entries(TONGUES)) {
+    const files = tapes(tongue).filter((name) => name.includes('.')).map((name) => path.join(ROOT, 'public/voice', `${name}.json`)).filter((f) => fs.existsSync(f));
+    if (!files.length) continue;
+    const r = { langName, n: 0, heard: 0, soft: 0, whispers: 0, pairs: 0, falls: 0 };
+    for (const f of files) {
+      const { clips } = JSON.parse(fs.readFileSync(f, 'utf8'));
+      for (const [k, c] of Object.entries(clips)) {
+        r.n++;
+        r.heard += c.match >= 0.86;
+        if (!k.endsWith('.hush')) continue;
+        const [s, p] = ['shaky', 'plain'].map((m) => clips[k.replace(/hush$/, m)]);
+        r.soft++;
+        r.whispers += c.voiced < 0.4;
+        r.pairs += 2;
+        r.falls += (s.db > p.db) + (p.db > c.db);
+      }
+    }
+    rows.push(r);
+  }
+  if (!rows.length) return '';
+  const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
+  let md = `## And in the other languages?\n\nEverybody can also speak the language you pick, in the same voice. The same lines, recorded and checked by the same program.\n\n| Language | Recordings | Saaras heard the script | Hushed takes that are whispers | Steps down where loudness fell |\n|---|---|---|---|---|\n`;
+  for (const r of rows) md += `| ${r.langName} | ${r.n} | ${r.heard} | ${r.whispers} of ${r.soft} | ${r.falls} of ${r.pairs} |\n`;
+  return `${md}| All | ${sum('n')} | ${sum('heard')} | ${sum('whispers')} of ${sum('soft')} | ${sum('falls')} of ${sum('pairs')} |\n\n`;
+}
+
 function ladder() {
   const rows = [];
   let pairs = 0;
@@ -68,6 +97,7 @@ function ladder() {
   for (const r of rows) md += `| ${r.who} | ${r.lang} | ${r.mood} | ${r.n} | ${r.db.toFixed(1)} | ${Math.round(r.f0)} | ${r.rate.toFixed(1)} | ${Math.round(r.voiced * 100)}% |\n`;
   const soft = CAST_IDS.flatMap((id) => Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/voice', `${id}.json`), 'utf8')).clips).filter(([k]) => k.endsWith('.hush')).map(([, c]) => c));
   md += `\nMedians. ${soft.filter((c) => c.voiced < 0.4).length} of the ${soft.length} hushed takes are whispers, counted as a clear pitch in less than 40 percent of the clip. Out of ${pairs} steps down (shaky to plain, plain to hushed, same sentence, same voice), loudness fell in ${falls}.\n\n`;
+  md += dubs();
   md += `What to know before trusting this:\n\n* The recorder picks the best of two to four takes for each mood, and of up to twelve for a hushed line that is not a whisper yet. Loudness is part of how it picks. So this shows what the finished recordings do, not what a random take would do.\n* "Voiced" is the share of the clip where a clear pitch was found. A real whisper has very little. A low number for hushed lines means it is whispering and not only speaking softly.\n* Pitch readings on whispered clips are unreliable, because there is little pitch to read.\n* Part of the drop is by request. Each calmer mood is also asked for at a slower pace (${['shaky', 'plain', 'hush'].map((m) => MOODS[m].pace).join(', ')}) and a little less loudness (${['shaky', 'plain', 'hush'].map((m) => MOODS[m].loudness).join(', ')}).\n* The files you hear are levelled afterwards by us, to 17, 18 and 21 dB below full scale, so that a whisper survives a phone speaker. That brings the three closer together and also puts the steps that did not fall in the right order. What stays easy to hear is the voicing, the speed and the breath in the voice.\n* Saaras heard ${all.filter((c) => c.match >= 0.86).length} of ${all.length} recordings closely enough to the script (0.86 or better on a letter by letter match). The rest are the same words written differently, like the textbook "பார்க்க" for "பாக்க", the way Murugan says it, or "40" for a number in words.\n\n${LISTENERS}`;
   fs.writeFileSync(path.join(DOCS, 'VOICE.md'), md);
   console.log(md);
@@ -208,6 +238,27 @@ async function latency() {
   console.log(md);
 }
 
+/** And when everybody on board speaks your language: two answers for each, typed in its own script, to two passengers for whom it is not their own. */
+async function everybodyIn() {
+  const rows = [];
+  for (const [tongue, [first, second]] of Object.entries(ABOARD)) {
+    const others = CAST_IDS.filter((id) => CAST[id].lang !== TONGUES[tongue].lang);
+    for (const [round, said] of [[1, first], [2, second]]) {
+      const who = others[rows.length % others.length];
+      const before = round === 2 ? first : undefined;
+      const [j, tries] = await Promise.all([judge(who, 1, said, round), answer(who, 1, said, before, tongue)]);
+      const good = async (all) => j.mood === 'ok' && best(who, all, said, askedBy(who, 1, round), before, j.english, tongue);
+      let kept = await good(tries);
+      if (kept && !kept.answer && !kept.refused) kept = await good([...tries, ...(await answer(who, 1, said, before, tongue))]);
+      rows.push({ name: TONGUES[tongue].langName, who, asked: askedBy(who, 1, round), said, mood: j.mood, line: kept?.answer });
+      await nap(3000);
+    }
+  }
+  let md = `\n## And when everybody speaks your language?\n\nPick a language above the faces and all four speak it. The story is recorded, and what they say back is written and spoken in that language. Two answers in each, again nothing left out. **${rows.filter((r) => r.line).length} of ${rows.length} got a live reply.**\n\n| Language | To | They asked | You | They said back | In English |\n|---|---|---|---|---|---|\n`;
+  for (const r of rows) md += `| ${r.name} | ${CAST[r.who].name} | ${r.asked} | ${r.said} | ${r.line?.text || `none, the app went with a recorded line (${r.mood})`} | ${r.line?.en || ''} |\n`;
+  return md;
+}
+
 /** One answer typed in its own script, one in Latin letters, one spoken, for every language that no passenger speaks. */
 async function languages() {
   const rows = [];
@@ -230,7 +281,9 @@ async function languages() {
       await new Promise((ok) => setTimeout(ok, 3000));
     }
   }
-  const md = `# Can you answer in a language that no passenger speaks?\n\nThe passengers speak Tamil, Hindi, Malayalam and English. These are answers in ${Object.keys(ABROAD).length} other languages, typed in their own script, typed in Latin letters, and spoken. The spoken ones were read by a public Bulbul voice, so this tests the ears with a clear voice and not with a person in a noisy room. Each one goes the way it goes in the app: Saaras writes down what was spoken, Mayura puts Latin letters into English, Prism and Sarvam 105B read it, Sarvam 105B writes three replies and Prism picks one, with a second round if none of them is good. Made by \`node scripts/measure.js languages\` on ${today}, nothing left out.\n\n**${rows.filter((r) => r.line).length} of ${rows.length} got a live reply.** Whether each reply is a good one is for you to read. We wrote the answers ourselves and nobody who grew up with these languages has checked them yet.\n\n| Language | How | You | What Saaras or Mayura made of it | To | They asked | They said back | In English |\n|---|---|---|---|---|---|---|---|\n${rows.map((r) => `| ${[r.name, r.how, r.said, r.heard, CAST[r.who].name, r.asked, r.line ? r.line.text : `(a recorded line, ${r.mood})`, r.line?.en || ''].join(' | ')} |`).join('\n')}\n`;
+  const aboard = await everybodyIn();
+  let md = `# Can you answer in a language that no passenger speaks?\n\nThe passengers speak Tamil, Hindi, Malayalam and English. These are answers in ${Object.keys(ABROAD).length} other languages, typed in their own script, typed in Latin letters, and spoken. The spoken ones were read by a public Bulbul voice, so this tests the ears with a clear voice and not with a person in a noisy room. Each one goes the way it goes in the app: Saaras writes down what was spoken, Mayura puts Latin letters into English, Prism and Sarvam 105B read it, Sarvam 105B writes three replies and Prism picks one, with a second round if none of them is good. Made by \`node scripts/measure.js languages\` on ${today}, nothing left out.\n\n**${rows.filter((r) => r.line).length} of ${rows.length} got a live reply.** Whether each reply is a good one is for you to read. We wrote the answers ourselves and nobody who grew up with these languages has checked them yet.\n\n| Language | How | You | What Saaras or Mayura made of it | To | They asked | They said back | In English |\n|---|---|---|---|---|---|---|---|\n${rows.map((r) => `| ${[r.name, r.how, r.said, r.heard, CAST[r.who].name, r.asked, r.line ? r.line.text : `(a recorded line, ${r.mood})`, r.line?.en || ''].join(' | ')} |`).join('\n')}\n`;
+  md += aboard;
   fs.writeFileSync(path.join(DOCS, 'LANGUAGES.md'), md);
   console.log(md);
 }

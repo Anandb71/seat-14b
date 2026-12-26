@@ -1,0 +1,150 @@
+{
+ "voice": "simran_en_therapist",
+ "acted": true,
+ "clips": {
+  "lie": {
+   "sig": "e731dcb5d7",
+   "dur": 4.21,
+   "take": 1,
+   "takes": 2,
+   "match": 0.93,
+   "db": -15.5,
+   "f0": 189,
+   "rate": 16.7,
+   "voiced": 0.72,
+   "v": "dfc03667"
+  },
+  "put": {
+   "sig": "c65c344b7b",
+   "dur": 5.06,
+   "take": 1,
+   "takes": 2,
+   "match": 0.94,
+   "db": -14.6,
+   "f0": 195,
+   "rate": 13.9,
+   "voiced": 0.7,
+   "v": "3cddfd6d"
+  },
+  "close": {
+   "sig": "0764530fe0",
+   "dur": 3.53,
+   "take": 1,
+   "takes": 2,
+   "match": 0.95,
+   "db": -14.3,
+   "f0": 198,
+   "rate": 15.3,
+   "voiced": 0.73,
+   "v": "33e9cde9"
+  },
+  "in1": {
+   "sig": "5fe3f68211",
+   "dur": 2.29,
+   "take": 1,
+   "takes": 2,
+   "match": 0.88,
+   "db": -14.3,
+   "f0": 182,
+   "rate": 12.3,
+   "voiced": 0.79,
+   "v": "5c987f87"
+  },
+  "out1": {
+   "sig": "dbe05519fa",
+   "dur": 1.2,
+   "take": 2,
+   "takes": 2,
+   "match": 0.94,
+   "db": -15.1,
+   "f0": 189,
+   "rate": 16.5,
+   "voiced": 0.95,
+   "v": "bab0a5a6"
+  },
+  "in2": {
+   "sig": "acf513f833",
+   "dur": 2.06,
+   "take": 1,
+   "takes": 2,
+   "match": 0.95,
+   "db": -14.5,
+   "f0": 174,
+   "rate": 11.2,
+   "voiced": 0.93,
+   "v": "38e56c03"
+  },
+  "out2": {
+   "sig": "4776c39c75",
+   "dur": 2.33,
+   "take": 2,
+   "takes": 2,
+   "match": 0.9,
+   "db": -14.2,
+   "f0": 171,
+   "rate": 10.5,
+   "voiced": 0.74,
+   "v": "f8d71db9"
+  },
+  "in3": {
+   "sig": "bdbc241345",
+   "dur": 2.68,
+   "take": 2,
+   "takes": 2,
+   "match": 0.91,
+   "db": -14.3,
+   "f0": 214,
+   "rate": 9.7,
+   "voiced": 0.81,
+   "v": "23d47833"
+  },
+  "out3": {
+   "sig": "a6cccc2ff0",
+   "dur": 1.07,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -15.3,
+   "f0": 158,
+   "rate": 21.8,
+   "voiced": 0.84,
+   "v": "66832fc9"
+  },
+  "found": {
+   "sig": "b218d83890",
+   "dur": 4.43,
+   "take": 2,
+   "takes": 2,
+   "match": 0.96,
+   "db": -14.6,
+   "f0": 197,
+   "rate": 13.6,
+   "voiced": 0.81,
+   "v": "5a6a7aec"
+  },
+  "bye": {
+   "sig": "f272218c35",
+   "dur": 6.18,
+   "take": 2,
+   "takes": 3,
+   "match": 0.97,
+   "db": -22.7,
+   "f0": 197,
+   "rate": 8.3,
+   "voiced": 0.16,
+   "v": "540b30a1"
+  },
+  "lost": {
+   "sig": "63a5bfed69",
+   "dur": 4.19,
+   "take": 1,
+   "takes": 2,
+   "match": 0.86,
+   "db": -14.6,
+   "f0": 195,
+   "rate": 12.9,
+   "voiced": 0.75,
+   "v": "8e4f2d7a"
+  }
+ }
+}

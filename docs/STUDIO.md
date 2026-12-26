@@ -12,6 +12,8 @@ The studio records two to four takes of each new or changed line, and more if a 
 
 The committed default is the public Bulbul v4 Flash voice, which speaks the lines but does not act them, so the studio will not put it over the acted recordings unless you add `--flat`. If your account has Sarvam's latest TTS model, [.env.example](../.env.example) shows where its name and acting directions go.
 
+**In another language.** What everybody says in Bengali is in [tongues/bn.js](../public/js/cast/tongues/bn.js), and there is a file like that for every language. The keys say who says it and when: `murugan.1.job` is Murugan on his first flight, `page.board` is the big button. Correct a line, then `node scripts/record.js bn` records it for everybody who says it, or `murugan.bn` only for him. Whoever speaks the language anyway keeps their own lines and is not dubbed. These files are smaller than the others (about 36 instead of 64 kbit/s), because there are ten times as many of them.
+
 Before a new voice goes in, read [who listened to the ones that are there](VOICE.md#who-listened).
 
 ## Putting it online

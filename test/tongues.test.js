@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { anyOf, FAMILY } from '../lib/tongues.js';
+import { anyOf, FAMILY, POLITE } from '../lib/tongues.js';
 import { CAST, CAST_IDS, CREW, FLIGHTS, TONGUES, clipList, crewLines, flight, onPage, tape, tapes } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { borrowed, prompt } from '../lib/reply.js';
@@ -129,4 +129,16 @@ test('the examples for the writer are in the language of the dub too', () => {
   const shown = messages.filter((m) => m.role === 'assistant').map((m) => JSON.parse(m.content).answer).join(' ');
   assert.ok(/^[\p{Script=Latin}\P{L}]+$/u.test(shown), shown);
   assert.ok(messages[0].content.includes('Write in English, plain and warm'));
+});
+
+test('nobody on board is on familiar terms with a stranger, not in a recording and not in a live line', () => {
+  for (const tongue of DUBS) {
+    const { you, sleep, familiar } = POLITE[TONGUES[tongue].lang];
+    assert.ok(!familiar.test(you) && !familiar.test(sleep), tongue);
+    for (const id of foreigners(tongue)) for (const c of clipList(`${id}.${tongue}`)) assert.ok(!familiar.test(c.text), `${id}.${tongue} ${c.file}: ${c.text}`);
+    const system = (id, words) => prompt(id, 1, words, undefined, tongue)[0].content;
+    assert.ok(foreigners(tongue).every((id) => system(id, 'x').includes(you) && system(id, 'x').includes(sleep)), tongue);
+  }
+  assert.ok(POLITE['te-IN'].familiar.test('నిద్రపో... అంతా బాగుంటుంది...') && !POLITE['te-IN'].familiar.test('నిద్రపోండి...'));
+  assert.ok(!prompt('murugan', 1, 'x')[0].content.includes('polite')); // in their own language they have always known how to talk to you
 });
