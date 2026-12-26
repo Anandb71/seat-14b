@@ -13,7 +13,7 @@ A New Year resolution you can finish: two minutes of slow breathing a night, str
 
 The same sentence three times. Your breathing decides which one you hear.
 
-Hold the space bar or the screen to breathe in, let go to breathe out. The stranger beside you copies you. As you slow down their voice comes down with you, from panic to shaky talk to a whisper, and then they fall asleep. On the way they tell you why they are flying, and they ask you things. Answer out loud, type, or hold up a photo of your dinner. They answer that, mumble it half asleep, and still know it on the next flight.
+Hold the space bar or the screen to breathe in, let go to breathe out. The stranger beside you copies you. As you slow down their voice comes down with you, from panic to shaky talk to a whisper. Every breath out moves a small plane on, and the aim is to have them asleep before it lands. On the way they tell you why they are flying, and they ask you things. Answer out loud, type, or hold up a photo of your dinner. They answer that, mumble it half asleep, and still know it on the next flight.
 
 * **Murugan** drove a bus for thirty four years and wants to know where the brake is. (Tamil)
 * **Iqbal chacha** makes kites in Lucknow and has never been up there himself. (Hindi)
@@ -57,7 +57,7 @@ Whether that brings people back is the bet. I have not tested it yet, and the ap
 
 Hold, and your hand on the armrest rises, and a moment later so does theirs. Let go, and the next line comes. In their own languages every recorded line is nine words or fewer, so that it fits into one slow breath. This keeps the talking out of your breath in, and it hides the wait for live answers.
 
-There is no circle and no score while you fly. What tells you how you are doing is the voice, the face and the drawing itself. Everything is drawn in code by a small pen engine ([ink.js](public/js/ink.js)), and the scratching and trembling in the lines is the fear in the seat. Calm down and the paper gets clean. If you breathe fast nobody fails you. They ask you to slow down, then lift a hand and show you how.
+There is no circle and no score while you fly. A small map shows how far your breaths have brought you. What tells you how you are doing is the voice, the face and the drawing itself. Everything is drawn in code by a small pen engine ([ink.js](public/js/ink.js)), and the scratching and trembling in the lines is the fear in the seat. Calm down and the paper gets clean. If you breathe fast nobody fails you. They ask you to slow down, then lift a hand and show you how.
 
 ## Where Sarvam comes in
 
@@ -66,7 +66,7 @@ There is no circle and no score while you fly. What tells you how you are doing 
 | **Sarvam's latest TTS model** | Performs the story, 4,796 recordings in eleven languages. The lines that carry it are recorded three ways, shaky, plain and hushed, and your breathing picks one. It also speaks every live answer, streamed, in time for your next breath out | [record.js](scripts/record.js), [voice.js](api/voice.js) |
 | **Saaras v4** | Hears what you say. It also listened back to every recorded take, and the ones with wrong words lost | [hear.js](api/hear.js) |
 | **Sarvam Prism** | Eighteen narrow questions about every answer of yours in one call. Was that kind, rude or alarming? Is somebody in trouble, or only out of breath from the gym? Then it checks every line that was written for you before you hear it | [reply.js](lib/reply.js) |
-| **Sarvam 105B** | Writes answers. At the same moment it reads between the lines of what you said, to see whether you are all right, and it can stop the story on its own | [reply.js](lib/reply.js) |
+| **Sarvam 105B** | Writes answers, and proofreads the ones of the others, because a model now and then makes up a word. At the same moment it reads between the lines of what you said, to see whether you are all right, and it can stop the story on its own | [reply.js](lib/reply.js) |
 | **Token Factory** | GLM 5.3 Flash, DeepSeek V4.1 Flash and Gemma 4 write answers next to Sarvam 105B. Clef and Prism see all of them side by side and vote for the one you would retell tomorrow. Gemma 4 also looks at your photo | [reply.js](lib/reply.js), [look.js](lib/look.js) |
 | **Mayura** | Puts Tamil or Bengali typed in Latin letters into English, because Prism can hardly read that | [reply.js](lib/reply.js) |
 | **Dictate** | Writes down one spoken line for your logbook, without the ums | [note.js](api/note.js) |
