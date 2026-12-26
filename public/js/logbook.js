@@ -22,6 +22,7 @@ function row(f) {
       el('p', { textContent: known ? `${CAST[f.who].name}${f.asleep ? ', asleep on landing' : ', only resting'}` : 'A flight' }),
       f.note ? el('p', { className: 'hand', textContent: f.note }) : null,
       el('small', { textContent: facts.join(', ') })),
+    /^data:image\/jpeg;base64,/.test(f.print) ? el('img', { className: 'photo', src: f.print, alt: 'The photo you held up, drawn in ink' }) : null,
   );
 }
 
@@ -44,7 +45,7 @@ export function openLogbook(dialog) {
     el('p', { textContent: log.length ? sum(log) : 'Nothing here yet. Your first flight will be the first line.' }),
     nightsBlock(log),
     log.length ? el('ol', { className: 'log' }, ...log.slice().reverse().map(row)) : '',
-    el('p', { className: 'fine' }, 'This is kept in your browser. Your last answer to each passenger is sent out again on your next flight, so that they can remember it. The lines you write here are not. ', log.length ? wipe : ''),
+    el('p', { className: 'fine' }, 'This is kept in your browser. Of a photo only the drawing is. Your last answer to each passenger is sent out again on your next flight, so that they can remember it. The lines you write here are not. ', log.length ? wipe : ''),
   );
   dialog.showModal();
 }

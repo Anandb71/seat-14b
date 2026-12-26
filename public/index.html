@@ -73,12 +73,17 @@
     <canvas id="pad" aria-hidden="true"></canvas>
     <button id="b-hold" hidden>Hold the screen instead</button>
     <div id="mine" class="paper hand" data-paper="#2f5673" hidden><p></p></div>
+    <img id="print" class="photo" alt="" hidden>
     <div id="hint" class="hand" hidden><p id="h-text"></p><p id="h-key" aria-hidden="true"><kbd>space</kbd></p><i id="h-tide"><b></b></i></div>
     <form id="ask" class="paper" hidden autocomplete="off" aria-labelledby="ask-q">
       <p id="ask-q"></p>
       <p class="tiny" id="ask-how"></p>
       <button type="button" id="b-mic"><b>Speak</b><span>English or any Indian language</span></button>
-      <button type="button" id="b-ways">or type, or tap an answer</button>
+      <input type="file" id="photo" accept="image/*" hidden>
+      <div class="else">
+        <button type="button" id="b-photo"><canvas width="1" height="1" aria-hidden="true"></canvas><b>Show a photo</b><span>your dinner, or your run</span></button>
+        <button type="button" id="b-ways">or type, or tap an answer</button>
+      </div>
       <div class="own">
         <input id="said" maxlength="160" spellcheck="false" placeholder="or type it" aria-label="Your own answer">
         <button type="submit">Say it</button>
@@ -156,11 +161,12 @@
   <p>You sit in 14B. The person in 14A is frightened and copies the way you breathe. Slow down and their voice slowly comes down with you.</p>
   <p>Breathe softly, about four seconds in and four or five out. There is no prize for going slower than that, and nobody is asked to hold their breath.</p>
   <p>Straight from the gym or a run? Take the seat with "I just worked out". You may start as fast as you need. The passenger is out of breath too, only from sitting, and every breath can be a little longer than the one before.</p>
+  <p>When they ask you something, say it, type it or show a photo: the treadmill, your dinner, your desk. It turns into a drawing, they look at it and say what they think, and on the next flight they still remember it.</p>
   <p>No time tonight? Take only three breaths. The passenger says one sentence three times, and your breath does the rest. It counts as a night in your logbook, but it is not one of the twelve flights.</p>
   <p>Each of them speaks their own language. Pick another one above the faces and all four speak it. A language model wrote those lines and a second one corrected them. Nobody who grew up with the language has read them yet, so if something sounds wrong to you, please <a href="https://github.com/Anandb71/seat-14b/issues/new?template=flight.md" target="_blank" rel="noopener">tell us</a>.</p>
   <p id="a-belly">On a phone you can lie down and put it on your belly. It feels you breathe by the way it tips, so there is nothing to press. This is new, and nobody has told us yet how it does on a real belly. What it feels never leaves this page.</p>
   <p>Please do not use this while driving, in water, or when you have to stay alert. If you are pregnant, or have a heart, lung or seizure condition, ask your doctor before starting any breathing practice.</p>
-  <p>Your logbook, with your last answer to each passenger, stays in this browser. What you type or say to a passenger is sent to Sarvam to be understood, and your last answer is sent again on the next flight so that they can remember it. If you lie down and have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first. If you speak a line for the logbook, that recording is sent to be written down. If you type it, it stays here. Tearing up the logbook deletes it from here. We count how many flights take off, get past the third breath, get an answer and land, how many of them are the short one, after a workout, in another language than their own or with a phone on a belly, whether the phone could feel a breath, how often somebody comes back on another night, and how often each scribble is picked. Never who it was.</p>
+  <p>Your logbook, with your last answer to each passenger, stays in this browser. What you type or say to a passenger is sent to Sarvam to be understood, and your last answer is sent again on the next flight so that they can remember it. If you lie down and have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first. If you show a photo, a small copy without the place and time it was taken is sent to Sarvam to be looked at once. We do not keep it. What stays is an ink drawing of it, in your logbook. Please do not show papers or people who would not like that. If you speak a line for the logbook, that recording is sent to be written down. If you type it, it stays here. Tearing up the logbook deletes it from here. We count how many flights take off, get past the third breath, get an answer and land, how many of them are the short one, after a workout, in another language than their own or with a phone on a belly, whether the phone could feel a breath, how often somebody comes back on another night, and how often each scribble is picked. Never who it was.</p>
   <p>The app looks for signs of real distress in what you type or say, and stops the story if it notices any. It can miss things, so please do not rely on it.</p>
   </div>
   <form method="dialog"><button class="go">Back to the gate</button></form>

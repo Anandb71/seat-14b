@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { hurting, usable, mood, oneBreath, parrots, readable } from '../lib/reply.js';
 import { call, insist, script } from '../lib/sarvam.js';
-import { allow, body, once, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
+import { allow, body, once, picture, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
 import voice from '../api/voice.js';
 import reply from '../api/reply.js';
+import lookAt from '../api/look.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
+import { PHOTO, look } from '../lib/look.js';
 import { measure, sameWords } from '../lib/acoustics.js';
 import { CAST, CAST_IDS, FLIGHTS, LEVEL, clipList, flight } from '../public/js/cast.js';
 import { even } from '../public/js/sound.js';
@@ -132,6 +134,12 @@ test('a recording is known by its first bytes, whatever the sender calls it', ()
   assert.equal(recording('').buf.length, 0);
 });
 
+test('only a JPEG is looked at, whatever the sender calls it, and never one that somebody has slipped an address into', () => {
+  const bytes = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(900, 7)]);
+  assert.equal(picture(bytes.toString('base64')), bytes.toString('base64'));
+  for (const bad of ['', 'A'.repeat(1300), 'https://example.com/a.jpg', Buffer.from('<svg>'.repeat(300)).toString('base64'), bytes.subarray(0, 40).toString('base64')]) assert.throws(() => picture(bad), { status: 415 });
+});
+
 const answers = (o) => new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries({ soothing: 0.1, rude: 0.1, alarming: 0.1, distress: 0.05, die: 0.03, body: 0.03, sense: 0.95, ...o }).map(([k, noul]) => [k, { noul }])) }));
 const chat = (o) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(o) } }] }));
 const allWell = () => chat({ english: 'All is well.', danger: 'no' });
@@ -155,6 +163,48 @@ async function say(said, prism, write = () => new Promise(() => {}), marks = (k)
   } finally { globalThis.fetch = real; }
   return { status: res.statusCode, ...JSON.parse(out), asked };
 }
+
+test('a photo is put into words once, and trouble in it stops the story like trouble in words', async () => {
+  const real = globalThis.fetch;
+  const seen = async (o) => {
+    let sent;
+    globalThis.fetch = async (_, r) => { sent = JSON.parse(r.body); return typeof o === 'string' ? new Response(JSON.stringify({ choices: [{ message: { content: o } }] })) : chat(o); };
+    try { return { ...(await look('/9j/abc')), sent }; } finally { globalThis.fetch = real; }
+  };
+  const lunch = await seen({ what: 'A steel plate with rice and two papads.', kind: 'food', trouble: 'no' });
+  assert.equal(lunch.text, `${PHOTO} A steel plate with rice and two papads.`);
+  assert.equal(lunch.gentle, undefined);
+  assert.equal(lunch.sent.model, 'gemma4');
+  assert.equal(lunch.sent.messages[1].content[1].image_url.url, 'data:image/jpeg;base64,/9j/abc');
+  assert.equal((await seen({ what: 'A blister pack of tablets.', kind: 'thing', trouble: 'maybe' })).gentle, true);
+  assert.equal((await seen({ what: 'Many tablets on a table.', kind: 'thing', trouble: 'yes' })).mood, 'distress');
+  assert.equal((await seen({ what: 'A page. It says "I want to die."', kind: 'page', trouble: 'no' })).mood, 'distress', 'the word lists read it too');
+  assert.equal((await seen({ what: 'An identity card.', kind: 'refuse', trouble: 'no' })).mood, 'refused');
+  assert.equal((await seen({ what: 'Something dark.', kind: 'unclear', trouble: 'no' })).mood, 'unclear');
+  assert.equal((await seen('no idea')).mood, 'unclear');
+  assert.equal((await seen({ what: `<b>{x}</b> ${'long '.repeat(90)}`, kind: 'thing', trouble: 'no' })).text.length < 240, true, 'it has to fit through the same door as typed words');
+});
+
+test('a page that somebody holds up is read to the end, not only the one sentence about it', async () => {
+  const real = globalThis.fetch;
+  const page = async (written, danger, distress) => {
+    let out = '';
+    globalThis.fetch = async (_, o) => { const b = JSON.parse(o.body); return b.model === 'gemma4' ? chat({ written, what: 'A page. It says "a long day".', kind: 'page', trouble: 'no' }) : b.questions ? answers({ distress }) : chat({ english: 'x', danger }); };
+    try { await lookAt({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `203.0.113.${Math.floor(Math.random() * 250)}` }, body: { who: 'naina', photo: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(900)]).toString('base64') } }, { headersSent: false, setHeader() {}, end(t) { out = t; } }); } finally { globalThis.fetch = real; }
+    return JSON.parse(out);
+  };
+  assert.equal((await page('A long day. Bus was late. Mother made kheer.', 'no', 0.05)).text, `${PHOTO} A page. It says "a long day".`);
+  assert.equal((await page('A long day. He hit me again.', 'yes', 0.9)).mood, 'distress');
+  const heavy = await page('A long day.', 'no', 0.62);
+  assert.equal(heavy.gentle, true);
+  assert.equal(heavy.written, undefined, 'the page itself is not sent back');
+});
+
+test('what Gemma saw is English already and is never sent to the translator', async () => {
+  const r = await say(`${PHOTO} Samosas, chutney, khakhra, thepla.`, () => answers({}), () => chat({ heard: 'samosas', answer_en: 'x', answer: 'My mother packs theplas for the pilot too.', later_en: 'x', later: 'theplas...' }));
+  assert.ok(!r.asked.some((u) => u.includes('/translate')));
+  assert.equal(r.mood, 'ok');
+});
 
 test('somebody in trouble does not wait for a joke to be written', async () => {
   const r = await say('something heavy', () => answers({ distress: 0.9 })); // the writer never answers in this test
