@@ -397,15 +397,18 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   body:not([data-screen="flight"]) { overflow: auto; }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 23/20) {
-  #ask { right: 14px; top: auto; bottom: 8px; width: min(42vw, 400px); padding: 9px 12px; }
+  #ask { right: 14px; top: auto; bottom: 8px; width: min(42vw, 400px); padding: 9px 12px; display: grid; grid-template-columns: 1fr 1.25fr; column-gap: 6px; } /* speaking and showing side by side, or the first line ends up behind the three buttons */
+  #ask > :not(#b-mic, .else, canvas) { grid-column: 1 / -1; }
   #ask .tiny, #ask .person { display: none; }
   #ask-q { font-size: 17px; margin: 0; }
   #ask-q small { font-size: 12.5px; }
-  #b-mic { min-height: 44px; padding: 8px; margin: 5px 0; font-size: 16px; }
-  #b-mic span { font-size: 13px; }
-  #ask .own, .else { margin-bottom: 5px; }
+  #b-mic { min-height: 44px; padding: 8px 4px; margin: 5px 0; font-size: 15px; align-items: center; }
+  #b-mic span { display: none; }
+  #ask .own { margin-bottom: 5px; }
+  .else { margin: 5px 0; }
   #b-photo span { display: none; }
-  #slips { max-height: calc(100dvh - 285px); overflow: auto; }
+  #b-photo b, #b-photo b:lang(en) { font-size: 13px; white-space: normal; }
+  #slips { max-height: calc(100dvh - 262px); overflow: auto; }
   #slips button { font-size: 14px; padding: 4px 9px; min-height: 40px; }
   #slips small { font-size: 12px; }
   .own button { padding: 0 9px; }
