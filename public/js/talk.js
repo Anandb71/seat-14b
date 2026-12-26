@@ -106,6 +106,7 @@ async function perform(line, as) {
   return { text: line.text, en: line.en, sig: line.sig, buffer, seconds: buffer.duration };
 }
 
+const bare = (t) => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 const plainly = (e) => (e instanceof TypeError ? 'The network did not answer' : String(e.message || e));
 
 /** The photo you hold up, drawn in ink. It stays until they have answered. */
@@ -150,7 +151,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
     if (j.mood === 'distress') return stopEverything(); // even if they have just left the seat
     if (!r.ok) throw new Error(j.error);
     if (d !== state.director) return;
-    if (j.english) calls.push({ what: 'Mayura put your words into English, so that Prism could read them too', ms: j.ms.english, note: { english: j.english } });
+    if (j.english && bare(j.english) !== bare(words)) calls.push({ what: 'Mayura put your words into English, so that Prism could read them too', ms: j.ms.english, note: { english: j.english } });
     if (!j.ours) calls.push({ what: 'Sarvam Prism listened for how you are and how it lands on them', ms: j.ms?.prism ? j.ms.prism - (j.ms.english || 0) : performance.now() - t0, note: j });
     if (j.ms?.read) calls.push({ what: 'Sarvam 105B read them too, only to see whether you are all right', ms: j.ms.read });
     if (j.ms?.written) calls.push({ what: `Sarvam 105B, GLM, DeepSeek and Gemma wrote ${j.tries > 1 ? `${j.tries} answers` : 'an answer'} at the same time`, ms: j.ms.written });
@@ -345,7 +346,8 @@ export function stopEverything() {
     state.talk = [];
   }
   $('b-out').hidden = !inTheAir;
-  $('b-ok').textContent = inTheAir ? 'I am all right, fly on' : 'I am all right, go back';
+  if (inTheAir) { put($('b-ok'), 'ok', 'I am all right, fly on'); put($('b-out'), 'out', 'Leave the flight'); }
+  else $('b-ok').textContent = 'I am all right, go back';
   const { lang } = state.tonight;
   const words = CLOSER[lang] || onPage(state.tongue, 'closer') || '';
   $('h-local').hidden = !words;

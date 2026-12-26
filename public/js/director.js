@@ -83,7 +83,7 @@ export class Director {
     this.reply = null;
     this.round = 1; // they ask you something twice
     this.first = null; // your first answer, once the second question is on its way
-    this.hummed = false; // they have said "hmm" while they waited for your answer. Only the first time, later you know the card
+    this.hummed = false; // they have said "hmm" while they waited for your answer, once for each question
     this.talks = talks;
     this.recalling = false; // a live line about your last flight is being written
     this.waited = 0;
@@ -281,7 +281,7 @@ export class Director {
       beat = this.plan[++this.step]; // nothing to say this time, so the story simply goes on
     }
     this.step++;
-    if (beat === 'ask2') { this.first = this.reply; this.reply = null; this.round = 2; this.hummed = true; }
+    if (beat === 'ask2') { this.first = this.reply; this.reply = null; this.round = 2; this.hummed = false; }
     if (beat === 'last') {
       const live = this.reply?.callback || this.first?.callback; // your own words come back, the last ones first
       const later = [this.reply, this.first].map((r) => `later${(r?.line || '').replace(/^./, (c) => c.toUpperCase())}`).find((l) => this.lines[l]);

@@ -82,18 +82,20 @@ button { color: inherit; }
 #t-line { margin: 14px 0 14px; font-size: 22px; line-height: 1.32; }
 #ticket .go { width: 100%; }
 #ticket .small { margin: 9px 0 0; font-size: 15.5px; text-align: center; color: #4e4537; }
-/* smaller ways to begin: two next to each other, and on a phone a third one below them */
-#or { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-#or button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 6px 6px 7px; min-height: 54px; background: none; border: 2.5px solid var(--ink); border-radius: 6px 9px 5px 8px; font: 700 12px/1.25 var(--print); text-align: left; cursor: pointer; }
-#or button:nth-child(2) { border-radius: 8px 5px 9px 6px; }
-#or button:nth-child(3) { grid-column: 1 / -1; gap: 12px; }
-#or button:hover { background: var(--paper2); }
-#or button:disabled { opacity: .6; }
-#or canvas { width: 57px; height: 25px; flex: none; }
+/* two more ways to begin. Whoever comes from the gym should not have to look for theirs. A phone has a third one further down */
+.or { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.or:has(> [hidden]:only-child) { display: none; }
+.or button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 6px 6px 7px; min-height: 54px; background: none; border: 2.5px solid var(--ink); border-radius: 8px 5px 9px 6px; font: 700 12px/1.25 var(--print); text-align: left; cursor: pointer; }
+#b-worked { background: var(--red); border-color: var(--red); border-radius: 6px 9px 5px 8px; color: #fffaf0; font-size: 13px; }
+#b-belly { grid-column: 1 / -1; gap: 12px; }
+.or button:hover { background: var(--paper2); }
+#b-worked:hover { background: var(--ink); border-color: var(--ink); }
+.or button:disabled { opacity: .6; }
+.or canvas { width: 57px; height: 25px; flex: none; }
 #b-belly canvas { width: 92px; height: 40px; }
 .switches .theirs, .who .theirs { display: inline; }
 .switches .theirs + small, .who .theirs + small { display: inline; margin-left: 5px; }
-#or span { text-wrap: balance; }
+.or span { text-wrap: balance; }
 #ticket #t-belly { margin-top: 5px; }
 /* who is in 14A, and in which language */
 .who { margin-top: 14px; }
@@ -281,12 +283,12 @@ dialog h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; }
 .log .when b, .log .when span { display: block; }
 .log .when span, .log small { font-size: 12px; color: #5e5344; }
 #h-local { margin: 0 0 10px; font-size: 19px; line-height: 1.35; }
-#h-body { max-height: calc(100dvh - 290px); overflow: auto; margin: 0 -10px 12px 0; padding-right: 10px; } /* the numbers to call stay in sight on the smallest phone */
+#h-body { max-height: calc(100dvh - 320px); overflow: auto; margin: 0 -10px 12px 0; padding-right: 10px; } /* the numbers to call stay in sight on the smallest phone */
 #h-body a { display: inline-block; padding: 6px 4px; margin: -6px 0; font-weight: 700; }
 #help .go, #help .box { display: block; text-align: center; text-decoration: none; margin: 0 0 9px; }
 #help .box { font: 700 14px/1 var(--print); color: var(--ink); border: 2px solid var(--ink); border-radius: 5px 7px 6px 8px; padding: 13px 12px; }
 #help .after { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; }
-#help .link { padding: 10px 8px 2px; color: #4e4537; }
+#help .link { padding: 10px 8px 2px; color: #4e4537; text-underline-offset: 4px; }
 dialog::backdrop { background: rgba(23, 19, 15, .45); }
 dialog.paper { max-height: none; overflow: visible; }
 dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin: 0 -12px 14px 0; padding-right: 12px; scrollbar-width: thin; }
@@ -294,18 +296,20 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
 /* tall screens: picture on top, paper below */
 @media (max-aspect-ratio: 23/20) {
   body { overflow: auto; background: var(--paper2); }
-  main { display: flow-root; }
+  main { display: flow-root; overflow-x: clip; } /* the ticket lies a little askew, and its corner must not let the page slide sideways */
   body[data-screen="flight"] { overflow: hidden; }
   #cabin { position: absolute; height: auto; aspect-ratio: 940 / 900; max-height: 56vh; max-height: 56dvh; }
   #mast { position: absolute; left: 14px; right: 14px; top: 12px; }
   #ticket, #landed { position: relative; right: auto; top: auto; translate: none; margin: min(calc(100vw * .72), 43vh) auto 28px; max-height: none; }
   #landed .scroll { max-height: none; overflow: visible; }
   #ticket { padding: 20px 20px 18px; }
-  #or button:not(#b-belly) { flex-direction: column; gap: 2px; text-align: center; font-size: 12.5px; }
+  #b-board { position: sticky; top: 5px; bottom: 5px; z-index: 2; box-shadow: 0 5px 0 var(--paper), 0 -5px 0 var(--paper); } /* wherever you are on the ticket, the way in is on the screen */
+  .or button:not(#b-belly) { flex-direction: column; gap: 1px; padding: 4px 4px 6px; text-align: center; }
+  .or button:not(#b-belly) canvas { width: 46px; height: 20px; }
   .route { font-size: 40px; }
   #t-line { font-size: 20px; }
   #t-line .theirs { font-size: .95em; line-height: 1.28; }
-  :is(#t-line, #b-board) .theirs + small { display: none; } /* they have picked it, so they can read it, and the button should be on the first screen */
+  :is(#t-line, #b-board, #help .after) .theirs + small { display: none; } /* they have picked it, so they can read it, and the button should be on the first screen */
   #caption { left: 20px !important; right: 20px; top: calc(min(56vh, 100vw * .957) + 14px) !important; max-width: none; }
   #pad { display: block; position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: calc(100dvh - min(56dvh, 100vw * .957) - 150px); }
   #controls button { padding: 9px 8px; }
@@ -361,6 +365,11 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #slips button { font-size: 15px; padding: 4px 10px; }
   #slips small { font-size: 12.5px; }
 }
+/* Tamil and Malayalam need more room for the same words, and the instruction must not lie on what they say */
+@media (max-aspect-ratio: 23/20) and (max-height: 800px) {
+  #c-line:is(:lang(ta), :lang(ml)) { font-size: 21px; line-height: 1.25; }
+  #hint .theirs:is(:lang(ta), :lang(ml)) { font-size: 16px; line-height: 1.25; }
+}
 /* phones on their side, and laptops at 200 percent: let the page scroll */
 @media (max-height: 700px) and (min-aspect-ratio: 23/20) {
   body:not([data-screen="flight"]) { overflow: auto; }
@@ -386,10 +395,12 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
 @media (max-width: 380px) {
   .nights { gap: 0 8px; }
   .nights canvas { width: 138px; }
-  .top { letter-spacing: 0; }
-  #ticket dl { gap: 0 12px; }
-  #ticket dd { font-size: 13.5px; white-space: nowrap; }
+  .top { letter-spacing: 0; font-size: 10px; }
+  #ticket dl { gap: 0 8px; }
+  #ticket dt { font-size: 10px; letter-spacing: 0; }
+  #ticket dd { font-size: 13px; white-space: nowrap; }
   #mast .letters i { display: none; }
+  #help .go { font-size: 15px; white-space: nowrap; }
 }
 /* fingers are wider than pointers. The drawn boxes stay small, the space that listens is bigger */
 @media (pointer: coarse) {

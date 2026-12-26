@@ -116,7 +116,8 @@ function welcome(f) {
   const log = readLog();
   const last = pastWith(f.id).at(-1);
   const end = arc(log).last;
-  if (!log.length) return `One a night before bed, and the twelfth lands on ${longDay(end)}: a resolution you can finish.`;
+  const year = [11, 0].includes(new Date().getMonth()) ? 'New Year ' : '';
+  if (!log.length) return `Twelve nights, after the gym or before bed, until ${longDay(end).replace(/^.*, /, '')}: a ${year}resolution you can finish.`;
   const news = last ? `Last time ${f.name} ${last.asleep ? 'fell asleep' : 'only pretended to sleep'}.` : log.some((x) => x.who === f.id) ? `So far you took a few breaths with ${f.name}.` : `You have not met ${f.name} yet.`;
   return `${news} ${end ? `One a night, and the twelfth lands on ${longDay(end)}.` : arcWords(log)}`;
 }
@@ -237,15 +238,15 @@ export function drawThree(canvas, t) {
   pen.dot(x, y(x), 3.6, '#b63a26');
 }
 
-/** Out of breath, and then less and less so. */
+/** Out of breath, and then less and less so. In light ink, because its button is red. */
 export function drawWorked(canvas, t) {
   const { pen } = small(canvas, t);
   let phase = 0;
   const at = (x) => { const k = (x - 4) / 84; return 20 - Math.sin((phase += 1.3 - k * 1.08)) * (13 - k * 4); }; // each step is a little shorter in time than the one before
   const line = Array.from({ length: 43 }, (_, i) => [4 + i * 2, at(4 + i * 2)]);
-  pen.line(line, 2.4, { raw: true, amp: 0.25, taper: 0.1 });
+  pen.line(line, 2.4, { raw: true, amp: 0.25, taper: 0.1, color: '#fffaf0' });
   const i = Math.floor((t * 5) % 43);
-  pen.dot(...line[i], 3.6, '#b63a26');
+  pen.dot(...line[i], 3.8, '#17130f');
 }
 
 /** A photo with a hill and a sun, for the button that asks for one. */
