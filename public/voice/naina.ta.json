@@ -87,16 +87,16 @@
    "v": "957a0aed"
   },
   "long": {
-   "sig": "ff96d4c6ad",
-   "dur": 2.07,
+   "sig": "376f83dd85",
+   "dur": 2.16,
    "take": 1,
    "takes": 2,
-   "match": 1,
-   "db": -15.6,
-   "f0": 282,
-   "rate": 17.3,
-   "voiced": 0.65,
-   "v": "48ee54b5"
+   "match": 0.96,
+   "db": -13.7,
+   "f0": 270,
+   "rate": 14.3,
+   "voiced": 0.75,
+   "v": "ccaad60d"
   },
   "hm": {
    "sig": "24bd8c70c9",
@@ -159,16 +159,16 @@
    "v": "22da3f2f"
   },
   "slow": {
-   "sig": "be1bd130cf",
-   "dur": 4.87,
+   "sig": "991ff711c2",
+   "dur": 4.16,
    "take": 3,
    "takes": 3,
    "match": 0.94,
-   "db": -13.5,
-   "f0": 247,
-   "rate": 11.5,
-   "voiced": 0.74,
-   "v": "fe06def1"
+   "db": -12.2,
+   "f0": 255,
+   "rate": 14.6,
+   "voiced": 0.71,
+   "v": "e11116b4"
   },
   "rest": {
    "sig": "df4e4222a9",
@@ -879,16 +879,16 @@
    "v": "0930a8cd"
   },
   "2/wake": {
-   "sig": "51365b7b2a",
-   "dur": 4.94,
-   "take": 1,
+   "sig": "a934cbd275",
+   "dur": 5.69,
+   "take": 2,
    "takes": 2,
-   "match": 0.9,
-   "db": -14.8,
-   "f0": 293,
-   "rate": 10.3,
-   "voiced": 0.66,
-   "v": "f198ac88"
+   "match": 0.96,
+   "db": -13.7,
+   "f0": 261,
+   "rate": 8.6,
+   "voiced": 0.84,
+   "v": "013e694f"
   },
   "3/bump": {
    "sig": "96f179bf18",
@@ -963,52 +963,52 @@
    "v": "1214d138"
   },
   "3/first": {
-   "sig": "fb2ca88357",
-   "dur": 2.75,
-   "take": 2,
+   "sig": "1d607f4f84",
+   "dur": 3.46,
+   "take": 1,
    "takes": 2,
-   "match": 0.88,
-   "db": -15,
-   "f0": 258,
-   "rate": 14.2,
-   "voiced": 0.68,
-   "v": "d2fc1876"
+   "match": 0.9,
+   "db": -14.7,
+   "f0": 224,
+   "rate": 12,
+   "voiced": 0.67,
+   "v": "4924a762"
   },
   "3/tale1.shaky": {
-   "sig": "171f8c011e",
-   "dur": 2.81,
-   "take": 2,
-   "takes": 3,
-   "match": 0.97,
-   "db": -12.3,
-   "f0": 250,
-   "rate": 19.6,
-   "voiced": 0.52,
-   "v": "b59bd47a"
-  },
-  "3/tale1.plain": {
-   "sig": "92f11358e5",
-   "dur": 2.56,
-   "take": 2,
-   "takes": 2,
-   "match": 0.91,
-   "db": -15.2,
-   "f0": 253,
-   "rate": 20.4,
-   "voiced": 0.48,
-   "v": "721cfe1a"
-  },
-  "3/tale1.hush": {
-   "sig": "b652c1478d",
-   "dur": 4.41,
+   "sig": "394a11d28a",
+   "dur": 3.7,
    "take": 3,
    "takes": 3,
-   "match": 0.97,
-   "db": -24.8,
-   "f0": 279,
-   "rate": 11.2,
-   "voiced": 0.12,
-   "v": "ab783a16"
+   "match": 0.95,
+   "db": -13.9,
+   "f0": 240,
+   "rate": 18.7,
+   "voiced": 0.49,
+   "v": "58e9b9d4"
+  },
+  "3/tale1.plain": {
+   "sig": "ae89708613",
+   "dur": 3.79,
+   "take": 1,
+   "takes": 2,
+   "match": 0.95,
+   "db": -15.2,
+   "f0": 240,
+   "rate": 14.4,
+   "voiced": 0.62,
+   "v": "16e5c3f3"
+  },
+  "3/tale1.hush": {
+   "sig": "1ba6d0dd23",
+   "dur": 4.93,
+   "take": 1,
+   "takes": 3,
+   "match": 0.95,
+   "db": -21,
+   "f0": 238,
+   "rate": 10.7,
+   "voiced": 0.32,
+   "v": "f46cfad3"
   },
   "3/see": {
    "sig": "a23003ac30",
@@ -1023,40 +1023,40 @@
    "v": "e07a250d"
   },
   "3/tale2.shaky": {
-   "sig": "5054bc6a77",
-   "dur": 2.92,
+   "sig": "d9a7c7c162",
+   "dur": 3.1,
    "take": 1,
    "takes": 3,
    "match": 0.95,
    "db": -13.3,
-   "f0": 242,
-   "rate": 17,
-   "voiced": 0.8,
-   "v": "e1c2d755"
+   "f0": 267,
+   "rate": 16.7,
+   "voiced": 0.69,
+   "v": "2cba5303"
   },
   "3/tale2.plain": {
-   "sig": "8438cdbc2b",
-   "dur": 2.95,
-   "take": 1,
+   "sig": "e755ce4103",
+   "dur": 2.59,
+   "take": 2,
    "takes": 2,
-   "match": 0.98,
-   "db": -15.2,
+   "match": 0.9,
+   "db": -15.6,
    "f0": 209,
-   "rate": 16.1,
-   "voiced": 0.85,
-   "v": "293051a3"
+   "rate": 16.9,
+   "voiced": 0.79,
+   "v": "6575d515"
   },
   "3/tale2.hush": {
-   "sig": "4dab064b8e",
-   "dur": 4.48,
-   "take": 1,
+   "sig": "2a173f0c0a",
+   "dur": 4.76,
+   "take": 3,
    "takes": 3,
-   "match": 0.91,
-   "db": -26,
-   "f0": 185,
-   "rate": 12.8,
-   "voiced": 0.29,
-   "v": "84cc95a8"
+   "match": 0.97,
+   "db": -24.3,
+   "f0": 96,
+   "rate": 11,
+   "voiced": 0.1,
+   "v": "4690ad1a"
   },
   "3/tale3.shaky": {
    "sig": "6477425d26",
@@ -1191,40 +1191,40 @@
    "v": "7f33e7ff"
   },
   "3/tale4.shaky": {
-   "sig": "3193dc1d3b",
-   "dur": 3.12,
-   "take": 2,
+   "sig": "11a85cc0a3",
+   "dur": 4.24,
+   "take": 3,
    "takes": 3,
    "match": 1,
-   "db": -13.9,
-   "f0": 242,
-   "rate": 17.6,
-   "voiced": 0.53,
-   "v": "33b876f2"
+   "db": -13.3,
+   "f0": 276,
+   "rate": 15.4,
+   "voiced": 0.57,
+   "v": "e63e65bb"
   },
   "3/tale4.plain": {
-   "sig": "d31e102ea3",
-   "dur": 3.2,
-   "take": 2,
+   "sig": "1fa66284bd",
+   "dur": 3.55,
+   "take": 1,
    "takes": 2,
-   "match": 0.94,
-   "db": -15.6,
-   "f0": 226,
-   "rate": 16.1,
-   "voiced": 0.54,
-   "v": "ed9214a9"
+   "match": 1,
+   "db": -15.1,
+   "f0": 247,
+   "rate": 15.4,
+   "voiced": 0.74,
+   "v": "e691b21e"
   },
   "3/tale4.hush": {
-   "sig": "99c5510f91",
-   "dur": 4.95,
-   "take": 2,
+   "sig": "3da151707c",
+   "dur": 5.36,
+   "take": 3,
    "takes": 3,
-   "match": 1,
-   "db": -15.9,
-   "f0": 231,
-   "rate": 11.4,
-   "voiced": 0.35,
-   "v": "2ae793bf"
+   "match": 0.95,
+   "db": -21.9,
+   "f0": 211,
+   "rate": 12.1,
+   "voiced": 0.36,
+   "v": "7bda0654"
   },
   "3/laterKind": {
    "sig": "0865f695cc",
@@ -1263,16 +1263,16 @@
    "v": "9a6e62a9"
   },
   "3/wake": {
-   "sig": "3ccd690580",
-   "dur": 4.45,
-   "take": 1,
+   "sig": "2b551bf7de",
+   "dur": 3.76,
+   "take": 2,
    "takes": 2,
-   "match": 0.96,
-   "db": -15.1,
-   "f0": 289,
-   "rate": 7.3,
-   "voiced": 0.75,
-   "v": "4ea73922"
+   "match": 0.89,
+   "db": -15.6,
+   "f0": 308,
+   "rate": 11.1,
+   "voiced": 0.84,
+   "v": "3d8f733f"
   }
  }
 }

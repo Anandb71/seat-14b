@@ -267,16 +267,16 @@
    "v": "ffc01d14"
   },
   "copy": {
-   "sig": "3528efee46",
-   "dur": 4.29,
-   "take": 1,
+   "sig": "d989c37581",
+   "dur": 4.92,
+   "take": 3,
    "takes": 3,
    "match": 1,
-   "db": -13.3,
-   "f0": 112,
+   "db": -15.3,
+   "f0": 91,
    "rate": 10.4,
-   "voiced": 0.57,
-   "v": "72857185"
+   "voiced": 0.47,
+   "v": "9ef4585b"
   },
   "like": {
    "sig": "0ce0e78282",
@@ -459,40 +459,40 @@
    "v": "e2baf25c"
   },
   "story3.shaky": {
-   "sig": "f2d973ee1d",
-   "dur": 3.9,
-   "take": 3,
-   "takes": 3,
-   "match": 1,
-   "db": -13.3,
-   "f0": 106,
-   "rate": 13.1,
-   "voiced": 0.45,
-   "v": "a47a217b"
-  },
-  "story3.plain": {
-   "sig": "235a0f63e6",
-   "dur": 3.79,
-   "take": 2,
-   "takes": 2,
-   "match": 1,
-   "db": -15.5,
-   "f0": 90,
-   "rate": 12.5,
-   "voiced": 0.4,
-   "v": "5ba9cfe6"
-  },
-  "story3.hush": {
-   "sig": "c156402e6c",
-   "dur": 5.03,
+   "sig": "2850bf1eb8",
+   "dur": 3.89,
    "take": 1,
    "takes": 3,
    "match": 1,
-   "db": -21,
-   "f0": 79,
-   "rate": 9,
-   "voiced": 0.23,
-   "v": "37e52455"
+   "db": -14,
+   "f0": 103,
+   "rate": 13.5,
+   "voiced": 0.47,
+   "v": "fd29edc5"
+  },
+  "story3.plain": {
+   "sig": "eaca1c2101",
+   "dur": 3.88,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -15.1,
+   "f0": 98,
+   "rate": 12.6,
+   "voiced": 0.39,
+   "v": "814451de"
+  },
+  "story3.hush": {
+   "sig": "bf268273b1",
+   "dur": 4.67,
+   "take": 1,
+   "takes": 3,
+   "match": 1,
+   "db": -20.1,
+   "f0": 100,
+   "rate": 10.8,
+   "voiced": 0.16,
+   "v": "091bd55f"
   },
   "laterKind": {
    "sig": "3986f69663",
@@ -1143,16 +1143,16 @@
    "v": "f314b6cb"
   },
   "3/honest": {
-   "sig": "502279c7b8",
-   "dur": 4.11,
-   "take": 2,
+   "sig": "d1757da4c2",
+   "dur": 3.7,
+   "take": 3,
    "takes": 4,
    "match": 1,
-   "db": -17,
-   "f0": 93,
-   "rate": 7.5,
-   "voiced": 0.31,
-   "v": "44e7758a"
+   "db": -15.9,
+   "f0": 89,
+   "rate": 7.3,
+   "voiced": 0.43,
+   "v": "5058a2a9"
   },
   "3/memory.shaky": {
    "sig": "7aa15af6d5",
@@ -1251,16 +1251,16 @@
    "v": "a017ec3c"
   },
   "3/laterHonest": {
-   "sig": "e1c321cfa1",
-   "dur": 3.98,
-   "take": 1,
+   "sig": "f60dcb9798",
+   "dur": 3.53,
+   "take": 2,
    "takes": 3,
    "match": 1,
-   "db": -21.9,
-   "f0": 103,
-   "rate": 4.8,
-   "voiced": 0.19,
-   "v": "b8e5cf56"
+   "db": -23.4,
+   "f0": 108,
+   "rate": 6.1,
+   "voiced": 0.05,
+   "v": "df0f761e"
   },
   "3/wake": {
    "sig": "47189e5c16",

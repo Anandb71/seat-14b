@@ -75,28 +75,28 @@
    "v": "19e4b279"
   },
   "idle": {
-   "sig": "0b27cec517",
-   "dur": 3.48,
-   "take": 1,
+   "sig": "075c67fa0e",
+   "dur": 3.5,
+   "take": 2,
    "takes": 2,
-   "match": 0.94,
-   "db": -15.8,
-   "f0": 171,
-   "rate": 15.8,
-   "voiced": 0.66,
-   "v": "790e625d"
+   "match": 0.96,
+   "db": -15,
+   "f0": 121,
+   "rate": 16.5,
+   "voiced": 0.64,
+   "v": "acbc43a7"
   },
   "long": {
-   "sig": "b87a4e8884",
-   "dur": 2.3,
+   "sig": "877f011d32",
+   "dur": 2.56,
    "take": 1,
    "takes": 2,
-   "match": 1,
-   "db": -14.1,
-   "f0": 142,
-   "rate": 9,
+   "match": 0.9,
+   "db": -14.9,
+   "f0": 134,
+   "rate": 10.2,
    "voiced": 0.69,
-   "v": "c40d390f"
+   "v": "92b69eb7"
   },
   "hm": {
    "sig": "790ae6329c",
@@ -159,16 +159,16 @@
    "v": "9457caf7"
   },
   "slow": {
-   "sig": "0f5e23ea80",
-   "dur": 4.63,
-   "take": 2,
+   "sig": "2b4b6d1a53",
+   "dur": 3.96,
+   "take": 1,
    "takes": 3,
    "match": 1,
    "db": -12.2,
-   "f0": 211,
-   "rate": 17.4,
-   "voiced": 0.6,
-   "v": "21108bfb"
+   "f0": 192,
+   "rate": 16.7,
+   "voiced": 0.68,
+   "v": "fd2254aa"
   },
   "rest": {
    "sig": "35171bf2e1",
@@ -267,16 +267,16 @@
    "v": "aed3913e"
   },
   "copy": {
-   "sig": "6e75e44ccf",
-   "dur": 3.49,
-   "take": 3,
+   "sig": "f315db9cd2",
+   "dur": 3.35,
+   "take": 2,
    "takes": 3,
    "match": 1,
-   "db": -12.4,
-   "f0": 180,
-   "rate": 18,
-   "voiced": 0.82,
-   "v": "4624c6d2"
+   "db": -13.3,
+   "f0": 194,
+   "rate": 21,
+   "voiced": 0.8,
+   "v": "9527aba1"
   },
   "like": {
    "sig": "e1ad199b45",
@@ -555,16 +555,16 @@
    "v": "f510b86d"
   },
   "2/open": {
-   "sig": "f2b5edbe03",
-   "dur": 3.92,
-   "take": 2,
+   "sig": "055d73c877",
+   "dur": 3.77,
+   "take": 1,
    "takes": 2,
-   "match": 0.86,
-   "db": -12.5,
-   "f0": 229,
-   "rate": 8.2,
-   "voiced": 0.9,
-   "v": "6de379df"
+   "match": 0.89,
+   "db": -14.2,
+   "f0": 190,
+   "rate": 8.5,
+   "voiced": 0.7,
+   "v": "83ed14e4"
   },
   "2/pride": {
    "sig": "1aa84d0181",
@@ -723,16 +723,16 @@
    "v": "56c2b538"
   },
   "2/ask2": {
-   "sig": "4d59dac66a",
-   "dur": 1.8,
-   "take": 1,
+   "sig": "a7ecb7ff83",
+   "dur": 2.06,
+   "take": 2,
    "takes": 2,
-   "match": 0.93,
-   "db": -14.8,
-   "f0": 148,
-   "rate": 16.7,
-   "voiced": 1.01,
-   "v": "97d9a964"
+   "match": 1,
+   "db": -14.4,
+   "f0": 98,
+   "rate": 12.5,
+   "voiced": 0.71,
+   "v": "b667b175"
   },
   "2/kind": {
    "sig": "dbb0b8a4ab",

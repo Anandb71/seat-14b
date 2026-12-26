@@ -39,16 +39,16 @@
    "v": "e68b2b9a"
   },
   "quiet": {
-   "sig": "e11cea3077",
-   "dur": 3.46,
+   "sig": "f5b92d65c9",
+   "dur": 3.45,
    "take": 2,
    "takes": 2,
    "match": 1,
-   "db": -15.5,
-   "f0": 126,
-   "rate": 11.9,
-   "voiced": 0.37,
-   "v": "c7d1655a"
+   "db": -15.8,
+   "f0": 105,
+   "rate": 11.8,
+   "voiced": 0.27,
+   "v": "af6fac79"
   },
   "fast1": {
    "sig": "1e34456f55",

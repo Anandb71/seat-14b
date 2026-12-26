@@ -503,4 +503,5 @@ export default {
   'page.whole': 'এবার পুরো ফ্লাইটে চলুন',
   'page.remind': 'রোজ রাতে মনে করিয়ে দিন',
   'page.bed': 'শুভরাত্রি',
+  'page.photo': 'একটা ছবি দেখান',
 };

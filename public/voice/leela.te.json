@@ -267,16 +267,16 @@
    "v": "d3880bf8"
   },
   "copy": {
-   "sig": "0848348384",
-   "dur": 4.55,
+   "sig": "c136ce0850",
+   "dur": 4.14,
    "take": 2,
    "takes": 3,
-   "match": 0.94,
-   "db": -14.3,
-   "f0": 220,
-   "rate": 15,
-   "voiced": 0.62,
-   "v": "5bf5f76c"
+   "match": 0.98,
+   "db": -14.7,
+   "f0": 224,
+   "rate": 13.5,
+   "voiced": 0.77,
+   "v": "5c389fe8"
   },
   "like": {
    "sig": "1cb2d6eca5",
@@ -543,16 +543,16 @@
    "v": "fef1cde5"
   },
   "2/callback": {
-   "sig": "f739905e6b",
-   "dur": 4.13,
-   "take": 1,
+   "sig": "ac6d33feac",
+   "dur": 4.47,
+   "take": 2,
    "takes": 3,
    "match": 1,
-   "db": -21.3,
-   "f0": 190,
-   "rate": 8.2,
-   "voiced": 0.16,
-   "v": "64093c6e"
+   "db": -20.3,
+   "f0": 125,
+   "rate": 9.3,
+   "voiced": 0.1,
+   "v": "01a1da9c"
   },
   "2/open": {
    "sig": "aa2cb2f8ea",
@@ -603,40 +603,40 @@
    "v": "0707864e"
   },
   "2/tale1.shaky": {
-   "sig": "134a5712da",
-   "dur": 1.68,
-   "take": 1,
-   "takes": 3,
+   "sig": "2d3a712588",
+   "dur": 2.67,
+   "take": 3,
+   "takes": 2,
    "match": 1,
-   "db": -15.6,
-   "f0": 214,
-   "rate": 18.3,
-   "voiced": 0.69,
-   "v": "2abfd897"
+   "db": -13.9,
+   "f0": 189,
+   "rate": 16.7,
+   "voiced": 0.54,
+   "v": "1e1fb443"
   },
   "2/tale1.plain": {
-   "sig": "0f363c1fea",
-   "dur": 1.77,
+   "sig": "de758dba2b",
+   "dur": 2.66,
    "take": 1,
    "takes": 2,
    "match": 1,
-   "db": -15.4,
-   "f0": 179,
-   "rate": 17.5,
-   "voiced": 0.66,
-   "v": "151db0ed"
+   "db": -15.2,
+   "f0": 195,
+   "rate": 15.3,
+   "voiced": 0.58,
+   "v": "d4277fa5"
   },
   "2/tale1.hush": {
-   "sig": "5e220c8a52",
-   "dur": 2.69,
-   "take": 3,
+   "sig": "a4dbd4a6a3",
+   "dur": 2.8,
+   "take": 2,
    "takes": 3,
    "match": 1,
-   "db": -22.5,
-   "f0": 220,
-   "rate": 13.5,
-   "voiced": 0.1,
-   "v": "b2ce0984"
+   "db": -23,
+   "f0": 185,
+   "rate": 13.7,
+   "voiced": 0.29,
+   "v": "3ce4abe3"
   },
   "2/tale2.shaky": {
    "sig": "e720d949f1",
@@ -807,40 +807,40 @@
    "v": "55615f8c"
   },
   "2/tale4.shaky": {
-   "sig": "62634ed7cc",
-   "dur": 2.94,
-   "take": 2,
-   "takes": 3,
-   "match": 0.97,
-   "db": -14.2,
-   "f0": 229,
-   "rate": 16.7,
-   "voiced": 0.62,
-   "v": "a7a22c8f"
-  },
-  "2/tale4.plain": {
-   "sig": "a45f56337c",
-   "dur": 2.17,
-   "take": 1,
-   "takes": 2,
-   "match": 0.97,
-   "db": -15.7,
-   "f0": 194,
-   "rate": 17.7,
-   "voiced": 0.72,
-   "v": "4b7ca9c1"
-  },
-  "2/tale4.hush": {
-   "sig": "4f7ed39e09",
-   "dur": 3.24,
-   "take": 1,
+   "sig": "f1e13b8c26",
+   "dur": 3.08,
+   "take": 3,
    "takes": 3,
    "match": 1,
-   "db": -20.3,
-   "f0": 200,
-   "rate": 14.4,
-   "voiced": 0.21,
-   "v": "ff116215"
+   "db": -15.1,
+   "f0": 240,
+   "rate": 16.6,
+   "voiced": 0.64,
+   "v": "0b302f8f"
+  },
+  "2/tale4.plain": {
+   "sig": "b8067bfd2b",
+   "dur": 2.53,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -15.3,
+   "f0": 190,
+   "rate": 17.6,
+   "voiced": 0.76,
+   "v": "23531a1b"
+  },
+  "2/tale4.hush": {
+   "sig": "aaa93b9b3c",
+   "dur": 4.11,
+   "take": 2,
+   "takes": 3,
+   "match": 1,
+   "db": -22.5,
+   "f0": 188,
+   "rate": 12.9,
+   "voiced": 0.11,
+   "v": "353c53cb"
   },
   "2/laterKind": {
    "sig": "6a485686c0",
@@ -927,16 +927,16 @@
    "v": "8032518b"
   },
   "3/open": {
-   "sig": "a41afeca90",
-   "dur": 3.53,
+   "sig": "c8a258f0e9",
+   "dur": 3.95,
    "take": 1,
    "takes": 2,
    "match": 1,
-   "db": -14.1,
-   "f0": 238,
-   "rate": 8.6,
-   "voiced": 0.71,
-   "v": "5dc42e79"
+   "db": -15,
+   "f0": 242,
+   "rate": 8.9,
+   "voiced": 0.73,
+   "v": "472f972b"
   },
   "3/pride": {
    "sig": "68a6ddcc37",
@@ -1119,16 +1119,16 @@
    "v": "f2294109"
   },
   "3/kind": {
-   "sig": "093ca6623b",
-   "dur": 3.25,
-   "take": 2,
+   "sig": "31d489d4e4",
+   "dur": 3.43,
+   "take": 1,
    "takes": 2,
    "match": 0.95,
-   "db": -14.5,
-   "f0": 218,
-   "rate": 14.9,
-   "voiced": 0.73,
-   "v": "fd295e7c"
+   "db": -14.2,
+   "f0": 261,
+   "rate": 14,
+   "voiced": 0.82,
+   "v": "d75efcfb"
   },
   "3/funny": {
    "sig": "5a89b3d812",

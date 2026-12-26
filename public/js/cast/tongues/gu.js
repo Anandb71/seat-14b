@@ -503,4 +503,5 @@ export default {
   'page.whole': 'આખી ફ્લાઇટ લો',
   'page.remind': 'મને રોજ સાંજે યાદ કરાવજો',
   'page.bed': 'ગુડ નાઇટ',
+  'page.photo': 'ફોટો બતાવો',
 };

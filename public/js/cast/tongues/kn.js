@@ -503,4 +503,5 @@ export default {
   'page.whole': 'ಪೂರ್ತಿ ವಿಮಾನ ಪ್ರಯಾಣ ಮಾಡಿ',
   'page.remind': 'ದಿನಾ ಸಂಜೆ ನನಗೆ ನೆನಪಿಸಿ',
   'page.bed': 'ಶುಭ ರಾತ್ರಿ',
+  'page.photo': 'ಫೋಟೋ ತೋರಿಸಿ',
 };

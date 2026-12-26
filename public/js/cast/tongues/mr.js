@@ -503,4 +503,5 @@ export default {
   'page.whole': 'आता पूर्ण प्रवास करा',
   'page.remind': 'मला रोज रात्री आठवण करून द्या',
   'page.bed': 'शुभ रात्री',
+  'page.photo': 'फोटो दाखवा',
 };
