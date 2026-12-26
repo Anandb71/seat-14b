@@ -100,6 +100,7 @@ function noBelly() {
   $('b-hold').hidden = true;
 }
 
+const NTH = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
 const HEARD_BACK = new Set(['kind', 'funny', 'honest', 'rude', 'alarm', 'what']);
 
 function say(clip, meta) {
@@ -120,9 +121,10 @@ function say(clip, meta) {
   view.mute = !!crew; // the crew speaks, not the face you see
   if (crew) { caption(text, en, tag(TONGUES[state.tongue || 'en'].lang), false); $('caption').classList.add('crew'); view.lookTo = [0.1, -0.6]; return; }
   if (state.director?.open && line !== 'hm') onCard(text, en, tag(state.tonight.lang)); // while they only wait, the question stays where it is
-  // small print: what is being written for you at this moment, and then who wrote it. The last whisper of the night has none
-  const reply = state.director?.reply;
-  const byline = live ? (live === reply?.callback || !live.by ? '' : `Written just now by ${live.by}`) : line === 'hm' && reply?.writing && !reply.line && !reply.ready ? 'Four models are writing, just for you' : '';
+  // small print: what is being written for you at this moment, and then who wrote it. The last whisper of the night has none.
+  // With only three breaths it is the same sentence every time, and the small print counts them
+  const { reply, short, spoken } = state.director;
+  const byline = short && L[line]?.moods ? `${NTH[spoken.length - 1]} breath` : live ? (live === reply?.callback || !live.by ? '' : `Written just now by ${live.by}`) : line === 'hm' && reply?.writing && !reply.line && !reply.ready ? 'Four models are writing, just for you' : '';
   caption(text, en, tag(state.tonight.lang), drowsy, byline);
   // small acting: where they look, and the ease that goes through a face with a good sigh
   const helping = state.n === 3 && line !== 'tale4';
@@ -296,7 +298,7 @@ function soFar() {
   const d = state.director, breaths = d?.breath.cycles.length;
   if (state.screen !== 'flight' || !(breaths > 2) || d.short || d.auto || d.fear > state.tonight.fear - 5) return '';
   const he = state.tonight.they === 'he';
-  return `In ${breaths} breaths you took ${he ? 'him' : 'her'} from ${state.tonight.fear} to ${Math.round(d.fear)}. ${cap(state.tonight.they)} is ${/asleep/.test(d.stage) ? 'asleep now' : 'still awake'}.`;
+  return `In ${breaths} breaths ${he ? 'his' : 'her'} fear went from ${state.tonight.fear} to ${Math.round(d.fear)}. ${cap(state.tonight.they)} is ${/asleep/.test(d.stage) ? 'asleep now' : 'still awake'}.`;
 }
 $('b-leave').onclick = () => toGate(state.n, soFar());
 $('b-other').onclick = () => { clearCabin(); show('ticket'); choose(somebodyNew(state.who) || CAST_IDS[(CAST_IDS.indexOf(state.who) + 1) % CAST_IDS.length]); };
