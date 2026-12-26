@@ -507,6 +507,16 @@ test('when a line says something else than the English under it, it gets new Eng
   assert.equal((await ask(() => chat({ line_1_in_english: 'நாளைக்கு தேர்வா' }))).answer.en, '', 'and it has to be English');
 });
 
+test('English with a sentence too few is made again, because the second one is often the joke', async () => {
+  const says = (answer, answer_en) => () => chat({ heard: 'I ran half a marathon', answer, answer_en, later: '', later_en: '' });
+  let asked = 0;
+  const ask = (answer, en) => say('I ran half a marathon', () => answers({}), says(answer, en), (k) => (k.endsWith('sense') ? 0.9 : k.endsWith('same') ? 0.95 : 0.02), undefined, undefined, 'murugan', () => { asked++; return chat({ line_1_in_english: 'Half a marathon! Nobody gets off my bus that fast.' }); });
+  assert.equal((await ask('அரை மாரத்தானா! என் பஸ்ல இறங்கவே முடியாது.', 'Half a marathon!')).answer.en, 'Half a marathon! Nobody gets off my bus that fast.');
+  assert.equal(asked, 1);
+  assert.equal((await ask('அரை மாரத்தான்... என் பஸ் மாதிரி.', 'Half a marathon, like my bus.')).answer.en, 'Half a marathon, like my bus.', 'three dots are only a pause');
+  assert.equal(asked, 1);
+});
+
 test('when none makes sense there is one more round before a recorded line is used', async () => {
   const r = await say('Do you like tea?', () => answers({}), wrote({ answer: 'My shoes are full of Tuesday.', later: 'Tuesday...' }), (k) => (k.endsWith('sense') ? 0.05 : 0.02));
   assert.equal(r.mood, 'ok');
