@@ -48,11 +48,11 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
     if (f?.distress >= 0.2) for (const t of kept) delete t.later; // nobody wants to hear a heavy thing mumbled back at them
     const check = clock();
     const asked = askedBy(who, n, second);
-    const top = await best(kept, words, asked, before, j.english);
+    const top = await best(who, kept, words, asked, before, j.english);
     // neither of them any good? Then there is time for one more round, they are still saying "hmm"
     if (!top.answer && !top.refused) kept = [...kept, ...(await answer(who, n, words, before).catch(() => []))];
     out.tries = kept.length;
-    kept = top.answer || top.refused ? top : await best(kept, words, asked, before, j.english);
+    kept = top.answer || top.refused ? top : await best(who, kept, words, asked, before, j.english);
     ms.checked = check();
   }
   if (kept.refused) out.mood = 'what'; // whatever led to a line like that is best not heard over the engine

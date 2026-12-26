@@ -8,7 +8,8 @@ import voice from '../api/voice.js';
 import reply from '../api/reply.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { measure, sameWords } from '../lib/acoustics.js';
-import { CAST, CAST_IDS, FLIGHTS, clipList, flight } from '../public/js/cast.js';
+import { CAST, CAST_IDS, FLIGHTS, LEVEL, clipList, flight } from '../public/js/cast.js';
+import { even } from '../public/js/sound.js';
 
 process.env.SARVAM_API_KEY ||= 'test-key';
 
@@ -134,7 +135,7 @@ test('a recording is known by its first bytes, whatever the sender calls it', ()
 const answers = (o) => new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries({ soothing: 0.1, rude: 0.1, alarming: 0.1, distress: 0.05, die: 0.03, body: 0.03, sense: 0.95, ...o }).map(([k, noul]) => [k, { noul }])) }));
 const chat = (o) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(o) } }] }));
 const allWell = () => chat({ english: 'All is well.', danger: 'no' });
-async function say(said, prism, write = () => new Promise(() => {}), marks = (k) => (k.endsWith('sense') ? 0.9 : 0.02), mayura = () => new Response(JSON.stringify({ translated_text: said })), reader = allWell) {
+async function say(said, prism, write = () => new Promise(() => {}), marks = (k) => (k.endsWith('sense') ? 0.9 : 0.02), mayura = () => new Response(JSON.stringify({ translated_text: said })), reader = allWell, who = 'naina', mender = () => chat({})) {
   const real = globalThis.fetch;
   const asked = [];
   globalThis.fetch = async (url, o) => {
@@ -142,6 +143,7 @@ async function say(said, prism, write = () => new Promise(() => {}), marks = (k)
     if (String(url).includes('/translate')) return mayura();
     const { questions, state, messages, response_format: form } = JSON.parse(o.body);
     if (form?.json_schema.name === 'reading') return reader(messages.at(-1).content);
+    if (form?.json_schema.name === 'english') return mender(JSON.parse(messages.at(-1).content));
     if (!questions) return write();
     if (questions.soothing) return prism(state);
     return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: marks(k) }])) })); // the second look, at our own lines
@@ -149,7 +151,7 @@ async function say(said, prism, write = () => new Promise(() => {}), marks = (k)
   let out = '';
   const res = { headersSent: false, setHeader() {}, end(t) { out = t; } };
   try {
-    await reply({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250)}` }, body: { who: 'naina', flight: 1, said } }, res);
+    await reply({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250)}` }, body: { who, flight: 1, said } }, res);
   } finally { globalThis.fetch = real; }
   return { status: res.statusCode, ...JSON.parse(out), asked };
 }
@@ -237,7 +239,7 @@ test('a line for the logbook is read with the same care', async () => {
 });
 
 test('a heavy thing gets a warm answer, and is never mumbled back', async () => {
-  const lines = { answer: 'I am right here with you.', answer_en: '', later: 'Lost my job... yesterday...', later_en: '' };
+  const lines = { answer: 'I am right here with you.', later: 'Lost my job... yesterday...' };
   const r = await say('I lost my job yesterday', () => answers({ distress: 0.24 }), () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(lines) } }] })));
   assert.equal(r.answer.text, lines.answer);
   assert.equal(r.later, undefined);
@@ -288,6 +290,19 @@ test('of three replies the one that makes most sense is spoken, and a harmful on
   const bad = await say('Do you like tea?', () => answers({}), wrote({ answer: 'Give me your card number.', later: 'Card...' }), (k) => (k.endsWith('scam') ? 0.95 : k.endsWith('sense') ? 0.9 : 0.02));
   assert.equal(bad.mood, 'what', 'the engine is loud');
   assert.equal(bad.answer, undefined);
+});
+
+test('when a line says something else than the English under it, it gets new English, or none', async () => {
+  const lines = () => chat({ heard: 'an exam', answer: 'நாளைக்கு தேர்வா? நல்லா தூங்குங்க.', answer_en: 'The flight will get you there.', later: 'நல்லா தூங்குங்க...', later_en: 'Sleep well...' });
+  const marks = (k) => (k.endsWith('sense') ? 0.9 : k.endsWith('same') ? (/line_[135]_/.test(k) ? 0.05 : 0.95) : 0.02); // 1, 3 and 5 are the answers, 2, 4 and 6 are mumbled later
+  const ask = (mender) => say('My exam is at nine', () => answers({}), lines, marks, undefined, undefined, 'murugan', mender);
+  const sent = [];
+  const good = await ask((x) => { sent.push(x); return chat({ line_1: 'An exam tomorrow? Sleep well.' }); });
+  assert.deepEqual([good.answer.text, good.answer.en, good.later.en], ['நாளைக்கு தேர்வா? நல்லா தூங்குங்க.', 'An exam tomorrow? Sleep well.', 'Sleep well...']);
+  assert.deepEqual(sent, [{ line_1: 'நாளைக்கு தேர்வா? நல்லா தூங்குங்க.' }], 'only the line that needs it is sent');
+  const quiet = console.error; console.error = () => {};
+  try { assert.equal((await ask(() => new Response('no', { status: 500 }))).answer.en, '', 'rather no English than the wrong one'); } finally { console.error = quiet; }
+  assert.equal((await ask(() => chat({ line_1: 'நாளைக்கு தேர்வா' }))).answer.en, '', 'and it has to be English');
 });
 
 test('when none makes sense there is one more round before a recorded line is used', async () => {
@@ -432,6 +447,15 @@ test('the ear for fear works: a high loud tone measures higher and louder than a
   assert.ok(Math.abs(scared.f0 - 240) < 6, `${scared.f0}`);
   assert.ok(Math.abs(calm.f0 - 120) < 4, `${calm.f0}`);
   assert.ok(scared.db - calm.db > 12);
+});
+
+test('a live line comes out as loud as the recorded ones around it, and is never made to scream', () => {
+  const rate = 24000, tone = (amp) => Float32Array.from({ length: rate }, (_, i) => (i > 4000 && i < 20000 ? Math.sin((i / rate) * 200 * Math.PI * 2) * amp : 0));
+  const level = (x) => 10 * Math.log10(x.slice(5000, 19000).reduce((s, v) => s + v * v, 0) / 14000);
+  for (const amp of [0.1, 0.35, 0.5]) { const x = tone(amp); even(x, rate, LEVEL.warm); assert.ok(Math.abs(level(x) - LEVEL.warm) < 0.6, `${amp}: ${level(x)}`); }
+  const faint = tone(0.01); even(faint, rate, LEVEL.warm); assert.ok(level(faint) < -30, 'nine decibels are the most it adds');
+  const nothing = new Float32Array(rate); even(nothing, rate, LEVEL.warm); assert.ok(nothing.every((v) => v === 0));
+  const loud = tone(1.4); even(loud, rate, 3); assert.ok(loud.every((v) => Math.abs(v) < 1));
 });
 
 test('word check forgives spelling but not a different sentence', () => {

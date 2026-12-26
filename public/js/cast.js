@@ -25,6 +25,9 @@ export const MOODS = {
   hush: { pace: 0.82, loudness: 0.9 },
 };
 
+/** How loud a finished line is, in dB. The studio levels recordings to this, and your browser does it with live ones. */
+export const LEVEL = { fear: -16, shaky: -17, unsure: -17.5, relief: -18, plain: -18, warm: -17.5, laugh: -17.5, hush: -21 };
+
 /** Everything one flight needs: the passenger, their lines for tonight, and where each line is recorded. */
 export function flight(id, n = 1) {
   const who = CAST[id];

@@ -165,7 +165,7 @@ const LATIN = [['murugan', 'bayapadatheenga, idhu verum megam'], ['iqbal', 'bada
 async function here(who, said) {
   const t = performance.now();
   const [j, tries] = await Promise.all([judge(who, 1, said), answer(who, 1, said)]);
-  const line = (await best(tries, said, askedBy(who, 1), undefined, j.english)).answer;
+  const line = (await best(who, tries, said, askedBy(who, 1), undefined, j.english)).answer;
   const words = performance.now() - t;
   if (!line) return { words };
   const p = CAST[who];
@@ -222,12 +222,15 @@ async function languages() {
       }
       const first = round === 2 ? 'It is only clouds' : undefined;
       const [j, tries] = await Promise.all([judge(who, 1, words, round), answer(who, 1, words, first)]);
-      const line = j.mood === 'ok' && (await best(tries, words, askedBy(who, 1, round), first, j.english)).answer;
+      const good = async (all) => j.mood === 'ok' && best(who, all, words, askedBy(who, 1, round), first, j.english);
+      let kept = await good(tries);
+      if (kept && !kept.answer && !kept.refused) kept = await good([...tries, ...(await answer(who, 1, words, first))]); // the app has time for one more round as well
+      const line = kept?.answer;
       rows.push({ name, how, who, asked: askedBy(who, 1, round), said, heard: how === 'spoken' ? words : j.english || '', mood: j.mood, line });
       await new Promise((ok) => setTimeout(ok, 3000));
     }
   }
-  const md = `# Can you answer in a language that no passenger speaks?\n\nThe passengers speak Tamil, Hindi, Malayalam and English. These are answers in ${Object.keys(ABROAD).length} other languages, typed in their own script, typed in Latin letters, and spoken. The spoken ones were read by a public Bulbul voice, so this tests the ears with a clear voice and not with a person in a noisy room. Each one goes the way it goes in the app: Saaras writes down what was spoken, Mayura puts Latin letters into English, Prism and Sarvam 105B read it, Sarvam 105B writes three replies and Prism picks one. Made by \`node scripts/measure.js languages\` on ${today}, nothing left out.\n\n**${rows.filter((r) => r.line).length} of ${rows.length} got a live reply.** Whether each reply is a good one is for you to read. We wrote the answers ourselves and nobody who grew up with these languages has checked them yet.\n\n| Language | How | You | What Saaras or Mayura made of it | To | They asked | They said back | In English |\n|---|---|---|---|---|---|---|---|\n${rows.map((r) => `| ${[r.name, r.how, r.said, r.heard, CAST[r.who].name, r.asked, r.line ? r.line.text : `(a recorded line, ${r.mood})`, r.line?.en || ''].join(' | ')} |`).join('\n')}\n`;
+  const md = `# Can you answer in a language that no passenger speaks?\n\nThe passengers speak Tamil, Hindi, Malayalam and English. These are answers in ${Object.keys(ABROAD).length} other languages, typed in their own script, typed in Latin letters, and spoken. The spoken ones were read by a public Bulbul voice, so this tests the ears with a clear voice and not with a person in a noisy room. Each one goes the way it goes in the app: Saaras writes down what was spoken, Mayura puts Latin letters into English, Prism and Sarvam 105B read it, Sarvam 105B writes three replies and Prism picks one, with a second round if none of them is good. Made by \`node scripts/measure.js languages\` on ${today}, nothing left out.\n\n**${rows.filter((r) => r.line).length} of ${rows.length} got a live reply.** Whether each reply is a good one is for you to read. We wrote the answers ourselves and nobody who grew up with these languages has checked them yet.\n\n| Language | How | You | What Saaras or Mayura made of it | To | They asked | They said back | In English |\n|---|---|---|---|---|---|---|---|\n${rows.map((r) => `| ${[r.name, r.how, r.said, r.heard, CAST[r.who].name, r.asked, r.line ? r.line.text : `(a recorded line, ${r.mood})`, r.line?.en || ''].join(' | ')} |`).join('\n')}\n`;
   fs.writeFileSync(path.join(DOCS, 'LANGUAGES.md'), md);
   console.log(md);
 }

@@ -420,7 +420,9 @@ function paint(t) {
   }
 }
 
-if (canTilt()) $('b-belly').hidden = $('t-belly').hidden = false;
+const BELLY = true; // false hides the button for lying down, and what the help says about it
+if (BELLY && canTilt()) $('b-belly').hidden = $('t-belly').hidden = false;
+$('a-belly').hidden = !BELLY;
 const wanted = params.get('with');
 const nth = Math.trunc(Number(params.get('flight')));
 const spoken = (navigator.language || '').slice(0, 2);

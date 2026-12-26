@@ -9,6 +9,21 @@ export function phoneIsFor(type) {
   try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {}
 }
 
+/**
+ * Recordings are levelled in the studio (scripts/record.js). A line that was spoken a second ago is not, and comes out
+ * louder than the sentences around it. This brings it to the same level, in place. x: samples, want: dB.
+ */
+export function even(x, rate, want) {
+  const hop = Math.round(rate / 100), power = [];
+  for (let i = 0; i + hop <= x.length; i += hop) { let s = 0; for (let k = i; k < i + hop; k++) s += x[k] * x[k]; power.push(s / hop); }
+  const peak = Math.max(0, ...power);
+  if (peak < 1e-6) return; // nothing but silence
+  const speech = power.filter((p) => p > peak * 10 ** -3.2);
+  const is = 10 * Math.log10(speech.reduce((a, p) => a + p, 0) / speech.length);
+  const gain = 10 ** (Math.max(-9, Math.min(9, want - is)) / 20);
+  for (let i = 0; i < x.length; i++) { const v = x[i] * gain, a = Math.abs(v); x[i] = a > 0.8 ? Math.sign(v) * (0.8 + 0.18 * Math.tanh((a - 0.8) / 0.18)) : v; }
+}
+
 function noiseBuffer(ctx, seconds, brown) {
   const b = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
   const d = b.getChannelData(0);

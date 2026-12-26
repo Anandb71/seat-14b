@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import './env.js';
-import { CAST, CREW, MOODS, VOICES, clipList } from '../public/js/cast.js';
+import { CAST, CREW, LEVEL, MOODS, VOICES, clipList } from '../public/js/cast.js';
 import { say, hear, script, directions } from '../lib/sarvam.js';
 import { measure, readWav, sameWords } from '../lib/acoustics.js';
 
@@ -34,7 +34,6 @@ if (strange.length) {
 }
 const TAKES = { fear: 3, shaky: 3, unsure: 2, relief: 4, plain: 2, warm: 2, laugh: 3, hush: 3 };
 const WHISPER = 0.4; // a real whisper has a clear pitch in less than this share of it
-const LEVEL = { fear: -16, shaky: -17, unsure: -17.5, relief: -18, plain: -18, warm: -17.5, laugh: -17.5, hush: -21 };
 
 /** How well a take fits its mood. Words come first: a beautiful take of the wrong sentence is useless. */
 function score(mood, m, match, secs) {

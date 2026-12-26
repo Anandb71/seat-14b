@@ -1,8 +1,10 @@
 // The question, your answer, and what comes back. Also the one place where the story stops for real life.
 import { inTrouble, maybeTrouble } from './care.js';
+import { LEVEL } from './cast.js';
 import { count } from './count.js';
 import { forget } from './log.js';
 import { Mic, toBase64 } from './mic.js';
+import { even } from './sound.js';
 import { pastWith } from './ticket.js';
 import { $, now, post, show, state, view } from './state.js';
 
@@ -77,6 +79,7 @@ async function perform(line, as) {
   const v = await post('/api/voice', { who: state.who, as, text: line.text, sig: line.sig });
   if (!v.ok) throw new Error('no voice');
   const buffer = await state.cabin.decode(await v.arrayBuffer());
+  for (let c = 0; c < buffer.numberOfChannels; c++) even(buffer.getChannelData(c), buffer.sampleRate, LEVEL[as === 'later' ? 'hush' : 'warm']);
   return { text: line.text, en: line.en, buffer, seconds: buffer.duration };
 }
 
