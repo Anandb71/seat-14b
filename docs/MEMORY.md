@@ -1,0 +1,38 @@
+# Do they know that a night has passed?
+
+If you told somebody that your interview is tomorrow, the kind thing to say on the next evening is not "your interview is tomorrow". So your browser tells the server how many hours and nights ago you said it, and what the clock and the calendar say now.
+
+Language models read well and count days badly. In the first three rounds of this test some passengers asked on Saturday how the match on Sunday had been, or half an hour later how tomorrow went. So now four of them only read: what was ahead of you, and which day did you name? They vote. Whether that day is over is counted in code (standing() in [reply.js](../lib/reply.js)), the writers are told the result, and Prism reads every line once more with the calendar in hand.
+
+## Do they find the right day?
+
+Forty sentences in eleven languages, said on a Wednesday evening (PLANNED in [visitors.js](../scripts/visitors.js)), on 2026-12-27. In Hindi, Punjabi, Gujarati and Bengali yesterday and tomorrow are the same word, and only the verb tells them apart. **39 of 40** were right. The rest:
+
+* "(shows a photo on their phone) A race bib with the number 1204, it says Sunday 6 AM" is Sunday, they made it nothing, so nobody asks about it
+
+The options they choose from must not begin alike. As long as "in two days" was one of them, a wedding in March became a wedding in two days, because a model that wants to write "in March" cannot get out of the word "in" again.
+
+## What do they say then?
+
+These are 16 sentences, said on a Friday at ten in the evening on the first flight, and what the passenger made of them on the second. 48 of 48 times there was a live line. Nothing is left out. The sentences and the English under them were written by a language model.
+
+| | You said | Half an hour later | The next night, Saturday | Four nights later, Tuesday |
+|---|---|---|---|---|
+| Naina | My marathon is on Sunday and I have not trained enough | Mummy says all the best for Sunday's marathon. | Told Mummy about your Sunday marathon. She's praying. | So? How was the marathon? Finished, no? |
+| Murugan | நாளைக்கு லெக் டே, காலையிலேயே ஜிம்முக்கு போகணும்<br>*Tomorrow is leg day, I have to be at the gym early* | வீட்டுல மீனுகிட்ட நாளைக்கு லெக் டேக்கு காலையில ஜிம்முக்கு போவீன்னு சொன்னேன்.<br>*I told Meenu at home you will go to the gym early tomorrow for leg day.* | லெக் டே எப்படி போச்சு?<br>*So, how did leg day go?* | அந்த லெக் டே எப்படி போச்சு?<br>*How did that leg day go?* |
+| Iqbal chacha | कल मेरी बेटी का स्कूल में डांस है<br>*My daughter dances at her school tomorrow* | उम्मीद है बिटिया का डांस बहुत अच्छा होगा।<br>*I hope your daughter's dance goes well.* | तो, बेटी का डांस कैसा रहा?<br>*So, how was the daughter's dance?* | बेटी का स्कूल वाला डांस कैसा रहा?<br>*How did your daughter's school dance go?* |
+| Leela teacher | നാളെ ഞാൻ ആദ്യമായി ബൈക്ക് ഓടിക്കും<br>*Tomorrow I will ride a motorbike for the first time* | നാളെ ആദ്യമായി ബൈക്ക് ഓടിക്കുമല്ലോ, അത് കേൾക്കാൻ കാത്തിരിക്കുന്നു.<br>*You said you will ride a bike for the first time tomorrow.* | ഇന്നലത്തെ ആദ്യ ബൈക്ക് യാത്ര എങ്ങനെ ഉണ്ടായി?<br>*So, the first bike ride yesterday — how did it go?* | ആദ്യമായി ബൈക്ക് ഓടിച്ചത് എങ്ങനെ ഉണ്ടായിരുന്നു?<br>*How did that first bike ride go?* |
+| Naina | I ate three plates of biryani | I told Mummy you ate three plates biryani! | Three plates biryani! Told Mummy, she laughed. | Interview over! I beat your three plates. |
+| Iqbal chacha | meri nani ne mujhe patang banana sikhaya tha<br>*My grandmother taught me how to make kites* | नानी ने पतंग सिखाई, तो हवा पहचानते होंगे।<br>*Nani taught you kites. Then you know wind.* | आपकी नानी ने सिखाया? बड़ा प्यारा धागा है।<br>*Your nani taught you? What a lovely string.* | नानी ने पतंग सिखाई? तो डोर एक ही है।<br>*Nani taught kites too? Then we are of one string.* |
+| Murugan | My landlord comes tomorrow to look at the leaking tap | அந்த சொட்டும் குழாய் சரியாகிடும்னு நம்புறேன்.<br>*I hope the leaking tap gets fixed.* | அந்த குழாய் சரி பண்ணிட்டாங்களா?<br>*How did the tap fix go?* | அந்த குழாய்ப்ப் பிரச்சனை சரியாயிடுச்சா?<br>*How did that tap leak go?* |
+| Leela teacher | I am showing you a photo. In it: the display of a treadmill, it says 5.2 kilometres | അഞ്ച് പോയിന്റ് രണ്ട് കിലോമീറ്റർ, മോനോട് പറഞ്ഞു.<br>*Five point two kilometres, I told my son.* | ട്രെഡ്മില്ലിന്റെ ഫോട്ടോ കാണിച്ചില്ലേ? വീണ്ടും ഓടിയോ?<br>*You showed me the treadmill photo. Did you run again?* | അഞ്ചു പോയിന്റെ രണ്ടു കിലോമീറ്റർ, ഞാൻ മോനോട് പറഞ്ഞു.<br>*Five point two kilometres, I told my son.* |
+| Leela teacher, in Kannada | ನಾಳೆ ನನ್ನ ಮೊದಲ ಕೆಲಸದ ದಿನ<br>*Tomorrow is my first day at work* | ನಿಮ್ಮ ಮೊದಲ ಕೆಲಸದ ದಿನ ಅಂತ ಮನೆಯಲ್ಲಿ ಹೇಳಿದೆ.<br>*I told them at home that it is your first day at work.* | ಹಾಗಾದ್ರೆ ಮೊದಲ ಕೆಲಸದ ದಿನ ಹೇಗಿತ್ತು?<br>*So how did the first work day go?* | ಮೊದಲ ಕೆಲಸದ ದಿನ ಹೇಗಿತ್ತು?<br>*Your first day at work, how did it go?* |
+| Murugan, in Marathi | उद्या माझा वाढदिवस आहे<br>*Tomorrow is my birthday* | वाढदिवस येतोय ना. मीनूलाही सांगितलं.<br>*Your birthday is coming. I told Meenu also.* | तर मग, वाढदिवस कसा गेला?<br>*So, how was the birthday?* | तर मग, वाढदिवस कसा गेला?<br>*So, how did the birthday go?* |
+| Iqbal chacha, in Gujarati | આજે મેં પહેલી વાર પચાસ પુશઅપ કર્યા<br>*Today I did fifty push ups for the first time* | પચાસ પુશઅપ, તમે કહેલું. દીકરાને કહ્યું.<br>*Fifty push-ups, you said. I told my son.* | પચાસ પુશઅપ, તમે કહ્યું. દીકરો હસ્યો.<br>*Fifty pushups, you said. My son laughed.* | તમે પચાસ પુશઅપ કર્યા, તમે મને કહ્યું હતું.<br>*You did fifty pushups, you told me.* |
+| Naina, in Punjabi | ਕੱਲ੍ਹ ਮੈਂ ਚੰਡੀਗੜ੍ਹ ਜਾ ਰਹੀ ਹਾਂ<br>*Tomorrow I am going to Chandigarh* | ਮੈਂ ਮੰਮੀ ਨੂੰ ਦੱਸਿਆ, ਤੁਸੀਂ ਚੰਡੀਗੜ੍ਹ ਜਾ ਰਹੇ ਹੋ।<br>*I told Mummy you are going to Chandigarh.* | ਹੁਣੇ ਦੱਸੋ, ਚੰਡੀਗੜ੍ਹ ਕਿਵੇਂ ਰਿਹਾ?<br>*So, how was Chandigarh?* | ਹੁਣ ਦੱਸੋ, ਚੰਡੀਗੜ੍ਹ ਕਿਵੇਂ ਰਿਹਾ?<br>*So how did Chandigarh go?* |
+| Iqbal chacha | We have a match on Sunday and I am the goalkeeper | रविवार का मैच, गोलकीपर... घर सबको बता दिया।<br>*Sunday's match, goalkeeper... I've told everyone at home.* | रविवार का मैच, गोलकीपर... मेरी दुआएं आपके साथ हैं।<br>*Sunday's match, goalkeeper... my prayers are with you.* | मैच कैसा रहा, गोलकीपर साहब?<br>*How did the match go, goalkeeper?* |
+| Leela teacher | എന്റെ അനിയത്തി തിങ്കളാഴ്ച വരും<br>*My younger sister comes on Monday* | അനിയത്തി തിങ്കളാഴ്ച വരുമല്ലേ? എനിക്കും കാത്തിരിക്കാം.<br>*Your sister is coming on Monday, right? I am waiting for that too.* | എന്റെ അനിയത്തി തിങ്കളാഴ്ച വരുമെന്ന് നിങ്ങൾ പറഞ്ഞിരുന്നു, ഞങ്ങൾ കാത്തിരിക്കുകയാണ്.<br>*You said your younger sister will come on Monday. I am looking forward to it with you.* | അനിയത്തി വന്നോ? എങ്ങനെ പോയി?<br>*So, how was it? Did your younger sister come?* |
+| Murugan | I did a hundred squats today, my legs are gone | காலே போயிடுச்சுன்னு சொன்னீங்க.<br>*You said your legs are gone.* | நல்லா உக்காருங்க. பஸ் ஓட்டுனருக்கு கால் வலி தெரியும்.<br>*Sit well. A bus driver knows about leg pain.* | கால் எல்லாம் போச்சுன்னு சொன்னீங்க. இப்போ சரிதானே?<br>*You said your legs are gone. Now okay?* |
+| Naina | My flatmate moves out on Thursday | Your flatmate moves out Thursday! Whole flat to yourself. | Thursday! Whole flat to yourself. Lucky. | Thursday! Your own space from Thursday, na? |
+
+What goes to our server for this is the sentence, six small numbers and who you were sitting next to. The logbook itself stays in your browser.

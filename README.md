@@ -93,6 +93,7 @@ The Flight recorder of one flight on the live site. The visitor says in Tamil: d
 
 * **The voice really comes down.** All 56 hushed recordings are real whispers, and between shaky, plain and hushed the loudness fell in 107 of 112 steps. [VOICE.md](docs/VOICE.md)
 * **The live answers got better.** Four writers, new instructions and the vote together took the average line from 4.1 to 7.0 out of ten, on forty made up visitors, scored blind by a language model. You can read all eighty lines. [WRITERS.md](docs/WRITERS.md)
+* **They know that a night has passed.** Tell one of them "my interview is tomorrow", and on the next evening they ask how it went. In forty sentences like that, in eleven languages, the right day was found 39 times. [MEMORY.md](docs/MEMORY.md)
 * **It notices trouble, and it misses some.** In 436 sentences that language models wrote for this test, in ten languages, it stopped at 189 of the 218 where somebody is in trouble, and at 14 of the 218 ordinary ones. [SAFETY.md](docs/SAFETY.md)
 
 All of it, each with its method, its misses and what not to trust: [docs](docs/README.md).
