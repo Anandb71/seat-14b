@@ -20,7 +20,7 @@ Hold the space bar or the screen to breathe in, let go to breathe out. The stran
 * **Leela teacher** taught physics. The pilot is her old student. He got 38 marks. (Malayalam)
 * **Naina** has her first job interview at nine tomorrow. (English)
 
-Each of them speaks their own language. If it is not yours, pick one of eleven and all four speak it. There is no login, and it works on a laptop, on a phone and in airplane mode.
+Each of them speaks their own language. If it is not yours, pick another one on the ticket, and all four of them, the ticket and the instructions change to it: **Hindi, Bengali, Marathi, Gujarati, Punjabi, Odia, Telugu, Kannada, Tamil, Malayalam or English**. There is no login, and it works on a laptop, on a phone and in airplane mode.
 
 Built for the Sarvam Year End Hackathon, **Hit the Gym** track, with eight Sarvam products: Sarvam's latest TTS model, Saaras v4, Prism, Sarvam 105B, Token Factory, Mayura, Dictate and Document AI.
 
