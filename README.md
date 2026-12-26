@@ -115,7 +115,7 @@ There are no accounts, no cookies and no database. Your logbook stays in your br
 
 ## Run it
 
-You need Node 22. There is nothing to install, but the recordings make it a download of 88 MB.
+You need Node 22. There is nothing to install, but the recordings and the film make it a download of 106 MB.
 
 ```bash
 git clone --depth 1 https://github.com/Anandb71/seat-14b
