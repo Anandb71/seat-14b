@@ -35,13 +35,19 @@ export function speak(tongue, { keep = false } = {}) {
 
 const make = (tag_, text, lang) => { const x = document.createElement(tag_); x.textContent = text; if (lang) x.lang = lang; return x; };
 
-/** The words for a place on the page: in the chosen language with the English under it, or only the English. numbers: { a, b } */
-export function put(el, key, english, numbers = {}) {
-  const words = onPage(state.tongue, key).replace(/\{(\w)\}/g, (_, k) => numbers[k]);
+const sentences = (t) => t.match(/[^.!?।]+[.!?।]+\s*/g) || [t];
+/** The note on the ticket ends with what you do tonight. Everything before that is their story. */
+export const yours = (note) => sentences(note).at(-1).trim();
+export const theirs = (note) => sentences(note).slice(0, -1).join('').trim();
+
+/** The words for a place on the page: in the chosen language with the English under it, or only the English. numbers: { a, b }. part: takes a piece of both */
+export function put(el, key, english, numbers = {}, part = (x) => x) {
+  const words = part(onPage(state.tongue, key).replace(/\{(\w)\}/g, (_, k) => numbers[k]));
+  english = part(english);
   if (!words) { el.replaceChildren(english); return english; }
-  const theirs = make('span', words, tag(TONGUES[state.tongue].lang));
-  theirs.className = 'theirs';
-  el.replaceChildren(theirs, make('small', english, 'en'));
+  const main = make('span', words, tag(TONGUES[state.tongue].lang));
+  main.className = 'theirs';
+  el.replaceChildren(main, make('small', english, 'en'));
   return words;
 }
 

@@ -127,6 +127,13 @@ async function pinned(c, src, words = '') {
   c.restore();
 }
 
+/** What you did, in one line. Whoever gets the picture after a workout wants to see the two numbers. */
+export function facts(sum) {
+  const [first, last] = [Math.round(sum.paceStart), Math.round(sum.paceEnd)];
+  if (sum.paceStart && first - last > 1) return `${sum.worked ? 'After a workout' : `${km(sum.seconds)} km flown`}, ${first} to ${last} breaths a minute`;
+  return `${km(sum.seconds)} km flown${sum.breaths ? `, ${sum.breaths} breaths` : ''}`;
+}
+
 /** The stub as a picture, 1080 by 1350, drawn from scratch. */
 export async function stubImage({ id, who, sum, title, quote, answer, english, print, caption }) {
   const sample = `${title} ${quote || ''} ${answer || ''}`;
@@ -188,7 +195,7 @@ export async function stubImage({ id, who, sum, title, quote, answer, english, p
   }
   c.font = '20px "B612 Mono"';
   c.fillStyle = '#6d6150';
-  c.fillText(`${km(sum.seconds)} km flown${sum.breaths ? `, ${sum.breaths} breaths` : ''}`, 44, H - 30);
+  c.fillText(facts(sum), 44, H - 30);
   c.textAlign = 'right';
   c.fillText(/^(localhost|127\.|192\.168\.)/.test(location.host) ? 'Seat 14B' : `Seat 14B, ${location.host}`, W - 44, H - 30);
   c.restore();

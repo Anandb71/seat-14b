@@ -82,7 +82,7 @@ button { color: inherit; }
 #ticket dt, #l-facts dt { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: #6d6150; }
 #ticket dd, #l-facts dd { margin: 0; font-weight: 700; font-size: 14.5px; }
 #t-goal { margin: 12px 0 6px; font-size: 25px; line-height: 1.22; font-weight: 700; color: var(--red); text-wrap: balance; }
-#t-line { margin: 0 0 14px; font-size: 20px; line-height: 1.32; }
+#t-line { margin: 0 0 14px; font-size: 20px; line-height: 1.32; text-wrap: balance; }
 #t-goal .theirs { font-size: 1em; }
 #t-goal .theirs:is(:lang(hi), :lang(mr)) { font-weight: 700; } /* the other hands have no bold */
 #ticket .go { width: 100%; }
@@ -213,7 +213,7 @@ body.nowords #caption { opacity: 0; }
 #landed .scroll { max-height: calc(100dvh - 78px); overflow: auto; margin: 0 -14px 0 -8px; padding: 0 14px 0 8px; scrollbar-width: thin; scrollbar-color: #a9997c transparent; }
 #l-title { margin: 3px 0 8px; font-size: 27px; line-height: 1.22; font-weight: 700; }
 #chart { display: block; width: 100%; height: 138px; }
-#l-pace { margin: 4px 0 0; font-size: 13.5px; }
+#l-pace { margin: 0 0 7px; font-size: 13.5px; }
 #l-talk { margin: 11px 0 0; font-size: 18px; line-height: 1.36; padding-top: 10px; border-top: 2px dashed #a9997c; }
 #l-talk:empty { display: none; }
 #l-talk p { margin: 0 0 3px; }
@@ -318,6 +318,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #cabin { position: absolute; height: auto; aspect-ratio: 940 / 900; max-height: 56vh; max-height: 56dvh; }
   #mast { position: absolute; left: 14px; right: 14px; top: 12px; }
   #ticket, #landed { position: relative; right: auto; top: auto; translate: none; margin: min(calc(100vw * .72), 43vh) auto 28px; max-height: none; }
+  #ticket { margin-top: min(calc(100vw * .56), 37vh); } /* their face, and all three ways to begin, on the first screen */
   #landed .scroll { max-height: none; overflow: visible; }
   #ticket { padding: 20px 20px 18px; }
   #b-board { position: sticky; top: 5px; bottom: 5px; z-index: 2; box-shadow: 0 5px 0 var(--paper), 0 -5px 0 var(--paper); } /* wherever you are on the ticket, the way in is on the screen */
@@ -327,7 +328,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #t-goal { margin-top: 10px; font-size: 22px; }
   #t-line { font-size: 19px; }
   #t-line .theirs { font-size: .95em; line-height: 1.28; }
-  :is(#t-line, #t-goal, #b-board, #help .after) .theirs + small { display: none; } /* they have picked it, so they can read it, and the button should be on the first screen */
+  :is(#t-line, #t-goal, #b-board, .or, #help .after) .theirs + small { display: none; } /* they have picked it, so they can read it, and the button should be on the first screen */
   #caption { left: 20px !important; right: 20px; top: calc(min(56vh, 100vw * .957) + 14px) !important; max-width: none; }
   #pad { display: block; position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: calc(100dvh - min(56dvh, 100vw * .957)); }
   #controls button { padding: 9px 8px; }

@@ -5,7 +5,7 @@ import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, onPage, tape, tapes
 import { readLog, tonight } from './log.js';
 import { ALL, arc, arcWords, longDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
-import { fetchWords, put, speak, tag, usual } from './tongue.js';
+import { fetchWords, put, speak, tag, usual, theirs, yours } from './tongue.js';
 import { $, cap, state } from './state.js';
 
 /** Your flights with somebody. Three breaths at the gate are not a flight. */
@@ -152,7 +152,8 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   $('t-route').textContent = `${f.from[1]} to ${f.to[1]}`;
   $('t-name').textContent = `${f.name}, ${f.age}`;
   put($('t-goal'), `${id}.goal`, `Can you get ${f.they === 'he' ? 'him' : 'her'} to sleep before you land?`);
-  put($('t-line'), `${id}.note${n}`, f.note);
+  put($('t-line'), `${id}.note${n}`, f.note, {}, yours); // the buttons come right after that, so that a phone shows all three of them at once
+  put($('t-story'), `${id}.note${n}`, f.note, {}, theirs);
   if (!readLog().length && onPage(state.tongue, 'first')) put($('t-calm'), 'first', 'Two minutes before bed, or after a workout. Answer in any Indian language. Sound on, please.');
   else $('t-calm').textContent = welcome(f);
   place(f);
