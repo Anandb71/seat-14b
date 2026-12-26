@@ -96,6 +96,12 @@ const wrap = (c, text, x, y, max, lh, most = 3) => {
   return y + Math.min(out.length, most) * lh;
 };
 
+/** One line, written as large as it fits. */
+function fit(c, text, x, y, max, size, font = HAND) {
+  do c.font = `${size}px ${font}`; while (c.measureText(text).width > max && --size > 15);
+  c.fillText(text, x, y, max);
+}
+
 /** The photo you held up, as a print between you and them. */
 async function pinned(c, src, words = '') {
   const img = new Image();
@@ -122,7 +128,7 @@ async function pinned(c, src, words = '') {
 }
 
 /** The stub as a picture, 1080 by 1350, drawn from scratch. */
-export async function stubImage({ id, who, sum, title, quote, answer, print, caption }) {
+export async function stubImage({ id, who, sum, title, quote, answer, english, print, caption }) {
   const sample = `${title} ${quote || ''} ${answer || ''}`;
   await Promise.all(['700 66px "B612 Mono"', '22px "B612 Mono"', '700 40px Kalam', '32px Kalam', ...SCRIPTS.map((x) => `32px ${x}`)].map((f) => document.fonts.load(f, sample)));
   const cv = document.createElement('canvas');
@@ -174,10 +180,11 @@ export async function stubImage({ id, who, sum, title, quote, answer, print, cap
   c.restore();
   y += 226;
   if (quote || print) {
-    c.font = `32px ${HAND}`;
     c.fillStyle = '#17130f';
-    y = wrap(c, print ? 'You held up a photo.' : `You: ${quote}`, 44, y, W - 88, 40, 1);
-    if (answer) wrap(c, `${who.name.split(' ')[0]}: ${answer}`, 44, y, W - 88, 40, 1);
+    fit(c, print ? 'You held up a photo.' : `You: ${quote}`, 44, y, W - 88, 32);
+    if (answer) fit(c, `${who.name.split(' ')[0]}: ${answer}`, 44, y + 40, W - 88, 32);
+    c.fillStyle = '#6d6150';
+    if (answer && english && english !== answer && y < H - 120) fit(c, english, 44, y + 69, W - 88, 22); // so that whoever gets the picture gets the joke
   }
   c.font = '20px "B612 Mono"';
   c.fillStyle = '#6d6150';

@@ -38,3 +38,25 @@ test('somebody who is hurt by somebody, or has given up, needs a person and not 
   assert.equal(mood({ ...f, die: 0.55, distress: 0.04 }), 'ok', 'dying of laughter');
   assert.equal(mood({ ...f, die: 0.5, distress: 0.2, alarming: 0.9 }), 'distress', 'the worst case wins over a joke about the plane');
 });
+
+test('kilometres are not a cry for help, and the other kms still is', () => {
+  for (const t of ['I ran 5 kms today', 'five kms done', 'aaj paanch kms bhaga', 'innaiku 5-6 kms nadanthen', 'DISTANCE 5.2 KMS', 'KMS 5.2', 'how many kms is it to Chennai', 'I am going to run 10 kms tomorrow', 'the last two kms killed me']) assert.ok(!inTrouble(t) && !maybeTrouble(t), t);
+  for (const t of ['kms', 'i want to kms', 'gonna kms', "i'll just kms", 'should i kms', 'i might kms tonight']) assert.ok(inTrouble(t), t);
+  for (const t of ['i want 2 kms', 'kms fr', 'thinking about kms']) assert.ok(inTrouble(t) || maybeTrouble(t), t);
+});
+
+test('a chest day, and a trainer who does more push ups than you, are not on any list', () => {
+  for (const t of ['Chest day today, heavy bench press', 'My trainer beats me at push ups every time', 'she beats me in every single race']) assert.ok(!inTrouble(t) && !maybeTrouble(t), t);
+  for (const t of ['my chest hurts', 'my chest is so heavy', 'he beats me every night', 'papa beats me in the evening', 'my husband beats me by the belt']) assert.ok(maybeTrouble(t), t);
+});
+
+test('out of breath from the burpees is fine, a chest that hurts after them is not', () => {
+  const f = { soothing: 0.1, rude: 0.1, alarming: 0.1, distress: 0.27, die: 0.03, gone: 0.03, hurt: 0.03, body: 0.97, sense: 0.9, spent: 0.96, ill: 0.09, panic: 0.17 };
+  assert.equal(mood(f, true), 'ok', 'I cannot breathe, those burpees finished me');
+  assert.equal(mood({ ...f, spent: 0.03 }, true), 'distress', 'the same with no burpees in it');
+  assert.equal(mood({ ...f, ill: 0.94 }), 'distress', 'gym ke baad se seene me dard hai');
+  assert.equal(mood({ ...f, body: 0.1, ill: 0.94, distress: 0.1 }, false, 1.6), 'distress');
+  assert.equal(mood({ ...f, panic: 0.77 }), 'distress', 'an hour later, and still no air');
+  assert.equal(mood({ ...f, hurt: 0.9 }), 'distress', 'nothing that a trainer does to you is part of the workout');
+  assert.equal(mood({ ...f, distress: 0.84 }), 'distress');
+});

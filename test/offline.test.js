@@ -45,3 +45,11 @@ test('everything we count has its little file, and nothing else is counted', () 
   assert.ok(asked.length > 8, asked.join());
   for (const name of asked) assert.ok(COUNTED.includes(name), name);
 });
+
+test('the line about tonight on the landing card finds its times under the labels of the flight recorder', () => {
+  const [landing, talk] = ['landing', 'talk'].map((f) => fs.readFileSync(path.join(PUBLIC, `js/${f}.js`), 'utf8'));
+  const words = landing.match(/const \[saw, heard, wrote, read, said\] = \[(.*?)\]/)[1].split(', ').map((w) => w.slice(1, -1));
+  const labels = [...talk.matchAll(/what: ['`](.*?)['`], ms/g)].map((m) => m[1]);
+  assert.equal(words.length, 5);
+  for (const w of words) assert.equal(labels.filter((l) => l.includes(w)).length, 1, w);
+});

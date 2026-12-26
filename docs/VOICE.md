@@ -53,7 +53,7 @@ Nobody chose these takes with headphones on. Programs did, and this is what they
 
 * **Saaras v4** writes down every take. The wrong words lose.
 * **Two models that guess how natural speech sounds** (NISQA and UTMOS) compared takes of the same line. They mark down trembling and whispering, so for a frightened or a hushed line they only decided between takes that were acted equally well.
-* **A speaker model** (ECAPA) checked that a passenger is the same person in every line. Of all 428 recordings, the twelve of the cabin crew among them, 424 are closest to their own speaker. Three of the other four are nothing but "hm".
+* **A speaker model** (ECAPA) checked that a passenger is the same person in every line. It heard 428 recordings, the twelve of the cabin crew among them, and 424 are closest to their own speaker. Three of the other four are nothing but "hm". The eight lines for somebody who comes from a workout were recorded later that day and were not part of this.
 * **Two models that guess an age from a voice** ([one](https://huggingface.co/audeering/wav2vec2-large-robust-24-ft-age-gender), [two](https://huggingface.co/empiriolabsai/speaker-age)) are the reason for the new cast. On 25 December they heard Murugan, who has driven a bus for thirty four years, and Iqbal and Leela as people around thirty. So every voice that could fit read the same line, the best of them acted more lines in every mood, and three roles were cast and recorded again.
 
 | | First model, before | First model, now | Second model, now |
@@ -63,6 +63,6 @@ Nobody chose these takes with headphones on. Programs did, and this is what they
 | Leela teacher | 25 | 39 | 34 |
 | Naina, who is 22 and kept her voice | 25 | 25 | 27 |
 
-Means over all 104 recordings of each. Both models guess old people too young: 15 clips of nine real people in their sixties got 50 on average from the first and 46 from the second, and single clips went from 19 to 71. Whispers confuse them.
+Means over the 104 recordings that each of them had by then. Both models guess old people too young: 15 clips of nine real people in their sixties got 50 on average from the first and 46 from the second, and single clips went from 19 to 71. Whispers confuse them.
 
 What none of them can hear is whether a joke lands or whether a word is one your grandmother would use. If you can, please [tell us](https://github.com/Anandb71/seat-14b/issues).

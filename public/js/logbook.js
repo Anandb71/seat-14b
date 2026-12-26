@@ -46,7 +46,7 @@ export function openLogbook(dialog) {
     el('p', { textContent: log.length ? sum(log) : 'Nothing here yet. Your first flight will be the first line.' }),
     nightsBlock(log),
     log.length ? el('ol', { className: 'log' }, ...log.slice().reverse().map(row)) : '',
-    el('p', { className: 'fine' }, 'This is kept in your browser. Of a photo only the drawing is. Your last answer to each passenger is sent out again on your next flight, so that they can remember it. The lines you write here are not. ', log.length ? wipe : ''),
+    el('p', { className: 'fine' }, 'This is kept in your browser. Of a photo that is the drawing and one sentence about what is on it, never the photo. Your last answer to each passenger is sent out again on your next flight, so that they can remember it. The lines you write here are not. ', log.length ? wipe : ''),
   );
   dialog.showModal();
 }

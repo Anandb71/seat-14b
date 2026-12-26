@@ -19,7 +19,7 @@ The app is written in ten Indian languages, in hand lettered fonts, and nobody h
 
 ## What it read differently
 
-A reader makes mistakes too, so the worst lines were not taken for broken ones. The three languages with the lowest numbers were read a second time, and the 22 lines that came back worst in either round were drawn again, large, and looked at letter by letter. **Nothing is missing in any of them.** What trips the reader:
+A reader makes mistakes too, so the worst lines were not taken for broken ones. The three languages with the lowest numbers were read a second time, and the 22 lines that came back worst in either round were drawn again, large, and looked at letter by letter, by a second model that can see and not by a person. **Nothing is missing in any of them.** What trips the reader:
 
 * **Malayalam, 25 times.** The double ച്ച in Chilanka is one letter with two loops, the way people write it by hand. The reader takes it for യ or for a single ച.
 * **Kannada, 25 times.** The small letter that hangs under another one, like the ತ in ಆಗ್ತಿದೆ. Akaya Kanadaka draws it small and slanted, and the reader drops it. In ಉಸ್ಸಪ್ಪಾ and ಹಿಡಿದಿಟ್ಟಿದ್ದೀನಿ two of them touch each other. That is ornate and not wrong, but if it bothers you, please [tell us](https://github.com/Anandb71/seat-14b/issues).

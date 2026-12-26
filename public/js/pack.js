@@ -5,6 +5,12 @@ const BOX = 'seat14b.voices'; // the same names as in sw.js
 const WORDS = 'seat14b.words';
 const box = async () => { try { return await caches.open(BOX); } catch { return null; } }; // private windows may say no
 
+/** On the first visit nobody is there yet to keep what the page fetches, and without its words a dub is silent next time. */
+export async function keepWords(url) {
+  if (navigator.serviceWorker?.controller) return; // it keeps them itself
+  try { const words = await caches.open(WORDS); if (!(await words.match(url))) await words.add(url); } catch {} // private windows may say no
+}
+
 /** Fetches one recording and keeps a copy. The kept copy wins next time, because an address never changes its sound. */
 export async function recordingOf(url, { must = false } = {}) {
   const kept = await box();

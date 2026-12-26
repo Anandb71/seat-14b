@@ -4,7 +4,7 @@ import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, onPage, tape, tapes } from './cast.js';
 import { readLog, tonight } from './log.js';
 import { ALL, arc, arcWords, longDay, twelve, unflown } from './nights.js';
-import { packEverybody, packed, packedNow, recordingOf } from './pack.js';
+import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { fetchWords, put, speak, tag, usual } from './tongue.js';
 import { $, cap, state } from './state.js';
 
@@ -93,7 +93,7 @@ export async function tonguePicker(first, n) {
   const chosen = () => list.querySelector(':checked')?.value;
   const change = async (tongue, keep) => {
     const here = await fetchWords(tongue).then(() => true, () => false);
-    if (state.screen !== 'ticket' || (keep && chosen() !== tongue)) return; // they are in the air by now, or they have picked another one
+    if (state.screen !== 'ticket' || chosen() !== (keep ? tongue : '')) return; // they are in the air by now, or they have picked another one
     if (here) speak(tongue, { keep });
     translate();
     packButton();
@@ -101,6 +101,7 @@ export async function tonguePicker(first, n) {
     if (!here) $('t-calm').textContent = $('live').textContent = 'That language needs a network the first time. Try again when there is one.';
   };
   list.onchange = () => change(chosen(), true);
+  document.addEventListener('screen', () => { if (state.screen === 'ticket' && chosen() !== state.tongue) change(chosen(), true); }); // it came while they were in the air
   const usually = usual();
   translate();
   choose(first, n, !usually); // at once, so that nobody looks at an empty ticket. The voices wait until we know in which language
@@ -131,7 +132,7 @@ function place(f) {
 
 function voiceList(id) {
   state.manifest[id] ??= fetch(`/voice/${id}.json`)
-    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((r) => { if (!r.ok) throw new Error(r.status); if (id.includes('.')) keepWords(`/voice/${id}.json`); return r.json(); })
     .catch(() => { delete state.manifest[id]; return { clips: {} }; }); // try again next time instead of staying silent
   return state.manifest[id];
 }

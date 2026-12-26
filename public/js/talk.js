@@ -126,8 +126,8 @@ export function lower() {
 }
 
 /** Something typed or spoken, or a photo that somebody has put into words. The passenger says "hmm" at once, and the real
- *  answer lands on a later breath out. seen: the drawing of that photo, large and small. */
-export async function tell(words, lang, en, seen) {
+ *  answer lands on a later breath out. seen: the drawing of that photo, large and small. heavy: whoever looked at it was a little worried. */
+export async function tell(words, lang, en, seen, heavy = false) {
   if (inTrouble(words)) return stopEverything(); // before anything is sent, so it works with no network at all
   const d = state.director;
   if (!d?.open) return;
@@ -144,7 +144,7 @@ export async function tell(words, lang, en, seen) {
   d.answer(reply, now());
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round === 2 && { round, first: state.said?.text }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round === 2 && { round, first: state.said?.text }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }) });
     const j = await r.json();
     if (r.ok) clearTimeout(unheard);
     if (j.mood === 'distress') return stopEverything(); // even if they have just left the seat
@@ -157,7 +157,7 @@ export async function tell(words, lang, en, seen) {
     if (j.ms?.checked) calls.push({ what: `Prism read them before anybody heard one, and together with Clef it picked ${j.by ? `the one by ${j.by}` : 'none of them'}`, ms: j.ms.checked, note: { picked: j.answer?.text, en: j.answer?.en } });
     if (j.gentle) state.care = true; // it sounded heavy, but nobody was sure. The story goes on without jokes about it, and the card has a number to call
     // only plain, calm words are kept for the boarding pass and for the next flight
-    if (j.mood === 'ok' && !doubtful && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { state.said = { text: words, en, round, ...seen }; talk.keep = true; }
+    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { state.said = { text: words, en, round, ...seen }; talk.keep = true; }
     if (j.mood !== 'ok') {
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());
@@ -165,8 +165,9 @@ export async function tell(words, lang, en, seen) {
     }
     // when nothing written tonight is good enough, a recorded line has to fit whatever you said. On the first question of the
     // first flight that is an offer to breathe together, later a nod. Both are too light for heavy words
-    reply.fallback = j.gentle ? 'hm' : (j.feel?.distress ?? 0) >= 0.2 ? 'what' : round === 1 && state.n === 1 ? 'honest' : 'hm';
+    reply.fallback = j.gentle || heavy ? 'hm' : (j.feel?.distress ?? 0) >= 0.2 ? 'what' : round === 1 && state.n === 1 ? 'honest' : 'hm';
     d.soothed(j.feel?.soothing ?? 0, now());
+    if (j.resting) calls.push({ what: 'So many people have flown today that the live voice is resting, so this answer was a recorded one', ms: 0 });
     if (!j.answer) { reply.line = reply.fallback; return; }
     const t1 = performance.now();
     if (j.later) perform(j.later, 'later').then((l) => {
@@ -217,7 +218,7 @@ export async function showPhoto(file) {
     if (j.mood) { lower(); d.answer((state.reply = { line: 'what' }), now()); return; } // some things nobody has to look at
     if (j.gentle) state.care = true;
     if (j.title) $('print').lastElementChild.textContent = j.title; // now you know what they are looking at
-    await tell(j.text, 'en', '', { print, small, title: j.title });
+    await tell(j.text, 'en', '', { print, small, title: j.title }, Boolean(j.gentle));
   } catch (e) {
     lower();
     if (!gone()) sorry(e instanceof TypeError ? 'That did not get through. Say it, or type it' : e.message);

@@ -157,6 +157,8 @@ function makeRoom(box) {
   const inTheWay = top < b.bottom + 20 && top + p.offsetHeight > b.top && p.offsetLeft < b.right;
   p.style.translate = inTheWay ? `0 ${Math.ceil(b.bottom + 20 - top)}px` : '';
 }
+// it may come up in the middle of a sentence, and it gets taller when somebody writes on it
+new ResizeObserver(() => { if (!$('caption').hidden) makeRoom($('caption')); }).observe($('print'));
 
 function hint(kind) {
   const h = $('hint');

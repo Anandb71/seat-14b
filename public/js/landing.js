@@ -151,9 +151,9 @@ function liveLine() {
   const took = (word) => { const all = state.calls.filter((c) => c.what.includes(word)).map((c) => c.ms); return all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0; };
   const s = (ms) => `${(ms / 1000).toFixed(1)} s`;
   const spoken = state.calls.filter((c) => c.what.includes('performed')).length;
-  const [saw, heard, wrote, read, said] = ['Gemma 4 looked', 'Saaras', '105B wrote', 'Prism read them', 'performed'].map(took);
+  const [saw, heard, wrote, read, said] = ['Gemma 4 looked', 'Saaras', 'Gemma wrote', 'Prism read them', 'performed'].map(took); // these words have to be in the labels in talk.js
   $('l-live').hidden = !spoken;
-  $('l-live').textContent = spoken ? `Live tonight, made just for you: ${saw ? `your photo seen by Gemma in ${s(saw)}, ` : ''}${heard ? `heard by Saaras in ${s(heard)}, ` : ''}written by four models and picked by Prism in ${s(wrote + read)}, spoken by Sarvam in ${s(said)}.` : '';
+  $('l-live').textContent = spoken ? `Live tonight, made just for you: ${saw ? `your photo seen by Gemma in ${s(saw)}, ` : ''}${heard ? `heard by Saaras in ${s(heard)}, ` : ''}written by four models and picked by Prism and Clef in ${s(wrote + read)}, spoken by Sarvam in ${s(said)}.` : '';
 }
 
 const buttons = () => { put($('b-cal'), 'remind', 'Remind me nightly'); put($('b-night'), 'bed', 'Good night'); };
@@ -219,7 +219,7 @@ function recorder(sum, who) {
   ol.replaceChildren();
   const li = (html) => { const x = document.createElement('li'); x.innerHTML = html; ol.append(x); };
   const heard = sum.spoken.map((x) => `<q>${safe(who.lines[x.line].en || who.lines[x.line].text)}</q> ${WAYS[x.mood]}`).join(', ');
-  li(`${sum.alone ? 'You heard these recordings.' : 'Your breathing picked the recordings.'} ${heard}.${sum.breaths ? ` ${sum.calmBreaths} of your ${sum.breaths} breaths were calm ones.` : ''}`);
+  li(`${sum.alone ? 'You heard these recordings.' : 'Your breathing picked the recordings.'} ${heard}.${!sum.breaths ? '' : sum.winded ? ` You kept to the pace on ${sum.calmBreaths} of your ${sum.breaths} breaths.` : ` ${sum.calmBreaths} of your ${sum.breaths} breaths were calm ones.`}`); // after a workout the pace starts fast, so keeping to it is not calm yet
   for (const c of state.calls) {
     let note = '';
     if (c.note?.heard) note = ` It heard <q>${safe(c.note.heard)}</q>${/[.!?।]$/.test(c.note.heard) ? '' : '.'}`;
@@ -228,7 +228,7 @@ function recorder(sum, who) {
     if (c.note?.picked) note = ` <q>${safe(c.note.picked)}</q>${c.note.en ? ` In English: <q>${safe(c.note.en)}</q>` : ''}`;
     if (c.note?.saw) note = ` It saw: <q>${safe(c.note.saw)}</q>`;
     if (typeof c.note === 'string') note = ` ${safe(c.note)}.`;
-    li(`${safe(c.what)}: ${Math.round(c.ms)} ms.${note}`);
+    li(`${safe(c.what)}${c.ms ? `: ${Math.round(c.ms)} ms` : ''}.${note}`);
   }
   if (!state.calls.length) li('No live calls this time. Type or speak an answer on the next flight and this list will show every call and how long it took.');
 }
@@ -255,7 +255,7 @@ async function speakNote() {
     if (!blob || state.screen !== 'landed') return;
     b.textContent = 'One moment';
     const t0 = performance.now();
-    const r = await post('/api/note', { audio: await toBase64(blob) });
+    const r = await post('/api/note', { audio: await toBase64(blob), ...(state.sum?.winded && { worked: true }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
     if (j.mood === 'distress' || inTrouble(j.text)) { stopEverything(); return; }
@@ -297,7 +297,7 @@ export function landingButtons() {
 /** The last thing you said that got an answer, for the picture. */
 function lastWords() {
   const x = state.talk.filter((t) => t.keep && t.them).at(-1);
-  return x ? { quote: x.you.print ? '' : x.you.text, print: x.you.print, caption: x.you.title, answer: x.them.text } : {};
+  return x ? { quote: x.you.print ? '' : x.you.text, print: x.you.print, caption: x.you.title, answer: x.them.text, english: x.them.en } : {};
 }
 
 export const redrawChart = () => state.sum && chart($('chart'), state.sum, firstName());

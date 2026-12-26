@@ -244,7 +244,7 @@ body.nowords #caption { opacity: 0; }
 }
 details { margin-top: 13px; font-size: 12.5px; }
 summary { cursor: pointer; font-weight: 700; }
-#recorder ol { margin: 7px 0 0; padding: 0 0 0 20px; }
+#recorder ol { margin: 7px 0 0; padding: 0 0 0 30px; }
 #recorder li { margin: 0 0 5px; }
 #recorder q { font: 15px var(--hand); }
 

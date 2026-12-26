@@ -1,5 +1,6 @@
 // The language everybody speaks tonight, and how its words get onto the page: theirs first, the English small below.
 import { CAST, TONGUES, knows, learn, onPage } from './cast.js';
+import { keepWords } from './pack.js';
 import { state } from './state.js';
 
 const KEY = 'seat14b.tongue';
@@ -21,7 +22,9 @@ export function usual() {
 
 /** Fetches the words of a dub, once. Throws when they do not arrive. */
 export async function fetchWords(tongue) {
-  if (tongue && !knows(tongue)) learn(tongue, (await import(`./cast/tongues/${tongue}.js`)).default);
+  if (!tongue || knows(tongue)) return;
+  learn(tongue, (await import(`./cast/tongues/${tongue}.js`)).default);
+  keepWords(`/js/cast/tongues/${tongue}.js`);
 }
 
 /** From now on everybody speaks this. '' is each in their own language. */

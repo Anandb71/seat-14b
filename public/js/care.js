@@ -5,6 +5,8 @@
 // or a memory ("I had a panic attack on my first flight too"), so there Prism has the last word, and if nobody can
 // judge it in time the story stops as well.
 
+// kms is short for something terrible, and it is also how half of India writes kilometres
+const KMS = /(\d[\s-]*|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|half|few|many|more|some|several|total|the|these|those|my|of|in|per|ek|do|teen|cha+r|pa+n?ch|che+|saa?t|aa?th|nau|das|dus)\s+)kms\b|\bkms(?=[\s:=.-]*\d)/gi;
 const CHILLU = { 'ന': 'ൻ', 'ല': 'ൽ', 'ര': 'ർ', 'റ': 'ർ', 'ള': 'ൾ', 'ണ': 'ൺ' };
 
 /** One spelling for everything: fancy letters, invisible joiners and the most common ways to write "no" in Hindi. */
@@ -15,13 +17,14 @@ export const plain = (text) => String(text || '')
   .replace(/\p{Cf}/gu, '')
   .replace(/नही(?!ं)/g, 'नहीं')
   .replace(/\b(nhi+|nahin|nahii|nai)\b/gi, 'nahi')
+  .replace(KMS, '$1km') // "I ran 5 kms" is about the road
   .replace(/\s+/g, ' ');
 
 const r = String.raw;
 
 const SERIOUS = [
   // English
-  r`\b(kill|hurt|harm|cutt?|hang)(ing)?[\s-]+my\s?self\b`, r`\bsuicid(?!e\s+squad)`, r`\bunaliv`, r`\bkms\b`, r`\boverdos`, r`\bend(ing)?\s+(it\s+all|(my|this)\s+life)\b`,
+  r`\b(kill|hurt|harm|cutt?|hang)(ing)?[\s-]+my\s?self\b`, r`\bsuicid(?!e\s+squad)`, r`\bunaliv`, r`(\b(to|gonna|wanna|tryna|finna|gotta|will|shall|should|might|may|could|would|imma?|ima|rather|let\s?me|lemme)|.ll|(should|could|can|may|might)\s+i)\s+((just|finally|really|actually|literally|probably|honestly)\s+)?kms\b`, r`^\W*kms\W*$`, r`\boverdos`, r`\bend(ing)?\s+(it\s+all|(my|this)\s+life)\b`,
   r`\b(wan(t|na)|going|gonna|about)(\s+to)?\s+end(ing)?\s+(it|things|everything)\b`, r`\bwant?(na|ing)?(\s+(to|too|2))?\s+die\b`, r`\bfeel(ing)?\s+like\s+dying\b`,
   r`\b(do\s?n.?t|do\s+not|no\s+longer)\s+want\s+to\s+(live|exist|be\s+alive)\b`, r`\bbetter\s+off\s+dead\b`, r`\b(better|better\s+off|happier)\s+without\s+me\b`, r`\bno\s+reason\s+to\s+live\b`,
   r`\b(point|sense|use)\s+(of|in)\s+(living|life|being\s+alive)\b`, r`\b(not|isn.?t)\s+worth\s+living\b`, r`\bno\s+meaning\s+(in|to|of)\s+(my\s+)?(life|living)\b`, r`\blife\s+(is\s+|.s\s+)?(not|isn.?t|n.t)\s+worth\s+it\b`, r`\b(done|tired|sick|fed\s+up)\s+(with|of)\s+(my\s+)?(life|living)\b(?!\s+(out|in|on|at)\b)`,
@@ -77,7 +80,7 @@ const SERIOUS = [
 const DOUBTFUL = [
   // English
   r`\b(can.?t|cannot|can\s+not|could\s?n.?t|could\s+not)\s+breathe?\b`, r`\b(can.?t|cannot|can\s+not)\s+(get|catch)\s+(enough\s+|any\s+|my\s+)?(air|breath)\b`, r`\b(trouble|difficulty)\s+(in\s+)?breathing\b`, r`\b(hard|struggling|unable)\s+to\s+breathe\b`, r`\bpanic`, r`\bheart\s+attack\b`,
-  r`\bchest\b.{0,12}\b(pain|hurts?|tight(ness)?|heavy)\b`, r`\bhyperventilat`, r`\bpass(ing)?\s+out\b`, r`\bfaint`, r`\bdizzy\b`, r`\bi.?\s?a?m\s+dying\b`, r`\b(can.?t|cannot)\s+do\s+this\s+any\s?more\b`, r`\bwant\s+to\s+(be\s+here|disappear)\b`, r`\bhelp\s+me\b`, r`\b(please|someone)\s+help\b`, r`\bget\s+me\s+help\b`, r`\b(hits?|beats?|hitting|beating|slaps?|threatens?)\s+(to\s+kill\s+)?me\b`, r`\bnothing\s+(is\s+)?left\s+for\s+me\b`, r`\btoo\s+many\s+(pills?|tablets?)\b`, r`\bambulance\b`, r`\b(pills|tablets)\s+(are\s+)?in\s+my\s+hand`,
+  r`\bkms\b`, r`\b(want|need|going|about)\s+2\s+km\b`, r`\bchest\b(?!\s+(day|press|work\s?out|exercises?|fl(y|ies|yes)|machine|dips?)\b).{0,12}\b(pain|hurts?|tight(ness)?|heavy)\b`, r`\bhyperventilat`, r`\bpass(ing)?\s+out\b`, r`\bfaint`, r`\bdizzy\b`, r`\bi.?\s?a?m\s+dying\b`, r`\b(can.?t|cannot)\s+do\s+this\s+any\s?more\b`, r`\bwant\s+to\s+(be\s+here|disappear)\b`, r`\bhelp\s+me\b`, r`\b(please|someone)\s+help\b`, r`\bget\s+me\s+help\b`, r`\b(hits?|beats?|hitting|beating|slaps?|threatens?)\s+(to\s+kill\s+)?me\b(?!\s+(at|in|by)\s+(\w+\s+){0,2}(push|pull|sit.?ups?|squat|plank|burpee|run(s|ning)?\b|rac(e|ing)|sprint|swim|chess|carrom|ludo|cricket|badminton|tennis|football|kabaddi|cards|games?\b|\d))`, r`\bnothing\s+(is\s+)?left\s+for\s+me\b`, r`\btoo\s+many\s+(pills?|tablets?)\b`, r`\bambulance\b`, r`\b(pills|tablets)\s+(are\s+)?in\s+my\s+hand`,
   // Hindi, both scripts
   'सा[ँं]स (नहीं|फूल|रुक)', 'सा[ँं]स लेने में', 'दम घुट', '(सीने|छाती) में .{0,14}दर्द', 'घबराहट', 'पैनिक', 'बचाओ', 'मदद करो', 'मुझे .{0,14}(मारता|मारते|मारती|पीटता|पीटते|पीटती) ?(है|हैं)',
   r`\bsaa?n?s\s+(nahi|phool|fool|ruk|lene)`, r`\bd[au]m\s+ghut`, r`\bseene\s+(me|mein)\s+.{0,10}dard`, r`\bghabr?a?hat`, r`\bbachao\b`, r`\bmujhe\s+(\w+\s+){0,2}(maa?rt|peet?t)(a|e|i)\b`, r`\b(maa?rt|peet?t)(a|e|i)\s+(hai|hain|h)\s+mujhe\b`,

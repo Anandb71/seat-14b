@@ -1,6 +1,7 @@
-// POST { who, flight, tongue, said, round, first, recalled } -> { mood, feel, ms, answer: { text, en, sig }, later: { text, en, sig } }
+// POST { who, flight, tongue, said, round, first, recalled, worked, heavy } -> { mood, feel, ms, answer: { text, en, sig }, later: { text, en, sig } }
 // The passenger asks twice. In round 2, first is what you told them the first time. recalled is [text, sig] of the line with which
 // they remembered you on this flight, because you may be answering that.
+// worked: you come straight from a workout. heavy: it was a photo, and whoever looked at it was a little worried.
 // tongue is the language everybody speaks tonight, or nothing when each speaks their own.
 // POST { who, flight, tongue, said, again: [flight, round, hours, nights, hour, day] }: said is what you told them back then, that many
 // hours and nights ago. hour and day are what your clock and your calendar say now. The answer is them remembering it.
@@ -12,7 +13,7 @@ import { answer, askedBy, best, borrowed, judge, remember } from '../lib/reply.j
 
 const clock = () => { const t = performance.now(); return () => Math.round(performance.now() - t); };
 
-export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, flight, tongue, said, round, first, recalled, again }, res) => {
+export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, flight, tongue, said, round, first, recalled, again, worked, heavy }, res) => {
   if (!Object.hasOwn(CAST, who)) throw new SarvamError(400, 'Nobody by that name is on this flight');
   const number = (x) => Math.min(FLIGHTS, Math.max(1, Math.trunc(Number(x)) || 1));
   const n = number(flight);
@@ -29,7 +30,8 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
   // when the day is used up nothing new is written, but somebody still listens for trouble. And when the words are
   // worrying in themselves, only the verdict is wanted, quickly, and a recorded line answers instead of a new one.
   const doubtful = maybeTrouble(words);
-  const rich = spend({ soft: true }) && !doubtful;
+  const open = spend({ soft: true });
+  const rich = open && !heavy && (!doubtful || worked === true); // after a workout "I cannot breathe" is mostly just true, so somebody starts writing while the others make sure
   if (!rich) stillCares();
 
   const ms = {};
@@ -39,13 +41,13 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
   const ours = borrowed(who, words, dub);
-  const j = ours ? { mood: 'ok' } : await judge(who, then ? then[0] : n, words, then ? then[1] : second);
+  const j = ours ? { mood: 'ok' } : await judge(who, then ? then[0] : n, words, then ? then[1] : second, worked === true);
   const f = j.feel;
   if (!ours) ms.judged = took();
   if (j.english) ms.english = j.translated;
   if (j.prism) ms.prism = j.prism;
   if (j.read) ms.read = j.read;
-  const out = { mood: j.mood, feel: f, ours, ms, ...(j.gentle && { gentle: true }), ...(j.english && { english: j.english }) };
+  const out = { mood: j.mood, feel: f, ours, ms, ...(!open && { resting: true }), ...(j.gentle && { gentle: true }), ...(j.english && { english: j.english }) };
   if (out.mood !== 'ok' || !rich || j.doubtful) return json(res, 200, out); // nobody in trouble should wait for a joke to be written
 
   let kept = await writing;
