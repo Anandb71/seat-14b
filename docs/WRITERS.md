@@ -90,6 +90,23 @@ The new line was the better one for 37 of 40 visitors. The picked lines came fro
 
 `node scripts/measure.js writers` runs the forty visitors again and prints the lines. They will be different ones, because nobody writes the same line twice.
 
+## Words that do not exist
+
+A good joke with a wrong word in it is not a good joke. Late on 26 December, language readers (language models again, one or two for each language) went through 298 answers in ten Indian languages, without knowing who had written them, and marked every word that does not exist, is misspelled or means something else. My favourite is Murugan saying in Tamil that you are breathing along in his needle. He had wanted to say together.
+
+| Writer | Answers with a wrong word |
+|---|---|
+| DeepSeek V4.1 Flash | 4 of 44 |
+| Sarvam 105B | 11 of 104 |
+| Gemma 4 | 11 of 88 |
+| GLM 5.3 Flash | 13 of 62 |
+
+And the picked line had one more often than the others, 17 of 104 times, because the witty lines are the daring ones.
+
+Nobody finds these words alone. DeepSeek finds half of them, Prism a third, Sarvam 105B a third, and each of them also doubts lines that are fine. Two doubts about the same line are worth a lot more than one. So while Prism and Clef vote, DeepSeek and Sarvam 105B read all the lines once more, only for the words, and Prism gets two questions more. Together that gives a probability, and it counts against the line. It is no veto: a line that is much better than the others may still win with one doubt on it. On the same 104 rounds, weighed on four fifths of them and tried on the rest, the picked line had a wrong word 10 times instead of 17. On our server in Mumbai it costs a few hundredths of a second most of the time, and sometimes half a second.
+
+In the Indian languages one of the two tries of GLM 5.3 Flash went to DeepSeek V4.1 Flash. English is not checked for words at all.
+
 ## What to know before trusting this
 
 * The readers were two runs of the same language model, reading and not listening. They agree with each other nearly perfectly (r = 0.96), so count them as one reader. No person has scored these lines yet.

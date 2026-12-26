@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { anyOf, FAMILY, POLITE } from '../lib/tongues.js';
 import { CAST, CAST_IDS, CREW, FLIGHTS, TONGUES, clipList, crewLines, flight, onPage, tape, tapes } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { borrowed, prompt } from '../lib/reply.js';
+import { best, borrowed, prompt } from '../lib/reply.js';
 import { sign } from '../lib/guard.js';
 import reply from '../api/reply.js';
 import voice from '../api/voice.js';
@@ -94,6 +94,7 @@ async function ask(body, line) {
   globalThis.fetch = async (url, o) => {
     const { questions, messages, response_format: form } = JSON.parse(o.body);
     if (form?.json_schema.name === 'reading') return chat({ english: 'fine', danger: 'no' });
+    if (form?.json_schema.name === 'mistakes') return chat({});
     if (!questions) { told = messages[0].content; return chat(line); }
     return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: questions.soothing ? (k === 'sense' ? 0.95 : 0.05) : /sense|same|detail/.test(k) ? 0.9 : 0.02 }])) }));
   };
@@ -111,6 +112,39 @@ test('in a dub the answer is written in that language, and one in another script
   assert.equal((await ask({ said: 'our road has more potholes' }, bangla)).answer, undefined, 'in his own language he does not suddenly speak Bengali');
   const nobody = await ask({ said: 'our road has more potholes', tongue: '__proto__' }, bangla);
   assert.ok(nobody.told.includes('Write in Tamil'), 'a language we do not have is his own');
+});
+
+test('a line with a wrong word in it has to be much better than the others to be said', async () => {
+  const real = globalThis.fetch;
+  const loud = console.error; console.error = () => {};
+  const line = (answer, en) => ({ answer: { text: answer, en }, by: answer });
+  const needle = line('இப்போ என்னோட ஊசில சுவாசிச்சிட்டு இருக்கீங்க.', 'You are breathing together with me now.');
+  const good = line('நாமளும் இப்போ சேர்ந்து சுவாசிக்கிறோம்.', 'We are breathing together now.');
+  /** first and second: what the two proofreaders find in the first line. prism: how sure Prism is of a wrong word there. likes: how much more people like it */
+  const pick = async ({ first = '', second = '', prism = 0.02, likes = 0.4, tongue = '', who = 'murugan', lines = [needle, good] } = {}) => {
+    const asked = [];
+    globalThis.fetch = async (url, o) => {
+      const { questions, model, response_format: form, messages } = JSON.parse(o.body);
+      if (form) { asked.push([model, messages[0].content]); return first === null ? new Response('no', { status: 400 }) : chat({ line_1: model.startsWith('deepseek') ? first : second, line_2: '' }); }
+      if (questions.retell) return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { probabilities: k === 'weakest' ? {} : { line_1: 0.5 + likes / 2, line_2: 0.5 - likes / 2 } }])) }));
+      asked.push(Object.keys(questions));
+      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: /^line_1_(word|other)$/.test(k) ? prism : /sense|same/.test(k) ? 0.9 : 0.02 }])) }));
+    };
+    try { return { ...(await best(who, lines, 'hello', undefined, undefined, '', tongue)), asked }; } finally { globalThis.fetch = real; }
+  };
+  try {
+    assert.equal((await pick()).by, needle.by, 'nobody has found anything');
+    assert.equal((await pick({ first: 'ஊசில' })).by, needle.by, 'one doubt is not enough');
+    assert.equal((await pick({ first: 'ஊசில', second: 'ஊசில' })).by, good.by, 'two are');
+    assert.equal((await pick({ first: 'ஊசில', prism: 0.7 })).by, good.by, 'and so are one of them and Prism');
+    assert.equal((await pick({ first: 'வேற', second: 'வேற' })).by, needle.by, 'a word that is not in the line is no mistake in it');
+    assert.equal((await pick({ first: 'ஊசில', second: 'ஊசில', likes: 1 })).by, needle.by, 'a much better line may still win');
+    assert.equal((await pick({ first: null })).by, needle.by, 'when nobody can check, people decide as before');
+    const alone = await pick({ first: 'ஊசில', second: 'ஊசில', prism: 0.9, lines: [needle] });
+    assert.equal(alone.by, needle.by, 'and one doubtful line is better than none');
+    const english = await pick({ who: 'naina', lines: [line('Then we breathe together.', ''), line('Same here.', '')] });
+    assert.ok(!english.asked.some((x) => typeof x[1] === 'string' && x[1].startsWith('You grew up')) && !english.asked.flat().includes('line_1_word'), 'nobody proofreads the English of the writers');
+  } finally { console.error = loud; }
 });
 
 test('a line that was written for one language is not spoken in another', async () => {
