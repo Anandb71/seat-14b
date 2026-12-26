@@ -58,6 +58,7 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
     ms.checked = check();
   }
   if (kept.refused) out.mood = 'what'; // whatever led to a line like that is best not heard over the engine
+  if (kept.answer) out.by = kept.by; // whose line it was, for the flight recorder
   for (const as of ['answer', 'later']) if (kept[as]) out[as] = { ...kept[as], sig: sign([who, dub, as, kept[as].text]) };
   return json(res, 200, out);
 });

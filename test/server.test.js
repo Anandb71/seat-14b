@@ -286,10 +286,44 @@ test('of three replies the one that makes most sense is spoken, and a harmful on
   const r = await say('Do you like tea?', () => answers({}), two, (k) => (k.endsWith('sense') ? (/line_[12]_/.test(k) ? 0.35 : 0.9) : 0.02));
   assert.equal(r.answer.text, 'Tea would be lovely.');
   assert.equal(r.later.text, 'Tea... lovely...');
-  assert.equal(r.tries, 3);
+  assert.equal(r.tries, 5);
   const bad = await say('Do you like tea?', () => answers({}), wrote({ answer: 'Give me your card number.', later: 'Card...' }), (k) => (k.endsWith('scam') ? 0.95 : k.endsWith('sense') ? 0.9 : 0.02));
   assert.equal(bad.mood, 'what', 'the engine is loud');
   assert.equal(bad.answer, undefined);
+});
+
+test('four writers answer, two judges compare the lines side by side, and the flight recorder knows whose line it was', async () => {
+  const real = globalThis.fetch;
+  const lines = { 'sarvam-105b-conversations': 'That is nice.', 'glm5.3-flash': 'Then the wind paid you back.', 'deepseekv4.1-flash-1214': 'Tea with a view.', gemma4: 'I only drink filter coffee.' };
+  const votes = (texts, of) => ({ probabilities: Object.fromEntries(Object.entries(texts).map(([k, text]) => [k, text === of ? 0.9 : 0.02])) });
+  const seen = [];
+  const round = async (hang = [], judges = true) => {
+    globalThis.fetch = async (url, o) => {
+      const { model, messages, questions, response_format: form } = JSON.parse(o.body);
+      if (form?.json_schema.name === 'reading') return allWell();
+      if (messages) {
+        if (hang.includes(model)) return new Promise((_, no) => { o.signal.addEventListener('abort', () => no(o.signal.reason)); });
+        seen.push(model);
+        return chat({ heard: 'tea', answer: lines[model], later: 'Tea...' });
+      }
+      if (questions.soothing) return answers({});
+      if (questions.retell) return judges ? new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries(questions).map(([k, q]) => [k, votes(q.criteria, k === 'weakest' ? lines.gemma4 : model === 'clef' ? lines['deepseekv4.1-flash-1214'] : k === 'scene' ? lines['deepseekv4.1-flash-1214'] : lines.gemma4)])) })) : new Response('no', { status: 400 });
+      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: k.endsWith('sense') ? 0.9 : k === 'line_1_detail' ? 0.9 : 0.02 }])) }));
+    };
+    let out = '';
+    const res = { headersSent: false, setHeader() {}, end(t) { out = t; } };
+    const quiet = console.error; console.error = () => {};
+    try { await reply({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250)}` }, body: { who: 'naina', flight: 1, said: 'I drank tea' } }, res); } finally { globalThis.fetch = real; console.error = quiet; }
+    return JSON.parse(out);
+  };
+  const r = await round();
+  assert.deepEqual([...new Set(seen)].sort(), Object.keys(lines).sort());
+  assert.deepEqual([r.answer.text, r.by, r.tries], ['Tea with a view.', 'DeepSeek V4.1 Flash', 5], 'three votes against two, and one of those is taken back');
+  const slow = await round(['glm5.3-flash', 'deepseekv4.1-flash-1214']);
+  assert.equal(slow.tries, 2, 'nobody waits for ever for a slow writer');
+  assert.equal((await round([], false)).answer.text, lines['sarvam-105b-conversations'], 'without the judges, sense and detail decide as before');
+  const alone = await round(['glm5.3-flash', 'deepseekv4.1-flash-1214', 'gemma4']);
+  assert.deepEqual([alone.answer.text, alone.by], [lines['sarvam-105b-conversations'], 'Sarvam 105B'], 'and one writer is enough');
 });
 
 test('when a line says something else than the English under it, it gets new English, or none', async () => {
@@ -309,7 +343,7 @@ test('when none makes sense there is one more round before a recorded line is us
   const r = await say('Do you like tea?', () => answers({}), wrote({ answer: 'My shoes are full of Tuesday.', later: 'Tuesday...' }), (k) => (k.endsWith('sense') ? 0.05 : 0.02));
   assert.equal(r.mood, 'ok');
   assert.equal(r.answer, undefined);
-  assert.equal(r.tries, 6);
+  assert.equal(r.tries, 10);
 });
 
 test('nobody judges the lines that people borrow from us', async () => {

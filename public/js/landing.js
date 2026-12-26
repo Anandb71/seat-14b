@@ -148,7 +148,7 @@ function liveLine() {
   const spoken = state.calls.filter((c) => c.what.includes('performed')).length;
   const [heard, wrote, read, said] = ['Saaras', '105B wrote', 'Prism read them', 'performed'].map(took);
   $('l-live').hidden = !spoken;
-  $('l-live').textContent = spoken ? `Live tonight, made just for you: ${heard ? `heard by Saaras in ${s(heard)}, ` : ''}written by Sarvam 105B and picked by Prism in ${s(wrote + read)}, spoken by Sarvam in ${s(said)}.` : '';
+  $('l-live').textContent = spoken ? `Live tonight, made just for you: ${heard ? `heard by Saaras in ${s(heard)}, ` : ''}written by four models and picked by Prism in ${s(wrote + read)}, spoken by Sarvam in ${s(said)}.` : '';
 }
 
 const buttons = () => { put($('b-cal'), 'remind', 'Remind me nightly'); put($('b-night'), 'bed', 'Good night'); };
