@@ -29,12 +29,16 @@ export function arcWords(log, now = Date.now(), { words = () => '', lang } = {})
   return `${flown} of ${ALL} flown. One a night, and the last one lands on ${longDay(last)}. If you miss a night, nothing is lost.`;
 }
 
+// Chrome knows the days and months of every language on board, except in Odia and Punjabi
+const OURS = {
+  or: ['ରବିବାର ସୋମବାର ମଙ୍ଗଳବାର ବୁଧବାର ଗୁରୁବାର ଶୁକ୍ରବାର ଶନିବାର', 'ଜାନୁଆରୀ ଫେବୃଆରୀ ମାର୍ଚ୍ଚ ଅପ୍ରେଲ ମଇ ଜୁନ ଜୁଲାଇ ଅଗଷ୍ଟ ସେପ୍ଟେମ୍ବର ଅକ୍ଟୋବର ନଭେମ୍ବର ଡିସେମ୍ବର'],
+  pa: ['ਐਤਵਾਰ ਸੋਮਵਾਰ ਮੰਗਲਵਾਰ ਬੁੱਧਵਾਰ ਵੀਰਵਾਰ ਸ਼ੁੱਕਰਵਾਰ ਸ਼ਨਿੱਚਰਵਾਰ', 'ਜਨਵਰੀ ਫ਼ਰਵਰੀ ਮਾਰਚ ਅਪ੍ਰੈਲ ਮਈ ਜੂਨ ਜੁਲਾਈ ਅਗਸਤ ਸਤੰਬਰ ਅਕਤੂਬਰ ਨਵੰਬਰ ਦਸੰਬਰ'],
+};
+const ours = (lang, which, n) => OURS[lang.slice(0, 2)]?.[which].split(' ')[n];
 /** 6 January */
-export const shortDay = (date, lang = 'en-IN') => (/^or/.test(lang) ? `${date.getDate()} ${ODIA[1][date.getMonth()]}` : date.toLocaleDateString(lang, { day: 'numeric', month: 'long', numberingSystem: 'latn' }));
+export const shortDay = (date, lang = 'en-IN') => { const month = ours(lang, 1, date.getMonth()); return month ? `${date.getDate()} ${month}` : date.toLocaleDateString(lang, { day: 'numeric', month: 'long', numberingSystem: 'latn' }); };
 /** Tuesday, 6 January */
-export const longDay = (date, lang = 'en-IN') => (/^or/.test(lang) ? `${ODIA[0][date.getDay()]}, ${shortDay(date, lang)}` : date.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', numberingSystem: 'latn' }));
-// Chrome knows the days and months of every language on board, except in Odia
-const ODIA = ['ରବିବାର ସୋମବାର ମଙ୍ଗଳବାର ବୁଧବାର ଗୁରୁବାର ଶୁକ୍ରବାର ଶନିବାର', 'ଜାନୁଆରୀ ଫେବୃଆରୀ ମାର୍ଚ୍ଚ ଅପ୍ରେଲ ମଇ ଜୁନ ଜୁଲାଇ ଅଗଷ୍ଟ ସେପ୍ଟେମ୍ବର ଅକ୍ଟୋବର ନଭେମ୍ବର ଡିସେମ୍ବର'].map((s) => s.split(' '));
+export const longDay = (date, lang = 'en-IN') => { const day = ours(lang, 0, date.getDay()); return day ? `${day}, ${shortDay(date, lang)}` : date.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', numberingSystem: 'latn' }); };
 
 // where these airports really are, in degrees north and east, and on which side their three letters fit
 const PLACES = { DEL: [28.57, 77.1, 0, -9], LKO: [26.76, 80.88, 0, -9], JAI: [26.82, 75.8, -1, 4], BDQ: [22.33, 73.22, -1, 4], BOM: [19.09, 72.87, 0, 18], BLR: [13.2, 77.71, 1, 4], COK: [10.15, 76.4, -1, 4], IXM: [9.83, 78.09, 1, 4] };

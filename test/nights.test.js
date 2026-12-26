@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL, arc, arcWords, longDay, twelve, unflown } from '../public/js/nights.js';
+import { ALL, arc, arcWords, longDay, shortDay, twelve, unflown } from '../public/js/nights.js';
 import { nights, tonight } from '../public/js/log.js';
 import { CAST_IDS, FLIGHTS } from '../public/js/cast.js';
 
@@ -25,6 +25,16 @@ test('one a night, and the evening on which the last one lands', () => {
   assert.equal(arc([three], evening(25)).flown, 0);
   assert.match(arcWords(debut, evening(25)), /^1 of 12 flown\. One a night, and the last one lands on Tuesday,? 5 January\./);
   assert.match(longDay(new Date(2027, 0, 5)), /Tuesday/);
+});
+
+test('no browser has to know the days and months in Odia and Punjabi', () => {
+  const [months, days] = [new Set(), new Set()];
+  for (const [lang, letters] of [['or-IN', /^[\u0B00-\u0B7F]+$/], ['pa-IN', /^[\u0A00-\u0A7F]+$/]]) {
+    for (let n = 0; n < 12; n++) { const [day, month] = shortDay(new Date(2027, n, 6), lang).split(' '); assert.equal(day, '6'); assert.match(month, letters); months.add(month); }
+    for (let n = 1; n < 8; n++) { const day = longDay(new Date(2027, 0, n), lang).split(', ')[0]; assert.match(day, letters); days.add(day); }
+  }
+  assert.deepEqual([months.size, days.size], [24, 14]);
+  assert.equal(longDay(new Date(2027, 0, 6), 'pa-IN'), 'ਬੁੱਧਵਾਰ, 6 ਜਨਵਰੀ');
 });
 
 test('twenty past midnight still belongs to the evening before', () => {

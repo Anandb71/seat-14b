@@ -238,9 +238,9 @@ body.nowords #caption { opacity: 0; }
 .boxes i.flown { color: var(--paper); background: var(--blue); border-color: var(--blue); }
 .boxes i.now { background: var(--red); border-color: var(--red); }
 .nights p { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12.5px; color: #4e4537; }
-#felt { border: 0; margin: 11px 0 0; padding: 10px 0 0; border-top: 2px dashed #a9997c; display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; min-width: 0; }
+#felt { border: 0; margin: 11px 0 0; padding: 10px 0 0; border-top: 2px dashed #a9997c; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; min-width: 0; }
 #felt legend { float: left; width: 100%; grid-column: 1 / -1; padding: 0; margin: 0 0 6px; }
-#felt button { font: 12px/1.2 var(--print); display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 2px solid #a9997c; border-radius: 6px 8px 5px 7px; padding: 6px 2px 7px; cursor: pointer; }
+#felt button { font: 12px/1.2 var(--print); display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 2px solid #a9997c; border-radius: 6px 8px 5px 7px; padding: 6px 2px 7px; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
 #felt button:hover { background: var(--paper2); }
 #felt button[aria-pressed=true] { border-color: var(--ink); background: #fffaf0; font-weight: 700; }
 #felt canvas { width: 64px; max-width: 100%; height: 34px; }
@@ -302,7 +302,7 @@ dialog h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; }
 #h-local { margin: 0 0 10px; font-size: 19px; line-height: 1.35; }
 #h-body { max-height: calc(100dvh - 320px); overflow: auto; margin: 0 -10px 12px 0; padding-right: 10px; } /* the numbers to call stay in sight on the smallest phone */
 #h-body a { display: inline-block; padding: 6px 4px; margin: -6px 0; font-weight: 700; }
-#help .go, #help .box { display: block; text-align: center; text-decoration: none; margin: 0 0 9px; }
+#help .go, #help .box { display: block; text-align: center; text-decoration: none; margin: 0 0 9px; text-wrap: balance; }
 #help .box { font: 700 14px/1 var(--print); color: var(--ink); border: 2px solid var(--ink); border-radius: 5px 7px 6px 8px; padding: 13px 12px; }
 #help .after { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; }
 #help .link { padding: 10px 8px 2px; color: #4e4537; text-underline-offset: 4px; }
@@ -343,6 +343,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #ask.brief #ask-how { margin: 3px 0 0; font: 15.5px/1.3 var(--hand); letter-spacing: 0; text-transform: none; }
   #ask.brief #ask-how .theirs { font-size: 15.5px; }
   :is(#ask-how, #ask-or, #b-ways, #l-title, #l-pace, #l-next, #felt, .acts) .theirs + small { display: none; }
+  #felt:has(:lang(ml)) { grid-template-columns: 1fr 1fr; } /* one Malayalam word can be as long as four English ones */
   #note .own { flex-wrap: wrap; }
   #note input { order: -1; flex: 1 1 100%; } /* a line of its own, or its hint does not fit */
   #note .own button { flex: 1; min-height: 44px; }
@@ -447,7 +448,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #ticket dt { font-size: 10px; letter-spacing: 0; }
   #ticket dd { font-size: 13px; white-space: nowrap; }
   #mast .letters i { display: none; }
-  #help .go { font-size: 15px; white-space: nowrap; }
+  #help .go { font-size: 15px; padding-inline: 10px; }
 }
 /* fingers are wider than pointers. The drawn boxes stay small, the space that listens is bigger */
 @media (pointer: coarse) {
