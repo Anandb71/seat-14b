@@ -45,6 +45,7 @@ function paceLine(sum, name, who) {
   const pace = (cooled(sum) ? `You came in at ${first} breaths a minute and landed at ${last}.` : words.startsWith('a steady') ? `Your pace: ${words} breaths a minute.` : `Your pace: ${first} breaths a minute at first, ${last} by the end.`) + slow;
   if (sum.passengerAsleep) return pace;
   if (cooled(sum)) return `${pace} A few more slow ones, and ${name} would have slept too.`;
+  if (sum.winded) return `${pace} After a workout ${name} comes down as far as you do. Let the ${touch() ? 'water' : 'bar'} lead, it is never much slower than you.`;
   if (sum.usual < CALM) return `${pace} That is about ${Math.round(sum.usual)} seconds for each breath, and ${name} settles at around seven. No hurry.`;
   const quick = sum.cycles.filter((x) => x.total < CALM).length; // only blame quick breaths when there were some
   return `${pace} ${quick > 1 ? `A few quick ones kept ${name} up. It happens.` : `A longer breath out is what settles ${name}.`}`;
@@ -225,7 +226,7 @@ function recorder(sum, who) {
   ol.replaceChildren();
   const li = (html) => { const x = document.createElement('li'); x.innerHTML = html; ol.append(x); };
   const heard = sum.spoken.map((x) => `<q>${safe(who.lines[x.line].en || who.lines[x.line].text)}</q> ${WAYS[x.mood]}`).join(', ');
-  li(`${sum.alone ? 'You heard these recordings.' : 'Your breathing picked the recordings.'} ${heard}.${!sum.breaths ? '' : sum.winded ? ` You kept to the pace on ${sum.calmBreaths} of your ${sum.breaths} breaths.` : ` ${sum.calmBreaths} of your ${sum.breaths} breaths were calm ones.`}`); // after a workout the pace starts fast, so keeping to it is not calm yet
+  li(`${sum.alone ? 'You heard these recordings.' : 'Your breathing picked the recordings.'} ${heard}.${!sum.breaths ? '' : sum.winded ? ` On ${sum.calmBreaths} of your ${sum.breaths} breaths you kept your pace or got slower.` : ` ${sum.calmBreaths} of your ${sum.breaths} breaths were calm ones.`}`); // after a workout nobody has to be slow, only slower
   for (const c of state.calls) {
     let note = '';
     if (c.note?.heard) note = ` It heard <q>${safe(c.note.heard)}</q>${/[.!?।]$/.test(c.note.heard) ? '' : '.'}`;

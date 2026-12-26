@@ -44,7 +44,7 @@ Whether that brings people back is the bet. I have not tested it yet, and the ap
 ## Try it
 
 1. **Half a minute.** Open [the link](https://seat-14b.vercel.app) with the sound on and take *Three breaths* under the big button. Hold for four seconds, let go for five. Murugan says one sentence on every breath out: shaking, then plain, then whispering.
-2. **After a workout.** Do twenty squats, then take the red button, *I just worked out*. It starts as fast as you are really breathing and gets a little slower with every breath. The card at the end says where you came in and where you landed.
+2. **After a workout.** Do twenty squats, then take the red button, *I just worked out*. The water you breathe with starts fast, and after every breath it is a little slower than you are, never much. When you cannot follow, it waits. The card at the end says where you came in and where you landed.
 3. **A whole flight.** When he asks you something, speak or type in English or any of the 22 Indian languages that Saaras knows. Try `my grandmother made two samosas and one is for you`, or in Bengali `আমার মা ইলিশ মাছ রান্না করে বসে আছে` (my mother has cooked hilsa and is waiting).
 4. **Show him something.** *Show a photo* takes your dinner, your medal, the display of the treadmill or a page of your handwriting. It turns into an ink drawing in your hand, and he says what he thinks of it. [Fifteen seconds of it](https://seat-14b.vercel.app/film/alive.mp4).
 5. **In another language.** Everybody [in Bengali](https://seat-14b.vercel.app/?speak=bn), [in Marathi](https://seat-14b.vercel.app/?speak=mr) or [in Telugu](https://seat-14b.vercel.app/?speak=te).
@@ -123,7 +123,7 @@ cd seat-14b
 npm start
 ```
 
-Open http://localhost:1414 and take your seat. The flights work without a key. For live answers put a Sarvam key into `.env`, see [.env.example](.env.example). `npm test` flies whole flights in fake time. How to record your own passengers and put up your own copy is in [STUDIO.md](docs/STUDIO.md).
+Open http://localhost:1414 and take your seat. The flights work without a key. For live answers put a Sarvam key into `.env`, see [.env.example](.env.example). `npm test` flies whole flights in fake time, and GitHub does it after every push: [![tests](https://github.com/Anandb71/seat-14b/actions/workflows/tests.yml/badge.svg)](https://github.com/Anandb71/seat-14b/actions/workflows/tests.yml) How to record your own passengers and put up your own copy is in [STUDIO.md](docs/STUDIO.md).
 
 ## Sources
 

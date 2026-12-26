@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Director, moodFor, START_FEAR } from '../public/js/director.js';
 import { CAST_IDS, FLIGHTS, clipList, flight } from '../public/js/cast.js';
-import { GUIDE, LADDER, cooling, judge } from '../public/js/breath.js';
+import { Descent } from '../public/js/breath.js';
 
 /** Fly a whole flight in fake time. pilot(t, d, state) returns true while the user is holding. */
-function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime, winded, hello }) {
+function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime, winded, soon, hello }) {
   const log = [];
   let ask = false;
   const f = flight(who, n);
@@ -18,6 +18,7 @@ function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk
     long,
     short,
     winded,
+    soon,
     hello,
     on: {
       say: (clip, m) => log.push({ t: d.t, clip, line: m.line, phase: d.breath.phase, stage: d.stage, fear: d.fear }),
@@ -247,8 +248,8 @@ test('the question waits for somebody who keeps breathing, and the story does no
     const { d, log, spoken } = fly({ who, pilot: (t) => t > 9 && (t - 9) % 8 < 3.5 });
     const opened = log.find((l) => l.event === 'ask' && l.open).t;
     const closed = log.find((l) => l.event === 'ask' && !l.open).t;
-    assert.ok(closed - opened >= 18, `${who}: the question was open for ${(closed - opened).toFixed(1)}s`);
-    assert.ok(spoken.findIndex((x) => x.line === 'hm') < spoken.findIndex((x) => x.line === 'quiet'), 'they wait a breath before they give up');
+    assert.ok(closed - opened >= 12 && closed - opened < 15, `${who}: the question was open for ${(closed - opened).toFixed(1)}s`);
+    assert.ok(spoken.findIndex((x) => x.line === 'quiet') < spoken.findIndex((x) => x.line === 'hm'), 'the first time they say that silence is fine, the second time they only wait');
     const times = spoken.filter((x) => x.stage === 'breathing').map((x) => x.t);
     for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] < 8.6, `${who}: ${(times[i] - times[i - 1]).toFixed(1)}s of silence`);
     assert.equal(d.summary().passengerAsleep, true);
@@ -436,18 +437,64 @@ test('whoever comes from a workout may start fast, is never told off for it, and
   for (const [i, x] of spoken.entries()) if (i > 2 && x.t < 60) assert.ok(x.t - spoken[i - 1].t > 4, `${x.line} came too soon after ${spoken[i - 1].line}`);
 });
 
+test('whoever breathes at once after a workout hears about it on the first breath out, and not nine seconds later', () => {
+  for (const [n, hello, first] of [[1, ['open', 'ran', 'slow'], ['ran', 'slow']], [3, ['open', 'ran', 'pride', 'copy'], ['ran', 'copy']]]) {
+    const { spoken } = coolDown((k) => Math.min(7.5, 1.9 + k * 0.42), { n, hello, from: 0.6 });
+    assert.deepEqual(spoken.slice(0, 2).map((x) => x.line), first);
+    assert.ok(spoken[0].t < 2.5 && spoken[1].t < 6, `${spoken[0].t} and ${spoken[1].t}`);
+    for (const x of spoken.slice(0, 2)) assert.equal(x.phase, 'out');
+  }
+});
+
+test('a phone says at once how it works, a laptop after the first sentence', () => {
+  const at = (soon, o) => fly({ soon, limit: 9, ...o }).log.find((l) => l.event === 'hint').t;
+  assert.ok(at(true) < 0.6 && at(true, { short: true }) < 0.6 && at(false) > 3);
+});
+
 test('a cool down that never gets slower is not called one', () => {
   const { d, spoken } = coolDown(() => 2);
   assert.equal(d.summary().passengerAsleep, false);
   assert.ok(spoken.some((x) => /^fast/.test(x.line)), 'after the first minute somebody says so');
 });
 
-test('the pace that counts as slow rises with every breath after a workout, and is the usual one for everybody else', () => {
-  assert.equal(judge({ in: 1, out: 1.2, total: 2.2 }), 'rushed');
-  assert.equal(judge({ in: 1, out: 1.2, total: 2.2 }, cooling(0)), 'calm');
-  assert.equal(judge({ in: 1, out: 1.2, total: 2.2 }, cooling(LADDER)), 'rushed');
-  assert.deepEqual(cooling(LADDER + 5), GUIDE);
-  for (let k = 1; k <= LADDER; k++) assert.ok(cooling(k).in > cooling(k - 1).in && cooling(k).out > cooling(k - 1).out);
+/** Somebody gets their breath back: from so many breaths a minute down to so many, half of the way in `half` seconds, and no two breaths alike. */
+function recovery(from, to, half, seed) {
+  let s = seed;
+  const wobble = () => 1 + 0.25 * ((s = (s * 16807) % 2147483647) / 2147483647 - 0.5);
+  let [begin, end] = [0, 5];
+  let total = 0;
+  return fly({ winded: true, hello: ['open', 'ran', 'slow'], onAsk: (d, t) => d.answer({ line: 'kind' }, t), pilot: (t) => {
+    if (t < 5) return false;
+    if (t >= end) { total = (60 / (to + (from - to) * 0.5 ** ((t - 5) / half))) * wobble(); begin = end; end += total; }
+    return t - begin < total * 0.42;
+  } });
+}
+
+test('whoever gets their breath back after a workout gets them to sleep, in ninety six different ways, and is never told off', () => {
+  for (const from of [24, 28, 32, 38]) for (const to of [8, 10, 12, 14]) for (const half of [20, 35, 50]) for (const seed of [3, 11]) {
+    const { d, spoken } = recovery(from, to, half, seed);
+    const s = d.summary();
+    const who = `from ${from} to ${to}, half of it in ${half} seconds`;
+    assert.ok(s.passengerAsleep, `${who}: still awake`);
+    assert.ok(!spoken.some((x) => /^fast/.test(x.line)), `${who}: told off`);
+    assert.ok(s.seconds > 80 && s.seconds < 160, `${who}: ${s.seconds} s`);
+  }
+});
+
+test('after a workout the water is always a little slower than you, and it waits when you cannot follow', () => {
+  const water = new Descent();
+  let mine = 2.2;
+  for (let k = 0; k < 24; k++) {
+    const before = water.water;
+    water.add(mine);
+    assert.ok(water.water <= before * 1.18 + 1e-9, 'never much slower than the breath before');
+    mine = water.water; // you do what the water does
+  }
+  assert.ok(water.water === 8 && water.down === 1, 'and in the end it is the same pace as for everybody');
+  const tired = new Descent();
+  for (let k = 0; k < 40; k++) assert.equal(tired.add(2.2), 'calm', 'nobody has to be slow, only not faster than before');
+  assert.ok(tired.water < 2.2 * 1.16 && tired.down === 0, 'but as fast as you came is not down');
+  assert.equal(tired.add(1.2), 'rushed');
 });
 
 test('after the help card the flight goes on where it was, and never from the middle of a breath', () => {

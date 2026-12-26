@@ -4,10 +4,6 @@
 
 export const GUIDE = { in: 3.5, out: 4.5 }; // seven and a half breaths a minute, easy for most people
 export const LONGEST_IN = 6; // nobody is asked to hold their breath
-/** Straight from a workout nobody can breathe that slowly. So the hand begins near where you are, and every breath may be a
- *  little longer than the one before. After fourteen of them, a bit over a minute, it is the same pace as for everybody. */
-export const LADDER = 14;
-export const cooling = (breaths) => { const k = Math.min(1, breaths / LADDER); return { in: 1.2 + (GUIDE.in - 1.2) * k, out: 1.4 + (GUIDE.out - 1.4) * k }; };
 export const CALM = 5.8; // seconds for a whole breath, about ten a minute. An ordinary adult takes twelve to twenty
 
 export class Breath {
@@ -67,6 +63,45 @@ export class Breath {
   /** The breaths a person really made. Anything slower than five a minute was a pause, not a breath. */
   own() {
     return this.cycles.filter((x) => x.byHand && x.total > 1 && x.total < 12.5);
+  }
+}
+
+const WHOLE = GUIDE.in + GUIDE.out;
+const between = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/**
+ * Straight from a workout nobody can breathe that slowly, and nobody is told off for it. The water begins near where you are,
+ * and after every breath it is a little slower than you, never much: it leads, and it waits when you cannot follow.
+ * What counts is not how slow you are but how far you have come down.
+ */
+export class Descent {
+  constructor() {
+    this.water = 2.6; // seconds for the next breath
+    this.came = []; // your first two breaths: this is how you came in
+    this.now = null; // how long your breaths are at the moment
+  }
+
+  get guide() {
+    return { in: (this.water * GUIDE.in) / WHOLE, out: (this.water * GUIDE.out) / WHOLE };
+  }
+
+  /** A breath is over. What kind was it, next to the ones just before? */
+  add(total) {
+    if (total <= 1) return 'rushed'; // that was a tap
+    if (total > 12.5) return 'calm'; // and that a pause
+    const before = this.now ?? total;
+    if (this.came.length < 2) this.came.push(total);
+    this.now = (before + total) / 2;
+    this.water = between(this.now * 1.15, 1.9, Math.min(this.water * 1.18, WHOLE));
+    return total >= CALM || total >= before * 0.85 ? 'calm' : total >= before * 0.65 ? 'middling' : 'rushed';
+  }
+
+  /** 0: as fast as you came in. 1: about a third slower, or as slow as anybody who sits around. */
+  get down() {
+    if (!this.came.length) return 0;
+    const first = this.came.reduce((a, b) => a + b) / this.came.length;
+    const goal = between(first * 1.6, 3.4, 4.6);
+    return first >= goal ? 1 : between((this.now - first) / (goal - first), 0, 1);
   }
 }
 

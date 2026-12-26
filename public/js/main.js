@@ -71,6 +71,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
     belly: feel?.belly,
     short: state.short,
     winded: state.winded,
+    soon: wet(),
     hello,
     fear: $('s-calm').checked ? Math.min(f.fear, 58) : state.short ? START_FEAR : f.fear,
     listen: !feel && $('s-listen').checked,
@@ -162,32 +163,41 @@ function makeRoom(box) {
 // it may come up in the middle of a sentence, and it gets taller when somebody writes on it
 new ResizeObserver(() => { if (!$('caption').hidden) makeRoom($('caption')); }).observe($('print'));
 
+const touches = () => matchMedia('(pointer: coarse)').matches;
+/** A phone held upright: the whole lower half is there for the tide of your breath, so nothing may cover it. */
+const wet = () => touches() && $('pad').clientHeight > 0;
+
 function hint(kind) {
   const h = $('hint');
   const { they } = state.tonight;
-  const touch = matchMedia('(pointer: coarse)').matches;
+  const touch = touches();
+  const water = wet();
   const put = (html, { tide = false, gone } = {}) => {
     $('h-text').innerHTML = html;
     $('h-tide').hidden = !tide;
+    h.classList.toggle('wet', water); // written on the paper, and the water rises behind it
+    h.classList.toggle('tank', touch); // a bar that looks like water
     h.classList.remove('pulse', 'small');
     h.hidden = false;
     $('live').textContent = ($('h-text').querySelector('small') || $('h-text')).textContent;
     clearTimeout(state.hintTimer);
     if (gone) state.hintTimer = later(settle, gone);
   };
-  // on a laptop the key and the tide of your breath stay in the corner. A phone has the whole lower half for that
-  const settle = () => { if (touch || !state.director?.presses) h.hidden = true; else h.classList.add('small'); };
-  const key = touch ? 'the screen' : '<kbd>space</kbd>';
+  // the key and the tide of your breath stay in the corner, and only a phone held upright has another place for that
+  const settle = () => { if (water || !state.director?.presses) h.hidden = true; else h.classList.add('small'); };
+  const known = water ? 11000 : 16000; // by then you have done it a few times
+  const hold = touch ? '<b>Hold the screen</b>' : 'Hold <kbd>space</kbd>';
   const how = `${touch ? 'how_touch' : 'how_space'} copies_${they}`;
-  const teach = (keys, english) => put(both(keys, english), { tide: !touch, gone: state.director?.pressed && 16000 });
-  const full = touch ? 'until the water reaches the line' : 'until the bar is full'; // nobody can count to four and listen to a story
-  if (kind === 'how' && state.short) teach(how, `Hold ${key} and breathe in ${full}, then let go. <br>Three slow ones. Listen to what they do to ${they === 'he' ? 'his' : 'her'} voice.`);
-  else if (kind === 'how' && state.winded) teach(`${touch ? 'worked_touch' : 'worked_space'} copies_${they}`, `Hold ${key} to breathe in, let go to breathe out. <br>The ${touch ? 'water' : 'bar'} starts fast and slows down with you. ${cap(they)} copies you.`);
-  else if (kind === 'how') teach(how, `Hold ${key} and breathe in ${full}. <br>Let go and breathe out until it is empty. ${cap(they)} copies you.`);
+  const lines = (s) => (water ? `<span>${s.replace(/<br>/g, '').replace(/([,.]) /g, '$1</span> <span>')}</span>` : s); // one thought to a line
+  const teach = (keys, english) => put(both(keys, lines(english)), { tide: !water, gone: state.director?.pressed && known });
+  const full = water ? 'until the water reaches the line' : 'until the bar is full'; // nobody can count to four and listen to a story
+  if (kind === 'how' && state.short) teach(how, `${hold} and breathe in ${full}, then <b>let go</b>. <br>Three slow ones. Listen to what they do to ${they === 'he' ? 'his' : 'her'} voice.`);
+  else if (kind === 'how' && state.winded) teach(`${touch ? 'worked_touch' : 'worked_space'} copies_${they}`, `${hold} to breathe in, <b>let go</b> to breathe out. <br>The ${water ? 'water' : 'bar'} starts fast and slows down with you. ${cap(they)} copies you.`);
+  else if (kind === 'how') teach(how, `${hold} and breathe in ${full}. <br><b>Let go</b> and breathe out until it is empty. ${cap(they)} copies you.`);
   if (kind === 'pulse' && !state.feel) { h.classList.remove('small'); h.classList.add('pulse'); h.hidden = false; }
-  if (kind === 'awake') put(`Only resting. Go down with ${they === 'he' ? 'his' : 'her'} hand and ${they} may still fall asleep. We land when five minutes are up.`, { tide: !touch, gone: 16000 });
-  if (kind === 'pressed') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, 16000); }
-  if (kind === 'follow') put(both('follow', `A little slower. Breathe with ${they === 'he' ? 'his' : 'her'} hand: up is in, down is out.`), { tide: !touch, gone: 15000 });
+  if (kind === 'awake') put(`Only resting. Go down with ${they === 'he' ? 'his' : 'her'} hand and ${they} may still fall asleep. We land when five minutes are up.`, { tide: !water, gone: 16000 });
+  if (kind === 'pressed') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, known); }
+  if (kind === 'follow') put(both('follow', `A little slower. Breathe with ${they === 'he' ? 'his' : 'her'} hand: up is in, down is out.`), { tide: !water, gone: 15000 });
   if (kind === 'listen') put(state.feel ? 'I lost your breath for a moment. Just listen until I find it again.' : both('listen', 'Just listen, and breathe along with the hands.'), { gone: 6000 });
   if (kind === 'belly') put(both('lying', 'Lie down, or lean back. In a moment the crew will tell you where to put the phone.'), { gone: 12000 });
   if (kind === 'lost') { count('belly-lost'); noBelly(); put(both('lost', 'I cannot feel your breath tonight. Just listen, or hold the screen to breathe.'), { gone: 14000 }); }
@@ -389,11 +399,12 @@ function drawPad(level, d) {
   const full = level > 0.985;
   if (d.short) for (let k = 0; k < 9; k++) p.line([[(w / 9) * k + 5, shore], [(w / 9) * (k + 0.66), shore]], full ? 5 : 3, { color: '#b63a26', raw: true, amp: 0.3, taper: 0.1 });
   else drawWay(x, p, { ...map(), left: 12, right: w - 12, y: shore, strong: full, lift: clamp(level * 10 - 9) * 5 });
-  if (d.breath.cycles.length > 4 || (state.tongue && state.tongue !== 'en')) return; // by now they know, and the line speaks every language
+  // only while you hold, or it is an order to somebody who has not even begun. After five breaths they know, and the line speaks every language
+  if (d.breath.phase !== 'in' || d.breath.cycles.length > 4 || (state.tongue && state.tongue !== 'en')) return;
   x.font = `700 ${full ? 27 : 19}px Kalam, cursive`;
-  x.textAlign = 'right';
+  x.textAlign = 'center';
   x.fillStyle = '#b63a26';
-  x.fillText('let go', w - 14, shore - 12);
+  x.fillText('let go', w * 0.6, shore - 12);
 }
 
 // ------------------------------------------------------------------ every frame

@@ -8,9 +8,11 @@ import { develop } from './print.js';
 import { even } from './sound.js';
 import { drawPhoto, pastWith } from './ticket.js';
 import { put, tag } from './tongue.js';
-import { $, now, pause, post, show, state, view } from './state.js';
+import { $, cap, now, pause, post, show, state, view } from './state.js';
 
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
+
+const question = () => state.tonight.lines[state.director.round === 2 ? 'ask2' : 'ask'];
 
 export function ask(open) {
   $('ask').hidden = !open;
@@ -19,7 +21,7 @@ export function ask(open) {
   $('hint').classList.add('small');
   const who = state.tonight;
   const second = state.director.round === 2;
-  const q = who.lines[second ? 'ask2' : 'ask'];
+  const q = question();
   onCard(q.text, q.en, tag(who.lang));
   $('live').textContent = `${who.name} asks: ${q.en || q.text} You can answer, or just keep breathing.`;
   $('slips').replaceChildren(...(second ? who.replies2 : who.replies).map((r) => {
@@ -80,10 +82,12 @@ async function handsFree(d) {
   } catch {} // some browsers do not answer that question, and then you simply go on breathing
 }
 
-/** What they say while the question is still open is written on the same card. */
+/** What they say while the question is still open is written on the same card, and the question moves into the small print. */
 export function onCard(text, en, lang) {
+  const q = question();
   $('ask-q').lang = lang;
   $('ask-q').replaceChildren(text, ...(en ? [small(en)] : []));
+  if (text !== q.text) say($('ask-how'), state.tongue ? q.text : `${cap(state.tonight.they)} asked: ${q.en || q.text}`, state.tongue ? lang : 'en');
 }
 
 /** Your own words, for a moment, next to your own hand. */
