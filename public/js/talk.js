@@ -238,7 +238,7 @@ export async function recall(d, f) {
   const { calls } = state;
   d.recalling = true;
   try {
-    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said, again: [last.n, last.round, ...howLongAgo(last.at)] });
+    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said, ...(last.winded && { worked: true }), again: [last.n, last.round, ...howLongAgo(last.at)] });
     const j = await r.json();
     if (d !== state.director) return;
     if (j.mood === 'distress') { forget(said); return stopEverything(); }
@@ -309,21 +309,49 @@ const CLOSER = {
   'ml-IN': 'കഥ ഇവിടെ നിർത്താം. ആരോടെങ്കിലും സംസാരിക്കൂ. 14416, സൗജന്യം, ഏത് സമയത്തും.',
 };
 
-/** Real life comes first. In the air the flight ends at once. On the ground the card simply opens on top of the stub. */
+/** The flight stands still behind the help card: no sound, no clock, no microphone, and nothing of what you said is kept or answered. */
+function hold(d) {
+  state.held = true;
+  state.care = true; // whatever you say next, the landing card has the number to call
+  ask(false);
+  lower();
+  state.cabin.ctx.suspend();
+  if (d.reply && !d.reply.line) d.reply.line = 'hm'; // if you fly on, they nod. Nobody makes a joke about it
+  if (!state.talk.at(-1)?.them) state.talk.pop();
+  $('caption').hidden = $('hint').hidden = $('mine').hidden = true;
+}
+
+/** You are all right after all. They are still sitting there, and the question, if there was one, is still open. */
+export function flyOn() {
+  const d = state.director;
+  state.held = false;
+  state.cabin.revive();
+  d.goOn(now());
+  if (d.open) ask(true);
+}
+
+/** Real life comes first. In the air the flight stands still at once. On the ground the card simply opens on top of the stub. */
 export function stopEverything() {
-  if (state.screen !== 'landed') {
-    clearCabin();
-    view.shake = 0;
-    view.fear = state.nerves = 0.1;
-    show('ticket');
-  } else state.cabin?.quiet();
-  state.said = state.answered = state.reply = null; // never kept, never repeated
-  state.talk = [];
+  const inTheAir = state.screen === 'flight' && state.director;
+  if (inTheAir) hold(state.director);
+  else {
+    if (state.screen !== 'landed') {
+      clearCabin();
+      view.shake = 0;
+      view.fear = state.nerves = 0.1;
+      show('ticket');
+    } else state.cabin?.quiet();
+    state.said = state.answered = state.reply = null; // never kept, never repeated
+    state.talk = [];
+  }
+  $('b-out').hidden = !inTheAir;
+  $('b-ok').textContent = inTheAir ? 'I am all right, fly on' : 'I am all right, go back';
   const { lang } = state.tonight;
   const words = CLOSER[lang] || onPage(state.tongue, 'closer') || '';
   $('h-local').hidden = !words;
   $('h-local').lang = tag(lang);
   $('h-local').textContent = words;
+  $('help').returnValue = '';
   if (!$('help').open) $('help').showModal();
   $('h-title').focus();
   state.helpAt = performance.now();

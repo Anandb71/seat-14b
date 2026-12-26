@@ -52,7 +52,6 @@ export function castPicker(first) {
 /** Everything on the ticket that is there in every language. */
 function translate() {
   const { tongue } = state;
-  document.querySelector(`#s-tongue input[value="${tongue}"]`).checked = true;
   CAST_IDS.forEach((id) => {
     const { lang, langNative } = TONGUES[tongue] || CAST[id];
     const em = document.querySelector(`#cast input[value="${id}"] ~ em`);
@@ -60,7 +59,7 @@ function translate() {
     em.lang = tag(lang);
   });
   put($('b-board'), 'board', 'Take seat 14B');
-  put($('b-three').lastElementChild, 'three', 'Only three breaths, half a minute');
+  put($('b-three').lastElementChild, 'three', 'Three breaths, half a minute');
   put($('b-worked').lastElementChild, 'worked', 'I just worked out');
   put($('b-belly').lastElementChild, 'belly', 'Lie down, phone on your belly');
   put($('s-seats'), 'seats', 'Who is in 14A?');
@@ -71,52 +70,54 @@ function translate() {
   if (care) $('t-gently').lang = tag(TONGUES[tongue].lang);
 }
 
-/** One name in the row under the faces. */
-function chip(code, words, name = '', lang = '') {
-  const label = document.createElement('label');
-  label.innerHTML = '<input type="radio" name="tongue"><span></span>';
-  const [input, span] = label.children;
-  input.value = code;
-  if (name) input.setAttribute('aria-label', `All in ${name}`);
-  span.textContent = words;
-  if (lang) span.lang = tag(lang);
-  return label;
-}
+/** The language somebody speaks tonight: the one you have picked for everybody, or their own. */
+const spoken = (id) => state.tongue || Object.keys(TONGUES).find((code) => TONGUES[code].lang === CAST[id].lang);
 
 /** Every language in its own letters, and the first ticket of the day. A language that does not arrive leaves everything as it was. */
 export async function tonguePicker(first, n) {
   const list = $('s-tongue');
   const { en, ...indian } = TONGUES;
-  const or = document.createElement('i');
-  or.textContent = 'or all in';
-  list.append(chip('', 'each in their own'), or, ...Object.entries({ ...indian, en }).map(([code, t]) => chip(code, t.langNative, t.langName, t.lang)));
-  const chosen = () => list.querySelector(':checked')?.value;
+  for (const [code, t] of Object.entries({ ...indian, en })) {
+    const label = document.createElement('label');
+    label.innerHTML = '<input type="radio" name="tongue"><span></span>';
+    const [input, span] = label.children;
+    input.value = code;
+    input.setAttribute('aria-label', t.langName);
+    span.textContent = t.langNative;
+    span.lang = tag(t.lang);
+    list.append(label);
+  }
+  let wish = ['', false]; // the language that was asked for last, and whether you asked for it yourself
   const change = async (tongue, keep) => {
+    wish = [tongue, keep];
     const here = await fetchWords(tongue).then(() => true, () => false);
-    if (state.screen !== 'ticket' || chosen() !== (keep ? tongue : '')) return; // they are in the air by now, or they have picked another one
-    if (here) speak(tongue, { keep });
+    if (state.screen !== 'ticket' || wish[0] !== tongue) return; // they are in the air by now, or they have picked another one
+    if (here) speak(tongue, { keep }); else wish = [state.tongue, false];
     translate();
     packButton();
     choose(state.who, state.n);
-    if (!here) $('t-calm').textContent = $('live').textContent = 'That language needs a network the first time. Try again when there is one.';
+    if (!here) $('t-speaks').textContent = $('live').textContent = 'That language needs a network the first time. Try again when there is one.';
   };
-  list.onchange = () => change(chosen(), true);
-  document.addEventListener('screen', () => { if (state.screen === 'ticket' && chosen() !== state.tongue) change(chosen(), true); }); // it came while they were in the air
+  // their own language is no dub. So whoever picks it gets everybody else in their own language again, too
+  list.onchange = () => { const { value } = list.querySelector(':checked'); change(TONGUES[value].lang === CAST[state.who].lang ? '' : value, true); };
+  document.addEventListener('screen', () => { if (state.screen === 'ticket' && wish[0] !== state.tongue) change(...wish); }); // it came while they were in the air
   const usually = usual();
   translate();
   choose(first, n, !usually); // at once, so that nobody looks at an empty ticket. The voices wait until we know in which language
-  if (usually) await change(usually);
+  if (usually) await change(usually, false);
   else packButton();
 }
 
-/** The small line under the button: what to expect the first time, and where the twelve nights end every time after. */
+/** Right under the button, because nobody should be surprised by it: what you are going to hear. */
+const speaks = (f) => `Sound on. ${cap(f.they)} speaks ${f.langName} in a Sarvam AI voice${f.lang === 'en-IN' ? '' : ', with English on screen'}. Or pick another:`;
+
+/** The small line further down: what this is for the first time, and where the twelve nights end every time after. */
 function welcome(f) {
   const log = readLog();
   const last = pastWith(f.id).at(-1);
-  const tongue = f.lang === 'en-IN' ? '' : `${cap(f.they)} speaks ${f.langName}, with English on screen. `;
-  if (!log.length) return `Two minutes before bed, or after a workout. ${tongue}Answer in English or any Indian language. Sound on, please.`;
-  const news = last ? `Last time ${f.name} ${last.asleep ? 'fell asleep' : 'only pretended to sleep'}.` : tongue.trim() || (log.some((x) => x.who === f.id) ? `So far you took a few breaths with ${f.name}.` : `You have not met ${f.name} yet.`);
   const end = arc(log).last;
+  if (!log.length) return `One a night before bed, and the twelfth lands on ${longDay(end)}: a resolution you can finish.`;
+  const news = last ? `Last time ${f.name} ${last.asleep ? 'fell asleep' : 'only pretended to sleep'}.` : log.some((x) => x.who === f.id) ? `So far you took a few breaths with ${f.name}.` : `You have not met ${f.name} yet.`;
   return `${news} ${end ? `One a night, and the twelfth lands on ${longDay(end)}.` : arcWords(log)}`;
 }
 
@@ -143,6 +144,8 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   const f = (state.tonight = flight(id, n, state.tongue));
   state.nerves = f.fear / 100; // how they look while you read the ticket
   document.querySelector(`#cast input[value="${id}"]`).checked = true;
+  document.querySelector(`#s-tongue input[value="${spoken(id)}"]`).checked = true;
+  $('t-speaks').textContent = speaks(f);
   $('t-from').textContent = f.from[0];
   $('t-to').textContent = f.to[0];
   $('t-route').textContent = `${f.from[1]} to ${f.to[1]}`;

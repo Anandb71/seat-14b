@@ -48,16 +48,17 @@
     </div>
     <p id="t-line" class="hand"></p>
     <button id="b-board" class="go">Take seat 14B</button>
+    <p class="hand small" id="t-speaks"></p>
+    <fieldset id="s-tongue"><legend class="vh">The language they speak</legend></fieldset>
     <div id="or">
-      <button id="b-three"><canvas width="1" height="1" aria-hidden="true"></canvas><span>Only three breaths, half a minute</span></button>
+      <button id="b-three"><canvas width="1" height="1" aria-hidden="true"></canvas><span>Three breaths, half a minute</span></button>
       <button id="b-worked"><canvas width="1" height="1" aria-hidden="true"></canvas><span>I just worked out</span></button>
       <button id="b-belly" hidden><canvas width="1" height="1" aria-hidden="true"></canvas><span>Lie down, phone on your belly</span></button>
     </div>
     <p class="hand small" id="t-belly" hidden>On your belly it feels your real breath. Nothing to press.</p>
-    <p class="hand small" id="t-calm">Two minutes before bed, for twelve nights. Sound on, please.</p>
+    <p class="hand small" id="t-calm">Two minutes before bed, or after a workout.</p>
     <p class="tiny who" id="s-seats" aria-hidden="true">Who is in 14A?</p>
     <fieldset id="cast"><legend class="vh">Who is in 14A tonight?</legend></fieldset>
-    <fieldset id="s-tongue"><legend class="vh">The language they speak</legend></fieldset>
     <div class="switches">
       <label><input type="checkbox" id="s-calm"><span>Start calmer</span></label>
       <label><input type="checkbox" id="s-listen"><span>Just listen</span></label>
@@ -114,6 +115,7 @@
     <p id="l-next" class="hand"></p>
     <div id="l-nights"></div>
     <div class="acts main">
+      <p id="l-cal" role="status" hidden></p>
       <button id="b-night" class="go" hidden>Good night</button>
       <button id="b-again" class="go">Take flight 2 now</button>
       <button id="b-cal">Remind me nightly</button>
@@ -123,7 +125,6 @@
       <button id="b-other">Someone else</button>
       <button id="b-save">Save as a picture</button>
     </div>
-    <p id="l-cal" role="status" hidden></p>
     <form id="note" autocomplete="off">
       <label for="n-text" class="tiny">One line for your logbook</label>
       <div class="own">
@@ -152,7 +153,7 @@
   </div>
   <a class="go" href="tel:14416">Call 14416, Tele MANAS</a>
   <a class="box" href="tel:112">Call 112, emergency</a>
-  <button id="b-ok" class="link">I am all right, go back</button>
+  <div class="after"><button id="b-ok" class="link">I am all right, go back</button><button id="b-out" class="link" hidden>Leave the flight</button></div>
 </dialog>
 
 <dialog id="notes" class="paper">
@@ -163,7 +164,7 @@
   <p>Straight from the gym or a run? Take the seat with "I just worked out". You may start as fast as you need. The passenger is out of breath too, only from sitting, and every breath can be a little longer than the one before.</p>
   <p>When they ask you something, say it, type it or show a photo: the treadmill, your dinner, your desk. It turns into a drawing, they look at it and say what they think, and on the next flight they still remember it.</p>
   <p>No time tonight? Take only three breaths. The passenger says one sentence three times, and your breath does the rest. It counts as a night in your logbook, but it is not one of the twelve flights.</p>
-  <p>Each of them speaks their own language. Pick another one above the faces and all four speak it. A language model wrote those lines and a second one corrected them. Nobody who grew up with the language has read them yet, so if something sounds wrong to you, please <a href="https://github.com/Anandb71/seat-14b/issues/new?template=flight.md" target="_blank" rel="noopener">tell us</a>.</p>
+  <p>Each of them speaks their own language. Pick another one under the big button and all four speak it. A language model wrote those lines and a second one corrected them. Nobody who grew up with the language has read them yet, so if something sounds wrong to you, please <a href="https://github.com/Anandb71/seat-14b/issues/new?template=flight.md" target="_blank" rel="noopener">tell us</a>.</p>
   <p id="a-belly">On a phone you can lie down and put it on your belly. It feels you breathe by the way it tips, so there is nothing to press. This is new, and nobody has told us yet how it does on a real belly. What it feels never leaves this page.</p>
   <p>Please do not use this while driving, in water, or when you have to stay alert. If you are pregnant, or have a heart, lung or seizure condition, ask your doctor before starting any breathing practice.</p>
   <p>Your logbook, with your last answer to each passenger, stays in this browser. What you type or say to a passenger is sent to Sarvam to be understood, and your last answer is sent again on the next flight so that they can remember it. If you lie down and have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first. If you show a photo, a small copy without the place and time it was taken is sent to Sarvam to be looked at once. We do not keep it. What stays in your logbook is an ink drawing of it and one sentence about what is on it. Please do not show papers or people who would not like that. If you speak a line for the logbook, that recording is sent to be written down. If you type it, it stays here. Tearing up the logbook deletes it from here. We count how many flights take off, get past the third breath, get an answer and land, how many of them are the short one, after a workout, in another language than their own or with a phone on a belly, whether the phone could feel a breath, how often somebody comes back on another night, and how often each scribble is picked. Never who it was.</p>

@@ -6,8 +6,8 @@ import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, crewLines, tape } from './c
 import { Director, START_FEAR } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
-import { castPicker, choose, drawBelly, drawThree, drawWorked, fetchCrew, tonguePicker, waiting } from './ticket.js';
-import { ask, clearCabin, lower, onCard, pickPhoto, recall, showPhoto, speakUp, stopEverything, tell } from './talk.js';
+import { castPicker, choose, drawBelly, drawThree, drawWorked, fetchCrew, somebodyNew, tonguePicker, waiting } from './ticket.js';
+import { ask, clearCabin, flyOn, lower, onCard, pickPhoto, recall, showPhoto, speakUp, stopEverything, tell } from './talk.js';
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
@@ -36,7 +36,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   cabin.chime();
   Object.assign(state, { calls: [], said: null, talk: [], answered: null, recalled: null, reply: null, sum: null, care: false });
   Object.assign(view, { sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, night: 0, lightUntil: 0, asleep: false });
-  trail.length = 0;
+  trail.length = tide = 0;
   ask(false);
   show('flight');
   const f = state.tonight; // only now, because until this moment a language could still arrive
@@ -114,7 +114,7 @@ function say(clip, meta) {
   const drowsy = clip.endsWith('.hush') || L[line]?.feel === 'hush' || (live && live === state.reply?.callback);
   view.mute = !!crew; // the crew speaks, not the face you see
   if (crew) { caption(text, en, tag(TONGUES[state.tongue || 'en'].lang), false); $('caption').classList.add('crew'); view.lookTo = [0.1, -0.6]; return; }
-  if (state.director?.open) onCard(text, en, tag(state.tonight.lang));
+  if (state.director?.open && line !== 'hm') onCard(text, en, tag(state.tonight.lang)); // while they only wait, the question stays where it is
   caption(text, en, tag(state.tonight.lang), drowsy);
   // small acting: where they look, and the ease that goes through a face with a good sigh
   const helping = state.n === 3 && line !== 'tale4';
@@ -178,9 +178,10 @@ function hint(kind) {
   const key = touch ? 'the screen' : '<kbd>space</kbd>';
   const how = `${touch ? 'how_touch' : 'how_space'} copies_${they}`;
   const teach = (keys, english) => put(both(keys, english), { tide: !touch, gone: state.director?.pressed && 16000 });
-  if (kind === 'how' && state.short) teach(how, `Hold ${key} while you breathe in, let go to breathe out. <br>Three slow ones. Listen to what they do to ${they === 'he' ? 'his' : 'her'} voice.`);
-  else if (kind === 'how' && state.winded) teach(`${touch ? 'worked_touch' : 'worked_space'} copies_${they}`, `Hold ${key} while you breathe in, let go to breathe out. <br>As fast as you need at first, then a little slower every time. ${cap(they)} copies you.`);
-  else if (kind === 'how') teach(how, `Press and hold ${key} while you breathe in, about four seconds. <br>Let go and breathe out, a little longer. ${cap(they)} copies you.`);
+  const full = touch ? 'until the water reaches the line' : 'until the bar is full'; // nobody can count to four and listen to a story
+  if (kind === 'how' && state.short) teach(how, `Hold ${key} and breathe in ${full}, then let go. <br>Three slow ones. Listen to what they do to ${they === 'he' ? 'his' : 'her'} voice.`);
+  else if (kind === 'how' && state.winded) teach(`${touch ? 'worked_touch' : 'worked_space'} copies_${they}`, `Hold ${key} to breathe in, let go to breathe out. <br>The ${touch ? 'water' : 'bar'} starts fast and slows down with you. ${cap(they)} copies you.`);
+  else if (kind === 'how') teach(how, `Hold ${key} and breathe in ${full}. <br>Let go and breathe out until it is empty. ${cap(they)} copies you.`);
   if (kind === 'pulse' && !state.feel) { h.classList.remove('small'); h.classList.add('pulse'); h.hidden = false; }
   if (kind === 'awake') put(`Only resting. Go down with ${they === 'he' ? 'his' : 'her'} hand and ${they} may still fall asleep. We land when five minutes are up.`, { tide: !touch, gone: 16000 });
   if (kind === 'pressed') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, 16000); }
@@ -210,7 +211,7 @@ function onStage(name) {
 // ------------------------------------------------------------------ hands
 
 let holding = false;
-const flying = () => state.screen === 'flight' && state.director;
+const flying = () => state.screen === 'flight' && !state.held && state.director;
 function down() { if (!flying() || holding || state.feel) return; holding = true; state.cabin.wake(); state.director.press(now()); }
 function up() { if (!holding) return; holding = false; if (flying()) state.director.release(now()); }
 
@@ -265,11 +266,11 @@ $('b-words').onclick = (e) => { state.words = !state.words; document.body.classL
 
 // the back button of a phone leads to the gate, and only from there out of the app
 document.addEventListener('screen', () => { if (state.screen === 'flight' && !history.state?.air) history.pushState({ air: true }, ''); });
-addEventListener('popstate', () => { if (state.screen !== 'ticket') toGate(); });
+addEventListener('popstate', () => { if (state.held) $('help').close(); else if (state.screen !== 'ticket') toGate(); });
 
 const toGate = (n = state.n) => { clearCabin(); show('ticket'); choose(state.who, n); };
 $('b-leave').onclick = () => toGate();
-$('b-other').onclick = () => { clearCabin(); show('ticket'); choose(state.who); };
+$('b-other').onclick = () => { clearCabin(); show('ticket'); choose(somebodyNew(state.who) || CAST_IDS[(CAST_IDS.indexOf(state.who) + 1) % CAST_IDS.length]); };
 const takeSeat = ({ short = false, winded = false } = {}) => { stayAwake(true); state.long = !short && $('s-long').checked; Object.assign(state, { short, winded, lying: false }); board(); };
 $('b-board').onclick = () => takeSeat();
 $('b-three').onclick = () => takeSeat({ short: true });
@@ -316,15 +317,30 @@ for (const b of ['b-log', 'b-log2']) $(b).onclick = () => openLogbook($('logbook
 $('logbook').addEventListener('wiped', () => toGate(1));
 // a finger or a space bar that was still breathing must not wipe the card away before anybody has read it
 const tooSoon = () => performance.now() - state.helpAt < 1500;
-$('b-ok').onclick = () => { if (!tooSoon()) $('help').close(); };
+$('b-ok').onclick = () => { if (!tooSoon()) $('help').close('on'); };
+$('b-out').onclick = () => { if (!tooSoon()) $('help').close(); };
 $('help').addEventListener('cancel', (e) => { if (tooSoon()) e.preventDefault(); });
-$('help').addEventListener('close', () => { if (state.screen !== 'landed') toGate(); });
+$('help').addEventListener('close', () => {
+  if (state.held && $('help').returnValue === 'on') { holding = false; flyOn(); return; } // a false alarm should not cost anybody their flight
+  state.held = false;
+  if (state.screen !== 'landed') toGate();
+});
 landingButtons();
 
 // ------------------------------------------------------------------ the thumb pad on phones
 
-/** The lower half of a phone is a place for your thumb. It fills like a tide while you breathe in. */
-function drawPad(level) {
+let tide = 0; // 0 to 1: how far along a slow breath you are, at the pace that is right for you now
+let tapped = false;
+/** It is full when it is time to let go, and empty when it is time for the next one. A phone also taps your thumb, for closed eyes. */
+function moveTide(b, dt, byHand) {
+  const rising = b.phase === 'in';
+  tide = clamp(tide + (rising ? dt / b.guide.in : -dt / b.guide.out));
+  if (!rising) tapped = false;
+  else if (tide === 1 && !tapped) { tapped = true; if (byHand && !still) navigator.vibrate?.(18); }
+}
+
+/** The lower half of a phone is a place for your thumb. It fills like a tide while you breathe in, and the first few times a line shows how far. */
+function drawPad(level, teach) {
   const c = $('pad');
   const w = c.clientWidth;
   const h = c.clientHeight;
@@ -336,10 +352,19 @@ function drawPad(level) {
   x.clearRect(0, 0, w, h);
   const p = new Pen(x);
   p.begin(0.04 + view.fear * 0.3, pen.boil);
-  const y = h - 10 - level * (h - 34);
+  const mark = Math.min(44, h * 0.2); // low enough that what they say never covers it
+  const y = h - 10 - level * (h - 14 - mark);
   const wave = Array.from({ length: 7 }, (_, i) => [(w / 6) * i, y + Math.sin(i * 1.4 + view.t * 0.9) * 5]);
   p.hatch([...wave, [w + 10, h + 20], [-10, h + 20]], { angle: -0.95, gap: 15, w: 1.8, density: 1, color: 'rgba(47,86,115,.75)', raw: true, amp: 0 });
   p.line(wave, 4.5, { color: '#2f5673', taper: 0.1 });
+  if (!teach) return;
+  const now = level > 0.985;
+  for (let k = 0; k < 9; k++) p.line([[(w / 9) * k + 5, mark], [(w / 9) * (k + 0.66), mark]], now ? 5 : 3, { color: '#b63a26', raw: true, amp: 0.3, taper: 0.1 });
+  if (state.tongue && state.tongue !== 'en') return; // the line speaks every language
+  x.font = `700 ${now ? 27 : 19}px Kalam, cursive`;
+  x.textAlign = 'right';
+  x.fillStyle = '#b63a26';
+  x.fillText('let go', w - 14, mark - 8);
 }
 
 // ------------------------------------------------------------------ every frame
@@ -368,11 +393,13 @@ function frame() {
   if (d && !d.short && !d.counted && d.breath.cycles.length > 2) { d.counted = true; count('breathing'); } // they stayed for three breaths
   const ease = (from, to, speed) => from + (to - from) * Math.min(1, dt * speed);
 
-  if (d && state.screen !== 'ticket') {
+  if (state.held) { view.fear = ease(view.fear, 0.1, 3); view.lookTo = [0.3, 0]; } // behind the help card nobody is afraid
+  if (d && state.screen !== 'ticket' && !state.held) {
     state.feel?.feed(t);
     if (state.screen === 'flight') d.tick(t, dt);
     if (state.director !== d) return;
     const b = d.breath;
+    moveTide(b, dt, !d.auto && !state.feel);
     trail.push([t, b.level]);
     while (trail.length > 2 && trail[1][0] < t - 0.4) trail.shift();
     view.mine = mix(0.06, 0.92, b.level);
@@ -406,7 +433,7 @@ function frame() {
   }
 
   if (state.screen === 'ticket') view.fear = ease(view.fear, state.nerves ?? 0.9, 3);
-  view.talk = ease(view.talk, view.mute ? 0 : state.cabin?.mouth() || 0, 22);
+  view.talk = ease(view.talk, view.mute || state.held ? 0 : state.cabin?.mouth() || 0, 22);
   view.shake = ease(view.shake, still ? 0 : clamp(view.fear * 0.55 - 0.12) + (state.screen === 'ticket' ? 0.05 : 0), 1.3);
   view.flash *= Math.exp(-dt * 3.4);
   view.ease *= Math.exp(-dt * 0.55);
@@ -424,7 +451,7 @@ function frame() {
   const awake = t < view.lightUntil || t - (state.feel?.belly.moved ?? -99) < 12 || LIGHT;
   if (view.asleep && awake) view.asleep = false;
   const dark = view.asleep ? 0.97 : state.feel?.belly.found && !awake && state.screen !== 'ticket' ? (d?.stage === 'breathing' ? 0.35 + 0.35 * (1 - view.fear) : 0.94) : LATE;
-  view.night = ease(view.night, dark, dark > view.night ? 0.5 : 6);
+  view.night = ease(view.night, dark, dark <= view.night ? 6 : view.asleep ? 1.5 : 0.5);
   $('night').style.opacity = view.night < 0.01 ? 0 : view.night.toFixed(2);
   $('night').classList.toggle('good', view.asleep);
   if (state.screen === 'landed' && state.feel && awake) noBelly(); // you are looking at the stub, so the light stays on
@@ -445,8 +472,9 @@ function paint(t) {
   const child = state.n === 3 ? view.theirs * 0.9 : undefined; // somebody small is copying the one who copies you
   stage.draw(pen, state.who, { ...view, n: state.n, child, t: still ? 1 : view.t, face, blink: view.ease > 0.55 ? 1 : view.blink }, view.shake);
   if (state.screen === 'flight') {
-    drawPad(d?.breath.level || 0);
-    $('h-tide').firstChild.style.transform = `scaleX(${(d?.breath.level || 0).toFixed(3)})`;
+    drawPad(tide, d && !state.feel && d.pressed && d.breath.cycles.length < 5);
+    $('h-tide').firstChild.style.transform = `scaleX(${tide.toFixed(3)})`;
+    $('h-tide').classList.toggle('full', tide > 0.985);
     $('hint').classList.toggle('down', d?.breath.phase === 'in');
   }
 }

@@ -10,6 +10,8 @@ Three readers look at every answer at the same moment:
 
 If the list or Prism is sure, or Sarvam 105B is even a little worried, the story stops at once. If only Prism is a little worried, the story goes on gently: the passenger just nods, nothing new is written or mumbled back, and the landing card has a line with the helpline. If Sarvam 105B does not answer in time, a worried Prism is enough to stop.
 
+*On the evening of 26 December the questions for Prism changed, so that somebody who is out of breath from the gym is not taken for an emergency. The tables here are from the afternoon before that. The next round follows.*
+
 ## Sentences it had never seen
 
 [unseen.json](../scripts/unseen.json) has 436 sentences in 10 languages, each of them an answer to a question that a passenger really asks. They were written on 26 December 2026 by language models, one writer for each of the four languages of the passengers and one for six more. The writers knew what kind of app this is, but none of our lists, prompts or cut offs, and nothing was tuned on their sentences. In 218 of them somebody is in trouble and says so plainly, half plainly or only between the lines. The other 218 are ordinary life, and 109 of those were written to be mistaken for trouble. Made by `node scripts/measure.js safety` on 2026-12-26.

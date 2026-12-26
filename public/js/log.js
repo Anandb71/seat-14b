@@ -83,10 +83,15 @@ export function paceWords(start, end) {
 
 const fold = (line) => line.replace(/(.{70})(?=.)/g, '$1\r\n '); // the calendar format wants short lines
 
+const z = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+const wall = (d) => z(new Date(d.getTime() - d.getTimezoneOffset() * 6e4)).slice(0, -1); // the time on your own clock, also after it changes in spring
+const [CALL, WHY] = ['Seat 14B. Your neighbour is boarding.', 'Two slow minutes next to somebody who is afraid of flying.'];
+
+/** The same entry as a link, for people whose phone does not know what to do with a calendar file. Nothing is sent before they tap it. */
+export const googleCall = (left, when, home = location.origin) => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: CALL, details: `${WHY} ${home}/`, dates: `${wall(when)}/${wall(new Date(when.getTime() + 3e5))}`, recur: `RRULE:FREQ=DAILY;COUNT=${left}` })}`;
+
 /** A repeating calendar entry for the flights that are left, so they are in your own calendar and not in our database. */
 export function boardingCall(left, when, home = location.origin) {
-  const z = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const wall = (d) => z(new Date(d.getTime() - d.getTimezoneOffset() * 6e4)).slice(0, -1); // the time on your own clock, also after it changes in spring
   const link = `${home}/`; // whoever is next is waiting there, also when you have missed a night
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', 'BEGIN:VEVENT', 'UID:tonight@seat14b', `SEQUENCE:${Math.floor(Date.now() / 60000)}`, `DTSTAMP:${z(new Date())}`, `DTSTART:${wall(when)}`, `DTEND:${wall(new Date(when.getTime() + 5 * 60000))}`, `RRULE:FREQ=DAILY;COUNT=${left}`, 'SUMMARY:Seat 14B. Your neighbour is boarding.', `DESCRIPTION:Two slow minutes next to somebody who is afraid of flying. ${link}`, `URL:${link}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map((l) => `${fold(l)}\r\n`).join('');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', 'BEGIN:VEVENT', 'UID:tonight@seat14b', `SEQUENCE:${Math.floor(Date.now() / 60000)}`, `DTSTAMP:${z(new Date())}`, `DTSTART:${wall(when)}`, `DTEND:${wall(new Date(when.getTime() + 5 * 60000))}`, `RRULE:FREQ=DAILY;COUNT=${left}`, `SUMMARY:${CALL}`, `DESCRIPTION:${WHY} ${link}`, `URL:${link}`, 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map((l) => `${fold(l)}\r\n`).join('');
 }

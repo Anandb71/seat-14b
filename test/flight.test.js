@@ -163,10 +163,14 @@ test('who answers is asked a second time, and the second answer is what they mum
   }
 });
 
-test('who does not answer is not asked again, and neither is anybody when no new answer can be written', () => {
-  const silent = fly({ pilot: rhythm(3.5, 4.5), onAsk: (d, t) => d.hush(t) });
-  assert.equal(silent.log.filter((l) => l.event === 'ask' && l.open).length, 1);
-  assert.ok(!silent.spoken.some((s) => s.line === 'ask2'));
+test('who breathes along in silence is asked a second time, who only listens is not, and neither is anybody when no new answer can be written', () => {
+  for (const who of CAST_IDS) {
+    const silent = fly({ who, pilot: (t) => t > 9 && (t - 9) % 8 < 3.5 });
+    assert.equal(silent.log.filter((l) => l.event === 'ask' && l.open).length, 2);
+    assert.equal(silent.spoken.filter((s) => s.line === 'quiet').length, 1, 'and is told only once that silence is fine');
+    assert.ok(silent.d.summary().seconds < 125, `${who} took ${silent.d.summary().seconds}s`);
+    for (const other of [fly({ who, listen: true }), fly({ who, pilot: null })]) assert.equal(other.log.filter((l) => l.event === 'ask' && l.open).length, 1);
+  }
   const f = flight('naina', 1);
   const said = [];
   const d = new Director({ lines: f.lines, plan: f.plan, seconds: () => 2, talks: false, on: { say: (c, m) => said.push(m.line), ask: (o) => o && d.answer({ line: 'kind' }, d.t) } });
@@ -243,7 +247,8 @@ test('the question waits for somebody who keeps breathing, and the story does no
     const { d, log, spoken } = fly({ who, pilot: (t) => t > 9 && (t - 9) % 8 < 3.5 });
     const opened = log.find((l) => l.event === 'ask' && l.open).t;
     const closed = log.find((l) => l.event === 'ask' && !l.open).t;
-    assert.ok(closed - opened >= 10, `${who}: the question was open for ${(closed - opened).toFixed(1)}s`);
+    assert.ok(closed - opened >= 18, `${who}: the question was open for ${(closed - opened).toFixed(1)}s`);
+    assert.ok(spoken.findIndex((x) => x.line === 'hm') < spoken.findIndex((x) => x.line === 'quiet'), 'they wait a breath before they give up');
     const times = spoken.filter((x) => x.stage === 'breathing').map((x) => x.t);
     for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] < 8.6, `${who}: ${(times[i] - times[i - 1]).toFixed(1)}s of silence`);
     assert.equal(d.summary().passengerAsleep, true);
@@ -401,4 +406,13 @@ test('the pace that counts as slow rises with every breath after a workout, and 
   assert.equal(judge({ in: 1, out: 1.2, total: 2.2 }, cooling(LADDER)), 'rushed');
   assert.deepEqual(cooling(LADDER + 5), GUIDE);
   for (let k = 1; k <= LADDER; k++) assert.ok(cooling(k).in > cooling(k - 1).in && cooling(k).out > cooling(k - 1).out);
+});
+
+test('after the help card the flight goes on where it was, and never from the middle of a breath', () => {
+  const { d } = fly({ pilot: (t) => t > 9 && t < 12, limit: 11 });
+  assert.equal(d.breath.phase, 'in');
+  const { step, fear } = d;
+  d.goOn(11);
+  assert.deepEqual([d.breath.phase, d.step, d.fear], ['rest', step, fear]);
+  assert.equal(d.breath.press(20), null, 'the breath before it is not counted');
 });

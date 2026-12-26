@@ -1,5 +1,5 @@
 // The language everybody speaks tonight, and how its words get onto the page: theirs first, the English small below.
-import { CAST, TONGUES, knows, learn, onPage } from './cast.js';
+import { TONGUES, knows, learn, onPage } from './cast.js';
 import { keepWords } from './pack.js';
 import { state } from './state.js';
 
@@ -9,7 +9,7 @@ const has = (t) => Object.hasOwn(TONGUES, t);
 /** For the lang attribute. Sarvam calls Odia od, the rest of the world calls it or. */
 export const tag = (lang) => lang.replace(/^od/, 'or');
 
-/** What you picked last time. And a phone that speaks Bengali should not have to begin in Tamil. */
+/** What you picked last time. Otherwise the language of your phone, because whoever reads Bengali should not have to begin in English. */
 export function usual() {
   const asked = new URLSearchParams(location.search).get('speak'); // a link like /?speak=bn, to show it to somebody
   if (has(asked)) return asked;
@@ -17,7 +17,7 @@ export function usual() {
   try { kept = localStorage.getItem(KEY); } catch {}
   if (kept !== null) return has(kept) ? kept : '';
   const phone = (navigator.language || '').slice(0, 2).toLowerCase();
-  return has(phone) && !Object.values(CAST).some((p) => p.lang === TONGUES[phone].lang) ? phone : ''; // somebody on board speaks the others anyway
+  return has(phone) && phone !== 'en' ? phone : ''; // half of India has its phone in English, and that says nothing about the voice they would like to hear
 }
 
 /** Fetches the words of a dub, once. Throws when they do not arrive. */

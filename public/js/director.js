@@ -38,7 +38,7 @@ export class Director {
    * @param {number} [o.fear]
    * @param {boolean} [o.listen]  breathe along without pressing anything
    * @param {number} [o.long]     stay in the air this many seconds, breathing next to someone asleep
-   * @param {boolean} [o.talks]   can somebody write new answers right now? Then they ask you a second time
+   * @param {boolean} [o.talks]   can somebody write new answers right now? Then they ask you a second time, even if you said nothing the first time
    * @param {boolean} [o.short]   only three breaths. The plan is one line, again and again
    * @param {string[]} [o.hello]  what they say before you take over
    * @param {boolean} [o.winded]  you come straight from a workout, so your breath may start fast and get slower step by step
@@ -81,8 +81,9 @@ export class Director {
     this.pressed = false;
     this.presses = 0;
     this.reply = null;
-    this.round = 1; // they ask you something twice, the second time only if you answered the first
+    this.round = 1; // they ask you something twice
     this.first = null; // your first answer, once the second question is on its way
+    this.hummed = false; // they have said "hmm" while they waited for your answer. Only the first time, later you know the card
     this.talks = talks;
     this.recalling = false; // a live line about your last flight is being written
     this.waited = 0;
@@ -263,7 +264,7 @@ export class Director {
     }
     let beat = this.plan[this.step];
     if ((beat === 'relief' || beat === 'see') && !this.helped) beat = this.plan[++this.step]; // never claim it worked when it did not
-    if (beat === 'ask2' && !(this.reply && this.talks)) beat = this.plan[(this.step += 2)]; // who did not answer is not asked again
+    if (beat === 'ask2' && !(this.talks && (this.reply || this.withYou()))) beat = this.plan[(this.step += 2)]; // whoever only listens is asked once
     if (!beat) { this.after++; return; } // their last words are said, so from here you only breathe together
     if (beat === 'last' && this.fear >= SLEEPY) {
       this.extra++;
@@ -274,12 +275,13 @@ export class Director {
       const a = this.reply;
       if (!a && this.open && (this.busy(t) || t - this.askedAt < PATIENCE)) return; // it has only just opened, or you are typing
       if (a && !a.line && !a.ready && t - a.sentAt < 6) return; // the words are on their way, breathe once more
+      if (!a && this.open && !this.hummed && this.withYou()) { this.hummed = true; this.queue.push({ at: t + 0.3, clip: 'hm' }); return; } // they look at you and wait
       if (!a) this.leaving = this.open; // the question stays for one more breath
       if (a || beat === 'answer') { this.sayAnswer(t); return; }
       beat = this.plan[++this.step]; // nothing to say this time, so the story simply goes on
     }
     this.step++;
-    if (beat === 'ask2') { this.first = this.reply; this.reply = null; this.round = 2; }
+    if (beat === 'ask2') { this.first = this.reply; this.reply = null; this.round = 2; this.hummed = true; }
     if (beat === 'last') {
       const live = this.reply?.callback || this.first?.callback; // your own words come back, the last ones first
       const later = [this.reply, this.first].map((r) => `later${(r?.line || '').replace(/^./, (c) => c.toUpperCase())}`).find((l) => this.lines[l]);
@@ -294,6 +296,11 @@ export class Director {
     this.step++;
     this.quietSince = t;
     this.queue.push({ at: t + 0.3, clip: a ? a.line || 'live' : 'quiet', live: a?.ready ? a : null, fallback: a?.fallback });
+  }
+
+  /** You are breathing with them, with your eyes open. So you can see that there is a question. */
+  withYou() {
+    return this.pressed && !this.auto && !this.soft;
   }
 
   /** You answered, and now you wait with your hands still. Nobody should have to breathe in first to hear a reply. */
@@ -341,6 +348,13 @@ export class Director {
     this.open = this.leaving = false;
   }
 
+  /** After the help card, when you say that you are all right. Nothing goes on from the middle of a breath. */
+  goOn(t) {
+    this.breath.forget();
+    this.quietSince = t;
+    if (this.open) this.askedAt = t;
+  }
+
   /** Nobody answered. That is a fine answer too. */
   hush(t) {
     this.close();
@@ -362,7 +376,7 @@ export class Director {
     this.queue = this.queue.filter((q) => q.clip !== 'quiet');
     if (!/^answer/.test(this.plan[this.step])) this.plan.splice(this.step, 0, 'answer'); // they had stopped waiting, and here you are after all
     if (reply.line) this.feel(-8, t);
-    else if (!this.talking(t)) this.speak('hm', t);
+    else if (!this.talking(t) && !(this.lastClip === 'hm' && t - this.saidAt < 5)) this.speak('hm', t); // once is enough
   }
 
   /** The judged mood of a typed or spoken answer. */

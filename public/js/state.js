@@ -9,6 +9,7 @@ export const state = {
   tongue: '', // the language everybody speaks, or '' for each in their own
   tonight: null, // flight(who, n, tongue): their lines, your replies, the route
   screen: 'ticket',
+  held: false, // the help card is open in the middle of a flight. The clock stands still, and nobody says anything
   flightNo: 0, // goes up with every boarding and every leaving, so late answers know they are late
   director: null,
   cabin: null,
@@ -44,6 +45,7 @@ export function step() {
   const real = performance.now() / 1000;
   const dt = real - seen;
   seen = real;
+  if (state.held) { away += dt; return 0; }
   if (dt <= GAP) return dt;
   away += dt - GAP;
   return 0.05;

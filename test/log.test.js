@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, boardingCall, clearLog, forget, howLongAgo, km, markLast, minutes, nights, paceWords, readLog, tonight } = await import('../public/js/log.js');
+const { addFlight, boardingCall, clearLog, forget, googleCall, howLongAgo, km, markLast, minutes, nights, paceWords, readLog, tonight } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -93,4 +93,12 @@ test('the calendar entry ends with the twelfth flight, in lines a calendar can r
   assert.match(whole, /URL:https:\/\/seat\.example\/\r/, 'whoever is next is waiting there');
   assert.match(whole, /DTSTART:20300101T220500\r/, 'five past ten on your own clock, wherever you are and also after it changes');
   assert.match(whole, /DTEND:20300101T221000\r/);
+});
+
+test('the same entry as a link for Google Calendar', () => {
+  const u = new URL(googleCall(11, new Date(2030, 0, 1, 22, 5), 'https://seat.example'));
+  assert.equal(u.origin + u.pathname, 'https://calendar.google.com/calendar/render');
+  assert.equal(u.searchParams.get('dates'), '20300101T220500/20300101T221000');
+  assert.equal(u.searchParams.get('recur'), 'RRULE:FREQ=DAILY;COUNT=11');
+  assert.match(u.searchParams.get('details'), /https:\/\/seat\.example\/$/);
 });

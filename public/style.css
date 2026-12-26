@@ -48,7 +48,8 @@ body[data-screen="flight"] { user-select: none; -webkit-user-select: none; touch
 /* the light goes down when your eyes are closed */
 #night { position: fixed; inset: 0; z-index: 8; background: #0b0f16; opacity: 0; pointer-events: none; display: grid; place-items: center; }
 #night p { margin: 0; padding: 0 34px; max-width: 460px; font-size: 24px; line-height: 1.45; text-align: center; color: #b9ab90; visibility: hidden; }
-#night.good p { visibility: visible; }
+#night.good p { visibility: visible; animation: appear 1.2s 2.2s both; } /* once it is dark, so that the card does not shine through the words */
+@keyframes appear { from { opacity: 0; } }
 
 /* paper: the outline and the torn edge are drawn by js/paper.js */
 .paper { position: relative; isolation: isolate; }
@@ -81,22 +82,22 @@ button { color: inherit; }
 #t-line { margin: 14px 0 14px; font-size: 22px; line-height: 1.32; }
 #ticket .go { width: 100%; }
 #ticket .small { margin: 9px 0 0; font-size: 15.5px; text-align: center; color: #4e4537; }
-/* smaller ways to begin: two next to each other, and on a phone a third one below them that lies flat */
-#or { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
-#or button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 8px 8px 9px; min-height: 52px; background: none; border: 2.5px solid var(--ink); border-radius: 6px 9px 5px 8px; font: 700 13px/1.2 var(--print); text-align: center; cursor: pointer; }
+/* smaller ways to begin: two next to each other, and on a phone a third one below them */
+#or { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+#or button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 6px 6px 7px; min-height: 54px; background: none; border: 2.5px solid var(--ink); border-radius: 6px 9px 5px 8px; font: 700 12px/1.25 var(--print); text-align: left; cursor: pointer; }
 #or button:nth-child(2) { border-radius: 8px 5px 9px 6px; }
-#or button:nth-child(3) { grid-column: 1 / -1; flex-direction: row; gap: 12px; padding: 5px 12px; }
+#or button:nth-child(3) { grid-column: 1 / -1; gap: 12px; }
 #or button:hover { background: var(--paper2); }
 #or button:disabled { opacity: .6; }
-#or canvas { width: 92px; height: 40px; flex: none; }
+#or canvas { width: 57px; height: 25px; flex: none; }
+#b-belly canvas { width: 92px; height: 40px; }
 .switches .theirs, .who .theirs { display: inline; }
 .switches .theirs + small, .who .theirs + small { display: inline; margin-left: 5px; }
 #or span { text-wrap: balance; }
 #ticket #t-belly { margin-top: 5px; }
 /* who is in 14A, and in which language */
 .who { margin-top: 14px; }
-#s-tongue { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 1px; margin: 6px -5px 0; padding: 0; border: 0; min-width: 0; }
-#s-tongue i { padding: 0 5px; font: 11.5px/1 var(--print); color: #5e5344; }
+#s-tongue { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; margin: 3px -6px 0; padding: 0; border: 0; min-width: 0; }
 #s-tongue label { position: relative; cursor: pointer; }
 #s-tongue input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 #s-tongue span { display: block; padding: 3px 6px 2px; font: 16px/1.3 Names, var(--hand); white-space: nowrap; border-radius: 4px 6px 5px 7px; }
@@ -148,6 +149,7 @@ body.nowords #caption { opacity: 0; }
 #hint p { margin: 0; }
 #h-tide { display: block; height: 8px; margin: 9px 0 2px; background: rgba(247, 238, 219, .22); border-radius: 3px 5px 4px 6px; overflow: hidden; }
 #h-tide b { display: block; height: 100%; background: var(--paper); transform: scaleX(0); transform-origin: 0 50%; }
+#h-tide.full b { background: #ffb59f; } /* now let go */
 #hint kbd { display: inline-block; font: 700 15px/1 var(--print); border: 2px solid var(--paper); border-bottom-width: 5px; border-radius: 6px; padding: 5px 16px; margin: 0 4px; translate: 0 -2px; }
 #b-hold:not([hidden]) ~ #hint { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 62px); }
 #h-key { display: none; }
@@ -224,7 +226,9 @@ body.nowords #caption { opacity: 0; }
 #felt button[aria-pressed=true] { border-color: var(--ink); background: #fffaf0; font-weight: 700; }
 #felt canvas { width: 64px; max-width: 100%; height: 34px; }
 #landed.short :is(#l-talk, #b-save, #note, #kept, #l-facts) { display: none; }
-#l-felt, #l-cal, #three-why { margin: 7px 0 0; font-size: 12.5px; color: #4e4537; }
+#l-felt, #three-why { margin: 7px 0 0; font-size: 12.5px; color: #4e4537; }
+#l-cal { flex: 0 0 100%; margin: 0; padding: 8px 10px; font-size: 12.5px; color: #4e4537; background: #fffaf0; border: 2px solid #a9997c; border-radius: 6px 8px 5px 7px; }
+#l-cal a { color: var(--red); }
 #three { margin-top: 14px; padding-top: 10px; border-top: 2px dashed #a9997c; }
 #three-line { margin: 3px 0 7px; font-size: 20px; line-height: 1.3; }
 #three-line small { display: block; font-size: 15px; color: #5e5344; }
@@ -238,9 +242,9 @@ body.nowords #caption { opacity: 0; }
 .acts.main { position: sticky; bottom: 0; z-index: 1; margin: 8px -4px 0; padding: 9px 4px 10px; background: linear-gradient(rgba(247, 238, 219, 0), var(--paper) 9px); } /* always in sight, however much there is to read */
 .acts.main + .acts { margin-top: 0; }
 .acts.main button, .acts.main button:not(.go) { padding-left: 10px; padding-right: 10px; }
+.acts.main button:not(.go) { font-size: 12.5px; }
 @media (max-width: 560px) {
-  .acts.main { flex-wrap: nowrap; }
-  .acts.main button, .acts.main button:not(.go) { flex: 1 1 0; padding: 8px 5px; font-size: 13px; line-height: 1.2; }
+  .acts.main button, .acts.main button:not(.go) { flex: 1 1 28%; padding: 8px 5px; font-size: 13px; line-height: 1.2; }
 }
 details { margin-top: 13px; font-size: 12.5px; }
 summary { cursor: pointer; font-weight: 700; }
@@ -281,7 +285,8 @@ dialog h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; }
 #h-body a { display: inline-block; padding: 6px 4px; margin: -6px 0; font-weight: 700; }
 #help .go, #help .box { display: block; text-align: center; text-decoration: none; margin: 0 0 9px; }
 #help .box { font: 700 14px/1 var(--print); color: var(--ink); border: 2px solid var(--ink); border-radius: 5px 7px 6px 8px; padding: 13px 12px; }
-#help .link { display: block; margin: 0 auto; padding: 10px 12px 2px; color: #4e4537; }
+#help .after { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; }
+#help .link { padding: 10px 8px 2px; color: #4e4537; }
 dialog::backdrop { background: rgba(23, 19, 15, .45); }
 dialog.paper { max-height: none; overflow: visible; }
 dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin: 0 -12px 14px 0; padding-right: 12px; scrollbar-width: thin; }
@@ -293,11 +298,14 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   body[data-screen="flight"] { overflow: hidden; }
   #cabin { position: absolute; height: auto; aspect-ratio: 940 / 900; max-height: 56vh; max-height: 56dvh; }
   #mast { position: absolute; left: 14px; right: 14px; top: 12px; }
-  #ticket, #landed { position: relative; right: auto; top: auto; translate: none; margin: min(calc(100vw * .80), 47vh) auto 28px; max-height: none; }
+  #ticket, #landed { position: relative; right: auto; top: auto; translate: none; margin: min(calc(100vw * .72), 43vh) auto 28px; max-height: none; }
   #landed .scroll { max-height: none; overflow: visible; }
   #ticket { padding: 20px 20px 18px; }
+  #or button:not(#b-belly) { flex-direction: column; gap: 2px; text-align: center; font-size: 12.5px; }
   .route { font-size: 40px; }
   #t-line { font-size: 20px; }
+  #t-line .theirs { font-size: .95em; line-height: 1.28; }
+  :is(#t-line, #b-board) .theirs + small { display: none; } /* they have picked it, so they can read it, and the button should be on the first screen */
   #caption { left: 20px !important; right: 20px; top: calc(min(56vh, 100vw * .957) + 14px) !important; max-width: none; }
   #pad { display: block; position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: calc(100dvh - min(56dvh, 100vw * .957) - 150px); }
   #controls button { padding: 9px 8px; }
@@ -318,6 +326,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #print figcaption { min-height: 20px; font-size: 15px; }
   #mine { right: 16px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 62px); max-width: 78vw; font-size: 18px; }
   #hint { font-size: 18px; left: 50%; translate: -50% 0; text-align: center; }
+  #hint .theirs + small { display: none; } /* there is only room for one language, and it is the one they picked */
 }
 /* wide screens: the ticket lies next to them. When it is longer than the screen the page scrolls */
 @media (min-aspect-ratio: 23/20) {
@@ -334,7 +343,10 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   .who { margin-top: 8px; }
   #cast { margin-top: 5px; }
 }
-@media (max-height: 745px) and (min-aspect-ratio: 23/20) { .face em { display: none; } }
+@media (max-height: 745px) and (min-aspect-ratio: 23/20) {
+  .face em { display: none; }
+  .face canvas { aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 30%; }
+}
 /* short phones: the question matters more than the space around it */
 @media (max-aspect-ratio: 23/20) and (max-height: 720px) {
   #caption { padding: 9px 16px; }
@@ -392,8 +404,8 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #t-n button[aria-pressed=true]::before { background: var(--ink); }
   .switches { gap: 0 16px; }
   .switches label { min-height: 44px; }
-  #s-tongue { margin-top: 8px; }
   #s-tongue span { padding: 8px 8px 7px; font-size: 18px; }
   .link, summary { padding: 12px 0; }
+  :is(.fine, .person, #l-care, #kept) a { display: inline-block; padding: 9px 5px; margin: -9px -5px; }
 }
 @media (prefers-reduced-motion: reduce) { #caption.shake, #hint.pulse kbd, #b-mic.on, #n-mic.on, #print, #print figcaption { animation: none; } }
