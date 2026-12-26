@@ -14,11 +14,13 @@ The committed default is the public Bulbul v4 Flash voice, which speaks the line
 
 **In another language.** What everybody says in Bengali is in [tongues/bn.js](../public/js/cast/tongues/bn.js), and there is a file like that for every language. The keys say who says it and when: `murugan.1.job` is Murugan on his first flight, `page.board` is the big button. Correct a line, then `node scripts/record.js bn` records it for everybody who says it, or `murugan.bn` only for him. Whoever speaks the language anyway keeps their own lines and is not dubbed. These files are smaller than the others (about 36 instead of 64 kbit/s), because there are ten times as many of them.
 
+**Can everybody read it?** `node scripts/proofread.js bn` puts every Bengali line on pages in the font of the app, takes pictures of them, and lets Sarvam's Document AI read them back. It needs Chrome and a key, and a page costs half a rupee. [What it found](PROOF.md).
+
 Before a new voice goes in, read [who listened to the ones that are there](VOICE.md#who-listened).
 
 ## Putting it online
 
-It is a folder of static files and four small functions, set up for Vercel, where https://seat-14b.vercel.app runs. For your own copy, run `npm run stamp` and `vercel deploy`, and set `SARVAM_API_KEY` as an environment variable. The stamp tells browsers that kept an older version for airplane mode that there is a new one.
+It is a folder of static files and five small functions, set up for Vercel, where https://seat-14b.vercel.app runs. For your own copy, run `npm run stamp` and `vercel deploy`, and set `SARVAM_API_KEY` as an environment variable. The stamp tells browsers that kept an older version for airplane mode that there is a new one.
 
 The key never reaches the browser. The functions turn other websites away and slow down heavy use on each server, and the voice function speaks a line only if our own server wrote and signed it a moment ago, and only once. None of that is a hard ceiling. The real one is the credit on the key.
 

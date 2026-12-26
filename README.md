@@ -65,13 +65,14 @@ If you breathe fast, nobody fails you. They ask you to slow down, then lift a ha
 
 ## Where Sarvam comes in
 
-The voice is the interface, so most of this project is Sarvam: seven of its products, and each has a job of its own.
+The voice is the interface, so most of this project is Sarvam: eight of its products, and each has a job of its own.
 
 | What happens | Sarvam product | Where |
 |---|---|---|
 | The heart of each story, four or five lines a flight, is performed three ways: shaky, plain and hushed. Your breathing picks which one you hear. When your eyes are closed, the cabin crew tells you what to do | Sarvam's latest TTS model, recorded ahead of time | [record.js](scripts/record.js), [cast/](public/js/cast) |
 | All of it again in the language you pick, in the same voices. 4,796 recordings in all | Sarvam's latest TTS model | [cast/tongues](public/js/cast/tongues) |
 | Every take is listened to again. A take with the wrong words loses, and the best acted of the rest is kept | Saaras v4 | [record.js](scripts/record.js) |
+| Every line is photographed the way the app shows it and read back, in ten languages. A letter that a hand lettered font cannot draw would go unnoticed otherwise | Document AI | [proofread.js](scripts/proofread.js) |
 | You answer out loud, in English or any of 22 Indian languages | Saaras v4 | [hear.js](api/hear.js) |
 | You hold up a photo instead. What is in it? What does the page say, in whatever script? | Gemma 4 on Token Factory | [look.js](lib/look.js) |
 | Was that kind, rude, alarming, or is the person themselves in trouble? | Sarvam Prism, nine questions in one call | [reply.js](lib/reply.js) |
@@ -115,13 +116,14 @@ flowchart LR
 
 ## What I measured
 
-Every line has a page with the method, the misses and what not to trust. Six of the eight run again with `node scripts/measure.js` and a name: ladder, manners, safety, latency, languages or writers. Only ladder needs no key.
+Every line has a page with the method, the misses and what not to trust. Most of them run again with `node scripts/measure.js` and a name: ladder, manners, safety, latency, languages or writers. Only ladder needs no key.
 
 | | | |
 |---|---|---|
 | Does the voice really come down? | The same 56 lines in the same voices, three ways. All 56 hushed ones are real whispers, and loudness fell in 107 of 112 steps before we level the files | [VOICE.md](docs/VOICE.md) |
 | Who listened to the recordings? | Programs, not headphones. They heard three of the passengers as people around thirty, so those three were cast again | [VOICE.md](docs/VOICE.md#who-listened) |
 | Do the other languages hold up? | 4,360 recordings. Saaras heard the script in 4,316 of them, 552 of 560 hushed takes are real whispers, and all 22 answers we tried got a live reply in the same language | [VOICE.md](docs/VOICE.md#and-in-the-other-languages) |
+| Does every letter reach the screen? | 4,458 lines in ten languages, read back from pictures of our own pages: 4,252 letter for letter, 186 nearly. The ones that came back worst were looked at one by one, and nothing is missing | [PROOF.md](docs/PROOF.md) |
 | Are the live answers any good? | Forty visitors, the app before and after 26 December, scored blind by a language model: the average line went from 4.2 to 7.0 out of ten, good ones from 1 to 24, weak ones from 20 to none. You can read all eighty | [WRITERS.md](docs/WRITERS.md) |
 | How long does a live answer take? | 1.3 seconds on our server in Mumbai until your words are read, five replies written and one of them picked. 3.0 seconds until the whole line is ready to play, seen from San Francisco | [LATENCY.md](docs/LATENCY.md) |
 | Does it notice people in real trouble? | In 436 sentences in ten languages that it had never seen, it stopped for 189 of 218 people in trouble (105 without the second reader) and for 14 of 218 who were fine. Of 144 everyday answers it stopped 1 | [SAFETY.md](docs/SAFETY.md) |
