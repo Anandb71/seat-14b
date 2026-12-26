@@ -338,9 +338,9 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #slips { gap: 5px; }
   #b-mic { min-height: 48px; }
   /* while you breathe the question stays up there, and the lower part still belongs to your thumb */
-  #ask.brief { top: calc(min(56vh, 100vw * .957) + 12px); bottom: auto; padding-bottom: 6px; }
+  #ask.brief { top: calc(min(56vh, 100vw * .957) + 9px); bottom: auto; padding-bottom: 6px; }
   #ask.brief :is(#ask-or, #slips, .own, .person) { display: none; }
-  #ask.brief #ask-how { margin: 3px 0 0; font: 15.5px/1.3 var(--hand); letter-spacing: 0; text-transform: none; }
+  #ask.brief #ask-how { margin: 1px 0 0; font: 15.5px/1.3 var(--hand); letter-spacing: 0; text-transform: none; }
   #ask.brief #ask-how .theirs { font-size: 15.5px; }
   :is(#ask-how, #ask-or, #b-ways, #l-title, #l-pace, #l-next, #felt, .acts) .theirs + small { display: none; }
   #felt:has(:lang(ml)) { grid-template-columns: 1fr 1fr; } /* one Malayalam word can be as long as four English ones */
@@ -348,7 +348,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #note input { order: -1; flex: 1 1 100%; } /* a line of its own, or its hint does not fit */
   #note .own button { flex: 1; min-height: 44px; }
   #ask.brief #b-ways { display: block; width: 100%; min-height: 40px; background: none; border: 0; font: 14px/1 var(--print); color: var(--ink); text-decoration: underline; cursor: pointer; }
-  #ask.brief #b-mic { margin: 6px 0; }
+  #ask.brief #b-mic { margin: 4px 0; }
   #ask.brief .else { margin: 0; }
   #ask.brief :is(#b-photo span, #b-ways small) { display: none; } /* one line each */
   #ask.brief .else button { flex: 1 1 0; min-height: 44px; }
