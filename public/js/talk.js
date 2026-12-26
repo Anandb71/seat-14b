@@ -2,7 +2,7 @@
 import { inTrouble, maybeTrouble } from './care.js';
 import { LEVEL, TONGUES, onPage } from './cast.js';
 import { count } from './count.js';
-import { forget } from './log.js';
+import { forget, howLongAgo } from './log.js';
 import { Mic, toBase64 } from './mic.js';
 import { develop } from './print.js';
 import { even } from './sound.js';
@@ -103,7 +103,7 @@ async function perform(line, as) {
   if (!v.ok) throw new Error('no voice');
   const buffer = await state.cabin.decode(await v.arrayBuffer());
   for (let c = 0; c < buffer.numberOfChannels; c++) even(buffer.getChannelData(c), buffer.sampleRate, LEVEL[as === 'later' ? 'hush' : 'warm']);
-  return { text: line.text, en: line.en, buffer, seconds: buffer.duration };
+  return { text: line.text, en: line.en, sig: line.sig, buffer, seconds: buffer.duration };
 }
 
 const plainly = (e) => (e instanceof TypeError ? 'The network did not answer' : String(e.message || e));
@@ -143,7 +143,7 @@ export async function tell(words, lang, en, seen) {
   d.answer(reply, now());
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round === 2 && { round, first: state.said?.text }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round === 2 && { round, first: state.said?.text }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }) });
     const j = await r.json();
     if (r.ok) clearTimeout(unheard);
     if (j.mood === 'distress') return stopEverything(); // even if they have just left the seat
@@ -235,7 +235,7 @@ export async function recall(d, f) {
   const { calls } = state;
   d.recalling = true;
   try {
-    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said, again: [last.n, last.round] });
+    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said, again: [last.n, last.round, ...howLongAgo(last.at)] });
     const j = await r.json();
     if (d !== state.director) return;
     if (j.mood === 'distress') { forget(said); return stopEverything(); }

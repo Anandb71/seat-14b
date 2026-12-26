@@ -34,7 +34,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   cabin.mute(!state.sound);
   cabin.start();
   cabin.chime();
-  Object.assign(state, { calls: [], said: null, talk: [], answered: null, reply: null, sum: null, care: false });
+  Object.assign(state, { calls: [], said: null, talk: [], answered: null, recalled: null, reply: null, sum: null, care: false });
   Object.assign(view, { sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, night: 0, lightUntil: 0, asleep: false });
   trail.length = 0;
   ask(false);
@@ -104,6 +104,7 @@ function say(clip, meta) {
   if (line === 'found') count('belly-found');
   const buffer = live ? live.buffer : state.cabin.clips.get(crew ? clip : `${state.tonight.tape}/${clip}`);
   if (buffer) state.cabin.speak(buffer);
+  if (live && live === state.director.memory) state.recalled = live; // you may answer that later, when they ask you something
   if (live ? live === state.reply : HEARD_BACK.has(line)) { // only what was really said aloud
     state.answered = live || L[line];
     const last = state.talk.at(-1);

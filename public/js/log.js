@@ -55,6 +55,12 @@ const practice = (log, now, days) => log.filter((f) => !f.alone && now - f.at < 
 /** The evening a moment belongs to. Twenty past midnight is still tonight. */
 export const evening = (at) => new Date(at - 5 * 36e5);
 
+/** Hours and nights since then, and what the clock and the calendar say now. So nobody talks about tomorrow when it is over. */
+export function howLongAgo(at, now = Date.now()) {
+  const day = (t) => evening(t).setHours(12, 0, 0, 0);
+  return [Math.max(0, Math.round((now - at) / 36e5)), Math.max(0, Math.round((day(now) - day(at)) / 864e5)), new Date(now).getHours(), evening(now).getDay()];
+}
+
 /** Nights flown, in local time. Missing a night costs nothing, so this only ever goes up. */
 export function nights(log, now = Date.now(), days = Infinity) {
   return new Set(practice(log, now, days).map((f) => evening(f.at).toDateString())).size;

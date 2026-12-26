@@ -25,6 +25,7 @@ export const state = {
   said: null, // your last answer tonight, the one they will remember
   talk: [], // both exchanges, for the stub: { you, them, keep }
   answered: null, // the line you really heard back
+  recalled: null, // the line with which they remembered you, once you have heard it
   care: false, // something you said sounded heavy, but nobody was sure
   reply: null,
   sum: null,

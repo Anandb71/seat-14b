@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, boardingCall, clearLog, forget, km, markLast, minutes, nights, paceWords, readLog, tonight } = await import('../public/js/log.js');
+const { addFlight, boardingCall, clearLog, forget, howLongAgo, km, markLast, minutes, nights, paceWords, readLog, tonight } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -22,6 +22,17 @@ test('flights are kept, notes and feelings are attached, nights only count once'
   assert.equal(minutes(readLog(), at + 864e5, 7), 4);
   assert.equal(minutes(readLog(), at + 30 * 864e5, 7), 0);
   assert.equal(km(100), 23);
+});
+
+test('it knows how long ago you said something, so that nobody asks about tomorrow when it is over', () => {
+  const on = (day, h, m = 0) => new Date(2026, 11, day, h, m).getTime(); // the 25th is a Friday
+  assert.deepEqual(howLongAgo(on(25, 22), on(25, 22, 20)), [0, 0, 22, 5]);
+  assert.deepEqual(howLongAgo(on(25, 7), on(25, 22)), [15, 0, 22, 5], 'a workout in the morning, bed in the evening');
+  assert.deepEqual(howLongAgo(on(25, 23, 30), on(26, 22)), [23, 1, 22, 6]);
+  assert.deepEqual(howLongAgo(on(26, 0, 20), on(26, 22)), [22, 1, 22, 6], 'twenty past midnight was still the evening before');
+  assert.deepEqual(howLongAgo(on(25, 22), on(26, 0, 30)), [3, 0, 0, 5], 'and is still tonight now');
+  assert.deepEqual(howLongAgo(on(25, 22), on(29, 21)), [95, 4, 21, 2]);
+  assert.deepEqual(howLongAgo(on(29, 22), on(25, 22)).slice(0, 2), [0, 0], 'a clock that was set back');
 });
 
 test('a damaged logbook is read as an empty one, not an error', () => {
