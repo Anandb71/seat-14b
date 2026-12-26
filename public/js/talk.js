@@ -46,7 +46,8 @@ export function ask(open) {
     return b;
   }));
   const reach = navigator.onLine !== false; // in airplane mode nobody can write a new answer, but the borrowed lines are recorded
-  $('ask').classList.toggle('brief', reach && matchMedia('(pointer: coarse)').matches); // on a phone your thumb needs the room
+  $('ask').classList.toggle('brief', reach); // first only what they ask, and two ways to answer
+  for (const k of ['left', 'top']) $('ask').style.setProperty(`--${k}`, $('caption').style[k]); // where the bubble was
   put($('ask-how'), reach ? 'ask_how' : 'offline', reach ? 'Say what comes to mind, or just breathe' : 'No network up here. Pick a line, or just breathe');
   put($('ask-or'), 'borrow', 'Or pick one of these');
   $('ask-or').hidden = document.querySelector('#ask .own').hidden = !reach;
@@ -313,7 +314,7 @@ export function clearCabin() {
   c?.end(0.8);
   setTimeout(() => { if (state.cabin === c && state.screen !== 'flight') c?.ctx.suspend(); }, 1600);
   state.director = null;
-  $('caption').hidden = $('hint').hidden = $('mine').hidden = true;
+  $('caption').hidden = $('hint').hidden = $('mine').hidden = $('slept').hidden = true;
   lower();
   Object.assign(view, { sleep: 0, dawn: 0, sign: true });
 }

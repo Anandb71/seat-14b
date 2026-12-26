@@ -85,7 +85,7 @@ const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats',
   'how_touch', 'how_space', 'worked_touch', 'worked_space', 'copies_he', 'copies_she', 'follow', 'listen', 'lying', 'lost', // the hints
   'ask_how', 'speak', 'type', 'say', 'borrow', 'closer', // the question
   'pace', 'cooled', 'whisper_he', 'whisper_she', 'changed', 'felt', 'felt_tight', 'felt_same', 'felt_loose', 'felt_easy', 'again', 'whole', 'remind', 'bed', 'night',
-  'c_fear', 'c_you', 'c_off', 'exercise', 'flight', 'night_no', 'nth', 'beside', 'time', 'minutes', 'speaks', 'belly_why', 'twelve', 'last_time', 'arc',
+  'c_fear', 'c_you', 'c_off', 'you', 'exercise', 'flight', 'night_no', 'nth', 'beside', 'time', 'minutes', 'speaks', 'belly_why', 'twelve', 'last_time', 'arc',
   'arc_all', 'practice', 'so_far', // the ticket
   'sound', 'words', 'leave', 'let_go', 'awake', 'long', 'writing', 'picked', 'by', 'any', 'wait', 'listening', 'nothing',
   'loud', 'no_mic', 'failed', 'offline', 'ways', 'dinner', 'treadmill', // in the air

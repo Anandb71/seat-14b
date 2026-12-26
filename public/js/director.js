@@ -327,7 +327,7 @@ export class Director {
     }
     if (beat === 'answer' || beat === 'answer2') {
       const a = this.reply;
-      if (!a && this.open && (this.busy(t) || t - this.askedAt < PATIENCE)) return; // it has only just opened, or you are typing
+      if (!a && this.open && (this.busy(t) || t - this.askedAt < (beat === 'answer' ? PATIENCE - 1 : PATIENCE))) return; // it has only just opened, or you are typing
       if (a && !a.line && !a.ready && t - a.sentAt < 6) return; // the words are on their way, breathe once more
       if (!a && beat === 'answer') this.leaving = this.open; // silence is fine, they say, and the question stays for one more breath
       if (a || beat === 'answer') { this.sayAnswer(t); return; }
@@ -466,7 +466,7 @@ export class Director {
     this.sleptAt = t;
     if (!this.long && !this.soft) this.breath.forget();
     this.set('asleep');
-    this.landAt = Math.max(t + (this.soft ? 45 : 6.5), this.t0 + this.long); // with your eyes closed there is no hurry
+    this.landAt = Math.max(t + (this.soft ? 45 : 10), this.t0 + this.long); // with your eyes closed there is no hurry
     this.murmurAt = t + 25;
   }
 

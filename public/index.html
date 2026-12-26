@@ -37,16 +37,6 @@
 
 <main>
   <section id="ticket" class="paper" aria-labelledby="t-goal t-line">
-    <div class="print">
-      <p class="tiny top"><span data-w="exercise">A breathing exercise</span> <span class="nth"><span data-w="flight">Flight</span> <span id="t-n"></span></span></p>
-      <p class="vh" id="t-route"></p>
-      <p class="route" aria-hidden="true"><span id="t-from">IXM</span><span class="fly" aria-hidden="true"></span><span id="t-to">DEL</span></p>
-      <dl>
-        <div><dt id="t-when">Night</dt><dd id="t-of">1 of 12</dd></div>
-        <div><dt data-w="beside">Next to you</dt><dd id="t-name">Murugan, 61</dd></div>
-        <div><dt data-w="time">Flight time</dt><dd id="t-time">2 minutes</dd></div>
-      </dl>
-    </div>
     <p id="t-goal" class="hand"></p>
     <p id="t-line" class="hand"></p>
     <button id="b-board" class="go">Take seat 14B</button>
@@ -59,6 +49,16 @@
     <fieldset id="s-tongue"><legend class="vh">The language they speak</legend></fieldset>
     <div class="or"><button id="b-belly" hidden><canvas width="1" height="1" aria-hidden="true"></canvas><span>Lie down, phone on your belly</span></button></div>
     <p class="hand small" id="t-belly" data-w="belly_why" hidden>On your belly it feels your real breath. Nothing to press.</p>
+    <div class="print">
+      <p class="tiny top"><span data-w="exercise">A breathing exercise</span> <span class="nth"><span data-w="flight">Flight</span> <span id="t-n"></span></span></p>
+      <p class="vh" id="t-route"></p>
+      <p class="route" aria-hidden="true"><span id="t-from">IXM</span><span class="fly" aria-hidden="true"></span><span id="t-to">DEL</span></p>
+      <dl>
+        <div><dt id="t-when">Night</dt><dd id="t-of">1 of 12</dd></div>
+        <div><dt data-w="beside">Next to you</dt><dd id="t-name">Murugan, 61</dd></div>
+        <div><dt data-w="time">Flight time</dt><dd id="t-time">2 minutes</dd></div>
+      </dl>
+    </div>
     <p class="hand small" id="t-calm">Two minutes before bed, or after a workout.</p>
     <p class="tiny who" id="s-seats" aria-hidden="true">Who is in 14A?</p>
     <fieldset id="cast"><legend class="vh">Who is in 14A tonight?</legend></fieldset>
@@ -78,7 +78,8 @@
     <button id="b-hold" hidden>Hold the screen instead</button>
     <div id="mine" class="paper hand" data-paper="#2f5673" hidden><p></p></div>
     <figure id="print" class="photo" hidden><img alt=""><figcaption></figcaption></figure>
-    <div id="hint" class="hand" hidden><p id="h-text"></p><p id="h-key" aria-hidden="true"><kbd>space</kbd></p><i id="h-tide"><b></b></i></div>
+    <p id="slept" class="hand" hidden></p>
+    <div id="hint" class="hand" hidden><p id="h-text"></p><p id="h-key" aria-hidden="true"><kbd>space</kbd></p><i id="h-tide"><b></b></i><b id="h-go" aria-hidden="true"></b></div>
     <form id="ask" class="paper" hidden autocomplete="off" aria-labelledby="ask-q">
       <p id="ask-q"></p>
       <p class="tiny" id="ask-how"></p>

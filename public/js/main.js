@@ -13,7 +13,7 @@ import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
 import { drawWay } from './way.js';
-import { both, pageLang, put, tag, words } from './tongue.js';
+import { both, pageLang, put, tag, word, words } from './tongue.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
 
 const stage = new Stage($('cabin'));
@@ -176,6 +176,13 @@ const touches = () => matchMedia('(pointer: coarse)').matches;
 /** A phone held upright: the whole lower half is there for the tide of your breath, so nothing may cover it. */
 const wet = () => touches() && $('pad').clientHeight > 0;
 
+/** The bar lies on the armrest under your hand and theirs, where you look anyway. */
+function armrest() {
+  const [[x, y], [end]] = [stage.at(850, 922), stage.at(1330, 922)];
+  for (const [k, v] of [['x', x], ['y', y], ['w', end - x]]) $('hint').style.setProperty(`--${k}`, `${Math.round(v)}px`);
+  word($('h-go'), 'let_go', 'let go');
+}
+
 function hint(kind) {
   const h = $('hint');
   const { they } = state.tonight;
@@ -192,8 +199,8 @@ function hint(kind) {
     clearTimeout(state.hintTimer);
     if (gone) state.hintTimer = later(settle, gone);
   };
-  // the key and the tide of your breath stay in the corner, and only a phone held upright has another place for that
-  const settle = () => { if (water || !state.director?.presses) h.hidden = true; else h.classList.add('small'); };
+  // the key and the tide of your breath stay under the two hands, and only a phone held upright has another place for that
+  const settle = () => { if (water || !state.director?.presses) h.hidden = true; else { h.classList.add('small'); armrest(); } };
   const known = water ? 11000 : 16000; // by then you have done it a few times
   const hold = touch ? '<b>Hold the screen</b>' : 'Hold <kbd>space</kbd>';
   const how = `${touch ? 'how_touch' : 'how_space'} copies_${they}`;
@@ -221,11 +228,20 @@ function bump() {
   view.lookTo = [-0.9, -0.1];
 }
 
+/** The ticket asked you something, and this is the answer. */
+function slept() {
+  if (state.director?.stage !== 'asleep') return;
+  const { they } = state.tonight;
+  $('live').textContent = word($('slept'), `${state.who}.slept`, `${cap(they)} is asleep. That was you.`);
+  $('slept').hidden = false;
+}
+
 function onStage(name) {
   if (name === 'asleep') {
     view.sign = false;
     $('hint').hidden = true;
     if (state.long) hint('long');
+    else if (!state.feel && state.director?.pressed && !state.director.auto) later(slept, 2200);
   }
   if (name === 'landed') land();
 }
@@ -238,15 +254,33 @@ function down() { if (!flying() || holding || state.feel) return; holding = true
 function up() { if (!holding) return; holding = false; if (flying()) state.director.release(now()); }
 
 const TYPING = 'input, textarea, button, summary, a, label';
+/** Whoever breathes on gets the picture back: the question becomes small again, unless something is written there. */
+function fold() {
+  document.activeElement?.blur?.();
+  if (!$('said').value.trim() && !$('b-mic').hidden) $('ask').classList.add('brief');
+}
+let leaning = 0; // a space bar that was pressed on a button or behind a word
 addEventListener('keydown', (e) => {
   if (e.code === 'Space' && e.target === $('l-title')) return e.preventDefault(); // still breathing when the card came, so do not scroll it away
   // they asked you something, and you simply start to type
   if (state.director?.open && flying() && e.key.length === 1 && e.code !== 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.(TYPING)) { $('ask').classList.remove('brief'); $('said').focus(); return; }
-  if (e.code !== 'Space' || !flying() || e.target.closest?.(TYPING)) return;
-  e.preventDefault();
-  if (!e.repeat) down();
+  if (e.code === 'Escape' && flying() && !$('ask').hidden) { fold(); return; }
+  if (e.code !== 'Space' || !flying()) return;
+  // the same rule as for a finger: a tap presses what has the focus, a longer press is a breath. In an empty field it is one at once
+  const on = e.target.closest?.(TYPING);
+  const words = on === $('said') && on.value.trim();
+  if (!words || e.repeat) e.preventDefault();
+  if (e.repeat || leaning) return;
+  if (on && (words || on.matches('button'))) leaning = setTimeout(() => { leaning = 0; if (words) on.value = on.value.trimEnd(); fold(); down(); }, 350);
+  else { fold(); down(); }
 });
-addEventListener('keyup', (e) => { if (e.code === 'Space') { if (flying() && !e.target.closest?.(TYPING)) e.preventDefault(); up(); } });
+addEventListener('keyup', (e) => {
+  if (e.code !== 'Space') return;
+  const on = e.target.closest?.(TYPING);
+  if (flying() && !(on === $('said'))) e.preventDefault();
+  if (leaning) { clearTimeout(leaning); leaning = 0; if (flying() && on?.matches('button')) on.click(); }
+  up();
+});
 // in the dark a touch, or a blanket, only turns the light on. It takes a second one to press anything
 let blind = false;
 addEventListener('pointerdown', (e) => {
@@ -261,11 +295,12 @@ let breathed = false;
 addEventListener('pointerdown', (e) => {
   breathed = false;
   if (!flying() || e.target.closest('input, header, dialog, a, #b-hold')) return;
-  if (!e.target.closest('form')) { e.preventDefault(); document.activeElement?.blur?.(); down(); return; }
-  // on a phone the question lies on top of the thumb pad: a tap answers it, a longer press is a breath
-  if (e.pointerType === 'touch') resting = setTimeout(() => { breathed = true; down(); }, 350);
+  if (!e.target.closest('form')) { e.preventDefault(); fold(); down(); return; }
+  // on a phone the question lies on top of the thumb pad: a tap answers it, a longer press is a breath. Slow fingers get more time on a button
+  if (e.pointerType === 'touch') resting = setTimeout(() => { breathed = true; down(); }, e.target.closest('button') ? 500 : 300); // half a second is also where a phone stops calling it a tap
 });
-for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, () => { clearTimeout(resting); up(); });
+for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, () => { clearTimeout(resting); up(); if (breathed && flying()) fold(); }); // only now, because nothing may vanish under a finger
+addEventListener('blur', () => { clearTimeout(leaning); leaning = 0; }); // another window took the space bar away
 $('ask').addEventListener('click', (e) => { if (breathed) { breathed = false; e.preventDefault(); e.stopPropagation(); } }, true);
 addEventListener('contextmenu', (e) => { if (flying()) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => {
@@ -292,7 +327,7 @@ $('b-words').onclick = (e) => { state.words = !state.words; document.body.classL
 document.addEventListener('screen', () => { if (state.screen === 'flight' && !history.state?.air) history.pushState({ air: true }, ''); });
 addEventListener('popstate', () => { if (state.held) $('help').close(); else if (state.screen !== 'ticket') toGate(state.n, soFar()); });
 
-const toGate = (n = state.n, line = null) => { clearCabin(); show('ticket'); choose(state.who, n); if (line) put($('t-goal'), 'so_far', ...line); };
+const toGate = (n = state.n, line = null) => { clearCabin(); show('ticket'); choose(state.who, n); if (line) { put($('t-goal'), 'so_far', ...line); $('t-goal').classList.add('told'); } };
 /** Whoever leaves in the middle reads on the ticket what their breaths have done so far. */
 function soFar() {
   const d = state.director, breaths = d?.breath.cycles.length;
@@ -407,6 +442,7 @@ function drawPad(level, d) {
   // Low enough that what they say never covers it, above the box that talks about it, and lower still while a question lies on top
   const top = $('pad').getBoundingClientRect().top;
   let low = 150 + Math.min(44, (h - 150) * 0.2);
+  if (!$('caption').hidden) low = Math.max(low, $('caption').getBoundingClientRect().bottom - top + 26); // three lines and the name of who wrote them
   if (!$('hint').hidden) low = Math.min(low, $('hint').getBoundingClientRect().top - top - 14);
   if (!$('ask').hidden && $('ask').classList.contains('brief')) low = Math.min(h - 40, Math.max(low, $('ask').getBoundingClientRect().bottom - top + 34));
   shore = shore === null ? low : mix(shore, low, 0.35);
@@ -534,12 +570,13 @@ function paint(t) {
   lastDraw = t;
   if (state.screen === 'ticket') { drawThree($('b-three').firstElementChild, still ? 7 : t); drawWorked($('b-worked').firstElementChild, still ? 7 : t); }
   if (state.screen === 'ticket' && !$('b-belly').hidden) drawBelly($('b-belly').firstElementChild, still ? 2 : t);
-  const nerve = clamp(view.fear * 1.05 - 0.05);
+  const fear = still ? Math.round(view.fear * 8) / 8 : view.fear; // with reduced motion no line crawls: the fear leaves the picture step by step
+  const nerve = clamp(fear * 1.05 - 0.05);
   pen.begin(nerve, Math.floor(t * (still ? 0 : 3 + nerve * 6)) % 97);
   // a sigh or a joke softens the face for a moment, the rest of the cabin has to be earned
-  const face = clamp(Math.max(view.fear * (1 - 0.55 * Math.max(view.ease, view.grin)), view.jolt * 0.75)); // and a bump goes through it as well
+  const face = clamp(Math.max(fear * (1 - 0.55 * Math.max(view.ease, view.grin)), view.jolt * 0.75)); // and a bump goes through it as well
   const child = state.n === 3 ? view.theirs * 0.9 : undefined; // somebody small is copying the one who copies you
-  stage.draw(pen, state.who, { ...view, n: state.n, child, t: still ? 1 : view.t, face, blink: view.ease > 0.55 ? 1 : view.blink }, view.shake);
+  stage.draw(pen, state.who, { ...view, fear, n: state.n, child, t: still ? 1 : view.t, face, blink: view.ease > 0.55 ? 1 : view.blink }, view.shake);
   if (state.screen === 'flight') {
     drawPad(tide, d);
     drawPlate();
@@ -564,6 +601,7 @@ paper();
 const fitAll = () => {
   if (stage.size()) paint(now()); // a new size wipes the paper, so draw at once and not a moment later
   if (state.screen === 'landed') redrawChart();
+  if (state.screen === 'flight') armrest();
 };
 addEventListener('resize', fitAll);
 document.addEventListener('screen', fitAll);

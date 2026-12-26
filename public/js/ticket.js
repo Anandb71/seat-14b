@@ -60,8 +60,8 @@ function translate() {
     em.textContent = langNative;
     em.lang = tag(lang);
   });
-  flightTime();
   put($('b-board'), 'board', 'Take seat 14B');
+  flightTime();
   put($('b-three').lastElementChild, 'three', 'Three breaths, half a minute');
   put($('b-worked').lastElementChild, 'worked', 'I just worked out');
   put($('b-belly').lastElementChild, 'belly', 'Lie down, phone on your belly');
@@ -74,8 +74,13 @@ function translate() {
   if (care) $('t-gently').lang = tag(TONGUES[tongue].lang);
 }
 
-/** Two minutes, or five. */
-export const flightTime = () => word($('t-time'), 'minutes', '{a} minutes', { a: $('s-long').checked ? 5 : 2 });
+/** Two minutes, or five. On the pass, and on the button, because that is what everybody wants to know before they sit down. */
+export function flightTime() {
+  const long = document.createElement('i');
+  $('b-board').querySelector('i')?.remove();
+  for (const el of [$('t-time'), long]) word(el, 'minutes', '{a} minutes', { a: $('s-long').checked ? 5 : 2 });
+  $('b-board').append(long);
+}
 
 /** The language somebody speaks tonight: the one you have picked for everybody, or their own. */
 const spoken = (id) => state.tongue || Object.keys(TONGUES).find((code) => TONGUES[code].lang === CAST[id].lang);
@@ -161,6 +166,7 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   $('t-route').textContent = `${f.from[1]} to ${f.to[1]}`;
   $('t-name').textContent = `${nameOf(id)}, ${f.age}`;
   $('t-name').lang = pageLang();
+  $('t-goal').classList.remove('told');
   put($('t-goal'), `${id}.goal`, `Can you get ${f.they === 'he' ? 'him' : 'her'} to sleep before you land?`);
   put($('t-line'), `${id}.note${n}`, f.note, {}, yours); // the buttons come right after that, so that a phone shows all three of them at once
   put($('t-story'), `${id}.note${n}`, f.note, {}, theirs);
@@ -256,7 +262,7 @@ export function drawWorked(canvas, t) {
   let phase = 0;
   const at = (x) => { const k = (x - 4) / 84; return 20 - Math.sin((phase += 1.3 - k * 1.08)) * (13 - k * 4); }; // each step is a little shorter in time than the one before
   const line = Array.from({ length: 43 }, (_, i) => [4 + i * 2, at(4 + i * 2)]);
-  pen.line(line, 2.4, { raw: true, amp: 0.25, taper: 0.1, color: '#fffaf0' });
+  pen.line(line, 2.4, { raw: true, amp: 0.25, taper: 0.1, color: '#b63a26' });
   const i = Math.floor((t * 5) % 43);
   pen.dot(...line[i], 3.8, '#17130f');
 }

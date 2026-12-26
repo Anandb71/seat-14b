@@ -84,7 +84,7 @@ export function land() {
     talk.replaceChildren();
     const line = (by, { text, en }, lang) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = by; p.append(b, text + (en ? ` (${en})` : '')); if (lang) p.lang = tag(lang); talk.append(p); };
     for (const x of talked) {
-      if (x.you.print) { talk.append(polaroid(x.you.print, x.you.title)); line('You held up a photo', { text: '' }); } else line('You', x.you);
+      if (x.you.print) { talk.append(polaroid(x.you.print, x.you.title)); line('You held up a photo', { text: '' }); } else line(words('you') || 'You', x.you);
       line(nameOf(who.id).split(' ')[0], x.them, who.lang);
     }
     liveLine();
