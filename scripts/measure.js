@@ -1,4 +1,4 @@
-// Five honest measurements. Each one writes its result into docs/ so the README can point at it.
+// Six honest measurements. All but the last write their result into docs/ so the README can point at it.
 //
 //   node scripts/measure.js ladder     does the voice really come down? reads the recordings, needs no key
 //   node scripts/measure.js manners    does Prism read replies the way a person would? 40 labelled replies
@@ -6,15 +6,17 @@
 //   node scripts/measure.js latency    how long does a live answer take, start to finish? about 80 small calls
 //                                      add an address to measure the app where it runs: latency https://seat-14b.vercel.app
 //   node scripts/measure.js languages  do answers in languages no passenger speaks get a sensible reply? typed and spoken
+//   node scripts/measure.js writers    forty visitors, what everybody wrote for them and whose line was picked. Only prints it
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './env.js';
-import { CAST, CAST_IDS, MOODS, TONGUES, tapes } from '../public/js/cast.js';
+import { CAST, CAST_IDS, MOODS, TONGUES, flight, tapes } from '../public/js/cast.js';
 import { answer, askedBy, best, feel, inLatinLetters, judge, mood } from '../lib/reply.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { call, hear, sayStream, translate } from '../lib/sarvam.js';
+import { VISITORS } from './visitors.js';
 import { ABROAD, ABOARD, FINE, FINE_ELSEWHERE, FINE_LATER, TROUBLE, TROUBLE_ELSEWHERE, TROUBLE_LATER } from './sentences.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -233,7 +235,7 @@ async function latency() {
   const goodLatin = latinRows.filter((r) => r.all);
   const show = (k, list = good) => `${Math.round(median(list.map((r) => r[k])))} ms (${Math.round(Math.min(...list.map((r) => r[k])))} to ${Math.round(Math.max(...list.map((r) => r[k])))})`;
   const where = process.env.WHERE || 'one development machine';
-  const md = `# How long does a live answer take?\n\n${good.length} typed answers in four languages on ${today}, spoken by ${site || process.env.TTS_MODEL ? "Sarvam's latest TTS model" : 'the public Bulbul v4 Flash'}${site ? `, sent to the live app at ${site} from ${where}` : `, from ${where} to Sarvam and back`}. Median, then fastest to slowest.\n\n| | |\n|---|---|\n${site ? `| On our server in Mumbai: Prism and Sarvam 105B have read your words, Sarvam 105B has written three replies, and Prism has read those and picked one, with new English under it if that was off | ${show('inside')} |\n| The same, as seen from far away, with the way there and back | ${show('words')} |\n` : `| Prism and Sarvam 105B have read your words, Sarvam 105B has written three replies, and Prism has read those and picked one, with new English under it if that was off | ${show('words')} |\n`}| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n| Whole line ready to play when the answer was typed in an Indian language in Latin letters (${goodLatin.length} answers), so that Mayura had to put it into English first | ${show('all', goodLatin)} |\n\n${good.length + goodLatin.length} of ${rows.length + latinRows.length} got a reply that passed our own checks (right script, short enough, roles not swapped, makes sense, fit to say). For the others a recorded line is used.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so most of this hides behind your own breath. A spoken answer adds the time Saaras needs to write it down, 0.65 seconds for the middle one of 60 short recordings sent straight to Sarvam on 26 December. Three of those 60 got no answer within 30 seconds. So when nothing has come back after 1.7 seconds the app sends the recording again, and the first answer counts.\n\nThis was measured without a browser. In the app, the flight recorder on the landing card shows the real times of your own flight.\n`;
+  const md = `# How long does a live answer take?\n\n${good.length} typed answers in four languages on ${today}, spoken by ${site || process.env.TTS_MODEL ? "Sarvam's latest TTS model" : 'the public Bulbul v4 Flash'}${site ? `, sent to the live app at ${site} from ${where}` : `, from ${where} to Sarvam and back`}. Median, then fastest to slowest.\n\n| | |\n|---|---|\n${site ? `| On our server in Mumbai: Prism and Sarvam 105B have read your words, four models have written five replies, and Prism and Clef have read those and picked one, with new English under it if that was off | ${show('inside')} |\n| The same, as seen from far away, with the way there and back | ${show('words')} |\n` : `| Prism and Sarvam 105B have read your words, four models have written five replies, and Prism and Clef have read those and picked one, with new English under it if that was off | ${show('words')} |\n`}| First sound of the new line | ${show('first')} |\n| Whole line ready to play | ${show('all')} |\n| Whole line ready to play when the answer was typed in an Indian language in Latin letters (${goodLatin.length} answers), so that Mayura had to put it into English first | ${show('all', goodLatin)} |\n\n${good.length + goodLatin.length} of ${rows.length + latinRows.length} got a reply that passed our own checks (right script, short enough, roles not swapped, makes sense, fit to say). For the others a recorded line is used.\n\nThe passenger says "hmm" at once and answers on your next breath out, which is usually four seconds or more away, so most of this hides behind your own breath. A spoken answer adds the time Saaras needs to write it down, 0.65 seconds for the middle one of 60 short recordings sent straight to Sarvam on 26 December. Three of those 60 got no answer within 30 seconds. So when nothing has come back after 1.7 seconds the app sends the recording again, and the first answer counts.\n\nThis was measured without a browser. In the app, the flight recorder on the landing card shows the real times of your own flight.\n`;
   fs.writeFileSync(path.join(DOCS, 'LATENCY.md'), md);
   console.log(md);
 }
@@ -282,13 +284,32 @@ async function languages() {
     }
   }
   const aboard = await everybodyIn();
-  let md = `# Can you answer in a language that no passenger speaks?\n\nThe passengers speak Tamil, Hindi, Malayalam and English. These are answers in ${Object.keys(ABROAD).length} other languages, typed in their own script, typed in Latin letters, and spoken. The spoken ones were read by a public Bulbul voice, so this tests the ears with a clear voice and not with a person in a noisy room. Each one goes the way it goes in the app: Saaras writes down what was spoken, Mayura puts Latin letters into English, Prism and Sarvam 105B read it, Sarvam 105B writes three replies and Prism picks one, with a second round if none of them is good. Made by \`node scripts/measure.js languages\` on ${today}, nothing left out.\n\n**${rows.filter((r) => r.line).length} of ${rows.length} got a live reply.** Whether each reply is a good one is for you to read. We wrote the answers ourselves and nobody who grew up with these languages has checked them yet.\n\n| Language | How | You | What Saaras or Mayura made of it | To | They asked | They said back | In English |\n|---|---|---|---|---|---|---|---|\n${rows.map((r) => `| ${[r.name, r.how, r.said, r.heard, CAST[r.who].name, r.asked, r.line ? r.line.text : `(a recorded line, ${r.mood})`, r.line?.en || ''].join(' | ')} |`).join('\n')}\n`;
+  let md = `# Can you answer in a language that no passenger speaks?\n\nThe passengers speak Tamil, Hindi, Malayalam and English. These are answers in ${Object.keys(ABROAD).length} other languages, typed in their own script, typed in Latin letters, and spoken. The spoken ones were read by a public Bulbul voice, so this tests the ears with a clear voice and not with a person in a noisy room. Each one goes the way it goes in the app: Saaras writes down what was spoken, Mayura puts Latin letters into English, Prism and Sarvam 105B read it, four models write five replies and Prism and Clef pick one, with a second round if none of them is good. Made by \`node scripts/measure.js languages\` on ${today}, nothing left out.\n\n**${rows.filter((r) => r.line).length} of ${rows.length} got a live reply.** Whether each reply is a good one is for you to read. We wrote the answers ourselves and nobody who grew up with these languages has checked them yet.\n\n| Language | How | You | What Saaras or Mayura made of it | To | They asked | They said back | In English |\n|---|---|---|---|---|---|---|---|\n${rows.map((r) => `| ${[r.name, r.how, r.said, r.heard, CAST[r.who].name, r.asked, r.line ? r.line.text : `(a recorded line, ${r.mood})`, r.line?.en || ''].join(' | ')} |`).join('\n')}\n`;
   md += aboard;
   fs.writeFileSync(path.join(DOCS, 'LANGUAGES.md'), md);
   console.log(md);
 }
 
+/** What a visitor says, everything that was written for them, and the line they would have heard. */
+async function writers() {
+  const wins = {};
+  for (const [who, n, round, tongue, said] of VISITORS) {
+    const p = flight(who, n, tongue);
+    const before = round === 2 ? 'nothing' : undefined;
+    const english = inLatinLetters(said) ? await translate(said).catch(() => '') : '';
+    const t = performance.now();
+    const tries = await answer(who, n, said, before, tongue);
+    const top = await best(who, tries, said, askedBy(who, n, round), before, english, tongue);
+    const show = (l) => (l.en ? `${l.en}  ${l.text}` : l.text);
+    console.log(`\n${p.name}, in ${p.langName}: ${askedBy(who, n, round)}\nVisitor: ${said}\n  > ${top.answer ? show(top.answer) : 'a recorded line'}  (${top.by || 'nobody'}, ${Math.round(performance.now() - t)} ms)`);
+    for (const x of tries) if (x.answer.text !== top.answer?.text) console.log(`    ${x.by}: ${show(x.answer)}`);
+    wins[top.by || 'nobody'] = (wins[top.by || 'nobody'] || 0) + 1;
+    await nap(500);
+  }
+  console.log('\nPicked:', wins);
+}
+
 fs.mkdirSync(DOCS, { recursive: true });
-const run = { ladder, manners, safety, latency, languages }[process.argv[2]];
+const run = { ladder, manners, safety, latency, languages, writers }[process.argv[2]];
 if (run) await run();
-else console.log('Say which one: node scripts/measure.js ladder, manners, safety, latency or languages. Only ladder works without a key.');
+else console.log('Say which one: node scripts/measure.js ladder, manners, safety, latency, languages or writers. Only ladder works without a key.');
