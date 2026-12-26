@@ -128,12 +128,14 @@ export async function develop(file) {
     img.src = url;
     await img.decode();
     const [w, h] = [img.naturalWidth, img.naturalHeight];
-    const k = Math.min(1, 768 / Math.max(w, h));
+    const k = Math.min(1, 1024 / Math.max(w, h)); // enough to read the small print on a medal
     const [copy] = cut(img, Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))); // drawn again, so where and when it was taken stays behind
     const print = engrave(img);
     const small = document.createElement('canvas');
     [small.width, small.height] = [W, H];
     small.getContext('2d').drawImage(print, 0, 0, W, H);
-    return { photo: copy.toDataURL('image/jpeg', 0.8).split(',')[1], print: print.toDataURL('image/jpeg', 0.8), small: small.toDataURL('image/jpeg', 0.7) };
+    let photo = copy.toDataURL('image/jpeg', 0.8);
+    for (let q = 0.65; photo.length > 450_000 && q > 0.2; q -= 0.15) photo = copy.toDataURL('image/jpeg', q); // a tree full of leaves
+    return { photo: photo.split(',')[1], print: print.toDataURL('image/jpeg', 0.8), small: small.toDataURL('image/jpeg', 0.7) };
   } finally { URL.revokeObjectURL(url); }
 }
