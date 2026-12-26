@@ -13,8 +13,16 @@ export function readLog() {
   } catch { return []; }
 }
 
-function save(log) {
-  try { localStorage.setItem(KEY, JSON.stringify(log.slice(-400))); spare = null; } catch { spare = log; }
+const DRAWINGS = 30; // about 20 kB each, and a browser gives us five million letters
+
+function save(all) {
+  let left = DRAWINGS;
+  const log = all.slice(-400).reverse().map((f) => (f.print && --left < 0 ? { ...f, print: undefined } : f)).reverse();
+  const keep = (l) => localStorage.setItem(KEY, JSON.stringify(l));
+  try {
+    try { keep(log); } catch { keep(log.map((f) => ({ ...f, print: undefined }))); } // full? Then the nights matter more than the drawings
+    spare = null;
+  } catch { spare = log; }
   return log;
 }
 
@@ -36,7 +44,7 @@ export function markLast(more) {
 
 /** Some words should not be repeated to anybody on another flight. */
 export function forget(said) {
-  return save(readLog().map((f) => (f.said === said ? { ...f, said: null } : f)));
+  return save(readLog().map((f) => { if (f.said !== said) return f; const { print, ...rest } = f; return { ...rest, said: null }; }));
 }
 
 export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);

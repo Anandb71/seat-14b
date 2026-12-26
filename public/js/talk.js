@@ -4,8 +4,9 @@ import { LEVEL, TONGUES, onPage } from './cast.js';
 import { count } from './count.js';
 import { forget } from './log.js';
 import { Mic, toBase64 } from './mic.js';
+import { develop } from './print.js';
 import { even } from './sound.js';
-import { pastWith } from './ticket.js';
+import { drawPhoto, pastWith } from './ticket.js';
 import { put, tag } from './tongue.js';
 import { $, now, post, show, state, view } from './state.js';
 
@@ -47,21 +48,26 @@ export function ask(open) {
   $('said').value = '';
   labels();
   $('b-mic').hidden = !reach || !Mic.ok();
+  $('b-photo').hidden = !reach;
   if (state.feel && reach) handsFree(state.director);
 }
+
+const say = (el, words, lang = 'en') => { el.textContent = words; el.lang = lang; };
 
 /** The words on the buttons. There is only room for one language, and a button next to a field explains itself. */
 function labels() {
   const { tongue } = state;
   const lang = tongue ? tag(TONGUES[tongue].lang) : 'en';
-  const say = (el, words) => { el.textContent = words; el.lang = lang; };
   $('said').placeholder = onPage(tongue, 'type') || 'or type it';
-  say(document.querySelector('#ask .own button'), onPage(tongue, 'say') || 'Say it');
+  say(document.querySelector('#ask .own button'), onPage(tongue, 'say') || 'Say it', lang);
   put($('b-ways'), 'type', 'or type, or tap an answer');
   const [word, more] = [document.createElement('b'), document.createElement('span')];
-  say(word, onPage(tongue, 'speak') || 'Speak');
+  say(word, onPage(tongue, 'speak') || 'Speak', lang);
   more.textContent = 'English or any Indian language';
   $('b-mic').replaceChildren(word, more);
+  drawPhoto($('b-photo').firstElementChild);
+  say(document.querySelector('#b-photo b'), onPage(tongue, 'photo') || 'Show a photo', onPage(tongue, 'photo') ? lang : 'en');
+  document.querySelector('#b-photo span').textContent = state.winded ? 'the treadmill will do' : 'your dinner, or your run';
   $('ask-person').textContent = onPage(tongue, 'person');
   $('ask-person').lang = lang;
 }
@@ -102,8 +108,24 @@ async function perform(line, as) {
 
 const plainly = (e) => (e instanceof TypeError ? 'The network did not answer' : String(e.message || e));
 
-/** Something typed or spoken. The passenger says "hmm" at once, and the real answer lands on a later breath out. */
-export async function tell(words, lang, en) {
+/** The photo you hold up, drawn in ink. It stays until they have answered. */
+function holdUp(src) {
+  const img = $('print');
+  img.src = src;
+  img.hidden = false;
+  view.lookTo = [0.35, 0.7];
+  clearTimeout(state.printTimer);
+  state.printTimer = setTimeout(lower, 20_000);
+}
+
+export function lower() {
+  clearTimeout(state.printTimer);
+  $('print').hidden = true;
+}
+
+/** Something typed or spoken, or a photo that somebody has put into words. The passenger says "hmm" at once, and the real
+ *  answer lands on a later breath out. seen: the drawing of that photo, large and small. */
+export async function tell(words, lang, en, seen) {
   if (inTrouble(words)) return stopEverything(); // before anything is sent, so it works with no network at all
   const d = state.director;
   if (!d?.open) return;
@@ -113,10 +135,10 @@ export async function tell(words, lang, en) {
   const reply = (state.reply = { fallback: 'what', ready: false });
   const { calls } = state; // of this flight, also when an answer comes after the next one has left
   const { round } = d;
-  const talk = { you: { text: words, en }, keep: false }; // on the stub only once somebody has read it with care
+  const talk = { you: { text: words, en, ...seen }, keep: false }; // on the stub only once somebody has read it with care
   state.talk.push(talk);
   if (state.talk.length === 1) count('answered');
-  bubble(words, lang);
+  if (!seen) bubble(words, lang);
   d.answer(reply, now());
   const t0 = performance.now();
   try {
@@ -133,7 +155,7 @@ export async function tell(words, lang, en) {
     if (j.ms?.checked) calls.push({ what: `Prism read them before anybody heard one, and together with Clef it picked ${j.by ? `the one by ${j.by}` : 'none of them'}`, ms: j.ms.checked, note: { picked: j.answer?.text, en: j.answer?.en } });
     if (j.gentle) state.care = true; // it sounded heavy, but nobody was sure. The story goes on without jokes about it, and the card has a number to call
     // only plain, calm words are kept for the boarding pass and for the next flight
-    if (j.mood === 'ok' && !doubtful && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { state.said = { text: words, en, round }; talk.keep = true; }
+    if (j.mood === 'ok' && !doubtful && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { state.said = { text: words, en, round, ...seen }; talk.keep = true; }
     if (j.mood !== 'ok') {
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());
@@ -156,6 +178,50 @@ export async function tell(words, lang, en) {
     if (d !== state.director) return;
     reply.line = reply.fallback;
     calls.push({ what: 'No live answer this time, so a recorded one was used', ms: performance.now() - t0, note: plainly(e) });
+  }
+}
+
+/** While you look for a photo the question waits. */
+export function pickPhoto() {
+  const d = state.director;
+  if (!d?.open) return;
+  clearInterval(state.picking);
+  state.picking = setInterval(() => { if (d === state.director && d.open) d.touch(now()); else clearInterval(state.picking); }, 500);
+  $('photo').click();
+}
+
+/** A photo instead of words. It is a drawing at once, Gemma says what is in it, and then it is an answer like any other. */
+export async function showPhoto(file) {
+  const d = state.director;
+  const b = $('b-photo');
+  if (!file || !d?.open || b.disabled) { clearInterval(state.picking); return; }
+  const gone = () => state.director !== d || !d.open;
+  try {
+    b.disabled = true;
+    state.cabin.revive(); // a camera takes the sound away on some phones
+    const { photo, print, small } = await develop(file).catch(() => { throw new Error('That one would not open. Try another photo'); });
+    if (gone()) return;
+    holdUp(print);
+    say(b.querySelector('b'), 'One moment');
+    b.querySelector('span').textContent = '';
+    const t0 = performance.now();
+    const r = await post('/api/look', { who: state.who, photo });
+    const j = await r.json();
+    if (j.mood === 'distress') return stopEverything();
+    if (gone()) return;
+    if (!r.ok) throw new Error(r.status === 429 ? j.error : 'That did not get through. Say it, or type it');
+    state.calls.push({ what: 'Gemma 4 looked at your photo', ms: performance.now() - t0, note: j.text ? { saw: j.seen } : null });
+    if (j.mood === 'unclear') throw new Error('Too dark in here to make that out. Try another photo');
+    if (j.mood) { lower(); d.answer((state.reply = { line: 'what' }), now()); return; } // some things nobody has to look at
+    if (j.gentle) state.care = true;
+    await tell(j.text, 'en', '', { print, small, seen: j.seen });
+  } catch (e) {
+    lower();
+    if (!gone()) sorry(e instanceof TypeError ? 'That did not get through. Say it, or type it' : e.message);
+  } finally {
+    clearInterval(state.picking);
+    b.disabled = false;
+    if (!gone()) labels();
   }
 }
 
@@ -228,6 +294,7 @@ export function clearCabin() {
   setTimeout(() => { if (state.cabin === c && state.screen !== 'flight') c?.ctx.suspend(); }, 1600);
   state.director = null;
   $('caption').hidden = $('hint').hidden = $('mine').hidden = true;
+  lower();
   Object.assign(view, { sleep: 0, dawn: 0, sign: true });
 }
 

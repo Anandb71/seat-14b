@@ -244,6 +244,19 @@ export function drawWorked(canvas, t) {
   pen.dot(...line[i], 3.6, '#b63a26');
 }
 
+/** A photo with a hill and a sun, for the button that asks for one. */
+export function drawPhoto(canvas) {
+  const { c, pen } = small(canvas, 0);
+  c.translate(46, 20);
+  c.rotate(-0.07);
+  const frame = [[-21, -16], [21, -16], [21, 16], [-21, 16]];
+  pen.wash(frame, '#fffaf0', { raw: true, amp: 0.3 });
+  pen.wash([[-17, 7], [-8, -4], [-1, 3], [7, -7], [17, 6], [17, 9], [-17, 9]], '#5b7682', { raw: true, amp: 0.2 });
+  pen.dot(-9, -8.5, 3, '#b63a26');
+  pen.line([[-17, 6], [-8, -4], [-1, 3], [7, -7], [17, 5]], 1.8, { raw: true, amp: 0.2, taper: 0.2 });
+  pen.line(frame, 2.3, { closed: true, raw: true, amp: 0.3 });
+}
+
 /** A drawing that explains itself: somebody lies down, and the phone on their belly goes up and down. */
 export function drawBelly(canvas, t) {
   const { c, pen } = small(canvas, t);

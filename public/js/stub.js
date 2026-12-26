@@ -96,8 +96,29 @@ const wrap = (c, text, x, y, max, lh, most = 3) => {
   return y + Math.min(out.length, most) * lh;
 };
 
+/** The photo you held up, as a print between you and them. */
+async function pinned(c, src) {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const k = 300 / Math.max(img.naturalWidth, img.naturalHeight);
+  const [w, h] = [img.naturalWidth * k, img.naturalHeight * k];
+  c.save();
+  c.translate(1080 - 56 - w / 2, 640 - h / 2);
+  c.rotate(0.07);
+  c.fillStyle = 'rgba(23,19,15,.32)';
+  c.fillRect(-w / 2 - 6, -h / 2 - 4, w + 30, h + 54);
+  c.fillStyle = '#fffaf0';
+  c.fillRect(-w / 2 - 14, -h / 2 - 14, w + 28, h + 52);
+  c.strokeStyle = '#17130f';
+  c.lineWidth = 5;
+  c.strokeRect(-w / 2 - 14, -h / 2 - 14, w + 28, h + 52);
+  c.drawImage(img, -w / 2, -h / 2, w, h);
+  c.restore();
+}
+
 /** The stub as a picture, 1080 by 1350, drawn from scratch. */
-export async function stubImage({ id, who, sum, title, quote, answer }) {
+export async function stubImage({ id, who, sum, title, quote, answer, print }) {
   const sample = `${title} ${quote || ''} ${answer || ''}`;
   await Promise.all(['700 66px "B612 Mono"', '22px "B612 Mono"', '700 40px Kalam', '32px Kalam', ...SCRIPTS.map((x) => `32px ${x}`)].map((f) => document.fonts.load(f, sample)));
   const cv = document.createElement('canvas');
@@ -116,6 +137,7 @@ export async function stubImage({ id, who, sum, title, quote, answer }) {
   pen.begin(0.02, 4);
   drawScene(pen, id, { fear: 0.02, t: 3, look: [0, 0], breath: 0.3, sleep: sum.passengerAsleep ? 1 : 0, talk: 0, blink: 0, flash: 0, dawn: 0, mine: 0.05, theirs: 0.05, sign: false });
   c.restore();
+  if (print) await pinned(c, print);
 
   c.save();
   c.translate(48, 690);
@@ -147,10 +169,10 @@ export async function stubImage({ id, who, sum, title, quote, answer }) {
   drawChart(c, (W - 84) / 1.62, 132, sum, who.name.split(' ')[0], 'your pace, from your presses');
   c.restore();
   y += 226;
-  if (quote) {
+  if (quote || print) {
     c.font = `32px ${HAND}`;
     c.fillStyle = '#17130f';
-    y = wrap(c, `You: ${quote}`, 44, y, W - 88, 40, 1);
+    y = wrap(c, print ? 'You held up a photo.' : `You: ${quote}`, 44, y, W - 88, 40, 1);
     if (answer) wrap(c, `${who.name.split(' ')[0]}: ${answer}`, 44, y, W - 88, 40, 1);
   }
   c.font = '20px "B612 Mono"';

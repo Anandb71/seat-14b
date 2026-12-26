@@ -71,7 +71,7 @@ test('every dub is complete, in its own letters, short enough for one breath, an
   }
   assert.equal(crewLines()[Object.keys(CREW.lines)[0]].clip.split('/')[0], 'crew');
 });
-const ON_PAGE = ['board', 'three', 'belly', 'worked', 'first', 'seats', 'calm', 'hear', 'five', 'gently', 'person', // the ticket
+const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats', 'calm', 'hear', 'five', 'gently', 'person', // the ticket
   'how_touch', 'how_space', 'worked_touch', 'worked_space', 'copies_he', 'copies_she', 'follow', 'listen', 'lying', 'lost', // the hints
   'ask_how', 'speak', 'type', 'say', 'borrow', 'closer', // the question
   'pace', 'cooled', 'whisper_he', 'whisper_she', 'changed', 'felt', 'felt_tight', 'felt_same', 'felt_loose', 'felt_easy', 'again', 'whole', 'remind', 'bed', 'night']; // the card

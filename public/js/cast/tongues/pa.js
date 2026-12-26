@@ -503,4 +503,5 @@ export default {
   'page.whole': 'ਪੂਰੀ ਫਲਾਈਟ ਲਓ',
   'page.remind': 'ਮੈਨੂੰ ਹਰ ਸ਼ਾਮ ਯਾਦ ਕਰਾਓ',
   'page.bed': 'ਗੁੱਡ ਨਾਈਟ',
+  'page.photo': 'ਫੋਟੋ ਦਿਖਾਓ',
 };

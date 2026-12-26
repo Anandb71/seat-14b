@@ -7,7 +7,7 @@ import { Director, START_FEAR } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
 import { castPicker, choose, drawBelly, drawThree, drawWorked, fetchCrew, tonguePicker, waiting } from './ticket.js';
-import { ask, clearCabin, onCard, recall, speakUp, stopEverything, tell } from './talk.js';
+import { ask, clearCabin, lower, onCard, pickPhoto, recall, showPhoto, speakUp, stopEverything, tell } from './talk.js';
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
@@ -108,6 +108,7 @@ function say(clip, meta) {
     state.answered = live || L[line];
     const last = state.talk.at(-1);
     if (last && !last.them) last.them = state.answered;
+    later(lower, (meta.seconds + 1.2) * 1000); // they have seen your photo
   }
   const drowsy = clip.endsWith('.hush') || L[line]?.feel === 'hush' || (live && live === state.reply?.callback);
   view.mute = !!crew; // the crew speaks, not the face you see
@@ -290,6 +291,9 @@ $('b-again').onclick = () => nextFlight(state.short && $('s-long').checked); // 
 $('b-long').onclick = () => nextFlight(true);
 $('s-long').onchange = (e) => { $('t-time').textContent = e.target.checked ? '5 minutes' : '2 minutes'; };
 $('b-mic').onclick = (e) => { if (e.detail) e.currentTarget.blur(); speakUp(); }; // the space bar goes back to breathing
+$('b-photo').onclick = (e) => { if (e.detail) e.currentTarget.blur(); pickPhoto(); };
+$('photo').onchange = (e) => { const [file] = e.target.files; e.target.value = ''; showPhoto(file); }; // emptied, so that the same photo can be picked again
+$('photo').addEventListener('cancel', () => clearInterval(state.picking));
 $('ask').onsubmit = (e) => { e.preventDefault(); const w = $('said').value.trim(); if (w) { document.activeElement?.blur(); tell(w); } };
 for (const k of ['input', 'pointermove', 'focusin']) $('ask').addEventListener(k, () => state.director?.touch(now())); // the question waits while you are busy with it
 $('b-ways').onclick = () => { $('ask').classList.remove('brief'); state.director?.touch(now()); };

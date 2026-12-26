@@ -7,14 +7,14 @@ const FILES = [
   '/', '/style.css', '/manifest.webmanifest', '/plane.svg', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-mask.png', '/apple-touch-icon.png',
   '/fonts/b612mono.woff2', '/fonts/b612mono-bold.woff2', '/fonts/kalam.woff2', '/fonts/kalam-bold.woff2', '/fonts/kavivanar.woff2', '/fonts/chilanka.woff2',
   ...['ta', 'ml', 'bn', 'gu', 'pa', 'or', 'te', 'kn'].map((t) => `/fonts/name-${t}.woff2`),
-  ...['belly', 'breath', 'care', 'cast', 'count', 'director', 'felt', 'ink', 'landing', 'log', 'logbook', 'main', 'mic', 'nights', 'pack', 'paper', 'passenger', 'scene', 'sound', 'state', 'stub', 'talk', 'ticket', 'tilt', 'tongue'].map((f) => `/js/${f}.js`),
+  ...['belly', 'breath', 'care', 'cast', 'count', 'director', 'felt', 'ink', 'landing', 'log', 'logbook', 'main', 'mic', 'nights', 'pack', 'paper', 'passenger', 'print', 'scene', 'sound', 'state', 'stub', 'talk', 'ticket', 'tilt', 'tongue'].map((f) => `/js/${f}.js`),
   ...['murugan', 'iqbal', 'leela', 'naina', 'crew'].flatMap((who) => [`/js/cast/${who}.js`, `/voice/${who}.json`]),
 ];
 
 const LATER = /^\/(js\/cast\/tongues\/\w+\.js|voice\/\w+\.\w+\.json|fonts\/(atma|farsan|baloo-paaji|baloo-bhaina|akaya-telivigala|akaya-kanadaka)\.woff2)$/;
 
 // changes with every file on the list, see scripts/stamp.js. A new stamp is how a browser learns that there is a new version
-const STAMP = 'bb3d0be326';
+const STAMP = '30355282e8';
 const SHELL = `seat14b.shell.${STAMP}`;
 
 // All files of one version or none. Half an old app and half a new one is no app

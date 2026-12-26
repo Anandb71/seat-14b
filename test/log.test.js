@@ -50,6 +50,23 @@ test('words that should not be repeated are forgotten, and nothing else is', () 
   assert.deepEqual(readLog().map((f) => f.said), [null, 'only wind']);
 });
 
+test('the drawings of your last thirty photos are kept, and when there is no room the nights stay and the drawings go', () => {
+  clearLog();
+  for (let i = 0; i < 40; i++) addFlight({ at: i + 1, who: 'naina', seconds: 90, said: `photo ${i}`, print: i % 8 === 7 ? undefined : `data:image/jpeg;base64,${i}` });
+  assert.equal(readLog().length, 40);
+  assert.equal(readLog().filter((f) => f.print).length, 30);
+  assert.ok(readLog().at(-2).print && !readLog()[0].print);
+  forget('photo 38');
+  assert.equal(readLog()[38].print, undefined, 'and with words that should not be repeated goes the picture');
+  const { setItem } = localStorage;
+  localStorage.setItem = (k, v) => { if (v.length > 4000) throw new Error('quota'); setItem(k, v); };
+  addFlight({ at: 99, who: 'naina', seconds: 90, print: `data:image/jpeg;base64,${'A'.repeat(5000)}` });
+  localStorage.setItem = setItem;
+  assert.equal(readLog().length, 41);
+  assert.equal(readLog().filter((f) => f.print).length, 0);
+  clearLog();
+});
+
 test('a change of pace too small to feel is not reported as one', () => {
   assert.equal(paceWords(7.48, 7.52), 'a steady 7.5');
   assert.equal(paceWords(12.2, 7.4), '12.2 to 7.4');

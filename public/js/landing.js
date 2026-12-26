@@ -61,7 +61,7 @@ export function land() {
   $('landed').classList.toggle('short', d.short);
   if (d.short) return landShort(d, who, sum);
   if (!d.soft) state.cabin.chime(); // nobody rings a bell next to somebody who may be asleep
-  const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, winded: sum.winded || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round });
+  const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, winded: sum.winded || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, print: state.talk.filter((x) => x.keep && x.you.small).at(-1)?.you.small });
   if (!sum.alone) count(sum.belly ? 'landed-belly' : sum.winded ? 'landed-worked' : 'landed');
   secondNight(log);
 
@@ -75,7 +75,10 @@ export function land() {
     const talk = $('l-talk');
     talk.replaceChildren();
     const line = (by, { text, en }, lang) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = by; p.append(b, text + (en ? ` (${en})` : '')); if (lang) p.lang = tag(lang); talk.append(p); };
-    for (const x of talked) { line('You', x.you); line(name, x.them, who.lang); }
+    for (const x of talked) {
+      if (x.you.print) { const i = document.createElement('img'); i.className = 'photo'; i.src = x.you.print; i.alt = 'Your photo, drawn in ink'; talk.append(i); line('You held up a photo', { text: '' }); } else line('You', x.you);
+      line(name, x.them, who.lang);
+    }
     liveLine();
     $('l-care').hidden = !state.care;
     feltPicker($('felt'), felt);
@@ -146,9 +149,9 @@ function liveLine() {
   const took = (word) => { const all = state.calls.filter((c) => c.what.includes(word)).map((c) => c.ms); return all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0; };
   const s = (ms) => `${(ms / 1000).toFixed(1)} s`;
   const spoken = state.calls.filter((c) => c.what.includes('performed')).length;
-  const [heard, wrote, read, said] = ['Saaras', '105B wrote', 'Prism read them', 'performed'].map(took);
+  const [saw, heard, wrote, read, said] = ['Gemma 4 looked', 'Saaras', '105B wrote', 'Prism read them', 'performed'].map(took);
   $('l-live').hidden = !spoken;
-  $('l-live').textContent = spoken ? `Live tonight, made just for you: ${heard ? `heard by Saaras in ${s(heard)}, ` : ''}written by four models and picked by Prism in ${s(wrote + read)}, spoken by Sarvam in ${s(said)}.` : '';
+  $('l-live').textContent = spoken ? `Live tonight, made just for you: ${saw ? `your photo seen by Gemma in ${s(saw)}, ` : ''}${heard ? `heard by Saaras in ${s(heard)}, ` : ''}written by four models and picked by Prism in ${s(wrote + read)}, spoken by Sarvam in ${s(said)}.` : '';
 }
 
 const buttons = () => { put($('b-cal'), 'remind', 'Remind me nightly'); put($('b-night'), 'bed', 'Good night'); };
@@ -221,6 +224,7 @@ function recorder(sum, who) {
     if (c.note?.english && !c.note.feel) note = ` <q>${safe(c.note.english)}</q>`;
     if (c.note?.feel) note = ` How calming it was for them: ${Math.round(c.note.feel.soothing * 100)} of 100.`;
     if (c.note?.picked) note = ` <q>${safe(c.note.picked)}</q>${c.note.en ? ` In English: <q>${safe(c.note.en)}</q>` : ''}`;
+    if (c.note?.saw) note = ` It saw: <q>${safe(c.note.saw)}</q>`;
     if (typeof c.note === 'string') note = ` ${safe(c.note)}.`;
     li(`${safe(c.what)}: ${Math.round(c.ms)} ms.${note}`);
   }
@@ -291,7 +295,7 @@ export function landingButtons() {
 /** The last thing you said that got an answer, for the picture. */
 function lastWords() {
   const x = state.talk.filter((t) => t.keep && t.them).at(-1);
-  return x ? { quote: x.you.text, answer: x.them.text } : {};
+  return x ? { quote: x.you.print ? '' : x.you.text, print: x.you.print, answer: x.them.text } : {};
 }
 
 export const redrawChart = () => state.sum && chart($('chart'), state.sum, firstName());

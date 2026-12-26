@@ -125,6 +125,10 @@ body.asking #caption { display: none; }
 /* your own words, next to your own hand */
 #mine { position: fixed; z-index: 4; right: max(6vw, 30px); bottom: 27%; max-width: min(380px, 40vw); padding: 9px 16px; font-size: 21px; line-height: 1.3; color: var(--paper); pointer-events: none; }
 #mine p { margin: 0; }
+/* a photo you held up, as the drawing it has become */
+.photo { display: block; background: #fffaf0; border: 2px solid var(--ink); border-radius: 3px 5px 4px 6px; padding: 6px 6px 17px; rotate: 2.5deg; box-shadow: 3px 4px 0 rgba(23, 19, 15, .28); }
+#print { position: fixed; z-index: 5; right: max(9vw, 40px); bottom: 21%; width: auto; height: min(252px, 34vh); rotate: 4deg; pointer-events: none; animation: holdup .32s steps(4); }
+@keyframes holdup { from { transform: translateY(46px) rotate(-7deg); opacity: 0; } }
 #caption.shake { animation: tremble .16s steps(2) infinite; }
 @keyframes tremble { 0% { transform: translate(calc(var(--f) * -1.6px), calc(var(--f) * 1px)) rotate(calc(var(--f) * -.35deg)); } 50% { transform: translate(calc(var(--f) * 1.4px), calc(var(--f) * -1.2px)) rotate(calc(var(--f) * .4deg)); } }
 body.nowords #caption { opacity: 0; }
@@ -167,6 +171,14 @@ body.nowords #caption { opacity: 0; }
 .own input { flex: 1; min-width: 0; font: 18px/1.2 var(--hand); padding: 10px 12px; border: 2px solid var(--ink); border-radius: 5px 7px 6px 8px; background: #fffaf0; color: var(--ink); user-select: text; -webkit-user-select: text; }
 
 #b-ways { display: none; }
+.else { display: flex; gap: 8px; margin: 0 0 8px; }
+#b-photo { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 2px 10px 2px 2px; text-align: left; font: 15.5px/1.15 var(--hand); color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 7px 5px 8px 6px; cursor: pointer; }
+#b-photo:hover { background: var(--paper2); }
+#b-photo:disabled { cursor: default; }
+#b-photo canvas { flex: none; width: 74px; height: 32px; margin: 0 -14px 0 -12px; }
+#b-photo b { font: 700 14px/1.15 var(--print); }
+#b-photo b:lang(en) { white-space: nowrap; }
+#b-photo span { color: #4e4537; }
 
 /* on the ground */
 #landed { position: fixed; right: max(4vw, 24px); top: 50%; translate: 0 -50%; width: min(520px, calc(100vw - 28px)); padding: 24px 28px 20px; rotate: -.6deg; max-height: calc(100dvh - 28px); }
@@ -177,6 +189,8 @@ body.nowords #caption { opacity: 0; }
 #l-talk { margin: 11px 0 0; font-size: 18px; line-height: 1.36; padding-top: 10px; border-top: 2px dashed #a9997c; }
 #l-talk:empty { display: none; }
 #l-talk p { margin: 0 0 3px; }
+#l-talk .photo { float: right; height: 112px; margin: 2px 4px 8px 16px; }
+#l-talk::after { content: ''; display: block; clear: both; }
 #l-live { margin: 5px 0 0; font-size: 12px; color: #4e4537; }
 #l-care { margin: 9px 0 0; padding: 8px 11px; font-size: 13px; background: #fffaf0; border: 2px solid #a9997c; border-radius: 6px 8px 5px 7px; }
 #l-talk b { font: 700 11px var(--print); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; color: #6d6150; }
@@ -246,6 +260,8 @@ dialog h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; }
 #logbook .inside { max-height: calc(100dvh - 190px); overflow: auto; margin: 0 -12px 14px 0; padding-right: 12px; scrollbar-width: thin; }
 .log { list-style: none; margin: 12px 0 0; padding: 0; }
 .log li { display: grid; grid-template-columns: 116px 1fr; gap: 14px; padding: 10px 0; border-top: 2px dashed #cdbf9f; }
+.log li:has(.photo) { grid-template-columns: 116px 1fr auto; }
+.log .photo { height: 84px; padding: 4px 4px 11px; margin: 0 5px 3px 0; }
 .log p { margin: 0; }
 .log .hand { font-size: 19px; line-height: 1.3; }
 .log .when b, .log .when span { display: block; }
@@ -283,7 +299,11 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #ask.brief { top: calc(min(56vh, 100vw * .957) + 12px); bottom: auto; padding-bottom: 6px; }
   #ask.brief :is(#ask-how, #ask-or, #slips, .own, .person) { display: none; }
   #ask.brief #b-ways { display: block; width: 100%; min-height: 40px; background: none; border: 0; font: 14px/1 var(--print); color: var(--ink); text-decoration: underline; cursor: pointer; }
-  #ask.brief #b-mic { margin: 6px 0 0; }
+  #ask.brief #b-mic { margin: 6px 0; }
+  #ask.brief .else { margin: 0; }
+  #ask.brief #b-photo span { display: none; }
+  #ask.brief .else button { flex: 1 1 0; min-height: 44px; }
+  #print { right: 18px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 172px); height: 158px; }
   #mine { right: 16px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 62px); max-width: 78vw; font-size: 18px; }
   #hint { font-size: 18px; left: 50%; translate: -50% 0; text-align: center; }
 }
@@ -313,7 +333,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #ask-q { font-size: 19px; margin: 0; }
   #ask-q small { font-size: 14px; }
   #b-mic { min-height: 44px; margin: 6px 0; }
-  #ask .own { margin-bottom: 6px; }
+  #ask .own, .else { margin-bottom: 6px; }
   #slips button { font-size: 15px; padding: 4px 10px; }
   #slips small { font-size: 12.5px; }
 }
@@ -328,8 +348,9 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #ask-q small { font-size: 12.5px; }
   #b-mic { min-height: 44px; padding: 8px; margin: 5px 0; font-size: 16px; }
   #b-mic span { font-size: 13px; }
-  #ask .own { margin-bottom: 5px; }
-  #slips { max-height: calc(100dvh - 235px); overflow: auto; }
+  #ask .own, .else { margin-bottom: 5px; }
+  #b-photo span { display: none; }
+  #slips { max-height: calc(100dvh - 285px); overflow: auto; }
   #slips button { font-size: 14px; padding: 4px 9px; min-height: 40px; }
   #slips small { font-size: 12px; }
   .own button { padding: 0 9px; }
@@ -349,7 +370,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
 /* fingers are wider than pointers. The drawn boxes stay small, the space that listens is bigger */
 @media (pointer: coarse) {
   #hint.small { display: none; }
-  #controls button, .acts button, .ways button, .own button { min-height: 44px; }
+  #controls button, .acts button, .ways button, .own button, #b-photo { min-height: 44px; }
   .top { letter-spacing: .03em; }
   .nth { white-space: nowrap; }
   #t-n { display: inline-flex; margin: -10px -8px -10px 0; vertical-align: middle; }
@@ -363,4 +384,4 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #s-tongue span { padding: 8px 8px 7px; font-size: 18px; }
   .link, summary { padding: 12px 0; }
 }
-@media (prefers-reduced-motion: reduce) { #caption.shake, #hint.pulse kbd, #b-mic.on, #n-mic.on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #caption.shake, #hint.pulse kbd, #b-mic.on, #n-mic.on, #print { animation: none; } }

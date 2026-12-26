@@ -400,4 +400,5 @@ export default {
   'page.whole': 'पूरी फ़्लाइट लीजिए',
   'page.remind': 'हर शाम याद दिलाइए',
   'page.bed': 'गुड नाइट',
+  'page.photo': 'फ़ोटो दिखाइए',
 };
