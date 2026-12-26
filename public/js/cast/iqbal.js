@@ -31,6 +31,7 @@ export default {
     what: { feel: 'unsure', text: 'जी, क्या फ़रमाया? इंजन की आवाज़ बहुत है।', en: 'Pardon, what did you say? The engine is very loud.' },
     ran: { feel: 'unsure', text: 'अरे, दम फूल गया... कटी पतंग के पीछे?', en: 'Arre, all out of breath... after a cut kite?' },
     slow: { feel: 'shaky', text: 'मेरा भी... बैठे बैठे। चलिए, धीरे करते हैं।', en: 'Me too... just from sitting. Come, let us slow down.' },
+    did: { feel: 'unsure', text: 'आज क्या किया आपने? दौड़ लगाई, या कसरत की?', en: 'What did you do today? A run, or exercises?' }, // after a workout they ask this instead of their first question
     rest: { feel: 'hush', text: 'सो नहीं रहा... बस आराम कर रहा हूँ।', en: 'I am not sleeping... only resting.' },
     callback: { feel: 'hush', text: 'बेटे को बताऊँगा... आपके बारे में...', en: 'I will tell my son... about you...' },
     dream1: { feel: 'hush', text: 'ढील दो... ढील...', en: 'Give it slack... more slack...' },
@@ -38,6 +39,13 @@ export default {
     dream3: { feel: 'hush', text: 'पीली वाली... मेरी है...', en: 'The yellow one... is mine...' },
     dream4: { feel: 'hush', text: 'हवा... पुरवाई है आज...', en: 'The wind... it is from the east today...' },
   },
+
+  // what you can tap when they ask what you did today
+  repliesDid: [
+    { text: 'दौड़ लगाई। अब टाँगें रबर की हो गई हैं।', en: 'I ran. Now my legs are rubber.' },
+    { text: 'डंबल उठाए। प्लेन नहीं, मेरे हाथ काँप रहे हैं।', en: 'Dumbbells. My arms are shaking, not the plane.' },
+    { text: 'बीस स्क्वॉट। फिर सोफ़े ने बुला लिया।', en: 'Twenty squats. Then the sofa called.' },
+  ],
 
   // how they sound when they remember something you told them, examples for the live writer
   remembers: [

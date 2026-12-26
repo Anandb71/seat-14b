@@ -17,6 +17,8 @@ export const PATIENCE = 5; // seconds before a breath out is taken as "I would r
 const UNHURRIED = 6.5; // seconds from one line to the next, however fast you still breathe
 const STILL_FAST = 5; // seconds for a breath. Quicker than that, and the story has its own pace after a workout
 const FIRST_MINUTE = 60; // seconds after a workout, until somebody who is as fast as before hears about it
+const PANTING = 3.4; // seconds. Two breaths in a row that are shorter, and somebody is out of breath, whatever they pressed on the ticket
+const STILL = 8; // seconds without a finger moving while a question is open. That is an answer too
 
 export const RUNGS = ['hush', 'plain', 'shaky'];
 
@@ -45,14 +47,16 @@ export class Director {
    * @param {boolean} [o.short]   only three breaths. The plan is one line, again and again
    * @param {string[]} [o.hello]  what they say before you take over
    * @param {boolean} [o.winded]  you come straight from a workout, so your breath may start fast and get slower step by step
+   * @param {boolean} [o.did]     and then they first ask what you did today
    * @param {boolean} [o.soon]    say at once how it works, because half of the screen would be empty without it
    * @param {object} [o.belly]    the phone lies on your belly and feels you breathe: { still(), begin(), learn(asked) }, see belly.js
    */
-  constructor({ lines, plan, seconds, on, fear = START_FEAR, listen = false, long = 0, short = false, talks = true, belly = null, winded = false, soon = false, hello = ['open', 'pride', 'copy'] }) {
+  constructor({ lines, plan, seconds, on, fear = START_FEAR, listen = false, long = 0, short = false, talks = true, belly = null, winded = false, did = false, soon = false, hello = ['open', 'pride', 'copy'] }) {
     this.lines = lines;
-    this.plan = short ? Array(SHORT_MOST).fill(plan.find((l) => lines[l]?.moods)) : [...plan];
+    this.plan = short ? Array(SHORT_MOST).fill(plan.find((l) => lines[l]?.moods)) : plan.map((l) => (did && l === 'ask' ? 'did' : l));
     this.short = short;
-    this.winded = winded;
+    this.winded = winded; // also when nobody said so, but the first two breaths did
+    this.worked = winded; // only when you said so
     this.soon = soon;
     this.hello = hello;
     this.scale = fear / START_FEAR; // later flights start calmer, so every step is smaller
@@ -88,6 +92,7 @@ export class Director {
     this.presses = 0;
     this.reply = null;
     this.round = 1; // they ask you something twice
+    this.question = did ? 'did' : 'ask'; // which one is open, or was the last one
     this.first = null; // your first answer, once the second question is on its way
     this.hummed = false; // they have said "hmm" while they waited for your second answer
     this.talks = talks;
@@ -233,8 +238,18 @@ export class Director {
     if (!byHand) this.speak('lost', t);
   }
 
+  /** Somebody who begins out of breath is met where they are, whichever button it was. */
+  pant() {
+    const two = this.breath.cycles;
+    if (this.winded || this.belly || two.length !== 2 || !two.every((c) => c.byHand && c.total > 1 && c.total < (this.short ? 4 : PANTING))) return;
+    this.winded = true;
+    this.descent = new Descent();
+    this.descent.add(two[0].total);
+  }
+
   /** After a workout a breath is measured by the ones before it, and they can only get as calm as you do. */
   descend(cycle) {
+    this.pant();
     if (!this.winded) return cycle;
     cycle.kind = this.descent.add(cycle.total);
     this.breath.guide = this.descent.guide;
@@ -272,8 +287,8 @@ export class Director {
     if (alone || (stuck && kind === 'calm')) kind = 'middling';
     const drop = kind === 'rushed' ? 0 : this.worth(kind, alone);
     this.eased = this.step;
-    this.helped = kind !== 'rushed' && !stuck;
-    this.quick = alone || kind === 'calm' ? 0 : this.quick + (kind === 'rushed' ? 2 : 1); // two ordinary breaths, or one rushed one
+    this.helped = kind !== 'rushed' && !stuck && !(this.winded && !(this.descent.down > 0.02)); // as fast as they came in: nothing has worked yet
+    this.quick = alone || kind === 'calm' ? 0 : this.quick + (kind === 'rushed' && this.breath.cycles.length > 1 ? 2 : 1); // two ordinary breaths, or one rushed one. The very first may be somebody trying out the button
     if (kind !== 'rushed') { this.feel(-drop, t); this.rushed = 0; }
     else if (++this.rushed > 1) this.feel(8, t);
     if (this.short) return;
@@ -321,14 +336,14 @@ export class Director {
       beat = this.plan[++this.step]; // nothing to say this time, so the story simply goes on
     }
     this.step++;
-    if (beat === 'ask2') { this.first = this.reply; this.reply = null; this.round = 2; }
+    if (beat === 'ask2') { this.first = this.reply; this.reply = null; this.round = 2; this.question = beat; }
     if (beat === 'last') {
       const live = this.reply?.callback || this.first?.callback; // your own words come back, the last ones first
       const later = [this.reply, this.first].map((r) => `later${(r?.line || '').replace(/^./, (c) => c.toUpperCase())}`).find((l) => this.lines[l]);
       if (live) this.queue.push({ at: t + 0.35, clip: 'live', live, fallback: 'callback' });
       else this.queue.push({ at: t + 0.35, clip: later || 'callback' });
     } else if (beat === 'memory' && this.memory) this.queue.push({ at: t + 0.3, clip: 'live', live: this.memory, fallback: 'memory' });
-    else this.queue.push({ at: t + 0.3, clip: beat, ask: beat === 'ask' || beat === 'ask2' });
+    else this.queue.push({ at: t + 0.3, clip: beat, ask: beat === this.question });
   }
 
   sayAnswer(t) {
@@ -354,9 +369,9 @@ export class Director {
     return this.winded && !(this.descent.now >= STILL_FAST);
   }
 
-  /** A gentle word for someone breathing quickly, a few times at most and never twice in a row. Every second time they show you. */
+  /** A gentle word for someone breathing quickly, a few times at most and never twice in a row. Every second time they show you. Half a minute is too short for it, there the card says it. */
   slowDown(t) {
-    if (this.nags >= (this.winded ? 2 : 4) || this.step - this.nagStep < 2 || this.fear < 45) return false; // no alarm once they are nearly calm
+    if (this.short || this.nags >= (this.winded ? 2 : 4) || this.step - this.nagStep < 2 || this.fear < 45) return false; // no alarm once they are nearly calm
     if (this.winded && !this.stuck()) return false; // whoever is on the way down does not need to hear it
     this.nags++;
     this.nagStep = this.step;
@@ -487,7 +502,7 @@ export class Director {
     }
     if (this.hintAt && t >= this.hintAt) { this.hintAt = null; this.on.hint?.(this.chose ? 'listen' : 'how'); }
     if (this.stage === 'intro' && t >= this.introEnds && !this.queue.length) this.set('breathing');
-    const most = !this.auto && this.breath.cycles.at(-1)?.kind === 'calm' ? SHORT_MOST : SHORT_ENOUGH;
+    const most = !this.auto && !this.winded && this.breath.cycles.at(-1)?.kind === 'calm' ? SHORT_MOST : SHORT_ENOUGH;
     if (this.short && !this.landAt && !this.talking(t) && (this.spoken.at(-1)?.mood === 'hush' || this.spoken.length >= most)) this.landAt = t + 1.2;
 
     if (this.stage === 'breathing' && this.breath.held(t) > LONGEST_IN) {
@@ -498,7 +513,7 @@ export class Director {
     if (this.chose && !this.auto && this.breath.phase !== 'in' && t - this.quietSince > 5) this.auto = true;
     if (this.stage === 'breathing' && this.waiting(t)) this.sayAnswer(t);
     if (this.auto) this.breatheAlong(t);
-    else if (this.open) { if (t - this.quietSince > 25) this.hush(t); }
+    else if (this.open) this.wait(t);
     else if (this.stage === 'breathing') this.nudge(t);
 
     if (this.murmurAt && this.stage === 'resting' && t >= this.murmurAt && this.landAt - t > 20) {
@@ -518,6 +533,16 @@ export class Director {
       this.set('landed');
       if (!this.short) this.speak(this.soft && this.lines.bye ? 'bye' : 'wake', t); // whoever lies there with closed eyes only gets a whisper
     }
+  }
+
+  /** The question is open and no finger moves. After a while they say themselves that silence is fine, and then the story goes on. */
+  wait(t) {
+    const still = t - this.quietSince;
+    if (!this.withYou()) { if (still > 25) this.hush(t); return; }
+    if (still < STILL || this.reply || this.talking(t) || this.queue.length || this.breath.phase === 'in') return;
+    if (this.plan[this.step] === 'answer' && !this.leaving) { this.sayAnswer(t); this.leaving = true; }
+    else if (this.round === 2 && !this.hummed) { this.hummed = true; this.quietSince = t; this.queue.push({ at: t, clip: 'hm' }); }
+    else this.hush(t);
   }
 
   /** Nobody pressed anything. First a question, then the passenger simply shows how. */
@@ -544,7 +569,8 @@ export class Director {
     return {
       passengerAsleep: this.sleptAt !== undefined,
       short: this.short,
-      winded: this.winded,
+      winded: this.winded, // out of breath in the beginning
+      worked: this.worked, // straight from a workout, they said
       belly: !!this.belly?.found, // these are breaths and not presses
       tried: this.tried, // the phone was on your belly, whether it felt anything or not
       listened: this.listened && n < 5,

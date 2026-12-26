@@ -31,6 +31,7 @@ export default {
     what: { feel: 'unsure', text: 'എന്താ? എൻജിന്റെ ശബ്ദം കൂടുതലാ.', en: 'What? The engine is too loud.' },
     ran: { feel: 'unsure', text: 'കിതയ്ക്കുന്നുണ്ടല്ലോ. ബെല്ലടിച്ചിട്ടാണോ ഓടി വന്നത്?', en: 'You are panting. Did you come running after the bell?' },
     slow: { feel: 'shaky', text: 'എനിക്കും കിതപ്പുണ്ട്... വെറുതെ ഇരുന്നിട്ട്. നമുക്ക് പതുക്കെയാക്കാം.', en: 'I am panting too... just from sitting. Let us slow down.' },
+    did: { feel: 'unsure', text: 'ഇന്ന് എന്തായിരുന്നു? ഓട്ടമോ, അതോ ജിമ്മോ?', en: 'What was it today? Running, or the gym?' }, // after a workout they ask this instead of their first question
     rest: { feel: 'hush', text: 'ഉറങ്ങിയിട്ടില്ല... വെറുതെ ചാരിയിരുന്നതാ.', en: 'I have not slept... I only leaned back.' },
     callback: { feel: 'hush', text: 'അവനോട് പറയാം... നിങ്ങളുടെ കാര്യം...', en: 'I will tell him... about you...' },
     dream1: { feel: 'hush', text: 'സൈലൻസ്... സൈലൻസ്...', en: 'Silence... silence...' },
@@ -38,6 +39,13 @@ export default {
     dream3: { feel: 'hush', text: 'ആരാ... ആ ചോക്ക് എറിഞ്ഞത്...', en: 'Who... threw that chalk...' },
     dream4: { feel: 'hush', text: 'മുപ്പത്തെട്ട്... മുപ്പത്തൊമ്പത്...', en: 'Thirty eight... thirty nine...' },
   },
+
+  // what you can tap when they ask what you did today
+  repliesDid: [
+    { text: 'ഓടി. ഇപ്പോ കാല് റബ്ബർ പോലെയായി.', en: 'I ran. Now my legs are rubber.' },
+    { text: 'ഡംബെൽ. വിറയ്ക്കുന്നത് വിമാനമല്ല, എന്റെ കൈകളാ.', en: 'Dumbbells. My arms are shaking, not the plane.' },
+    { text: 'ഇരുപത് സ്ക്വാട്ട്. പിന്നെ സോഫ വിളിച്ചു.', en: 'Twenty squats. Then the sofa called.' },
+  ],
 
   // how they sound when they remember something you told them, examples for the live writer
   remembers: [

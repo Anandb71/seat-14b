@@ -77,6 +77,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
     listen: !feel && $('s-listen').checked,
     long: state.long && !state.short ? 320 : 0, // five minutes of breathing, and a little small talk before it
     talks: navigator.onLine !== false,
+    did: state.winded && navigator.onLine !== false, // the answers to that one are all written live
     on: { say, hint, ask, bump, stage: onStage },
   }));
   later(() => cabin.bump(0.7), 700);
@@ -118,7 +119,10 @@ function say(clip, meta) {
   view.mute = !!crew; // the crew speaks, not the face you see
   if (crew) { caption(text, en, tag(TONGUES[state.tongue || 'en'].lang), false); $('caption').classList.add('crew'); view.lookTo = [0.1, -0.6]; return; }
   if (state.director?.open && line !== 'hm') onCard(text, en, tag(state.tonight.lang)); // while they only wait, the question stays where it is
-  caption(text, en, tag(state.tonight.lang), drowsy);
+  // small print: what is being written for you at this moment, and then who wrote it. The last whisper of the night has none
+  const reply = state.director?.reply;
+  const byline = live ? (live === reply?.callback || !live.by ? '' : `Written just now by ${live.by}`) : line === 'hm' && reply?.writing && !reply.line && !reply.ready ? 'Four models are writing, just for you' : '';
+  caption(text, en, tag(state.tonight.lang), drowsy, byline);
   // small acting: where they look, and the ease that goes through a face with a good sigh
   const helping = state.n === 3 && line !== 'tale4';
   if (line === 'pride') view.lookTo = state.n === 3 ? [-0.8, 0.1] : [0.35, 0.7];
@@ -134,11 +138,12 @@ function say(clip, meta) {
 }
 
 let captionTimer;
-function caption(text, en, lang, drowsy) {
+function caption(text, en, lang, drowsy, byline = '') {
   const box = $('caption');
   $('c-line').textContent = text;
   $('c-line').lang = lang;
   $('c-en').textContent = en || '';
+  $('c-live').textContent = byline;
   box.hidden = false;
   box.classList.remove('crew');
   box.style.setProperty('--f', clamp((view.fear - 0.25) * 1.5));

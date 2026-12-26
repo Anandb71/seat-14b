@@ -1,5 +1,6 @@
 // POST { who, flight, tongue, said, round, first, recalled, worked, heavy } -> { mood, feel, ms, answer: { text, en, sig }, later: { text, en, sig } }
-// The passenger asks twice. In round 2, first is what you told them the first time. recalled is [text, sig] of the line with which
+// The passenger asks twice. In round 2, first is what you told them the first time. Round 3 is the first question after a workout:
+// what did you do today? recalled is [text, sig] of the line with which
 // they remembered you on this flight, because you may be answering that.
 // worked: you come straight from a workout. heavy: it was a photo, and whoever looked at it was a little worried.
 // tongue is the language everybody speaks tonight, or nothing when each speaks their own.
@@ -18,11 +19,12 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
   const number = (x) => Math.min(FLIGHTS, Math.max(1, Math.trunc(Number(x)) || 1));
   const n = number(flight);
   const dub = Object.hasOwn(TONGUES, tongue) ? tongue : '';
-  const second = round === 2 ? 2 : 1;
+  const which = (x) => (x === 2 || x === 3 ? x : 1);
+  const asks = which(round);
   const tidy = (x) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 240);
   let words = tidy(said);
   const earlier = Array.isArray(recalled) && signed(recalled[1], [who, dub, 'answer', recalled[0]]) ? recalled[0] : ''; // only a line that this server wrote
-  const before = second === 2 && !maybeTrouble(tidy(first)) && !inTrouble(tidy(first)) ? tidy(first) || 'nothing' : undefined;
+  const before = asks === 2 && !maybeTrouble(tidy(first)) && !inTrouble(tidy(first)) ? tidy(first) || 'nothing' : undefined;
   if (inTrouble(words)) return json(res, 200, { mood: 'distress' }); // no model has to agree
   if (!/\p{L}/u.test(words) && /\p{Extended_Pictographic}/u.test(words)) words = '(smiles and nods)';
   if (!/\p{L}/u.test(words)) return json(res, 200, { mood: 'what' });
@@ -35,13 +37,14 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
   if (!rich) stillCares();
 
   const ms = {};
-  const then = Array.isArray(again) && [number(again[0]), again[1] === 2 ? 2 : 1]; // the flight and the question that this was an answer to
+  const then = Array.isArray(again) && [number(again[0]), which(again[1])]; // the flight and the question that this was an answer to
   const [hours, nights, hour, day] = Array.isArray(again) ? again.slice(2, 6).map((x) => (Number.isFinite(x) ? Math.min(9999, Math.max(0, Math.round(x))) : NaN)) : [];
-  const write = () => (again ? remember(who, n, words, then ? askedBy(who, ...then) : undefined, dub, { hours, nights, hour, day }) : answer(who, n, words, before, dub, earlier, worked === true));
+  const sport = worked === true && asks > 1; // they have asked about the workout
+  const write = () => (again ? remember(who, n, words, then ? askedBy(who, ...then) : undefined, dub, { hours, nights, hour, day }) : answer(who, n, words, before, dub, earlier, sport));
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
   const ours = borrowed(who, words, dub);
-  const j = ours ? { mood: 'ok' } : await judge(who, then ? then[0] : n, words, then ? then[1] : second, worked === true);
+  const j = ours ? { mood: 'ok' } : await judge(who, then ? then[0] : n, words, then ? then[1] : asks, worked === true);
   const f = j.feel;
   if (!ours) ms.judged = took();
   if (j.english) ms.english = j.translated;
@@ -55,10 +58,10 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
     if (kept.some((t) => inTrouble(t.heard))) return json(res, 200, { mood: 'distress' }); // the writer noted down what it had understood, and that is one more pair of ears
     if (f?.distress >= 0.2) for (const t of kept) delete t.later; // nobody wants to hear a heavy thing mumbled back at them
     const check = clock();
-    const asked = askedBy(who, n, second);
+    const asked = askedBy(who, n, asks);
     const top = await best(who, kept, words, asked, before, j.english, dub);
     // neither of them any good? Then there is time for one more round, they are still saying "hmm"
-    if (!top.answer && !top.refused) kept = [...kept, ...(await answer(who, n, words, before, dub, earlier, worked === true).catch(() => []))];
+    if (!top.answer && !top.refused) kept = [...kept, ...(await answer(who, n, words, before, dub, earlier, sport).catch(() => []))];
     out.tries = kept.length;
     kept = top.answer || top.refused ? top : await best(who, kept, words, asked, before, j.english, dub);
     ms.checked = check();

@@ -59,7 +59,7 @@ test('every dub is complete, in its own letters, short enough for one breath, an
       }
       for (let n = 1; n <= FLIGHTS; n++) {
         const f = flight(id, n, tongue);
-        for (const r of [...f.replies, ...f.replies2]) { fair(r.text, `${id}.${tongue} ${n} answer`); assert.ok(r.en); assert.ok(borrowed(id, r.text, tongue)); }
+        for (const r of [...f.replies, ...f.replies2, ...f.repliesDid]) { fair(r.text, `${id}.${tongue} ${n} answer`); assert.ok(r.en); assert.ok(borrowed(id, r.text, tongue)); }
         for (const [, line, en] of f.remembers) { fair(line, `${id}.${tongue} remembers`); assert.ok(en); }
       }
     }

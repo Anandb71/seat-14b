@@ -5,7 +5,7 @@ import { CAST_IDS, FLIGHTS, clipList, flight } from '../public/js/cast.js';
 import { Descent } from '../public/js/breath.js';
 
 /** Fly a whole flight in fake time. pilot(t, d, state) returns true while the user is holding. */
-function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime, winded, soon, hello }) {
+function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime, winded, did, soon, hello }) {
   const log = [];
   let ask = false;
   const f = flight(who, n);
@@ -18,6 +18,7 @@ function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk
     long,
     short,
     winded,
+    did,
     soon,
     hello,
     on: {
@@ -87,10 +88,11 @@ test('a tapped answer is answered on the very next breath out', () => {
   assert.ok(log.find((l) => l.line === 'kind').t - tapped < 9);
 });
 
-test('rushed breathing keeps the passenger awake and earns a gentle word, never a failure screen', () => {
-  const { d, spoken, log } = fly({ pilot: rhythm(1.1, 1.4), onAsk: (d, t) => d.hush(t) });
+test('whoever never slows down keeps them awake, hears a gentle word after a minute, and never sees a failure screen', () => {
+  const { d, spoken, log } = fly({ pilot: (t) => t > 9 && (t - 9) % 2.5 < 1.1 });
   const lines = spoken.map((s) => s.line);
   assert.ok(lines.includes('fast1') && lines.includes('fast2'));
+  assert.ok(spoken.find((s) => s.line === 'fast1').t > 60, 'nobody who is out of breath is told off at once, whatever they pressed on the ticket');
   assert.ok(log.some((l) => l.h === 'follow'), 'and then something to follow');
   assert.ok(!lines.includes('relief'), 'nobody says it worked when it did not');
   assert.ok(!spoken.some((s) => /^(later|callback)/.test(s.line)), 'and nobody mumbles in their sleep while wide awake');
@@ -351,14 +353,48 @@ test('three slow breaths are enough to bring one sentence from shaking to a whis
   }
 });
 
-test('ordinary breaths need a few more of them, and rushed ones do not get a whisper', () => {
+test('ordinary breaths need one more, and rushed ones do not get a whisper', () => {
   const middling = fly({ short: true, fear: START_FEAR, pilot: rhythm(2.4, 2.6, 7) }).d.summary();
   assert.equal(middling.spoken.at(-1).mood, 'hush');
-  assert.ok(middling.spoken.length > 3 && middling.seconds < 40, `${middling.spoken.length} in ${middling.seconds}s`);
+  assert.ok(middling.spoken.length === 4 && middling.seconds < 34, `${middling.spoken.length} in ${middling.seconds}s`);
   const { d, spoken } = fly({ short: true, fear: START_FEAR, pilot: rhythm(1.1, 1.4, 7) });
   assert.equal(d.stage, 'landed', 'but it still ends');
   assert.ok(d.summary().spoken.every((x) => x.mood === 'shaky'));
-  assert.ok(spoken.some((x) => x.line === 'fast1'), 'and somebody says why');
+  assert.ok(d.summary().seconds < 40 && !spoken.some((x) => /^fast/.test(x.line)), 'half a minute was promised, and the card says why');
+});
+
+test('somebody who is out of breath is met where they are, whichever button it was', () => {
+  for (const from of [22, 26, 32]) for (const half of [20, 40]) {
+    const { d, spoken } = recovery(from, 9, half, 5, { winded: false, hello: undefined });
+    const who = `from ${from} a minute, half of it in ${half} seconds`;
+    assert.ok(d.winded && !d.worked && !d.summary().worked, `${who}: noticed, but nobody claims that it was a workout`);
+    assert.ok(!spoken.some((x) => /^fast/.test(x.line)), `${who}: told off`);
+    assert.equal(d.summary().passengerAsleep, true, who);
+  }
+  const once = fly({ pilot: (t) => (t > 7 && t < 7.6) || (t > 9 && (t - 9) % 8 < 3.5) }); // one short press to see what happens
+  assert.ok(!once.d.winded && !once.spoken.some((x) => /^fast/.test(x.line)), 'trying out the button is no hurry');
+});
+
+test('a finger that stands still while a question is open is an answer too, and the flight does not stop for it', () => {
+  for (const answered of [false, true]) {
+    let round = 0;
+    const { log, spoken } = fly({ limit: 120, pilot: (t, d, ask) => t > 9 && !ask && (t - 9) % 8 < 3.5, onAsk: (d, t) => { round++; if (answered && round === 1) d.answer({ line: 'kind' }, t); } });
+    const asks = log.filter((l) => l.event === 'ask').map((l) => l.t);
+    for (let i = 0; i < asks.length; i += 2) assert.ok(asks[i + 1] - asks[i] < 21, `the question stood there for ${(asks[i + 1] - asks[i]).toFixed(1)} s`);
+    const said = spoken.map((x) => x.line);
+    if (!answered) assert.ok(spoken.find((x) => x.line === 'quiet').t - asks[0] < 9, 'they say it themselves');
+    assert.ok(said.includes('story2'), 'and the story goes on');
+  }
+});
+
+test('after a workout they first ask what you did today', () => {
+  for (const who of CAST_IDS) for (let n = 1; n <= FLIGHTS; n++) {
+    const asked = [];
+    const { spoken } = fly({ who, n, winded: true, did: true, hello: ['open', 'ran', 'slow'], pilot: rhythm(3.5, 4.5), onAsk: (d, t) => { asked.push(d.question); d.answer({ fallback: 'honest', ready: true, seconds: 2 }, t); } });
+    assert.deepEqual(asked, ['did', 'ask2'], `${who} ${n}`);
+    const said = spoken.map((x) => x.line);
+    assert.ok(said.includes('did') && !said.includes('ask'));
+  }
 });
 
 test('who presses nothing for half a minute is shown how, and it still ends', () => {
@@ -458,12 +494,12 @@ test('a cool down that never gets slower is not called one', () => {
 });
 
 /** Somebody gets their breath back: from so many breaths a minute down to so many, half of the way in `half` seconds, and no two breaths alike. */
-function recovery(from, to, half, seed) {
+function recovery(from, to, half, seed, more = {}) {
   let s = seed;
   const wobble = () => 1 + 0.25 * ((s = (s * 16807) % 2147483647) / 2147483647 - 0.5);
   let [begin, end] = [0, 5];
   let total = 0;
-  return fly({ winded: true, hello: ['open', 'ran', 'slow'], onAsk: (d, t) => d.answer({ line: 'kind' }, t), pilot: (t) => {
+  return fly({ winded: true, hello: ['open', 'ran', 'slow'], onAsk: (d, t) => d.answer({ line: 'kind' }, t), ...more, pilot: (t) => {
     if (t < 5) return false;
     if (t >= end) { total = (60 / (to + (from - to) * 0.5 ** ((t - 5) / half))) * wobble(); begin = end; end += total; }
     return t - begin < total * 0.42;

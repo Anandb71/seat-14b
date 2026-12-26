@@ -31,6 +31,7 @@ export default {
     what: { feel: 'unsure', text: 'என்ன சொன்னீங்க? இன்ஜின் சத்தம் ஜாஸ்தி.', en: 'What did you say? The engine is loud.' },
     ran: { feel: 'unsure', text: 'என்ன, இப்படி இரைக்குது? பஸ்ஸ புடிக்க ஓடி வந்தீங்களா?', en: 'Why are you panting? Did you run for the bus?' },
     slow: { feel: 'shaky', text: 'எனக்கும் இரைக்குது... சும்மா உக்காந்தே. மெதுவாக்கலாம்.', en: 'Me too... just from sitting. Let us slow down.' },
+    did: { feel: 'unsure', text: 'இன்னைக்கு என்ன? ஓடினீங்களா, வெயிட் தூக்கினீங்களா?', en: 'What did you do today? Run, or lift weights?' }, // after a workout they ask this instead of their first question
     rest: { feel: 'hush', text: 'நான் தூங்கல... சும்மா ரெஸ்ட் எடுக்குறேன்.', en: 'I am not sleeping... just taking rest.' },
     callback: { feel: 'hush', text: 'மீனுகிட்ட சொல்றேன்... உங்கள பத்தி...', en: 'I will tell Meenu... about you...' },
     dream1: { feel: 'hush', text: 'ரைட்... ரைட்...', en: 'Right... right...' },
@@ -38,6 +39,13 @@ export default {
     dream3: { feel: 'hush', text: 'படில நிக்காதீங்க... உள்ள வாங்க...', en: 'No standing on the footboard... come inside...' },
     dream4: { feel: 'hush', text: 'மீனு... போன எடு...', en: 'Meenu... pick up the phone...' },
   },
+
+  // what you can tap when they ask what you did today
+  repliesDid: [
+    { text: 'ஓடினேன். இப்போ காலு ரப்பர் மாதிரி இருக்கு.', en: 'I ran. Now my legs are rubber.' },
+    { text: 'டம்பெல்ஸ். ஆடுறது பிளேன் இல்ல, என் கை.', en: 'Dumbbells. My arms are shaking, not the plane.' },
+    { text: 'இருபது ஸ்குவாட். அப்புறம் சோஃபா கூப்பிட்டுச்சு.', en: 'Twenty squats. Then the sofa called.' },
+  ],
 
   // how they sound when they remember something you told them, examples for the live writer
   remembers: [

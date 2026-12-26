@@ -12,7 +12,7 @@ import { fetchVoices, nextFlight, pastWith, somebodyNew } from './ticket.js';
 import { polaroid } from './print.js';
 import { stopEverything } from './talk.js';
 import { put, tag } from './tongue.js';
-import { $, cap, later, post, show, state, view } from './state.js';
+import { $, cap, later, post, show, state, still, view } from './state.js';
 
 const firstName = (f = state.tonight) => f.name.split(' ')[0];
 const touch = () => matchMedia('(pointer: coarse)').matches;
@@ -45,7 +45,7 @@ function paceLine(sum, name, who) {
   const pace = (cooled(sum) ? `You came in at ${first} breaths a minute and landed at ${last}.` : words.startsWith('a steady') ? `Your pace: ${words} breaths a minute.` : `Your pace: ${first} breaths a minute at first, ${last} by the end.`) + slow;
   if (sum.passengerAsleep) return pace;
   if (cooled(sum)) return `${pace} A few more slow ones, and ${name} would have slept too.`;
-  if (sum.winded) return `${pace} After a workout ${name} comes down as far as you do. Let the ${touch() ? 'water' : 'bar'} lead, it is never much slower than you.`;
+  if (sum.winded) return `${pace} ${sum.worked ? 'After a workout' : 'When you begin fast,'} ${name} comes down as far as you do. Let the ${touch() ? 'water' : 'bar'} lead, it is never much slower than you.`;
   if (sum.usual < CALM) return `${pace} That is about ${Math.round(sum.usual)} seconds for each breath, and ${name} settles at around seven. No hurry.`;
   const quick = sum.cycles.filter((x) => x.total < CALM).length; // only blame quick breaths when there were some
   return `${pace} ${quick > 1 ? `A few quick ones kept ${name} up. It happens.` : `A longer breath out is what settles ${name}.`}`;
@@ -65,8 +65,8 @@ export function land() {
   if (d.short) return landShort(d, who, sum);
   if (!d.soft) state.cabin.chime(); // nobody rings a bell next to somebody who may be asleep
   const held = state.talk.filter((x) => x.keep && x.you.small).at(-1)?.you;
-  const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, winded: sum.winded || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, print: held?.small, title: held?.title });
-  if (!sum.alone) count(sum.belly ? 'landed-belly' : sum.winded ? 'landed-worked' : 'landed');
+  const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, print: held?.small, title: held?.title });
+  if (!sum.alone) count(sum.belly ? 'landed-belly' : sum.worked ? 'landed-worked' : 'landed');
   secondNight(log);
 
   later(() => {
@@ -160,7 +160,13 @@ function liveLine() {
   const spoken = state.calls.filter((c) => c.what.includes('performed')).length;
   const [saw, heard, wrote, read, said] = ['Gemma 4 looked', 'Saaras', 'Gemma wrote', 'Prism read them', 'performed'].map(took); // these words have to be in the labels in talk.js
   $('l-live').hidden = !spoken;
-  $('l-live').textContent = spoken ? `Live tonight, all of it on Sarvam: ${saw ? `your photo seen by Gemma 4 in ${s(saw)}, ` : ''}${heard ? `heard by Saaras in ${s(heard)}, ` : ''}written by Sarvam 105B and three models on Token Factory, picked by Prism and Clef in ${s(wrote + read)}, spoken by Sarvam text to speech in ${s(said)}.` : '';
+  if (!spoken) return;
+  const all = document.createElement('button');
+  all.type = 'button';
+  all.className = 'link';
+  all.textContent = 'See every call';
+  all.onclick = () => { $('recorder').open = true; $('recorder').scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' }); };
+  $('l-live').replaceChildren(`Live tonight, all of it on Sarvam: ${saw ? `your photo seen by Gemma 4 in ${s(saw)}, ` : ''}${heard ? `heard by Saaras in ${s(heard)}, ` : ''}written by Sarvam 105B and three others in ${s(wrote)}, picked by Prism and Clef in ${s(read)}, spoken by Sarvam text to speech in ${s(said)}. `, all);
 }
 
 const buttons = () => { put($('b-cal'), 'remind', 'Remind me nightly'); $('b-cal').disabled = false; $('l-cal').hidden = true; put($('b-night'), 'bed', 'Good night'); };
@@ -262,7 +268,7 @@ async function speakNote() {
     if (!blob || state.screen !== 'landed') return;
     b.textContent = 'One moment';
     const t0 = performance.now();
-    const r = await post('/api/note', { audio: await toBase64(blob), ...(state.sum?.winded && { worked: true }) });
+    const r = await post('/api/note', { audio: await toBase64(blob), ...(state.sum?.worked && { worked: true }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
     if (j.mood === 'distress' || inTrouble(j.text)) { stopEverything(); return; }

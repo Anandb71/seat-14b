@@ -170,6 +170,18 @@
    "voiced": 0.61,
    "v": "986a039e"
   },
+  "did": {
+   "sig": "663ed851ed",
+   "dur": 3.81,
+   "take": 1,
+   "takes": 2,
+   "match": 1,
+   "db": -13.9,
+   "f0": 220,
+   "rate": 8.4,
+   "voiced": 0.72,
+   "v": "28b8b7fa"
+  },
   "rest": {
    "sig": "eef80afb07",
    "dur": 3.82,

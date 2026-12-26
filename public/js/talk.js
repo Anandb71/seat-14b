@@ -12,7 +12,8 @@ import { $, cap, now, pause, post, show, state, view } from './state.js';
 
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
 
-const question = () => state.tonight.lines[state.director.round === 2 ? 'ask2' : 'ask'];
+const question = () => state.tonight.lines[state.director.question];
+const ROUND = { ask: 1, ask2: 2, did: 3 }; // how the server calls them
 
 export function ask(open) {
   $('ask').hidden = !open;
@@ -20,11 +21,12 @@ export function ask(open) {
   if (!open) { state.mic?.cancel(); state.mic = null; return; }
   $('hint').classList.add('small');
   const who = state.tonight;
-  const second = state.director.round === 2;
+  const asked = state.director.question;
+  const recorded = asked === 'ask'; // only that one has recorded answers. To everything else they say something that is written just now
   const q = question();
   onCard(q.text, q.en, tag(who.lang));
   $('live').textContent = `${who.name} asks: ${q.en || q.text} You can answer, or just keep breathing.`;
-  $('slips').replaceChildren(...(second ? who.replies2 : who.replies).map((r) => {
+  $('slips').replaceChildren(...{ ask: who.replies, ask2: who.replies2, did: who.repliesDid }[asked].map((r) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.lang = tag(who.lang);
@@ -33,7 +35,7 @@ export function ask(open) {
     b.onclick = () => {
       if (!state.director?.open) return;
       b.blur();
-      if (second) { tell(r.text, tag(who.lang), r.en); return; } // even a tapped answer gets a line that was written just for it
+      if (!recorded) { tell(r.text, tag(who.lang), r.en); return; }
       state.said = { ...r, round: 1 };
       state.talk.push({ you: r, keep: true });
       count('answered');
@@ -45,7 +47,7 @@ export function ask(open) {
   const reach = navigator.onLine !== false; // in airplane mode nobody can write a new answer, but the borrowed lines are recorded
   $('ask').classList.toggle('brief', reach && matchMedia('(pointer: coarse)').matches); // on a phone your thumb needs the room
   if (reach) put($('ask-how'), 'ask_how', 'In your own words, or just breathe'); else $('ask-how').textContent = 'No network up here. Borrow a line, or just breathe';
-  put($('ask-or'), 'borrow', second ? 'Or just say' : 'Or borrow a line');
+  put($('ask-or'), 'borrow', recorded ? 'Or borrow a line' : 'Or just say');
   $('ask-or').hidden = document.querySelector('#ask .own').hidden = !reach;
   $('said').value = '';
   labels();
@@ -130,6 +132,11 @@ export function lower() {
   $('print').hidden = true;
 }
 
+/** The small print under "hmm", as long as they are still waiting. */
+function progress(text) {
+  if ($('c-live').textContent) $('c-live').textContent = text;
+}
+
 /** Something typed or spoken, or a photo that somebody has put into words. The passenger says "hmm" at once, and the real
  *  answer lands on a later breath out. seen: the drawing of that photo, large and small. heavy: whoever looked at it was a little worried. */
 export async function tell(words, lang, en, seen, heavy = false) {
@@ -139,9 +146,9 @@ export async function tell(words, lang, en, seen, heavy = false) {
   const doubtful = maybeTrouble(words); // could be a joke. If nobody can tell us within four seconds, we do not guess
   const unheard = doubtful && setTimeout(stopEverything, 4000);
   // until someone has judged what you said, the only safe answer is that the engine is loud
-  const reply = (state.reply = { fallback: 'what', ready: false });
+  const reply = (state.reply = { fallback: 'what', ready: false, writing: !heavy && (!doubtful || state.winded) });
   const { calls } = state; // of this flight, also when an answer comes after the next one has left
-  const { round } = d;
+  const round = ROUND[d.question];
   const talk = { you: { text: words, en, ...seen }, keep: false }; // on the stub only once somebody has read it with care
   state.talk.push(talk);
   if (state.talk.length === 1) count('answered');
@@ -149,7 +156,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
   d.answer(reply, now());
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round === 2 && { round, first: state.said?.text }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(round === 2 && (!state.winded || state.said?.round === 3) && { first: state.said?.text }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }) });
     const j = await r.json();
     if (r.ok) clearTimeout(unheard);
     if (j.mood === 'distress') return stopEverything(); // even if they have just left the seat
@@ -164,26 +171,29 @@ export async function tell(words, lang, en, seen, heavy = false) {
     // only plain, calm words are kept for the boarding pass and for the next flight
     if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { state.said = { text: words, en, round, ...seen }; talk.keep = true; }
     if (j.mood !== 'ok') {
+      progress('');
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());
       return;
     }
     // when nothing written tonight is good enough, a recorded line has to fit whatever you said. On the first question of the
     // first flight that is an offer to breathe together, later a nod. Both are too light for heavy words
-    reply.fallback = j.gentle || heavy ? 'hm' : (j.feel?.distress ?? 0) >= 0.2 ? 'what' : round === 1 && state.n === 1 ? 'honest' : 'hm';
+    reply.fallback = j.gentle || heavy ? 'hm' : (j.feel?.distress ?? 0) >= 0.2 ? 'what' : round !== 2 && state.n === 1 ? 'honest' : 'hm';
     d.soothed(j.feel?.soothing ?? 0, now());
     if (j.resting) calls.push({ what: 'So many people have flown today that the live voice is resting, so this answer was a recorded one', ms: 0 });
-    if (!j.answer) { reply.line = reply.fallback; return; }
+    if (!j.answer) { reply.line = reply.fallback; progress(''); return; }
+    progress(`Prism and Clef picked the one by ${j.by}. Now for ${state.tonight.they === 'he' ? 'his' : 'her'} voice`);
     const t1 = performance.now();
     if (j.later) perform(j.later, 'later').then((l) => {
       reply.callback = l;
       calls.push({ what: 'Sarvam text to speech whispered the line for falling asleep', ms: performance.now() - t1 });
     }).catch(() => {});
-    Object.assign(reply, await perform(j.answer, 'answer'), { ready: true });
+    Object.assign(reply, await perform(j.answer, 'answer'), { by: j.by, ready: true });
     calls.push({ what: 'Sarvam text to speech performed that line', ms: performance.now() - t1 });
   } catch (e) {
     if (doubtful) { clearTimeout(unheard); return stopEverything(); }
     if (d !== state.director) return;
+    progress('');
     reply.line = reply.fallback;
     calls.push({ what: 'No live answer this time, so a recorded one was used', ms: performance.now() - t0, note: plainly(e) });
   }
@@ -249,7 +259,7 @@ export async function recall(d, f) {
     if (j.mood === 'distress') { forget(said); return stopEverything(); }
     if (!r.ok) throw new Error(j.error);
     if (!j.answer) { calls.push({ what: 'Your last answer was read again, but the line about it was not good enough to say', ms: performance.now() - t0, note: j }); return; }
-    d.memory = await perform(j.answer, 'answer');
+    d.memory = { ...(await perform(j.answer, 'answer')), by: j.by };
     calls.push({ what: `Remembering your last flight: Prism, ${j.by || 'the writers'} and the voice`, ms: performance.now() - t0, note: j });
   } catch (e) { // the recorded line covers for it
     if (d === state.director) calls.push({ what: 'They could not remember it live this time, so a recorded line was used', ms: performance.now() - t0, note: plainly(e) });

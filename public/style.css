@@ -127,7 +127,9 @@ input[type=checkbox] { accent-color: var(--red); width: 16px; height: 16px; marg
 #caption p { margin: 0; }
 #c-line { font-size: 27px; line-height: 1.3; }
 #c-en { font-size: 17.5px; line-height: 1.3; color: #5b5041; }
-#c-en:empty { display: none; }
+#c-en:empty, #c-live:empty { display: none; }
+/* who is writing the next line, and who wrote this one */
+#caption #c-live { max-width: 34ch; margin-top: 6px; font: 11.5px/1.35 var(--print); color: #a5301f; }
 #c-line, #c-en, #ask-q, #slips button, #three-line { overflow-wrap: anywhere; }
 body.asking #caption { display: none; }
 /* your own words, next to your own hand */

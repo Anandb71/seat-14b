@@ -74,6 +74,7 @@ export function flight(id, n = 1, tongue = '') {
     persona: sketch(who, TONGUES[tongue].langName),
     replies: f.replies.map((r) => ({ ...r, ...say(r, `${n}.replies.${r.id}`) })),
     replies2: f.replies2.map((r, i) => ({ ...r, ...say(r, `${n}.replies2.${i}`) })),
+    repliesDid: who.repliesDid.map((r, i) => dub(r, `did.${i}`, tongue)),
     remembers: who.remembers.map(([heard, text, en], i) => { const l = say({ text, en }, `remembers.${i}`); return [heard, l.text, l.en]; }),
   };
   return { ...who, ...f, ...more, id, n, lines, tape: tape(id, tongue), dubbed: own(who, tongue) ? '' : tongue };
