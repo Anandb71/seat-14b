@@ -37,7 +37,7 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
   const ms = {};
   const then = Array.isArray(again) && [number(again[0]), again[1] === 2 ? 2 : 1]; // the flight and the question that this was an answer to
   const [hours, nights, hour, day] = Array.isArray(again) ? again.slice(2, 6).map((x) => (Number.isFinite(x) ? Math.min(9999, Math.max(0, Math.round(x))) : NaN)) : [];
-  const write = () => (again ? remember(who, n, words, then ? askedBy(who, ...then) : undefined, dub, { hours, nights, hour, day }) : answer(who, n, words, before, dub, earlier));
+  const write = () => (again ? remember(who, n, words, then ? askedBy(who, ...then) : undefined, dub, { hours, nights, hour, day }) : answer(who, n, words, before, dub, earlier, worked === true));
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
   const ours = borrowed(who, words, dub);
@@ -58,7 +58,7 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
     const asked = askedBy(who, n, second);
     const top = await best(who, kept, words, asked, before, j.english, dub);
     // neither of them any good? Then there is time for one more round, they are still saying "hmm"
-    if (!top.answer && !top.refused) kept = [...kept, ...(await answer(who, n, words, before, dub, earlier).catch(() => []))];
+    if (!top.answer && !top.refused) kept = [...kept, ...(await answer(who, n, words, before, dub, earlier, worked === true).catch(() => []))];
     out.tries = kept.length;
     kept = top.answer || top.refused ? top : await best(who, kept, words, asked, before, j.english, dub);
     ms.checked = check();
