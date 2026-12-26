@@ -127,7 +127,7 @@ body.asking #caption { display: none; }
 #mine p { margin: 0; }
 /* a photo you held up, as the drawing it has become */
 .photo { display: block; background: #fffaf0; border: 2px solid var(--ink); border-radius: 3px 5px 4px 6px; padding: 6px 6px 17px; rotate: 2.5deg; box-shadow: 3px 4px 0 rgba(23, 19, 15, .28); }
-#print { position: fixed; z-index: 5; right: max(9vw, 40px); bottom: 21%; width: auto; height: min(252px, 34vh); rotate: 4deg; pointer-events: none; animation: holdup .32s steps(4); }
+#print { position: fixed; z-index: 5; right: max(9vw, 40px); bottom: 21%; width: auto; height: min(252px, 34vh); rotate: 4deg; pointer-events: none; transition: translate .3s steps(4); animation: holdup .32s steps(4); }
 @keyframes holdup { from { transform: translateY(46px) rotate(-7deg); opacity: 0; } }
 #caption.shake { animation: tremble .16s steps(2) infinite; }
 @keyframes tremble { 0% { transform: translate(calc(var(--f) * -1.6px), calc(var(--f) * 1px)) rotate(calc(var(--f) * -.35deg)); } 50% { transform: translate(calc(var(--f) * 1.4px), calc(var(--f) * -1.2px)) rotate(calc(var(--f) * .4deg)); } }

@@ -141,9 +141,20 @@ function caption(text, en, lang, drowsy) {
   const [x, y] = stage.at(WORLD.faceX + (drowsy ? 290 : 205), 300); // a sleepy head tips over to this side
   box.style.left = `${Math.min(x, innerWidth - box.offsetWidth - 20)}px`;
   box.style.top = `${Math.max(76, y)}px`;
+  makeRoom(box);
   $('live').textContent = en || text;
   clearTimeout(captionTimer);
   captionTimer = setTimeout(() => { box.hidden = true; }, 5200);
+}
+
+/** The photo you hold up sinks until it covers none of their words. On a phone it is above them anyway. */
+function makeRoom(box) {
+  const p = $('print');
+  if (p.hidden) return;
+  const b = box.getBoundingClientRect();
+  const top = p.offsetTop;
+  const inTheWay = top < b.bottom + 20 && top + p.offsetHeight > b.top && p.offsetLeft < b.right;
+  p.style.translate = inTheWay ? `0 ${Math.ceil(b.bottom + 20 - top)}px` : '';
 }
 
 function hint(kind) {

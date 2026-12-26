@@ -112,6 +112,7 @@ const plainly = (e) => (e instanceof TypeError ? 'The network did not answer' : 
 function holdUp(src) {
   const img = $('print');
   img.src = src;
+  img.style.translate = '';
   img.hidden = false;
   view.lookTo = [0.35, 0.7];
   clearTimeout(state.printTimer);
