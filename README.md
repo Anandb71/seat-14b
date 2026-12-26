@@ -6,8 +6,8 @@ A two minute breathing exercise before bed, for twelve nights. No login, on a la
 
 ### [Take your seat: seat-14b.vercel.app](https://seat-14b.vercel.app)
 
-**[Watch the film: a hundred seconds, sound on](https://seat-14b.vercel.app/film/)**
-*Filmed on 25 December, before three of the passengers got new voices. The breaths and the typed lines are scripted, the answers were live. A new one is on its way.*
+**[Watch the film: under two minutes, sound on](https://seat-14b.vercel.app/film/)**
+*Filmed in the running app on 26 December. The breaths were prepared and the visitor's voice is synthetic too. What he heard, what he answered and what he remembered the next night was live.*
 
 <img src="docs/three-ways.webp" width="440" alt="Murugan says the same sentence three times: I drove a bus, where is the brake in this? First frightened, with rain at the window and scratchy lines. Then a little better. Then nearly asleep, under a calm sky.">
 
