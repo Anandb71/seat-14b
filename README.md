@@ -85,9 +85,9 @@ flowchart TB
   care -->|no| help([The story stops,<br>the helpline opens])
 ```
 
-<img src="docs/recorder.png" width="440" alt="The Flight recorder of one flight: which recordings were picked, and for the answer what Saaras heard, what Prism thought of it, and how long the writers and the voice took.">
+<img src="docs/recorder.png" width="440" alt="The Flight recorder of one flight. Which recordings were picked. Saaras heard a Tamil sentence in 1.8 seconds. Prism and Sarvam 105B checked it. Four models wrote five answers in 2.0 seconds, Prism and Clef picked one: Then my Madurai road has taught me well. The voice took 1.4 seconds.">
 
-The Flight recorder of one flight. A script flew it, like the ones in the film: the breaths are prepared and the visitor's voice is synthetic, the calls and their times are real.
+The Flight recorder of one flight on the live site. The visitor says in Tamil: do not be afraid, brother, this is much better than the potholes where I come from. A script flew it, like the ones in the film, so the breaths are prepared and the visitor's voice is synthetic. The calls and their times are real.
 
 ## What I measured
 
