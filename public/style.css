@@ -126,8 +126,15 @@ body.asking #caption { display: none; }
 #mine { position: fixed; z-index: 4; right: max(6vw, 30px); bottom: 27%; max-width: min(380px, 40vw); padding: 9px 16px; font-size: 21px; line-height: 1.3; color: var(--paper); pointer-events: none; }
 #mine p { margin: 0; }
 /* a photo you held up, as the drawing it has become */
-.photo { display: block; background: #fffaf0; border: 2px solid var(--ink); border-radius: 3px 5px 4px 6px; padding: 6px 6px 17px; rotate: 2.5deg; box-shadow: 3px 4px 0 rgba(23, 19, 15, .28); }
-#print { position: fixed; z-index: 5; right: max(9vw, 40px); bottom: 21%; width: auto; height: min(252px, 34vh); rotate: 4deg; pointer-events: none; transition: translate .3s steps(4); animation: holdup .32s steps(4); }
+.photo { width: min-content; margin: 0; background: #fffaf0; border: 2px solid var(--ink); border-radius: 3px 5px 4px 6px; padding: 6px 6px 0; rotate: 2.5deg; box-shadow: 3px 4px 0 rgba(23, 19, 15, .28); }
+.photo:not([hidden]) { display: block; }
+.photo img { display: block; width: auto; }
+.photo figcaption { min-height: 17px; padding: 2px 0 1px; font: 13px/1.1 var(--hand); text-align: center; text-wrap: balance; }
+#print { position: fixed; z-index: 5; right: max(9vw, 40px); bottom: 21%; rotate: 4deg; pointer-events: none; transition: translate .3s steps(4); animation: holdup .32s steps(4); }
+#print img { height: min(222px, calc(34vh - 32px)); }
+#print figcaption { min-height: 24px; font-size: 18px; }
+#print figcaption:not(:empty) { animation: write .7s steps(9); }
+@keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes holdup { from { transform: translateY(46px) rotate(-7deg); opacity: 0; } }
 #caption.shake { animation: tremble .16s steps(2) infinite; }
 @keyframes tremble { 0% { transform: translate(calc(var(--f) * -1.6px), calc(var(--f) * 1px)) rotate(calc(var(--f) * -.35deg)); } 50% { transform: translate(calc(var(--f) * 1.4px), calc(var(--f) * -1.2px)) rotate(calc(var(--f) * .4deg)); } }
@@ -189,7 +196,8 @@ body.nowords #caption { opacity: 0; }
 #l-talk { margin: 11px 0 0; font-size: 18px; line-height: 1.36; padding-top: 10px; border-top: 2px dashed #a9997c; }
 #l-talk:empty { display: none; }
 #l-talk p { margin: 0 0 3px; }
-#l-talk .photo { float: right; height: 112px; margin: 2px 4px 8px 16px; }
+#l-talk .photo { float: right; margin: 2px 4px 8px 16px; }
+#l-talk .photo img { height: 86px; }
 #l-talk::after { content: ''; display: block; clear: both; }
 #l-live { margin: 5px 0 0; font-size: 12px; color: #4e4537; }
 #l-care { margin: 9px 0 0; padding: 8px 11px; font-size: 13px; background: #fffaf0; border: 2px solid #a9997c; border-radius: 6px 8px 5px 7px; }
@@ -261,7 +269,9 @@ dialog h2 { margin: 0 0 10px; font-size: 26px; line-height: 1.2; }
 .log { list-style: none; margin: 12px 0 0; padding: 0; }
 .log li { display: grid; grid-template-columns: 116px 1fr; gap: 14px; padding: 10px 0; border-top: 2px dashed #cdbf9f; }
 .log li:has(.photo) { grid-template-columns: 116px 1fr auto; }
-.log .photo { height: 84px; padding: 4px 4px 11px; margin: 0 5px 3px 0; }
+.log .photo { padding: 4px 4px 0; margin: 0 5px 3px 0; }
+.log .photo img { height: 66px; }
+.log .photo figcaption { min-height: 11px; font-size: 11.5px; }
 .log p { margin: 0; }
 .log .hand { font-size: 19px; line-height: 1.3; }
 .log .when b, .log .when span { display: block; }
@@ -303,7 +313,9 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #ask.brief .else { margin: 0; }
   #ask.brief :is(#b-photo span, #b-ways small) { display: none; } /* one line each */
   #ask.brief .else button { flex: 1 1 0; min-height: 44px; }
-  #print { right: 18px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 172px); height: 158px; }
+  #print { right: 18px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 172px); }
+  #print img { height: 129px; }
+  #print figcaption { min-height: 20px; font-size: 15px; }
   #mine { right: 16px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 62px); max-width: 78vw; font-size: 18px; }
   #hint { font-size: 18px; left: 50%; translate: -50% 0; text-align: center; }
 }
@@ -384,4 +396,4 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #s-tongue span { padding: 8px 8px 7px; font-size: 18px; }
   .link, summary { padding: 12px 0; }
 }
-@media (prefers-reduced-motion: reduce) { #caption.shake, #hint.pulse kbd, #b-mic.on, #n-mic.on, #print { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #caption.shake, #hint.pulse kbd, #b-mic.on, #n-mic.on, #print, #print figcaption { animation: none; } }

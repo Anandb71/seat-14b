@@ -110,10 +110,11 @@ const plainly = (e) => (e instanceof TypeError ? 'The network did not answer' : 
 
 /** The photo you hold up, drawn in ink. It stays until they have answered. */
 function holdUp(src) {
-  const img = $('print');
-  img.src = src;
-  img.style.translate = '';
-  img.hidden = false;
+  const f = $('print');
+  f.firstElementChild.src = src;
+  f.lastElementChild.textContent = '';
+  f.style.translate = '';
+  f.hidden = false;
   view.lookTo = [0.35, 0.7];
   clearTimeout(state.printTimer);
   state.printTimer = setTimeout(lower, 20_000);
@@ -215,7 +216,8 @@ export async function showPhoto(file) {
     if (j.mood === 'unclear') throw new Error('Too dark in here to make that out. Try another photo');
     if (j.mood) { lower(); d.answer((state.reply = { line: 'what' }), now()); return; } // some things nobody has to look at
     if (j.gentle) state.care = true;
-    await tell(j.text, 'en', '', { print, small, seen: j.seen });
+    if (j.title) $('print').lastElementChild.textContent = j.title; // now you know what they are looking at
+    await tell(j.text, 'en', '', { print, small, title: j.title });
   } catch (e) {
     lower();
     if (!gone()) sorry(e instanceof TypeError ? 'That did not get through. Say it, or type it' : e.message);

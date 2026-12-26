@@ -120,6 +120,18 @@ export function engrave(img) {
   return cv;
 }
 
+/** The drawing as a print with a white edge, and what is on it in a few words, like in an album. */
+export function polaroid(src, title = '') {
+  const f = document.createElement('figure');
+  f.className = 'photo';
+  const [img, words] = [document.createElement('img'), document.createElement('figcaption')];
+  img.src = src;
+  img.alt = 'The photo you held up, drawn in ink';
+  words.textContent = title;
+  f.append(img, words);
+  return f;
+}
+
 /** A picture you picked: a small copy to be looked at, the drawing, and a smaller drawing for the logbook. Throws when it will not open. */
 export async function develop(file) {
   const img = new Image();

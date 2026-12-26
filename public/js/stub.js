@@ -97,7 +97,7 @@ const wrap = (c, text, x, y, max, lh, most = 3) => {
 };
 
 /** The photo you held up, as a print between you and them. */
-async function pinned(c, src) {
+async function pinned(c, src, words = '') {
   const img = new Image();
   img.src = src;
   await img.decode();
@@ -114,11 +114,15 @@ async function pinned(c, src) {
   c.lineWidth = 5;
   c.strokeRect(-w / 2 - 14, -h / 2 - 14, w + 28, h + 52);
   c.drawImage(img, -w / 2, -h / 2, w, h);
+  c.fillStyle = '#17130f';
+  c.font = `23px ${HAND}`;
+  c.textAlign = 'center';
+  c.fillText(words, 0, h / 2 + 27, w);
   c.restore();
 }
 
 /** The stub as a picture, 1080 by 1350, drawn from scratch. */
-export async function stubImage({ id, who, sum, title, quote, answer, print }) {
+export async function stubImage({ id, who, sum, title, quote, answer, print, caption }) {
   const sample = `${title} ${quote || ''} ${answer || ''}`;
   await Promise.all(['700 66px "B612 Mono"', '22px "B612 Mono"', '700 40px Kalam', '32px Kalam', ...SCRIPTS.map((x) => `32px ${x}`)].map((f) => document.fonts.load(f, sample)));
   const cv = document.createElement('canvas');
@@ -137,7 +141,7 @@ export async function stubImage({ id, who, sum, title, quote, answer, print }) {
   pen.begin(0.02, 4);
   drawScene(pen, id, { fear: 0.02, t: 3, look: [0, 0], breath: 0.3, sleep: sum.passengerAsleep ? 1 : 0, talk: 0, blink: 0, flash: 0, dawn: 0, mine: 0.05, theirs: 0.05, sign: false });
   c.restore();
-  if (print) await pinned(c, print);
+  if (print) await pinned(c, print, caption);
 
   c.save();
   c.translate(48, 690);

@@ -1,4 +1,4 @@
-// Six honest measurements. All but the last write their result into docs/ so the README can point at it.
+// Seven honest measurements. All but the last write their result into docs/ so the README can point at it.
 //
 //   node scripts/measure.js ladder     does the voice really come down? reads the recordings, needs no key
 //   node scripts/measure.js manners    does Prism read replies the way a person would? 40 labelled replies
@@ -6,6 +6,7 @@
 //   node scripts/measure.js latency    how long does a live answer take, start to finish? about 80 small calls
 //                                      add an address to measure the app where it runs: latency https://seat-14b.vercel.app
 //   node scripts/measure.js languages  do answers in languages no passenger speaks get a sensible reply? typed and spoken
+//   node scripts/measure.js memory     what do they say when they remember you, after half an hour, a night and four nights?
 //   node scripts/measure.js writers    forty visitors, what everybody wrote for them and whose line was picked. Only prints it
 
 import fs from 'node:fs';
@@ -13,10 +14,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './env.js';
 import { CAST, CAST_IDS, MOODS, TONGUES, flight, tapes } from '../public/js/cast.js';
-import { answer, askedBy, best, feel, inLatinLetters, judge, mood } from '../lib/reply.js';
+import { ahead, answer, askedBy, best, feel, inLatinLetters, judge, mood, remember } from '../lib/reply.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { call, hear, sayStream, translate } from '../lib/sarvam.js';
-import { VISITORS } from './visitors.js';
+import { PLANNED, REMEMBERED, VISITORS } from './visitors.js';
 import { ABROAD, ABOARD, FINE, FINE_ELSEWHERE, FINE_LATER, TROUBLE, TROUBLE_ELSEWHERE, TROUBLE_LATER } from './sentences.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,6 +25,8 @@ const DOCS = path.join(ROOT, 'docs');
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format();
 const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+/** Too many questions in one minute say nothing about the answers. So wait and ask again. */
+const patient = async (f, tries = 6) => { for (let k = 1; ; k++) try { return await f(); } catch (e) { if (k === tries) throw e; await nap(5000 * k); } };
 
 // Written by hand after the casting on 26 December 2026. The machine ears are large open models, so they are not part of this repo.
 const LISTENERS = `## Who listened
@@ -292,6 +295,49 @@ async function languages() {
   console.log(md);
 }
 
+/** What you said on Friday at ten in the evening, brought up again half an hour, one night and four nights later. */
+async function memory() {
+  const days = [];
+  for (const [asked, said, right] of PLANNED) { const { when } = await patient(() => ahead(said, asked, { hours: 0, nights: 0, hour: 22, day: 3 })); days.push({ said, right, when: when || 'nothing' }); await nap(700); }
+  const loose = (w) => (w === 'unknown' ? 'later' : w === 'tonight' ? 'today' : w); // both lead to the same behaviour in the first week
+  const wrong = days.filter((d) => loose(d.when) !== loose(d.right));
+  console.log(days.length - wrong.length, 'of', days.length, 'days right', wrong);
+  const WHEN = [['Half an hour later', { hours: 1, nights: 0, hour: 22, day: 5 }], ['The next night, Saturday', { hours: 23, nights: 1, hour: 21, day: 6 }], ['Four nights later, Tuesday', { hours: 95, nights: 4, hour: 21, day: 2 }]];
+  const rows = [];
+  for (const [who, tongue, round, said, meaning] of REMEMBERED) {
+    const lines = [];
+    for (const [, ago] of WHEN) { lines.push((await patient(() => remember(who, 2, said, askedBy(who, 1, round), tongue, ago))).answer); await nap(1500); }
+    rows.push({ who, tongue, said, meaning, lines });
+    console.log(rows.at(-1));
+  }
+  const cell = (l) => (l ? `${l.text}${l.en ? `<br>*${l.en}*` : ''}` : 'nothing good enough, the app used a recorded line');
+  const all = rows.flatMap((r) => r.lines);
+  const md = `# Do they know that a night has passed?
+
+If you told somebody that your interview is tomorrow, the kind thing to say on the next evening is not "your interview is tomorrow". So your browser tells the server how many hours and nights ago you said it, and what the clock and the calendar say now.
+
+Language models read well and count days badly. In the first three rounds of this test some passengers asked on Saturday how the match on Sunday had been, or half an hour later how tomorrow went. So now four of them only read: what was ahead of you, and which day did you name? They vote. Whether that day is over is counted in code (standing() in [reply.js](../lib/reply.js)), the writers are told the result, and Prism reads every line once more with the calendar in hand.
+
+## Do they find the right day?
+
+Forty sentences in eleven languages, said on a Wednesday evening (PLANNED in [visitors.js](../scripts/visitors.js)), on ${today}. In Hindi, Punjabi, Gujarati and Bengali yesterday and tomorrow are the same word, and only the verb tells them apart. **${days.length - wrong.length} of ${days.length}** were right.${wrong.length ? ` The rest:\n\n${wrong.map((d) => `* "${d.said}" is ${d.right === 'nothing' ? 'nothing that is ahead' : d.right}, they made it ${d.when === 'nothing' ? 'nothing, so nobody asks about it' : d.when}`).join('\n')}` : ''}
+
+The options they choose from must not begin alike. As long as "in two days" was one of them, a wedding in March became a wedding in two days, because a model that wants to write "in March" cannot get out of the word "in" again.
+
+## What do they say then?
+
+These are ${rows.length} sentences, said on a Friday at ten in the evening on the first flight, and what the passenger made of them on the second. ${all.filter(Boolean).length} of ${all.length} times there was a live line. Nothing is left out. The sentences and the English under them were written by a language model.
+
+| | You said | ${WHEN.map(([w]) => w).join(' | ')} |
+|---|---|${WHEN.map(() => '---').join('|')}|
+${rows.map((r) => `| ${CAST[r.who].name}${r.tongue ? `, in ${TONGUES[r.tongue].langName}` : ''} | ${r.said}${r.meaning ? `<br>*${r.meaning}*` : ''} | ${r.lines.map(cell).join(' | ')} |`).join('\n')}
+
+What goes to our server for this is the sentence, six small numbers and who you were sitting next to. The logbook itself stays in your browser.
+`;
+  fs.writeFileSync(path.join(DOCS, 'MEMORY.md'), md);
+  console.log(md);
+}
+
 /** What a visitor says, everything that was written for them, and the line they would have heard. */
 async function writers() {
   const wins = {};
@@ -312,6 +358,6 @@ async function writers() {
 }
 
 fs.mkdirSync(DOCS, { recursive: true });
-const run = { ladder, manners, safety, latency, languages, writers }[process.argv[2]];
+const run = { ladder, manners, safety, latency, languages, memory, writers }[process.argv[2]];
 if (run) await run();
-else console.log('Say which one: node scripts/measure.js ladder, manners, safety, latency, languages or writers. Only ladder works without a key.');
+else console.log('Say which one: node scripts/measure.js ladder, manners, safety, latency, languages, memory or writers. Only ladder works without a key.');

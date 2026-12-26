@@ -44,7 +44,7 @@ export function markLast(more) {
 
 /** Some words should not be repeated to anybody on another flight. */
 export function forget(said) {
-  return save(readLog().map((f) => { if (f.said !== said) return f; const { print, ...rest } = f; return { ...rest, said: null }; }));
+  return save(readLog().map((f) => { if (f.said !== said) return f; const { print, title, ...rest } = f; return { ...rest, said: null }; }));
 }
 
 export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);

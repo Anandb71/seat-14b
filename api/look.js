@@ -1,4 +1,4 @@
-// POST { who, photo } (a small JPEG in base64) -> { text, seen, kind, gentle } or { mood }
+// POST { who, photo } (a small JPEG in base64) -> { text, seen, title, kind, gentle } or { mood }
 // The photo is looked at once and is not kept anywhere by us. What stays is an ink drawing of it in your own browser.
 import { route, json, picture, spend } from '../lib/guard.js';
 import { SarvamError } from '../lib/sarvam.js';
@@ -16,7 +16,7 @@ export default route({ name: 'look', perMinute: 6, max: 500_000 }, async ({ who,
   if (written && seen.kind === 'page') {
     const care = await hurting(written, maybeTrouble(written)).catch(() => 'gentle');
     if (care === 'stop') return json(res, 200, { mood: 'distress' });
-    if (care) seen.gentle = true;
+    if (care) { seen.gentle = true; delete seen.title; }
   }
   return json(res, 200, seen);
 });

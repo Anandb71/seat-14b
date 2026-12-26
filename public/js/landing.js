@@ -9,6 +9,7 @@ import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, nightsBlock, unflown } from './nights.js';
 import { Mic, toBase64 } from './mic.js';
 import { fetchVoices, nextFlight, pastWith, somebodyNew } from './ticket.js';
+import { polaroid } from './print.js';
 import { stopEverything } from './talk.js';
 import { put, tag } from './tongue.js';
 import { $, cap, later, post, show, state, view } from './state.js';
@@ -61,7 +62,8 @@ export function land() {
   $('landed').classList.toggle('short', d.short);
   if (d.short) return landShort(d, who, sum);
   if (!d.soft) state.cabin.chime(); // nobody rings a bell next to somebody who may be asleep
-  const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, winded: sum.winded || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, print: state.talk.filter((x) => x.keep && x.you.small).at(-1)?.you.small });
+  const held = state.talk.filter((x) => x.keep && x.you.small).at(-1)?.you;
+  const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, winded: sum.winded || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, print: held?.small, title: held?.title });
   if (!sum.alone) count(sum.belly ? 'landed-belly' : sum.winded ? 'landed-worked' : 'landed');
   secondNight(log);
 
@@ -76,7 +78,7 @@ export function land() {
     talk.replaceChildren();
     const line = (by, { text, en }, lang) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = by; p.append(b, text + (en ? ` (${en})` : '')); if (lang) p.lang = tag(lang); talk.append(p); };
     for (const x of talked) {
-      if (x.you.print) { const i = document.createElement('img'); i.className = 'photo'; i.src = x.you.print; i.alt = 'Your photo, drawn in ink'; talk.append(i); line('You held up a photo', { text: '' }); } else line('You', x.you);
+      if (x.you.print) { talk.append(polaroid(x.you.print, x.you.title)); line('You held up a photo', { text: '' }); } else line('You', x.you);
       line(name, x.them, who.lang);
     }
     liveLine();
@@ -295,7 +297,7 @@ export function landingButtons() {
 /** The last thing you said that got an answer, for the picture. */
 function lastWords() {
   const x = state.talk.filter((t) => t.keep && t.them).at(-1);
-  return x ? { quote: x.you.print ? '' : x.you.text, print: x.you.print, answer: x.them.text } : {};
+  return x ? { quote: x.you.print ? '' : x.you.text, print: x.you.print, caption: x.you.title, answer: x.them.text } : {};
 }
 
 export const redrawChart = () => state.sum && chart($('chart'), state.sum, firstName());

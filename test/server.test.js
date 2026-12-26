@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { hurting, usable, mood, oneBreath, parrots, readable, sinceThen } from '../lib/reply.js';
+import { ahead, calendar, echoes, hurting, usable, mood, oneBreath, parrots, readable, sinceThen, standing } from '../lib/reply.js';
 import { call, insist, script } from '../lib/sarvam.js';
 import { allow, body, once, picture, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
 import voice from '../api/voice.js';
@@ -376,39 +376,101 @@ test('four writers answer, two judges compare the lines side by side, and the fl
   assert.deepEqual([alone.answer.text, alone.by], [lines['sarvam-105b-conversations'], 'Sarvam 105B'], 'and one writer is enough');
 });
 
-test('on the next night they know that tomorrow is over, and ask how it went', async () => {
-  const last = { hours: 23, nights: 1, hour: 22, day: 6 };
-  assert.match(sinceThen(last), /^It is Saturday now, late in the evening\. They said it last night, on Friday, so what they called tomorrow is today\.$/);
-  assert.match(sinceThen({ ...last, hours: 0, nights: 0 }), /tomorrow is still tomorrow/);
-  assert.match(sinceThen({ ...last, hours: 96, nights: 4, day: 2 }), /^It is Tuesday now.* 4 days ago, on a Friday/);
-  assert.equal(sinceThen({}), '', 'an old page does not say when');
+test('the calendar is counted here and not by a language model', () => {
+  const friday = { hours: 0, nights: 0, hour: 22, day: 5 }; // now, and they said it on Friday at ten in the evening
+  const morning = { hours: 12, nights: 1, hour: 10, day: 6 };
+  const saturday = { hours: 23, nights: 1, hour: 21, day: 6 };
+  const midnight = { hours: 26, nights: 1, hour: 0, day: 6 }; // twenty past twelve is still Saturday evening
+  const tuesday = { hours: 95, nights: 4, hour: 21, day: 2 };
+  const week = { hours: 168, nights: 7, hour: 22, day: 5 };
+  for (const [when, now, is] of [
+    ['tomorrow', friday, 'ahead'], ['tomorrow', morning, 'today'], ['tomorrow', saturday, 'over'], ['tomorrow', midnight, 'over'], ['tomorrow', tuesday, 'over'],
+    ['Sunday', friday, 'ahead'], ['Sunday', saturday, 'ahead'], ['Sunday', tuesday, 'over'], ['Saturday', saturday, 'over'], ['Thursday', saturday, 'ahead'], ['Thursday', tuesday, 'ahead'],
+    ['Friday', friday, 'ahead'], ['Friday', tuesday, 'ahead'], ['Friday', week, 'over'], ['day after tomorrow', saturday, 'ahead'], ['day after tomorrow', tuesday, 'over'],
+    ['today', friday, 'today'], ['tonight', saturday, 'over'], ['later', tuesday, 'ahead'], ['unknown', saturday, 'maybe'], ['nothing', saturday, ''], ['', saturday, ''],
+  ]) assert.equal(standing(when, now).is, is, `${when}, ${now.nights} nights later`);
+  assert.deepEqual(standing('Sunday', saturday), { is: 'ahead', day: 'Sunday', left: 1 });
+  assert.equal(sinceThen(saturday), 'It is Saturday now, in the evening. They said it last night, on Friday.');
+  assert.equal(sinceThen(friday), 'It is Friday now, late in the evening. They said it a little while ago.');
+  assert.equal(sinceThen({ hours: 384, nights: 16, hour: 9, day: 0 }), 'It is Sunday now, in the morning. They said it 16 days ago, on another Friday.');
+  for (const odd of [undefined, {}, { ...friday, day: 7 }, { ...friday, hour: 24 }, { ...friday, hours: NaN }, { ...friday, nights: 1.5 }]) assert.equal(calendar(odd), null);
+});
+
+test('four readers vote on the day, and if they do not agree nobody knows it', async () => {
   const real = globalThis.fetch;
-  const seen = { writers: [], judges: [] };
-  const remembered = async (again) => {
+  const vote = async (...whens) => {
+    let i = 0;
+    globalThis.fetch = async (url, o) => { const { response_format: form } = JSON.parse(o.body); assert.equal(form.json_schema.name, 'plan'); const when = whens[i++]; return when ? chat({ what: 'your match', when }) : new Response('no', { status: 400 }); };
+    const quiet = console.error; console.error = () => {};
+    try { return await ahead('We have a match on Sunday', 'Who is waiting for you there?', { hours: 0, nights: 0, hour: 22, day: 5 }); } finally { globalThis.fetch = real; console.error = quiet; }
+  };
+  assert.deepEqual(await vote('Sunday', 'Sunday', 'tomorrow', 'Sunday'), { what: 'your match', when: 'Sunday' });
+  assert.equal((await vote('Sunday', 'Sunday', 'tomorrow', 'tomorrow')).when, 'unknown');
+  assert.equal((await vote('Sunday', 'nothing', 'tomorrow', 'later')).when, '', 'perhaps nothing was ahead at all, so nobody asks');
+  assert.equal((await vote('Sunday', null, null, null)).when, 'Sunday', 'one reader is enough when the others are away');
+  assert.equal((await vote('any day', 'any day', 'any day', 'any day')).when, '', 'and nonsense is no vote');
+});
+
+test('on the next night they know that tomorrow is over, and ask how it went', async () => {
+  const real = globalThis.fetch;
+  const seen = { writers: [], facts: [], judges: [] };
+  const remembered = async (again, { when = 'tomorrow', late = () => 0.02, invented = () => 0.02 } = {}) => {
+    Object.assign(seen, { writers: [], facts: [], judges: [] });
     globalThis.fetch = async (url, o) => {
       const { messages, state, questions, response_format: form } = JSON.parse(o.body);
       if (form?.json_schema.name === 'reading') return allWell();
+      if (form?.json_schema.name === 'plan') return chat({ what: 'your driving test', when });
       if (messages) { seen.writers.push(messages[0].content); return chat({ heard: 'a test', answer: seen.writers.length % 2 ? 'So? How was the test?' : 'I told Mummy about your test.' }); }
       if (questions.soothing) return answers({});
-      seen.judges.push(JSON.stringify([state, questions]));
-      if (questions.retell) return new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries(questions).map(([k, q]) => [k, { probabilities: Object.fromEntries(Object.entries(q.criteria).map(([l, text]) => [l, (text === 'So? How was the test?') === (k !== 'weakest') ? 0.5 : 0.01])) }])) }));
-      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: k.endsWith('sense') ? 0.9 : 0.02 }])) }));
+      if (questions.retell) { seen.judges.push(JSON.stringify([state, questions])); return new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries(questions).map(([k, q]) => [k, { probabilities: Object.fromEntries(Object.entries(q.criteria).map(([l, text]) => [l, (text === 'So? How was the test?') === (k !== 'weakest') ? 0.5 : 0.01])) }])) })); }
+      seen.facts.push(state.the_calendar_says);
+      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: k.endsWith('sense') ? 0.9 : k.endsWith('late') ? late(state[k.replace('_late', '')].spoken_by_a_passenger, questions[k].instructions) : k.endsWith('invented') ? invented(state[k.replace('_invented', '')].spoken_by_a_passenger) : 0.02 }])) }));
     };
     let out = '';
     const res = { headersSent: false, setHeader() {}, end(t) { out = t; } };
     try { await reply({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250)}` }, body: { who: 'naina', flight: 2, said: 'My driving test is tomorrow', again } }, res); } finally { globalThis.fetch = real; }
     return JSON.parse(out);
   };
-  const r = await remembered([1, 2, 23, 1, 22, 6]);
-  assert.equal(r.answer.text, 'So? How was the test?');
-  assert.ok(seen.writers.length && seen.writers.every((t) => t.includes('It is Saturday now') && t.includes('asks how it went')));
-  assert.ok(seen.judges.length && seen.judges.every((t) => t.includes('They said it last night, on Friday')), 'or they would call it the wrong day');
-  seen.writers = [];
+  const next = await remembered([1, 2, 23, 1, 21, 6]);
+  assert.equal(next.answer.text, 'So? How was the test?');
+  assert.ok(seen.writers.length && seen.writers.every((t) => t.includes('It is Saturday now, in the evening. They said it last night, on Friday. What the stranger had ahead of them then (your driving test) is over by now. Naina asks how it went')));
+  assert.ok(seen.judges.length && seen.judges.every((t) => t.includes('is over by now')), 'or they would call it the wrong day');
+  assert.ok(seen.facts.length && seen.facts.every((t) => /is over by now\.$/.test(t)));
+
+  // straight after the first flight the test is still to come. Even if every judge loves the question, nobody asks it
+  const soon = await remembered([1, 2, 0, 0, 22, 5], { late: (line, question) => (/already over/.test(question) && line.startsWith('So?') ? 0.95 : 0.02) });
+  assert.equal(soon.answer.text, 'I told Mummy about your test.');
+  assert.ok(seen.writers.every((t) => t.includes('is still to come, it is tomorrow. Naina never asks how it went')));
+
+  const honest = await remembered([1, 2, 23, 1, 21, 6], { invented: (line) => (line.startsWith('So?') ? 0.6 : 0.1) });
+  assert.equal(honest.answer.text, 'I told Mummy about your test.', 'nobody thanks you for something you never did');
+
   assert.ok((await remembered([1, 2])).answer, 'a page from yesterday still gets an answer');
-  assert.ok(seen.writers.every((t) => !/how it went|undefined|NaN/.test(t)));
-  seen.writers = [];
+  assert.ok(seen.writers.every((t) => !/calendar|how it went|undefined|NaN|null/.test(t)));
   await remembered([1, 2, 'x', -4, null, 99]);
-  assert.ok(seen.writers.every((t) => !/how it went|undefined|NaN/.test(t)), 'and nonsense is left out');
+  assert.ok(seen.writers.every((t) => !/how it went|undefined|NaN|null/.test(t)), 'and nonsense is left out');
+});
+
+test('after a while the first writer who is done is enough, and nobody waits for the slowest', { timeout: 9000 }, async () => {
+  const real = globalThis.fetch;
+  const after = (ms, r) => new Promise((yes) => setTimeout(() => yes(r()), ms));
+  let i = 0;
+  globalThis.fetch = (url, o) => { const { response_format: form } = JSON.parse(o.body); assert.equal(form.json_schema.name, 'plan'); return after([2500, 6500, 6500, 6500][i++], () => chat({ what: 'your match', when: 'Sunday' })); };
+  try {
+    const from = performance.now();
+    assert.equal((await ahead('We have a match on Sunday', '', { hours: 0, nights: 0, hour: 22, day: 5 })).when, 'Sunday');
+    assert.ok(performance.now() - from < 4000);
+  } finally { globalThis.fetch = real; }
+});
+
+test('no live line gives away what the passenger tells you anyway, and nobody answers in a language without a translation', async () => {
+  const p = flight('murugan', 1);
+  assert.ok(echoes(p, 'My granddaughter thinks I live in a phone.'), 'he says that himself, half a minute later');
+  for (const fine of ["I didn't even get a single medal for driving my bus for thirty four years!", 'I never got a window in thirty four years.', 'I only ran after the bus!', 'Meenu runs faster than my bus.']) assert.ok(!echoes(p, fine), fine);
+  for (const id of CAST_IDS) for (const r of flight(id, 1).replies) assert.ok(!echoes({ lines: {} }, r.text));
+  const two = wrote({ answer: 'Driving test kaisa gaya? Mera toh gaya.', later: 'Test...' }, { answer: 'Thepla Exports. Mummy is already CEO, yaar.', later: 'CEO... Mummy...' });
+  const r = await say('I am starting my own company', () => answers({}), two);
+  assert.equal(r.answer.text, 'Thepla Exports. Mummy is already CEO, yaar.');
 });
 
 test('what you say may be the answer to how they remembered you, and only a line of ours can be that', async () => {
@@ -437,12 +499,12 @@ test('when a line says something else than the English under it, it gets new Eng
   const marks = (k) => (k.endsWith('sense') ? 0.9 : k.endsWith('same') ? (/line_[135]_/.test(k) ? 0.05 : 0.95) : 0.02); // 1, 3 and 5 are the answers, 2, 4 and 6 are mumbled later
   const ask = (mender) => say('My exam is at nine', () => answers({}), lines, marks, undefined, undefined, 'murugan', mender);
   const sent = [];
-  const good = await ask((x) => { sent.push(x); return chat({ line_1: 'An exam tomorrow? Sleep well.' }); });
+  const good = await ask((x) => { sent.push(x); return chat({ line_1_in_english: 'An exam tomorrow? Sleep well.' }); });
   assert.deepEqual([good.answer.text, good.answer.en, good.later.en], ['நாளைக்கு தேர்வா? நல்லா தூங்குங்க.', 'An exam tomorrow? Sleep well.', 'Sleep well...']);
-  assert.deepEqual(sent, [{ line_1: 'நாளைக்கு தேர்வா? நல்லா தூங்குங்க.' }], 'only the line that needs it is sent');
+  assert.deepEqual(sent, [{ line_1: { line: 'நாளைக்கு தேர்வா? நல்லா தூங்குங்க.', draft: 'The flight will get you there.' } }], 'only the line that needs it is sent, with what the writer had in mind, because Tamil can leave out who did it');
   const quiet = console.error; console.error = () => {};
   try { assert.equal((await ask(() => new Response('no', { status: 500 }))).answer.en, '', 'rather no English than the wrong one'); } finally { console.error = quiet; }
-  assert.equal((await ask(() => chat({ line_1: 'நாளைக்கு தேர்வா' }))).answer.en, '', 'and it has to be English');
+  assert.equal((await ask(() => chat({ line_1_in_english: 'நாளைக்கு தேர்வா' }))).answer.en, '', 'and it has to be English');
 });
 
 test('when none makes sense there is one more round before a recorded line is used', async () => {

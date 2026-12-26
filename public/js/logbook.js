@@ -3,6 +3,7 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { clearLog, count, km, minutes, nights, paceWords, readLog } from './log.js';
 import { FELT } from './felt.js';
 import { nightsBlock } from './nights.js';
+import { polaroid } from './print.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; };
 const day = (at) => new Date(at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -22,7 +23,7 @@ function row(f) {
       el('p', { textContent: known ? `${CAST[f.who].name}${f.asleep ? ', asleep on landing' : ', only resting'}` : 'A flight' }),
       f.note ? el('p', { className: 'hand', textContent: f.note }) : null,
       el('small', { textContent: facts.join(', ') })),
-    /^data:image\/jpeg;base64,/.test(f.print) ? el('img', { className: 'photo', src: f.print, alt: 'The photo you held up, drawn in ink' }) : null,
+    /^data:image\/jpeg;base64,/.test(f.print) ? polaroid(f.print, typeof f.title === 'string' ? f.title : '') : null,
   );
 }
 
