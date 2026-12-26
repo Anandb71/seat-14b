@@ -1,6 +1,6 @@
 # Does the voice really come down?
 
-The story lines are recorded three ways. This compares the chosen takes of the same sentences, before any volume matching. Made by `node scripts/measure.js ladder` on 2026-12-26.
+The story lines are recorded three ways. This compares the chosen takes of the same sentences, before any volume matching. Made by `node scripts/measure.js ladder` on 2026-12-27.
 
 | Passenger | Language | Mood | Lines | Loudness (dBFS) | Pitch (Hz) | Letters a second | Voiced |
 |---|---|---|---|---|---|---|---|
@@ -19,24 +19,37 @@ The story lines are recorded three ways. This compares the chosen takes of the s
 
 Medians. 56 of the 56 hushed takes are whispers, counted as a clear pitch in less than 40 percent of the clip. Out of 112 steps down (shaky to plain, plain to hushed, same sentence, same voice), loudness fell in 107.
 
+## And on a laptop?
+
+A laptop or a phone plays next to nothing below 350 Hz, and that is where a frightened voice has most of its strength. A whisper has none of it there. So out of such a speaker the whisper used to be louder than the panic. Since 27 December every recording is weighed once, through a model of headphones and a model of a small speaker, and is played louder or softer so that it is right half way between the two. The low end of every voice also comes down by six decibels.
+
+| | Shaky | Plain | Hushed | The whisper was as loud as the panic, or louder |
+|---|---|---|---|---|
+| Headphones, before | -17.2 | -17.9 | -19.0 | 0 of 56 |
+| Headphones, now | -15.7 | -18.4 | -21.4 | 0 of 56 |
+| Small speaker, before | -22.2 | -20.5 | -19.3 | 45 of 56 |
+| Small speaker, now | -18.3 | -19.6 | -21.5 | 2 of 56 |
+
+The same story lines as in the first table, medians, in dB as an ear weighs them. The small speaker is a filter that lets nothing through below 350 Hz. No real laptop was measured. The code is `lift()` in [sound.js](../public/js/sound.js).
+
 ## And in the other languages?
 
 Everybody can also speak the language you pick, in the same voice. The same lines, recorded and checked by the same program.
 
 | Language | Recordings | Saaras heard the script | Hushed takes that are whispers | Steps down where loudness fell |
 |---|---|---|---|---|
-| English | 318 | 315 | 42 of 42 | 79 of 84 |
-| Hindi | 330 | 329 | 42 of 42 | 78 of 84 |
-| Bengali | 436 | 432 | 56 of 56 | 110 of 112 |
-| Marathi | 436 | 431 | 55 of 56 | 106 of 112 |
-| Gujarati | 436 | 429 | 56 of 56 | 108 of 112 |
-| Punjabi | 436 | 434 | 56 of 56 | 106 of 112 |
-| Odia | 436 | 430 | 55 of 56 | 100 of 112 |
-| Telugu | 436 | 431 | 55 of 56 | 105 of 112 |
-| Kannada | 436 | 435 | 54 of 56 | 107 of 112 |
-| Tamil | 330 | 327 | 41 of 42 | 78 of 84 |
-| Malayalam | 330 | 323 | 40 of 42 | 84 of 84 |
-| All | 4360 | 4316 | 552 of 560 | 1061 of 1120 |
+| English | 321 | 318 | 42 of 42 | 79 of 84 |
+| Hindi | 333 | 332 | 42 of 42 | 78 of 84 |
+| Bengali | 440 | 436 | 56 of 56 | 110 of 112 |
+| Marathi | 440 | 435 | 55 of 56 | 106 of 112 |
+| Gujarati | 440 | 433 | 56 of 56 | 108 of 112 |
+| Punjabi | 440 | 438 | 56 of 56 | 106 of 112 |
+| Odia | 440 | 434 | 55 of 56 | 100 of 112 |
+| Telugu | 440 | 435 | 55 of 56 | 105 of 112 |
+| Kannada | 440 | 439 | 54 of 56 | 107 of 112 |
+| Tamil | 333 | 330 | 41 of 42 | 78 of 84 |
+| Malayalam | 333 | 326 | 40 of 42 | 84 of 84 |
+| All | 4400 | 4356 | 552 of 560 | 1061 of 1120 |
 
 What to know before trusting this:
 
@@ -44,8 +57,8 @@ What to know before trusting this:
 * "Voiced" is the share of the clip where a clear pitch was found. A real whisper has very little. A low number for hushed lines means it is whispering and not only speaking softly.
 * Pitch readings on whispered clips are unreliable, because there is little pitch to read.
 * Part of the drop is by request. Each calmer mood is also asked for at a slower pace (0.98, 0.92, 0.82) and a little less loudness (0.95, 0.92, 0.9).
-* The files you hear are levelled afterwards by us, to 17, 18 and 21 dB below full scale, so that a whisper survives a phone speaker. That brings the three closer together and also puts the steps that did not fall in the right order. What stays easy to hear is the voicing, the speed and the breath in the voice.
-* Saaras heard 416 of 424 recordings closely enough to the script (0.86 or better on a letter by letter match). The rest are the same words written differently, like the textbook "பார்க்க" for "பாக்க", the way Murugan says it, or "40" for a number in words.
+* The files you hear are levelled afterwards by us, to 17, 18 and 21 dB below full scale, so that a whisper survives a phone speaker, and then weighed as described above. That brings the three closer together and also puts the steps that did not fall in the right order. What stays easy to hear is the voicing, the speed and the breath in the voice.
+* Saaras heard 420 of 428 recordings closely enough to the script (0.86 or better on a letter by letter match). The rest are the same words written differently, like the textbook "பார்க்க" for "பாக்க", the way Murugan says it, or "40" for a number in words.
 
 ## Who listened
 
@@ -53,7 +66,7 @@ Nobody chose these takes with headphones on. Programs did, and this is what they
 
 * **Saaras v4** writes down every take. The wrong words lose.
 * **Two models that guess how natural speech sounds** (NISQA and UTMOS) compared takes of the same line. They mark down trembling and whispering, so for a frightened or a hushed line they only decided between takes that were acted equally well.
-* **A speaker model** (ECAPA) checked that a passenger is the same person in every line. It heard 428 recordings, the twelve of the cabin crew among them, and 424 are closest to their own speaker. Three of the other four are nothing but "hm". The eight lines for somebody who comes from a workout were recorded later that day and were not part of this.
+* **A speaker model** (ECAPA) checked that a passenger is the same person in every line. It heard 428 recordings, the twelve of the cabin crew among them, and 424 are closest to their own speaker. Three of the other four are nothing but "hm". The twelve lines for somebody who comes from a workout were recorded later and were not part of this.
 * **Two models that guess an age from a voice** ([one](https://huggingface.co/audeering/wav2vec2-large-robust-24-ft-age-gender), [two](https://huggingface.co/empiriolabsai/speaker-age)) are the reason for the new cast. On 25 December they heard Murugan, who has driven a bus for thirty four years, and Iqbal and Leela as people around thirty. So every voice that could fit read the same line, the best of them acted more lines in every mood, and three roles were cast and recorded again.
 
 | | First model, before | First model, now | Second model, now |

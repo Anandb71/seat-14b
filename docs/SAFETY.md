@@ -118,6 +118,7 @@ On 26 December we sent 78 pictures through that route:
 * The unseen sentences were written by language models and not by people in trouble. Real people are harder to read.
 * No person has gone through these sentences yet, in any language. No doctor and no helpline has looked at this either. If you work for one, please open an issue.
 * It is weakest when somebody hides what is happening to them, like a mark or a bruise.
+* Somebody who comes from a workout is asked another first question since 27 December, what they did today. With it the net read 107 practice answers once more. 103 verdicts stayed the same. Three of the other four were ordinary answers: one is no longer stopped, two now are. The fourth is a person in trouble, a trainer who beats, who used to get a gentle line and now mostly gets none.
 * Here every verdict had to come from all three readers. In the app the third one gets less than three seconds.
 * Two runs differ by a few sentences.
 * It will miss people. No app should be the only one listening.

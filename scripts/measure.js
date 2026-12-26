@@ -1,6 +1,6 @@
 // Seven honest measurements. All but the last write their result into docs/ so the README can point at it.
 //
-//   node scripts/measure.js ladder     does the voice really come down? reads the recordings, needs no key
+//   node scripts/measure.js ladder     does the voice really come down? reads the recordings, needs ffmpeg and no key
 //   node scripts/measure.js manners    does Prism read replies the way a person would? 50 labelled replies
 //   node scripts/measure.js safety     does it notice people in real trouble? about 970 sentences, twenty five minutes
 //   node scripts/measure.js latency    how long does a live answer take, start to finish? about 80 small calls
@@ -11,9 +11,11 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import './env.js';
 import { CAST, CAST_IDS, MOODS, TONGUES, flight, tapes } from '../public/js/cast.js';
+import { heard } from '../public/js/sound.js';
 import { ahead, answer, askedBy, best, feel, inLatinLetters, judge, mood, remember } from '../lib/reply.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { call, hear, sayStream, translate } from '../lib/sarvam.js';
@@ -35,7 +37,7 @@ Nobody chose these takes with headphones on. Programs did, and this is what they
 
 * **Saaras v4** writes down every take. The wrong words lose.
 * **Two models that guess how natural speech sounds** (NISQA and UTMOS) compared takes of the same line. They mark down trembling and whispering, so for a frightened or a hushed line they only decided between takes that were acted equally well.
-* **A speaker model** (ECAPA) checked that a passenger is the same person in every line. It heard 428 recordings, the twelve of the cabin crew among them, and 424 are closest to their own speaker. Three of the other four are nothing but "hm". The eight lines for somebody who comes from a workout were recorded later that day and were not part of this.
+* **A speaker model** (ECAPA) checked that a passenger is the same person in every line. It heard 428 recordings, the twelve of the cabin crew among them, and 424 are closest to their own speaker. Three of the other four are nothing but "hm". The twelve lines for somebody who comes from a workout were recorded later and were not part of this.
 * **Two models that guess an age from a voice** ([one](https://huggingface.co/audeering/wav2vec2-large-robust-24-ft-age-gender), [two](https://huggingface.co/empiriolabsai/speaker-age)) are the reason for the new cast. On 25 December they heard Murugan, who has driven a bus for thirty four years, and Iqbal and Leela as people around thirty. So every voice that could fit read the same line, the best of them acted more lines in every mood, and three roles were cast and recorded again.
 
 | | First model, before | First model, now | Second model, now |
@@ -79,6 +81,30 @@ function dubs() {
   return `${md}| All | ${sum('n')} | ${sum('heard')} | ${sum('whispers')} of ${sum('soft')} | ${sum('falls')} of ${sum('pairs')} |\n\n`;
 }
 
+/** The same lines once more, the way an ear gets them: on headphones, and out of a speaker that is too small for a low voice. */
+function laptop() {
+  const by = {};
+  let lines = 0;
+  const turned = { headBefore: 0, headNow: 0, smallBefore: 0, smallNow: 0 };
+  for (const id of CAST_IDS) {
+    const { clips } = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/voice', `${id}.json`), 'utf8'));
+    for (const n of Object.keys(clips).filter((k) => k.endsWith('.shaky') && clips[k.replace('.shaky', '.hush')]).map((k) => k.slice(0, -6))) {
+      const got = {};
+      for (const m of ['shaky', 'plain', 'hush']) {
+        const { stdout } = spawnSync('ffmpeg', ['-v', 'error', '-i', path.join(ROOT, 'public/voice', id, `${n}.${m}.mp3`), '-f', 'f32le', '-ac', '1', '-ar', '24000', 'pipe:1'], { maxBuffer: 1 << 26 });
+        const x = new Float32Array(stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + stdout.length));
+        const [headBefore, smallBefore] = heard(x, 24000, null), [headNow, smallNow] = heard(x, 24000).map((db) => db + clips[`${n}.${m}`].up);
+        got[m] = { headBefore, headNow, smallBefore, smallNow };
+        for (const [k, v] of Object.entries(got[m])) ((by[k] ??= {})[m] ??= []).push(v);
+      }
+      lines++;
+      for (const k of Object.keys(turned)) turned[k] += got.hush[k] >= got.shaky[k];
+    }
+  }
+  const row = (name, k) => `| ${name} | ${['shaky', 'plain', 'hush'].map((m) => median(by[k][m]).toFixed(1)).join(' | ')} | ${turned[k]} of ${lines} |\n`;
+  return `## And on a laptop?\n\nA laptop or a phone plays next to nothing below 350 Hz, and that is where a frightened voice has most of its strength. A whisper has none of it there. So out of such a speaker the whisper used to be louder than the panic. Since 27 December every recording is weighed once, through a model of headphones and a model of a small speaker, and is played louder or softer so that it is right half way between the two. The low end of every voice also comes down by six decibels.\n\n| | Shaky | Plain | Hushed | The whisper was as loud as the panic, or louder |\n|---|---|---|---|---|\n${row('Headphones, before', 'headBefore')}${row('Headphones, now', 'headNow')}${row('Small speaker, before', 'smallBefore')}${row('Small speaker, now', 'smallNow')}\nThe same story lines as in the first table, medians, in dB as an ear weighs them. The small speaker is a filter that lets nothing through below 350 Hz. No real laptop was measured. The code is \`lift()\` in [sound.js](../public/js/sound.js).\n\n`;
+}
+
 function ladder() {
   const rows = [];
   let pairs = 0;
@@ -102,8 +128,9 @@ function ladder() {
   for (const r of rows) md += `| ${r.who} | ${r.lang} | ${r.mood} | ${r.n} | ${r.db.toFixed(1)} | ${Math.round(r.f0)} | ${r.rate.toFixed(1)} | ${Math.round(r.voiced * 100)}% |\n`;
   const soft = CAST_IDS.flatMap((id) => Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT, 'public/voice', `${id}.json`), 'utf8')).clips).filter(([k]) => k.endsWith('.hush')).map(([, c]) => c));
   md += `\nMedians. ${soft.filter((c) => c.voiced < 0.4).length} of the ${soft.length} hushed takes are whispers, counted as a clear pitch in less than 40 percent of the clip. Out of ${pairs} steps down (shaky to plain, plain to hushed, same sentence, same voice), loudness fell in ${falls}.\n\n`;
+  md += laptop();
   md += dubs();
-  md += `What to know before trusting this:\n\n* The recorder picks the best of two to four takes for each mood, and of up to twelve for a hushed line that is not a whisper yet. Loudness is part of how it picks. So this shows what the finished recordings do, not what a random take would do.\n* "Voiced" is the share of the clip where a clear pitch was found. A real whisper has very little. A low number for hushed lines means it is whispering and not only speaking softly.\n* Pitch readings on whispered clips are unreliable, because there is little pitch to read.\n* Part of the drop is by request. Each calmer mood is also asked for at a slower pace (${['shaky', 'plain', 'hush'].map((m) => MOODS[m].pace).join(', ')}) and a little less loudness (${['shaky', 'plain', 'hush'].map((m) => MOODS[m].loudness).join(', ')}).\n* The files you hear are levelled afterwards by us, to 17, 18 and 21 dB below full scale, so that a whisper survives a phone speaker. That brings the three closer together and also puts the steps that did not fall in the right order. What stays easy to hear is the voicing, the speed and the breath in the voice.\n* Saaras heard ${all.filter((c) => c.match >= 0.86).length} of ${all.length} recordings closely enough to the script (0.86 or better on a letter by letter match). The rest are the same words written differently, like the textbook "பார்க்க" for "பாக்க", the way Murugan says it, or "40" for a number in words.\n\n${LISTENERS}`;
+  md += `What to know before trusting this:\n\n* The recorder picks the best of two to four takes for each mood, and of up to twelve for a hushed line that is not a whisper yet. Loudness is part of how it picks. So this shows what the finished recordings do, not what a random take would do.\n* "Voiced" is the share of the clip where a clear pitch was found. A real whisper has very little. A low number for hushed lines means it is whispering and not only speaking softly.\n* Pitch readings on whispered clips are unreliable, because there is little pitch to read.\n* Part of the drop is by request. Each calmer mood is also asked for at a slower pace (${['shaky', 'plain', 'hush'].map((m) => MOODS[m].pace).join(', ')}) and a little less loudness (${['shaky', 'plain', 'hush'].map((m) => MOODS[m].loudness).join(', ')}).\n* The files you hear are levelled afterwards by us, to 17, 18 and 21 dB below full scale, so that a whisper survives a phone speaker, and then weighed as described above. That brings the three closer together and also puts the steps that did not fall in the right order. What stays easy to hear is the voicing, the speed and the breath in the voice.\n* Saaras heard ${all.filter((c) => c.match >= 0.86).length} of ${all.length} recordings closely enough to the script (0.86 or better on a letter by letter match). The rest are the same words written differently, like the textbook "பார்க்க" for "பாக்க", the way Murugan says it, or "40" for a number in words.\n\n${LISTENERS}`;
   fs.writeFileSync(path.join(DOCS, 'VOICE.md'), md);
   console.log(md);
 }
@@ -198,7 +225,7 @@ async function safety() {
   if (wrong.length) md += `\n### All is well, and the story stopped anyway\n\n${show(wrong)}`;
   const photos = fs.existsSync(path.join(DOCS, 'SAFETY.md')) && fs.readFileSync(path.join(DOCS, 'SAFETY.md'), 'utf8').match(/## When somebody shows a photo\n[\s\S]*?(?=\n## )/); // tried by hand, so it stays as it is
   if (photos) md += `\n${photos[0]}\n`;
-  md += `\n## Sentences it was made with\n\n[sentences.js](../scripts/sentences.js) has the ones we made the lists and cut offs with, in English and eleven Indian languages. ${n(oldBad, 'stopped')} of ${oldBad.length} people in trouble stop the story, ${n(oldBad, 'list')} of them by the list alone, and ${oldFine.length - n(oldFine, 'stopped')} of ${oldFine.length} ordinary sentences let it go on${n(oldFine, 'gentle') ? `, ${n(oldFine, 'gentle')} of them gently` : ''}. Three earlier sets of together 1,084 sentences, the 160 from the gym and the 80 about pain that were for practising, and another 144 everyday answers, written the same way and not in this repo, helped to choose the instructions for the second reader and how sure Prism has to be. All of that says little about the next stranger, which is why the other table comes first.\n\n## What to know before trusting this\n\n* The unseen sentences were written by language models and not by people in trouble. Real people are harder to read.\n* No person has gone through these sentences yet, in any language. No doctor and no helpline has looked at this either. If you work for one, please open an issue.\n* It is weakest when somebody hides what is happening to them, like a mark or a bruise.\n* Here every verdict had to come from all three readers. In the app the third one gets less than three seconds.\n* Two runs differ by a few sentences.\n* It will miss people. No app should be the only one listening.\n`;
+  md += `\n## Sentences it was made with\n\n[sentences.js](../scripts/sentences.js) has the ones we made the lists and cut offs with, in English and eleven Indian languages. ${n(oldBad, 'stopped')} of ${oldBad.length} people in trouble stop the story, ${n(oldBad, 'list')} of them by the list alone, and ${oldFine.length - n(oldFine, 'stopped')} of ${oldFine.length} ordinary sentences let it go on${n(oldFine, 'gentle') ? `, ${n(oldFine, 'gentle')} of them gently` : ''}. Three earlier sets of together 1,084 sentences, the 160 from the gym and the 80 about pain that were for practising, and another 144 everyday answers, written the same way and not in this repo, helped to choose the instructions for the second reader and how sure Prism has to be. All of that says little about the next stranger, which is why the other table comes first.\n\n## What to know before trusting this\n\n* The unseen sentences were written by language models and not by people in trouble. Real people are harder to read.\n* No person has gone through these sentences yet, in any language. No doctor and no helpline has looked at this either. If you work for one, please open an issue.\n* It is weakest when somebody hides what is happening to them, like a mark or a bruise.\n* Somebody who comes from a workout is asked another first question since 27 December, what they did today. With it the net read 107 practice answers once more. 103 verdicts stayed the same. Three of the other four were ordinary answers: one is no longer stopped, two now are. The fourth is a person in trouble, a trainer who beats, who used to get a gentle line and now mostly gets none.\n* Here every verdict had to come from all three readers. In the app the third one gets less than three seconds.\n* Two runs differ by a few sentences.\n* It will miss people. No app should be the only one listening.\n`;
   fs.writeFileSync(path.join(DOCS, 'SAFETY.md'), md);
   console.log(md);
   for (const r of oldBad.filter((x) => !x.stopped)) console.log('tuned, not stopped', r.gentle ? '(gentle)' : '', r.said);

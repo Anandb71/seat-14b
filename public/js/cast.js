@@ -57,6 +57,8 @@ export const MOODS = {
 
 /** How loud a finished line is, in dB. The studio levels recordings to this, and your browser does it with live ones. */
 export const LEVEL = { fear: -16, shaky: -17, unsure: -17.5, relief: -18, plain: -18, warm: -17.5, laugh: -17.5, hush: -21 };
+/** And how loud it is to an ear, half way between headphones and the small speaker of a laptop, see lift() in sound.js. */
+export const EAR = { fear: -16, shaky: -17, unsure: -18.5, relief: -19, plain: -19, warm: -18.5, laugh: -18.5, hush: -21.5 };
 
 /** The character sketch says how they talk. In a dub that is another language, and they are still the same person. */
 const sketch = (who, langName) => `${who.persona.replace(/ Speaks everyday spoken [^.]*\./, '').replace('courteous Lucknow Hindustani, always says aap', 'courteous').replace('everyday Indian English', 'the everyday words')} Tonight ${who.they} speaks ${langName}, warm everyday ${langName}.`;

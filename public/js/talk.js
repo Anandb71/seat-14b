@@ -1,11 +1,11 @@
 // The question, your answer, and what comes back. Also the one place where the story stops for real life.
 import { inTrouble, maybeTrouble } from './care.js';
-import { LEVEL, TONGUES, onPage } from './cast.js';
+import { EAR, LEVEL, TONGUES, onPage } from './cast.js';
 import { count } from './count.js';
 import { forget, howLongAgo } from './log.js';
 import { Mic, toBase64 } from './mic.js';
 import { develop } from './print.js';
-import { even } from './sound.js';
+import { even, lift } from './sound.js';
 import { drawPhoto, pastWith } from './ticket.js';
 import { put, tag } from './tongue.js';
 import { $, cap, now, pause, post, show, state, view } from './state.js';
@@ -19,6 +19,7 @@ export function ask(open) {
   $('ask').hidden = !open;
   document.body.classList.toggle('asking', open);
   if (!open) { state.mic?.cancel(); state.mic = null; return; }
+  if (!state.director.wasAsked) { state.director.wasAsked = true; count('asked'); } // the first of the two questions
   $('hint').classList.add('small');
   const who = state.tonight;
   const asked = state.director.question;
@@ -108,7 +109,9 @@ async function perform(line, as) {
   const v = await post('/api/voice', { who: state.who, as, text: line.text, sig: line.sig, tongue: state.tongue });
   if (!v.ok) throw new Error('no voice');
   const buffer = await state.cabin.decode(await v.arrayBuffer());
-  for (let c = 0; c < buffer.numberOfChannels; c++) even(buffer.getChannelData(c), buffer.sampleRate, LEVEL[as === 'later' ? 'hush' : 'warm']);
+  const mood = as === 'later' ? 'hush' : 'warm';
+  for (let c = 0; c < buffer.numberOfChannels; c++) even(buffer.getChannelData(c), buffer.sampleRate, LEVEL[mood]);
+  buffer.up = lift(buffer.getChannelData(0), buffer.sampleRate, EAR[mood]);
   return { text: line.text, en: line.en, sig: line.sig, buffer, seconds: buffer.duration };
 }
 

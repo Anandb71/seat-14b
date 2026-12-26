@@ -9,19 +9,57 @@ export function phoneIsFor(type) {
   try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {}
 }
 
-/**
- * Recordings are levelled in the studio (scripts/record.js). A line that was spoken a second ago is not, and comes out
- * louder than the sentences around it. This brings it to the same level, in place. x: samples, want: dB.
- */
-export function even(x, rate, want) {
+/** How loud somebody speaks, in dB: every hundredth of a second that is not a pause. x: samples. */
+function speech(x, rate) {
   const hop = Math.round(rate / 100), power = [];
   for (let i = 0; i + hop <= x.length; i += hop) { let s = 0; for (let k = i; k < i + hop; k++) s += x[k] * x[k]; power.push(s / hop); }
   const peak = Math.max(0, ...power);
-  if (peak < 1e-6) return; // nothing but silence
-  const speech = power.filter((p) => p > peak * 10 ** -3.2);
-  const is = 10 * Math.log10(speech.reduce((a, p) => a + p, 0) / speech.length);
+  if (peak < 1e-6) return -Infinity; // nothing but silence
+  const loud = power.filter((p) => p > peak * 10 ** -3.2);
+  return 10 * Math.log10(loud.reduce((a, p) => a + p, 0) / loud.length);
+}
+
+/**
+ * Recordings are levelled in the studio (scripts/record.js). A line that was spoken a second ago is not, and comes out
+ * louder than the sentences around it. This brings it to the same level, in place. want: dB.
+ */
+export function even(x, rate, want) {
+  const is = speech(x, rate);
+  if (is === -Infinity) return;
   const gain = 10 ** (Math.max(-9, Math.min(9, want - is)) / 20);
-  for (let i = 0; i < x.length; i++) { const v = x[i] * gain, a = Math.abs(v); x[i] = a > 0.8 ? Math.sign(v) * (0.8 + 0.18 * Math.tanh((a - 0.8) / 0.18)) : v; }
+  for (let i = 0; i < x.length; i++) x[i] = soften(x[i] * gain, 0.8, 0.18);
+}
+
+/** Leaves everything up to `from` as it is, and bends the rest so that it never gets past from + room. */
+const soften = (v, from, room) => (Math.abs(v) > from ? Math.sign(v) * (from + room * Math.tanh((Math.abs(v) - from) / room)) : v);
+
+const LOW = { type: 'lowshelf', at: 300, db: -6 }; // the low end of every voice comes down a little, so that the rest can be louder
+
+/** The filters of Web Audio, for samples that nobody is playing. */
+function filter(x, rate, { type, at, db = 0, q = Math.SQRT1_2 }) {
+  const w = (2 * Math.PI * at) / rate, c = Math.cos(w), s = Math.sin(w), A = 10 ** (db / 40), r = Math.SQRT2 * s * Math.sqrt(A), sign = type === 'lowshelf' ? 1 : -1;
+  const [b0, b1, b2, a0, a1, a2] = type === 'highpass'
+    ? [(1 + c) / 2, -1 - c, (1 + c) / 2, 1 + s / 2 / q, -2 * c, 1 - s / 2 / q]
+    : [A * (A + 1 - sign * (A - 1) * c + r), sign * 2 * A * (A - 1 - sign * (A + 1) * c), A * (A + 1 - sign * (A - 1) * c - r), A + 1 + sign * (A - 1) * c + r, sign * -2 * (A - 1 + sign * (A + 1) * c), A + 1 + sign * (A - 1) * c - r];
+  const y = new Float32Array(x.length);
+  for (let i = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0; i < x.length; i++) { const v = (b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x[i]; y2 = y1; y1 = y[i] = v; }
+  return y;
+}
+
+/**
+ * How loud a line is to an ear, in dB: on headphones, and out of a laptop or a phone. Those play next to nothing below 350 Hz,
+ * and that is where a frightened voice has most of its strength, while a whisper has none of it there.
+ */
+export function heard(x, rate, low = LOW) {
+  const ear = filter(low ? filter(x, rate, low) : x, rate, { type: 'highshelf', at: 1680, db: 4 });
+  const small = [0.54, 1.31].reduce((y, q) => filter(y, rate, { type: 'highpass', at: 350, q }), ear);
+  return [speech(ear, rate), speech(small, rate)];
+}
+
+/** How many dB louder a line has to be played, so that half way between headphones and a laptop it is as loud as we want. */
+export function lift(x, rate, want) {
+  const [head, small] = heard(x, rate);
+  return small === -Infinity ? 0 : Math.max(-6, Math.min(9, want - (head + small) / 2));
 }
 
 function noiseBuffer(ctx, seconds, brown) {
@@ -46,7 +84,13 @@ export class Cabin {
     const limit = this.ctx.createDynamicsCompressor();
     limit.threshold.value = -8;
     limit.ratio.value = 8;
-    this.master.connect(limit).connect(this.ctx.destination);
+    // what still sticks out is rounded off, or the sound card cuts it off. A shaper only knows -1 to 1, so everything goes in at half its size
+    const half = this.ctx.createGain();
+    half.gain.value = 0.5;
+    const round = this.ctx.createWaveShaper();
+    round.curve = Float32Array.from({ length: 2049 }, (_, i) => soften((i / 1024 - 1) * 2, 0.75, 0.23));
+    round.oversample = '2x';
+    this.master.connect(limit).connect(half).connect(round).connect(this.ctx.destination);
     this.white = noiseBuffer(this.ctx, 3, false);
     this.brown = noiseBuffer(this.ctx, 6, true);
     this.level = new Uint8Array(256);
@@ -255,17 +299,22 @@ export class Cabin {
     return this.ctx.decodeAudioData(arrayBuffer);
   }
 
+  /** buffer.up: how much louder this line has to be, in dB, see lift(). */
   speak(buffer) {
     this.quiet();
     const { ctx } = this;
     const s = ctx.createBufferSource();
     s.buffer = buffer;
+    const low = ctx.createBiquadFilter();
+    low.type = LOW.type;
+    low.frequency.value = LOW.at;
+    low.gain.value = LOW.db;
     const g = ctx.createGain();
-    g.gain.value = 1.5;
+    g.gain.value = 1.3 * 10 ** ((buffer.up || 0) / 20);
     this.ear = ctx.createAnalyser();
     this.ear.fftSize = 512;
     this.ear.smoothingTimeConstant = 0.35;
-    s.connect(g).connect(this.ear);
+    s.connect(low).connect(g).connect(this.ear);
     g.connect(this.master);
     s.start();
     this.talking = s;

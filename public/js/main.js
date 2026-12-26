@@ -13,7 +13,7 @@ import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
 import { drawWay } from './way.js';
-import { both, tag } from './tongue.js';
+import { both, put, tag } from './tongue.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
 
 const stage = new Stage($('cabin'));
@@ -55,9 +55,10 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   await Promise.race([list, pause(2500)]);
   // out of breath? Then they talk about that first, and only the calm one of the third flight still has something to show you
   const hello = !state.winded ? ['open', 'pride', 'copy'] : f.n === FLIGHTS ? ['open', 'ran', 'pride', 'copy'] : ['open', 'ran', 'slow'];
+  const loudness = (k) => (k.startsWith(`${staff}/`) ? crew : m).clips[k.slice(k.indexOf('/') + 1)]?.up;
   const ready = async (k) => {
     if (cabin.clips.has(k)) return;
-    try { await list; const bytes = await state.files.get(k); if (bytes) cabin.clips.set(k, await cabin.decode(bytes.slice(0))); } catch {}
+    try { await list; const bytes = await state.files.get(k); if (bytes) cabin.clips.set(k, Object.assign(await cabin.decode(bytes.slice(0)), { up: loudness(k) })); } catch {}
   };
   await Promise.race([Promise.all(hello.map((l) => ready(`${f.tape}/${f.lines[l].clip}`))), pause(2500)]);
   if (me !== state.flightNo) { cabin.close(); return; }
@@ -287,10 +288,17 @@ $('b-words').onclick = (e) => { state.words = !state.words; document.body.classL
 
 // the back button of a phone leads to the gate, and only from there out of the app
 document.addEventListener('screen', () => { if (state.screen === 'flight' && !history.state?.air) history.pushState({ air: true }, ''); });
-addEventListener('popstate', () => { if (state.held) $('help').close(); else if (state.screen !== 'ticket') toGate(); });
+addEventListener('popstate', () => { if (state.held) $('help').close(); else if (state.screen !== 'ticket') toGate(state.n, soFar()); });
 
-const toGate = (n = state.n) => { clearCabin(); show('ticket'); choose(state.who, n); };
-$('b-leave').onclick = () => toGate();
+const toGate = (n = state.n, line = '') => { clearCabin(); show('ticket'); choose(state.who, n); if (line) put($('t-goal'), '', line); };
+/** Whoever leaves in the middle reads on the ticket what their breaths have done so far. */
+function soFar() {
+  const d = state.director, breaths = d?.breath.cycles.length;
+  if (state.screen !== 'flight' || !(breaths > 2) || d.short || d.auto || d.fear > state.tonight.fear - 5) return '';
+  const he = state.tonight.they === 'he';
+  return `In ${breaths} breaths you took ${he ? 'him' : 'her'} from ${state.tonight.fear} to ${Math.round(d.fear)}. ${cap(state.tonight.they)} is ${/asleep/.test(d.stage) ? 'asleep now' : 'still awake'}.`;
+}
+$('b-leave').onclick = () => toGate(state.n, soFar());
 $('b-other').onclick = () => { clearCabin(); show('ticket'); choose(somebodyNew(state.who) || CAST_IDS[(CAST_IDS.indexOf(state.who) + 1) % CAST_IDS.length]); };
 const takeSeat = ({ short = false, winded = false } = {}) => { stayAwake(true); state.long = !short && $('s-long').checked; Object.assign(state, { short, winded, lying: false }); board(); };
 $('b-board').onclick = () => takeSeat();

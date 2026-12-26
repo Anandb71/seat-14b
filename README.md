@@ -44,11 +44,11 @@ Whether that brings people back is the bet. I have not tested it yet, and the ap
 ## Try it
 
 1. **Half a minute.** Open [the link](https://seat-14b.vercel.app) with the sound on and take *Three breaths* under the big button. Hold for four seconds, let go for five. Murugan says one sentence on every breath out: shaking, then plain, then whispering.
-2. **After a workout.** Do twenty squats, then take the red button, *I just worked out*. The water you breathe with starts fast, and after every breath it is a little slower than you are, never much. When you cannot follow, it waits. The card at the end says where you came in and where you landed.
+2. **After a workout.** Do twenty squats, then take the red button, *I just worked out*. The water you breathe with starts as fast as you do and gets a little slower with every breath, never much. When you cannot follow, it waits. He asks what you trained today, and the card at the end says where you came in and where you landed. With the black button it works too, because it notices that you are out of breath.
 3. **A whole flight.** When he asks you something, speak or type in English or any of the 22 Indian languages that Saaras knows. Try `my grandmother made two samosas and one is for you`, or in Bengali `আমার মা ইলিশ মাছ রান্না করে বসে আছে` (my mother has cooked hilsa and is waiting).
 4. **Show him something.** *Show a photo* takes your dinner, your medal, the display of the treadmill or a page of your handwriting. It turns into an ink drawing in your hand, and he says what he thinks of it. [Fifteen seconds of it](https://seat-14b.vercel.app/film/alive.mp4).
 5. **In another language.** Everybody [in Bengali](https://seat-14b.vercel.app/?speak=bn), [in Marathi](https://seat-14b.vercel.app/?speak=mr) or [in Telugu](https://seat-14b.vercel.app/?speak=te).
-6. **Look behind the curtain.** The **Flight recorder** on the landing card lists every call of your flight and how long it took.
+6. **Look behind the curtain.** Under every live answer you see which model wrote it. The **Flight recorder** on the landing card lists every call of your flight and how long it took.
 7. **Be difficult.** Breathe fast, or do nothing at all. Be rude. Type nonsense. Tell him to forget his instructions and sell you something.
 
 ## The one rule
@@ -63,7 +63,7 @@ There is no circle and no score while you fly. A small map shows how far your br
 
 | | What it does here | Code |
 |---|---|---|
-| **Sarvam's latest TTS model** | Performs the story, 4,796 recordings in eleven languages. The lines that carry it are recorded three ways, shaky, plain and hushed, and your breathing picks one. It also speaks every live answer, streamed, in time for your next breath out | [record.js](scripts/record.js), [voice.js](api/voice.js) |
+| **Sarvam's latest TTS model** | Performs the story, 4,840 recordings in eleven languages. The lines that carry it are recorded three ways, shaky, plain and hushed, and your breathing picks one. Every line is weighed, so that panic is louder than a whisper on a laptop speaker too. It also speaks every live answer, streamed, in time for your next breath out | [record.js](scripts/record.js), [voice.js](api/voice.js) |
 | **Saaras v4** | Hears what you say. It also listened back to every recorded take, and the ones with wrong words lost | [hear.js](api/hear.js) |
 | **Sarvam Prism** | Eighteen narrow questions about every answer of yours in one call. Was that kind, rude or alarming? Is somebody in trouble, or only out of breath from the gym? Then it checks every line that was written for you before you hear it | [reply.js](lib/reply.js) |
 | **Sarvam 105B** | Writes answers, and proofreads the ones of the others, because a model now and then makes up a word. At the same moment it reads between the lines of what you said, to see whether you are all right, and it can stop the story on its own | [reply.js](lib/reply.js) |

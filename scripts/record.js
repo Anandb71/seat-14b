@@ -7,6 +7,7 @@
 //   node scripts/record.js murugan.bn                     the dubs. bn alone is everybody who has to be dubbed into Bengali
 //   node scripts/record.js iqbal --take=relief:2,2/wake:1  use another take that is already in .takes/, nothing new is spoken
 //   node scripts/record.js bn --repack                   the same takes once more, trimmed, levelled and packed. Nothing is spoken
+//   node scripts/record.js bn --weigh                    only measure again how loud each recording has to be played
 //
 // Needs ffmpeg and a key. Lines whose words, voice and mood have not changed are left alone. The recordings that ship
 // with the project are acted, so without acting directions (TTS_DIRECTIONS) nothing is replaced unless you add --flat.
@@ -18,7 +19,8 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import './env.js';
-import { CAST, CREW, LEVEL, MOODS, TONGUES, clipList, tapes } from '../public/js/cast.js';
+import { CAST, CREW, EAR, LEVEL, MOODS, TONGUES, clipList, tapes } from '../public/js/cast.js';
+import { lift } from '../public/js/sound.js';
 import '../lib/tongues.js'; // the words of all dubs
 import { say, hear, script, directions } from '../lib/sarvam.js';
 import { measure, readWav, sameWords } from '../lib/acoustics.js';
@@ -28,13 +30,14 @@ const args = process.argv.slice(2);
 const force = args.includes('--force');
 const whispers = args.includes('--whispers');
 const repack = args.includes('--repack');
+const weigh = args.includes('--weigh');
 const only = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 const chosen = new Map((args.find((a) => a.startsWith('--take='))?.slice(7).split(',') || []).map((x) => [x.slice(0, x.lastIndexOf(':')), Number(x.slice(x.lastIndexOf(':') + 1))]));
 const TAPES = [...new Set(['', ...Object.keys(TONGUES)].flatMap(tapes))];
 const ids = args.flatMap((a) => (Object.hasOwn(TONGUES, a) ? tapes(a).filter((t) => t.endsWith(`.${a}`)) : TAPES.includes(a) ? [a] : []));
-const strange = args.filter((a) => !TAPES.includes(a) && !Object.hasOwn(TONGUES, a) && !['--force', '--flat', '--whispers', '--repack'].includes(a) && !/^--only=./.test(a) && !/^--take=(.+:\d+,?)+$/.test(a));
+const strange = args.filter((a) => !TAPES.includes(a) && !Object.hasOwn(TONGUES, a) && !['--force', '--flat', '--whispers', '--repack', '--weigh'].includes(a) && !/^--only=./.test(a) && !/^--take=(.+:\d+,?)+$/.test(a));
 if (strange.length) {
-  console.error(`I do not know "${strange.join('", "')}". People: ${tapes('').join(', ')}, and dubs like murugan.bn or bn. Options: --force, --flat, --whispers, --repack, --only=a,b, --take=a:2. Nothing was changed.`);
+  console.error(`I do not know "${strange.join('", "')}". People: ${tapes('').join(', ')}, and dubs like murugan.bn or bn. Options: --force, --flat, --whispers, --repack, --weigh, --only=a,b, --take=a:2. Nothing was changed.`);
   process.exit(1);
 }
 const TAKES = { fear: 3, shaky: 3, unsure: 2, relief: 4, plain: 2, warm: 2, laugh: 3, hush: 3 };
@@ -85,6 +88,13 @@ function finish(buf, m, mood, out, size) {
   return +(n / rate).toFixed(2);
 }
 
+/** How much louder a finished recording has to be played, in dB, so that it is right on headphones and on a laptop, see lift(). */
+function up(file, mood) {
+  const { stdout, status, stderr } = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'f32le', '-ac', '1', '-ar', '24000', 'pipe:1'], { maxBuffer: 1 << 26 });
+  if (status !== 0) throw new Error(`ffmpeg: ${stderr}`);
+  return +lift(new Float32Array(stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + stdout.length)), 24000, EAR[mood]).toFixed(1);
+}
+
 /** Changes when the words, the voice or the mood change, and not when the model behind them does. */
 export const signature = (c, voice) => crypto.createHash('sha1').update(JSON.stringify([c.text, c.mood, voice])).digest('hex').slice(0, 10);
 
@@ -96,7 +106,7 @@ async function pool(jobs, size, fn) {
   await Promise.all(Array.from({ length: size }, async () => { while (i < jobs.length) await fn(jobs[i++]); }));
 }
 
-if (!process.env.SARVAM_API_KEY) {
+if (!process.env.SARVAM_API_KEY && !repack && !weigh) {
   console.error('Recording needs SARVAM_API_KEY. Nothing was changed.');
   process.exit(1);
 }
@@ -119,17 +129,18 @@ for (const id of ids.length ? ids : TAPES) {
   const said = new Set(all.map((c) => c.file));
   // the list is written after every line, so stopping half way never leaves it wrong about a file
   const save = () => fs.writeFileSync(mf, JSON.stringify({ voice: who.voice.speaker, acted: Object.keys(directions()).length > 0 || (!!old.acted && !args.includes('--flat')), clips: Object.fromEntries([...said].filter((f) => (clips[f] || old.clips[f]) && fs.existsSync(path.join(dir, `${f}.mp3`))).map((f) => [f, { ...(clips[f] || old.clips[f]), v: address(path.join(dir, `${f}.mp3`)) }])) }, null, 1) + '\n');
-  if (repack) {
+  if (repack || weigh) { // neither needs a key
     let n = 0;
     for (const c of all) {
+      const file = path.join(dir, `${c.file}.mp3`);
       const take = path.join(raw, `${c.file}.${old.clips[c.file]?.take}.wav`);
-      if (!fs.existsSync(take)) continue;
-      const audio = fs.readFileSync(take);
-      finish(audio, measure(audio, c.text), c.mood, path.join(dir, `${c.file}.mp3`), size);
+      if (!old.clips[c.file] || !fs.existsSync(repack ? take : file)) continue;
+      if (repack) { const audio = fs.readFileSync(take); finish(audio, measure(audio, c.text), c.mood, file, size); }
+      old.clips[c.file].up = up(file, c.mood);
       n++;
     }
     save();
-    console.log(`${label}: ${n} of ${all.length} packed again`);
+    console.log(`${label}: ${n} of ${all.length} ${repack ? 'packed' : 'weighed'} again`);
     continue;
   }
   for (const c of all) {
@@ -177,7 +188,7 @@ for (const id of ids.length ? ids : TAPES) {
     const best = takes[0];
     const dur = finish(best.audio, best.m, c.mood, path.join(dir, `${c.file}.mp3`), size);
     const { db, f0, rate, voiced } = best.m;
-    clips[c.file] = { sig: c.sig, dur, take: best.k, takes: c.use ? old.clips[c.file]?.takes : takes.length, match: +best.match.toFixed(2), db, f0, rate, voiced };
+    clips[c.file] = { sig: c.sig, dur, take: best.k, takes: c.use ? old.clips[c.file]?.takes : takes.length, match: +best.match.toFixed(2), db, f0, rate, voiced, up: up(path.join(dir, `${c.file}.mp3`), c.mood) };
     save();
     if (best.match < 0.86) console.log(`  check by ear: ${c.file} heard as "${best.heard}"`);
   });

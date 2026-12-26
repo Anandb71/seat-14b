@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -10,8 +11,8 @@ import lookAt from '../api/look.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { PHOTO, look } from '../lib/look.js';
 import { measure, sameWords } from '../lib/acoustics.js';
-import { CAST, CAST_IDS, FLIGHTS, LEVEL, clipList, flight } from '../public/js/cast.js';
-import { even } from '../public/js/sound.js';
+import { CAST, CAST_IDS, EAR, FLIGHTS, LEVEL, TONGUES, clipList, flight, tapes } from '../public/js/cast.js';
+import { even, heard, lift } from '../public/js/sound.js';
 
 process.env.SARVAM_API_KEY ||= 'test-key';
 
@@ -668,6 +669,23 @@ test('a live line comes out as loud as the recorded ones around it, and is never
   const faint = tone(0.01); even(faint, rate, LEVEL.warm); assert.ok(level(faint) < -30, 'nine decibels are the most it adds');
   const nothing = new Float32Array(rate); even(nothing, rate, LEVEL.warm); assert.ok(nothing.every((v) => v === 0));
   const loud = tone(1.4); even(loud, rate, 3); assert.ok(loud.every((v) => Math.abs(v) < 1));
+});
+
+test('their panic is louder than their whisper, on headphones and on the small speaker of a laptop', () => {
+  const rate = 24000, sum = (...tones) => Float32Array.from({ length: rate }, (_, i) => (i > 4000 && i < 20000 ? tones.reduce((s, [f, amp]) => s + Math.sin((i / rate) * f * Math.PI * 2) * amp, 0) : 0));
+  const low = sum([160, 0.2], [900, 0.07]), whisper = sum([1200, 0.08], [2600, 0.06]); // a voice that shakes down there, and one that is only air
+  assert.ok(heard(low, rate)[1] < heard(whisper, rate)[1] - 1, 'as they are, a laptop turns it around');
+  const [a, b] = [[low, EAR.shaky], [whisper, EAR.hush]].map(([x, want]) => heard(x, rate).map((db) => db + lift(x, rate, want)));
+  assert.ok(a[0] > b[0] && a[1] > b[1], `${a} and ${b}`);
+  assert.equal(lift(new Float32Array(rate), rate, EAR.warm), 0);
+  assert.equal(lift(sum([1000, 0.01]), rate, EAR.warm), 9, 'never more than nine decibels');
+});
+
+test('every recording knows how loud it has to be played', () => {
+  for (const id of ['', ...Object.keys(TONGUES)].flatMap(tapes)) {
+    const { clips } = JSON.parse(readFileSync(new URL(`../public/voice/${id}.json`, import.meta.url)));
+    for (const [file, c] of Object.entries(clips)) assert.ok(c.up >= -6 && c.up <= 9, `${id}/${file}: ${c.up}. Run node scripts/record.js ${id} --weigh`);
+  }
 });
 
 test('word check forgives spelling but not a different sentence', () => {

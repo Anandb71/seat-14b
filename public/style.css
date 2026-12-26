@@ -86,7 +86,7 @@ button { color: inherit; }
 #t-goal .theirs { font-size: 1em; }
 #t-goal .theirs:is(:lang(hi), :lang(mr)) { font-weight: 700; } /* the other hands have no bold */
 #ticket .go { width: 100%; }
-#ticket .small { margin: 9px 0 0; font-size: 15.5px; text-align: center; color: #4e4537; }
+#ticket .small { margin: 9px 0 0; font-size: 15.5px; text-align: center; text-wrap: balance; color: #4e4537; }
 /* two more ways to begin. Whoever comes from the gym should not have to look for theirs. A phone has a third one further down */
 .or { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .or:has(> [hidden]:only-child) { display: none; }
@@ -129,7 +129,7 @@ input[type=checkbox] { accent-color: var(--red); width: 16px; height: 16px; marg
 #c-en { font-size: 17.5px; line-height: 1.3; color: #5b5041; }
 #c-en:empty, #c-live:empty { display: none; }
 /* who is writing the next line, and who wrote this one */
-#caption #c-live { max-width: 34ch; margin-top: 6px; font: 11.5px/1.35 var(--print); color: #a5301f; }
+#caption #c-live { max-width: 34ch; text-wrap: balance; margin-top: 6px; font: 11.5px/1.35 var(--print); color: #a5301f; }
 #c-line, #c-en, #ask-q, #slips button, #three-line { overflow-wrap: anywhere; }
 body.asking #caption { display: none; }
 /* your own words, next to your own hand */
@@ -324,6 +324,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #b-board { position: sticky; top: 5px; bottom: 5px; z-index: 2; box-shadow: 0 5px 0 var(--paper), 0 -5px 0 var(--paper); } /* wherever you are on the ticket, the way in is on the screen */
   .or button:not(#b-belly) { flex-direction: column; gap: 1px; padding: 4px 4px 6px; text-align: center; }
   .or button:not(#b-belly) canvas { width: 46px; height: 20px; }
+  .or .theirs:lang(ta) { line-height: 1.12; } /* three lines, where everybody else needs two */
   .route { font-size: 40px; }
   #t-goal { margin-top: 10px; font-size: 22px; }
   #t-line { font-size: 19px; }
@@ -433,7 +434,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
 @media (max-width: 380px) {
   .nights { gap: 0 8px; }
   .nights canvas { width: 138px; }
-  .top { letter-spacing: 0; font-size: 10px; }
+  .top { letter-spacing: 0; font-size: 9px; gap: 14px; }
   #ticket dl { gap: 0 8px; }
   #ticket dt { font-size: 10px; letter-spacing: 0; }
   #ticket dd { font-size: 13px; white-space: nowrap; }
