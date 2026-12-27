@@ -60,7 +60,7 @@ Whether that brings people back is the bet. I have not tested it yet, and the ap
 1. **Half a minute.** Open [the link](https://seat-14b.vercel.app) with the sound on and take *Three breaths*. Hold for four seconds, let go for five. He says one sentence on every breath out: shaking, then plain, then whispering.
 2. **After a workout.** Do twenty squats, then take the red button. The water you breathe with starts as fast as you do and slows down with you. He asks what you trained, and the card at the end says where you came in and where you landed.
 3. **A whole flight.** When he asks you something, speak or type, in English or any of the 22 Indian languages that Saaras knows. Try `my grandmother made two samosas and one is for you`.
-4. **Show him something.** Your dinner, your medal, the display of the treadmill. It turns into an ink drawing in your hand, and he says what he thinks of it. [Fifteen seconds of it](https://seat-14b.vercel.app/film/alive.mp4).
+4. **Show him something.** Your dinner, your medal, the display of the treadmill. It turns into an ink drawing in your hand, and he says what he thinks of it. [Nineteen seconds of it](https://seat-14b.vercel.app/film/medal.mp4).
 5. **In another language.** Everybody [in Bengali](https://seat-14b.vercel.app/?speak=bn), [in Marathi](https://seat-14b.vercel.app/?speak=mr) or [in Telugu](https://seat-14b.vercel.app/?speak=te).
 6. **Look behind the curtain.** Under every live answer you see who wrote it. The **Flight recorder** on the landing card lists every call of your flight and how long it took.
 7. **Be difficult.** Breathe fast, or do nothing at all. Be rude. Type nonsense. Tell him to forget his instructions and sell you something.
