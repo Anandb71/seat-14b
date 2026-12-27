@@ -20,7 +20,7 @@ And how to record your own passengers: [STUDIO.md](STUDIO.md). What happens to w
 
 ## How the parts fit together
 
-The recordings follow your breath, without any server. Only what you say, type or show goes to Sarvam. How long each step takes is in the picture in the [README](../README.md#how-a-live-answer-is-made).
+The recordings follow your breath, without any server. Only what you say, type or show goes to Sarvam. When you say nothing it is two numbers, how long your first and your latest breath took, so that the passenger can [say something about it](WRITERS.md#if-you-say-nothing). How long each step takes is in the picture in the [README](../README.md#how-a-live-answer-is-made).
 
 ```mermaid
 flowchart TB

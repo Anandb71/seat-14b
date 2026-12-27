@@ -107,6 +107,24 @@ Nobody finds these words alone. DeepSeek finds half of them, Prism a third, Sarv
 
 In the Indian languages one of the two tries of GLM 5.3 Flash went to DeepSeek V4.1 Flash. English is not checked for words at all.
 
+## If you say nothing
+
+Most people breathe and do not answer, and until 27 December they never heard a live line. Now the passenger looks over to them. When you let the first question pass, the same models write about the way you breathe, and Prism and Clef pick one line the way they pick an answer. All they get is how many seconds your first and your latest breath took, the day of the week and the hour. You hear it on your next breath out.
+
+With six seconds at first, nine now, on a Sunday evening, these were the lines that were picked:
+
+* Murugan: "Nine seconds. My bus horn never lasted that long."
+* Iqbal chacha: "Nine seconds. My kite string never got that patient."
+* Leela teacher: "Nine seconds now, six at first. My Sunday evening tea used to stretch like that."
+
+And Naina, on a phone in the afternoon, after eight seconds: "Eight seconds. My interview answers never last that long."
+
+If you do answer in the meantime, the line is dropped and you get your answer. It is also the first thing that is left out when too many people fly at the same moment, because nobody is waiting for it.
+
+## "Are you real?"
+
+Somebody who asks that and means it should not get a joke. Prism has one question for it, and when it says yes no writer is needed. There is one answer, the same from all four and in the language of the evening: "I am a machine. But the breathing is yours."
+
 ## What to know before trusting this
 
 * The readers were two runs of the same language model, reading and not listening. They agree with each other nearly perfectly (r = 0.96), so count them as one reader. No person has scored these lines yet.

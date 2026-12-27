@@ -376,7 +376,11 @@ ${rows.map((r) => `| ${CAST[r.who].name}${r.tongue ? `, in ${TONGUES[r.tongue].l
 
 On every flight they ask twice, and after a workout the first question is what you did today. Until the morning of 27 December only the last answer was kept. So somebody who said "leg day, and on Sunday I run my first 10k" and after that that their mother is waiting for them was asked about their mother, and the race was gone. Now both are read, and they come back to the one that was still ahead of you. When neither was, they ask about the training, and without a workout about the last thing you said. Five pairs of answers, each on two different evenings, on the morning of 27 December: ten of ten times it was the right one.
 
-What goes to our server for this is what you told them last time, a few small numbers and who you were sitting next to. The logbook itself stays in your browser.
+## And if you want to tell them?
+
+"How did leg day go?" is a question, and until 27 December nobody could answer it, the story simply went on. Now you can. Your answer gets a live line of its own, and on the flight after that they know how it went. It takes the place of one of the two other questions of that flight, because two in two minutes are enough.
+
+What goes to our server for this is what you told them last time and what they had asked you, a few small numbers and who you were sitting next to. The logbook itself stays in your browser.
 `;
   fs.writeFileSync(path.join(DOCS, 'MEMORY.md'), md);
   console.log(md);
