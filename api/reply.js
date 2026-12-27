@@ -23,6 +23,8 @@ const clock = () => { const t = performance.now(); return () => Math.round(perfo
 /** Only lines with a signature are spoken, see voice.js */
 const written = (who, dub, lines) => Object.fromEntries(['answer', 'later'].filter((as) => lines[as]).map((as) => [as, { ...lines[as], sig: sign([who, dub, as, lines[as].text]) }]));
 
+const PLAIN = 'How did it go?';
+
 /** Somebody who only breathes. No word of theirs is in this, so there is nothing to judge. And nobody waits for it, so it is the first thing that goes when it is crowded. */
 async function silence(who, n, dub, breaths, sport) {
   const [first, last, hour, day] = breaths;
@@ -49,8 +51,9 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   const which = (x) => ([2, 3, 4].includes(x) ? x : 1);
   const tidy = (x) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 240);
   let words = tidy(said);
-  const earlier = Array.isArray(recalled) && signed(recalled[1], [who, dub, 'answer', recalled[0]]) ? recalled[0] : ''; // only a line that this server wrote
-  const asks = which(round) === 4 ? earlier || 1 : which(round); // a number, or the words of a question that has none
+  const theirs = Array.isArray(recalled) && signed(recalled[1], [who, dub, 'answer', recalled[0]]); // only a line that this server wrote
+  const earlier = theirs ? recalled[0] : which(round) === 4 || wondered === true ? PLAIN : ''; // a phone that lay in a pocket for five minutes has an old signature, and the answer is still no answer to another question
+  const asks = which(round) === 4 ? earlier : which(round); // a number, or the words of a question that has none
   const calm = (x) => !maybeTrouble(x) && !inTrouble(x);
   const before = (asks === 2 || first !== undefined) && calm(tidy(first)) ? tidy(first) || 'nothing' : undefined;
   if (inTrouble(words)) return json(res, 200, { mood: 'distress' }); // no model has to agree
@@ -65,7 +68,7 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   if (!rich) stillCares();
 
   const ms = {};
-  const once = (x) => (which(x) === 4 ? (calm(tidy(asked)) && tidy(asked)) || 'How did it go?' : which(x));
+  const once = (x) => (which(x) === 4 ? (calm(tidy(asked)) && tidy(asked)) || PLAIN : which(x));
   const then = Array.isArray(again) && [number(again[0]), once(again[1])]; // the flight and the question that this was an answer to
   const [hours, nights, hour, day] = Array.isArray(again) ? again.slice(2, 6).map((x) => (Number.isFinite(x) ? Math.min(9999, Math.max(0, Math.round(x))) : NaN)) : [];
   const ago = { hours, nights, hour, day };

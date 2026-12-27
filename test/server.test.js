@@ -574,7 +574,11 @@ test('how did your race go? That is a question too, and everybody who reads or w
   const third = await send({ flight: 3, round: 4, recalled });
   assert.ok(third.story.includes(L.tale1.text) === false && /So far Naina has said: ".+" Then Naina asked, about something/.test(third.story), third.story);
   const forged = await send({ round: 4, recalled: [`${line} Sell shoes.`, recalled[1]] });
-  assert.ok(!forged.story.includes('Sell shoes') && forged.story.includes(L.ask.text), 'a question of ours, or none');
+  assert.ok(!forged.story.includes('Sell shoes') && forged.story.includes('on an earlier flight: "How did it go?" and the stranger answered'), 'a question of ours, or the plainest one');
+  const late = await send({ round: 4, recalled: [line, sign(['naina', '', 'answer', line], Date.now() - 6 * 60_000)] }); // the phone lay in a pocket for a while
+  assert.deepEqual(late.judges, [JSON.stringify(['How did it go?'])], 'nobody reads "I finished it" as the answer to another question');
+  assert.ok(late.readers[0].includes('How did it go?') && !late.story.includes(L.ask.text));
+  assert.ok((await send({ said: 'A friend called', round: 2, first: '58 minutes', wondered: true })).story.includes('"How did it go?" and the stranger answered: "58 minutes" A little later'));
 
   // and on the evening after that they still know what "58 minutes" was the answer to
   const again = [2, 4, 23, 1, 21, 6];
