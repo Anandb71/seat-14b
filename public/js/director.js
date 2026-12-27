@@ -19,6 +19,7 @@ const STILL_FAST = 5; // seconds for a breath. Quicker than that, and the story 
 const FIRST_MINUTE = 60; // seconds after a workout, until somebody who is as fast as before hears about it
 const PANTING = 3.4; // seconds. Two breaths in a row that are shorter, and somebody is out of breath, whatever they pressed on the ticket
 const STILL = 8; // seconds without a finger moving while a question is open. That is an answer too
+const THUMB = 2; // seconds. You have just let go of the screen and are about to tap an answer, so nobody says yet that silence is fine
 
 export const RUNGS = ['hush', 'plain', 'shaky'];
 
@@ -99,6 +100,7 @@ export class Director {
     this.recalling = false; // a live line about your last flight is being written
     this.waited = 0;
     this.open = false; // the question is on the screen. The story does not stop for it
+    this.leaving = 0; // how many more breaths in until it goes, when nobody answers
     this.touched = -9; // when somebody last typed, spoke or moved over it
     this.outs = 0; // breaths out
     this.mile = { step: 0, outs: 0 }; // where the story was when it last went on
@@ -173,13 +175,15 @@ export class Director {
     }
     this.quietSince = t;
     if (this.stage === 'intro') {
-      // an eager breath skips the small talk, but never cuts a sentence. After a workout they still talk about that, only sooner
-      this.queue = this.queue.filter((q) => (this.winded ? q.clip !== 'open' && q.clip !== 'pride' : q.clip === this.hello.at(-1) && q.at < t + 1.5));
+      // an eager breath skips the small talk, but never cuts a sentence. After a workout they still talk about that, only sooner. With
+      // three breaths nothing is left to say, or the first breath out would be taken up by it and not count
+      this.queue = this.queue.filter((q) => (this.short ? false : this.winded ? q.clip !== 'open' && q.clip !== 'pride' : q.clip === this.hello.at(-1) && q.at < t + 1.5));
       let at = Math.max(t + 0.4, this.talkingUntil + 0.5);
       if (this.winded) for (const q of this.queue) { Object.assign(q, { at: Math.min(q.at, at), out: true }); at = q.at + this.seconds(q.clip) + 0.75; }
       this.set('breathing');
     }
     if (this.open && t - this.breath.since > 9) this.breath.forget(); // they stopped to read, so that was not a breath
+    if (this.leaving && !this.busy(t) && --this.leaving < 1) this.close(); // only now, and never when you let go: that is when your thumb is free to answer
     if (this.quietly()) {
       const c = this.breath.press(t, byHand);
       if (c && this.descend(c).kind === 'calm' && this.stage === 'resting') { this.feel(-8, t); if (this.fear <= 14) this.sleep(t); }
@@ -308,7 +312,8 @@ export class Director {
     if (this.stage !== 'breathing') return;
     if (!this.breath.release(t)) return;
     this.outs++;
-    if (this.leaving && !this.busy(t)) this.close();
+    const quiet = this.queue.find((q) => q.clip === 'quiet');
+    if (quiet && !this.reply) { quiet.at = t + 0.3; return; } // you have breathed in before they could say it, so this breath out is for that
     if (this.talking(t)) return; // still finishing the last sentence, so this breath out is quiet
     if (this.warm() && (this.queue.length || (t - this.saidAt < UNHURRIED && !(this.breath.cycles.at(-1)?.total > 5)))) return; // the breaths are quick, the story is not
     if (this.quick >= 2 && !this.open && this.slowDown(t)) return;
@@ -329,10 +334,12 @@ export class Director {
       const a = this.reply;
       if (!a && this.open && (this.busy(t) || t - this.askedAt < (beat === 'answer' ? PATIENCE - 1 : PATIENCE))) return; // it has only just opened, or you are typing
       if (a && !a.line && !a.ready && t - a.sentAt < 6) return; // the words are on their way, breathe once more
-      if (!a && beat === 'answer') this.leaving = this.open; // silence is fine, they say, and the question stays for one more breath
-      if (a || beat === 'answer') { this.sayAnswer(t); return; }
-      if (this.open && !this.hummed && this.first && this.withYou()) { this.hummed = true; this.queue.push({ at: t + 0.3, clip: 'hm' }); return; } // whoever answered before gets one more breath. They only look at you and wait
-      this.close();
+      if (!a && beat === 'answer') this.leaving = this.open ? 2 : 0; // silence is fine, they say, and the question stays for one more breath out
+      if (a || beat === 'answer') { this.sayAnswer(t, !a && this.open && this.withYou() ? THUMB : 0.3); return; }
+      if (this.open && !this.hummed && this.withYou()) {
+        this.leaving = 1; // it goes when you breathe in again. Whoever answered before gets one more breath: they only look at you and wait
+        if (this.first) { this.hummed = true; this.queue.push({ at: t + 0.3, clip: 'hm' }); return; }
+      } else this.close();
       beat = this.plan[++this.step]; // nothing to say this time, so the story simply goes on
     }
     this.step++;
@@ -346,11 +353,11 @@ export class Director {
     else this.queue.push({ at: t + 0.3, clip: beat, ask: beat === this.question });
   }
 
-  sayAnswer(t) {
+  sayAnswer(t, wait = 0.3) {
     const a = this.reply;
     this.step++;
     this.quietSince = t;
-    this.queue.push({ at: t + 0.3, clip: a ? a.line || 'live' : 'quiet', live: a?.ready ? a : null, fallback: a?.fallback });
+    this.queue.push({ at: t + wait, clip: a ? a.line || 'live' : 'quiet', live: a?.ready ? a : null, fallback: a?.fallback });
   }
 
   /** You are breathing with them, with your eyes open. So you can see that there is a question. */
@@ -402,7 +409,8 @@ export class Director {
 
   close() {
     if (this.open) this.on.ask?.(false);
-    this.open = this.leaving = false;
+    this.open = false;
+    this.leaving = 0;
   }
 
   /** After the help card, when you say that you are all right. Nothing goes on from the middle of a breath. */
@@ -540,7 +548,7 @@ export class Director {
     const still = t - this.quietSince;
     if (!this.withYou()) { if (still > 25) this.hush(t); return; }
     if (still < STILL || this.reply || this.talking(t) || this.queue.length || this.breath.phase === 'in') return;
-    if (this.plan[this.step] === 'answer' && !this.leaving) { this.sayAnswer(t); this.leaving = true; }
+    if (this.plan[this.step] === 'answer' && !this.leaving) { this.sayAnswer(t); this.leaving = 1; }
     else if (this.round === 2 && !this.hummed) { this.hummed = true; this.quietSince = t; this.queue.push({ at: t, clip: 'hm' }); }
     else this.hush(t);
   }

@@ -1,4 +1,4 @@
-// The flight log lives in this browser. Only your last answer ever leaves it, see recall() in talk.js.
+// The flight log lives in this browser. Only what you told them on the last flight ever leaves it, see recall() in talk.js.
 const KEY = 'seat14b.log';
 let spare = null; // private windows may refuse storage, so then the log lasts until the page is closed
 
@@ -44,7 +44,7 @@ export function markLast(more) {
 
 /** Some words should not be repeated to anybody on another flight. */
 export function forget(said) {
-  return save(readLog().map((f) => { if (f.said !== said) return f; const { print, title, ...rest } = f; return { ...rest, said: null }; }));
+  return save(readLog().map((f) => { if (f.said !== said) return f; const { print, title, also, ...rest } = f; return { ...rest, said: null }; }));
 }
 
 export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);
@@ -98,10 +98,13 @@ const z = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
 const wall = (d) => z(new Date(d.getTime() - d.getTimezoneOffset() * 6e4)).slice(0, -1); // the time on your own clock, also after it changes in spring
 const [CALL, WHY] = ['Seat 14B. Your neighbour is boarding.', 'Two slow minutes next to somebody who is afraid of flying.'];
 
-/** The same time tomorrow. Whoever is still awake at three gets the call at ten in the evening, because nobody wants to be woken by it. */
-export function nextEvening(now = Date.now()) {
+/** The same time tomorrow, when that is an evening or you come from the gym. Everybody else gets ten in the evening:
+ *  nobody is on the way to bed at eleven in the morning, and nobody wants to be woken at three. */
+export function nextEvening(now = Date.now(), trained = false) {
   const d = new Date(now + 864e5);
-  if (d.getHours() < 5) { d.setDate(d.getDate() - 1); d.setHours(22, 0, 0, 0); }
+  const hour = d.getHours();
+  if (hour < 5) d.setDate(d.getDate() - 1);
+  if (hour < (trained ? 5 : 17)) d.setHours(22, 0, 0, 0);
   return d;
 }
 

@@ -4,17 +4,18 @@
 // they remembered you on this flight, because you may be answering that.
 // worked: you come straight from a workout. heavy: it was a photo, and whoever looked at it was a little worried.
 // tongue is the language everybody speaks tonight, or nothing when each speaks their own.
-// POST { who, flight, tongue, said, again: [flight, round, hours, nights, hour, day] }: said is what you told them back then, that many
+// POST { who, flight, tongue, said, also, again: [flight, round, hours, nights, hour, day] }: said is what you told them back then, that many
 // hours and nights ago. hour and day are what your clock and your calendar say now. The answer is them remembering it.
+// also is [text, round] of the other thing you told them on that flight. They ask about the one that was still ahead of you.
 import { route, json, sign, signed, spend, stillCares } from '../lib/guard.js';
 import { SarvamError } from '../lib/sarvam.js';
 import { CAST, FLIGHTS, TONGUES } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { answer, askedBy, best, borrowed, judge, remember } from '../lib/reply.js';
+import { answer, askedBy, best, borrowed, judge, remember, worthAsking } from '../lib/reply.js';
 
 const clock = () => { const t = performance.now(); return () => Math.round(performance.now() - t); };
 
-export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, flight, tongue, said, round, first, recalled, again, worked, heavy }, res) => {
+export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, flight, tongue, said, also, round, first, recalled, again, worked, heavy }, res) => {
   if (!Object.hasOwn(CAST, who)) throw new SarvamError(400, 'Nobody by that name is on this flight');
   const number = (x) => Math.min(FLIGHTS, Math.max(1, Math.trunc(Number(x)) || 1));
   const n = number(flight);
@@ -39,8 +40,16 @@ export default route({ name: 'reply', perMinute: 15, max: 4000 }, async ({ who, 
   const ms = {};
   const then = Array.isArray(again) && [number(again[0]), which(again[1])]; // the flight and the question that this was an answer to
   const [hours, nights, hour, day] = Array.isArray(again) ? again.slice(2, 6).map((x) => (Number.isFinite(x) ? Math.min(9999, Math.max(0, Math.round(x))) : NaN)) : [];
+  const ago = { hours, nights, hour, day };
+  const other = then && Array.isArray(also) ? tidy(also[0]) : '';
+  let plan;
+  if (rich && /\p{L}/u.test(other) && !inTrouble(other) && !maybeTrouble(other)) {
+    const told = [{ said: other, round: which(also[1]) }, { said: words, round: then[1] }].map((t) => ({ ...t, asked: askedBy(who, then[0], t.round) }));
+    const it = await worthAsking(told, ago);
+    [words, then[1], plan] = [it.said, it.round, it.plan];
+  }
   const sport = worked === true && asks > 1; // they have asked about the workout
-  const write = () => (again ? remember(who, n, words, then ? askedBy(who, ...then) : undefined, dub, { hours, nights, hour, day }) : answer(who, n, words, before, dub, earlier, sport));
+  const write = () => (again ? remember(who, n, words, then ? askedBy(who, ...then) : undefined, dub, ago, plan) : answer(who, n, words, before, dub, earlier, sport));
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
   const ours = borrowed(who, words, dub);

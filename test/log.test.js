@@ -55,10 +55,11 @@ test('when storage is refused the log still lasts until the page is closed', () 
 
 test('words that should not be repeated are forgotten, and nothing else is', () => {
   clearLog();
-  addFlight({ at: 1, who: 'naina', seconds: 90, said: 'something heavy' });
+  addFlight({ at: 1, who: 'naina', seconds: 90, said: 'something heavy', also: ['and what I had said before it', 1] });
   addFlight({ at: 2, who: 'iqbal', seconds: 90, said: 'only wind' });
   forget('something heavy');
   assert.deepEqual(readLog().map((f) => f.said), [null, 'only wind']);
+  assert.equal(readLog()[0].also, undefined);
 });
 
 test('the drawings of your last thirty photos are kept, and when there is no room the nights stay and the drawings go', () => {
@@ -108,11 +109,16 @@ test('in another language the entry is in that language, and its link opens the 
   assert.equal(u.searchParams.get('details'), `${why} ${link}`);
 });
 
-test('the reminder comes at the same time tomorrow, but nobody is woken at three', () => {
+test('the reminder comes at the same time tomorrow, but nobody is woken at three or sent to bed before noon', () => {
   const at = (...t) => nextEvening(+new Date(2026, 11, ...t)).toString().slice(0, 21);
+  const gym = (...t) => nextEvening(+new Date(2026, 11, ...t), true).toString().slice(0, 21);
   assert.equal(at(27, 21, 40), 'Mon Dec 28 2026 21:40');
   assert.equal(at(28, 1, 15), 'Mon Dec 28 2026 22:00', 'quarter past one still belongs to the evening before');
-  assert.equal(at(28, 6, 30), 'Tue Dec 29 2026 06:30');
+  assert.equal(at(28, 6, 30), 'Tue Dec 29 2026 22:00');
+  assert.equal(at(28, 11, 20), 'Tue Dec 29 2026 22:00');
+  assert.equal(at(28, 17, 20), 'Tue Dec 29 2026 17:20');
+  assert.equal(gym(28, 6, 30), 'Tue Dec 29 2026 06:30', 'whoever trains before breakfast does it again tomorrow');
+  assert.equal(gym(28, 1, 15), 'Mon Dec 28 2026 22:00');
 });
 
 test('the same entry as a link for Google Calendar', () => {

@@ -35,4 +35,8 @@ These are 16 sentences, said on a Friday at ten in the evening on the first flig
 | Murugan | I did a hundred squats today, my legs are gone | காலே போயிடுச்சுன்னு சொன்னீங்க.<br>*You said your legs are gone.* | நல்லா உக்காருங்க. பஸ் ஓட்டுனருக்கு கால் வலி தெரியும்.<br>*Sit well. A bus driver knows about leg pain.* | கால் எல்லாம் போச்சுன்னு சொன்னீங்க. இப்போ சரிதானே?<br>*You said your legs are gone. Now okay?* |
 | Naina | My flatmate moves out on Thursday | Your flatmate moves out Thursday! Whole flat to yourself. | Thursday! Whole flat to yourself. Lucky. | Thursday! Your own space from Thursday, na? |
 
-What goes to our server for this is the sentence, six small numbers and who you were sitting next to. The logbook itself stays in your browser.
+## And if you told them two things?
+
+On every flight they ask twice, and after a workout the first question is what you did today. Until the morning of 27 December only the last answer was kept. So somebody who said "leg day, and on Sunday I run my first 10k" and after that that their mother is waiting for them was asked about their mother, and the race was gone. Now both are read, and they come back to the one that was still ahead of you. When neither was, they ask about the training, and without a workout about the last thing you said. Five pairs of answers, each on two different evenings, on the morning of 27 December: ten of ten times it was the right one.
+
+What goes to our server for this is what you told them last time, a few small numbers and who you were sitting next to. The logbook itself stays in your browser.

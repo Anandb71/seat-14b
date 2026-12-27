@@ -71,7 +71,8 @@ export function land() {
   if (d.short) return landShort(d, who, sum);
   if (!d.soft) state.cabin.chime(); // nobody rings a bell next to somebody who may be asleep
   const held = state.talk.filter((x) => x.keep && x.you.small).at(-1)?.you;
-  const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, print: held?.small, title: held?.title });
+  const before = said && state.talk.filter((x) => x.keep && x.you.text !== said).at(-1); // they ask twice, and your race may have been the first answer
+  const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, also: before ? [before.you.text, before.round] : undefined, print: held?.small, title: held?.title });
   if (!sum.alone) count(sum.belly ? 'landed-belly' : sum.worked ? 'landed-worked' : 'landed');
   secondNight(log);
 
@@ -179,7 +180,7 @@ function liveLine() {
   $('l-live').replaceChildren(`Live tonight, all of it on Sarvam: ${saw ? `your photo seen by Gemma 4 in ${s(saw)}, ` : ''}${heard ? `heard by Saaras in ${s(heard)}, ` : ''}written by Sarvam 105B and three others in ${s(wrote)}, picked by Prism and Clef in ${s(read)}, spoken by Sarvam text to speech in ${s(said)}. `, all);
 }
 
-const buttons = () => { put($('b-cal'), 'remind', 'Remind me nightly'); $('b-cal').disabled = false; $('l-cal').hidden = true; put($('b-night'), 'bed', 'Good night'); };
+const buttons = () => { if (CAN_SEND) word($('b-save'), 'send', 'Send it to a friend'); put($('b-cal'), 'remind', 'Remind me nightly'); $('b-cal').disabled = false; $('l-cal').hidden = true; put($('b-night'), 'bed', 'Good night'); };
 
 /** On the very first night the story should go on. After that, tomorrow is the main button and now is always possible. */
 function whatNext(who, name, debut, said) {
@@ -300,6 +301,12 @@ async function speakNote() {
   }
 }
 
+/** This page, in the language of tonight. */
+const home = () => `${location.origin}/${state.tongue ? `?speak=${state.tongue}` : ''}`;
+/** A phone can hand the picture to WhatsApp. A laptop saves it. */
+const CAN_SEND = matchMedia('(pointer: coarse)').matches && Boolean(navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }));
+const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent); // a calendar file opens by itself there
+
 const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
 
 export function landingButtons() {
@@ -308,26 +315,29 @@ export function landingButtons() {
   $('n-mic').onclick = speakNote;
   $('b-save').onclick = async () => {
     const blob = await stubImage({ id: state.who, who: state.tonight, sum: state.sum, title: state.title, ...lastWords() });
-    const file = new File([blob], 'seat-14b.png', { type: 'image/png' });
-    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) navigator.share({ files: [file] }).catch(() => {});
-    else download(blob, 'seat-14b.png');
+    if (!CAN_SEND) { download(blob, 'seat-14b.png'); return; }
+    // the picture says how it went for you. The words are for whoever gets it, and the link takes them there
+    const goal = words(`${state.who}.goal`) || `Can you get ${state.tonight.they === 'he' ? 'him' : 'her'} to sleep before you land?`;
+    navigator.share({ files: [new File([blob], 'seat-14b.png', { type: 'image/png' })], text: `${goal} ${home()}` }).catch(() => {});
   };
   $('b-cal').onclick = () => {
+    const google = $('l-cal').querySelector('a')?.href;
+    if (google && !$('l-cal').hidden && !APPLE) { open(google, '_blank', 'noopener'); return; } // pressed again, because nothing seemed to have happened
     const { last } = arc(readLog());
     const left = last ? Math.max(1, Math.round((last - Date.now()) / 864e5)) : ALL; // from tomorrow until the day the card names. Who has heard it all may hear it all again
-    const tomorrow = nextEvening();
-    const link = `${location.origin}/${state.tongue ? `?speak=${state.tongue}` : ''}`; // so that tomorrow the page speaks the language of tonight
+    const tomorrow = nextEvening(Date.now(), Boolean(state.sum?.worked));
+    const link = home();
     const entry = words('call') ? [words('call'), words('call_why')] : undefined;
     download(new Blob([boardingCall(left, tomorrow, link, entry)], { type: 'text/calendar' }), 'seat-14b.ics');
     const time = tomorrow.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: !words('cal') }); // am and pm are English
     const [when, ics] = [document.createElement('span'), document.createElement('span')];
     const a = Object.assign(document.createElement('a'), { href: googleCall(left, tomorrow, link, entry), target: '_blank', rel: 'noopener' });
-    word(when, left > 1 ? 'cal' : 'cal1', left > 1 ? `The next ${left} evenings, at ${time}.` : `Tomorrow, at ${time}.`, { a: left, b: time });
+    word(when, left > 1 ? 'cal' : 'cal1', left > 1 ? `The next ${left} ${tomorrow.getHours() < 17 ? 'days' : 'evenings'}, at ${time}.` : `Tomorrow, at ${time}.`, { a: left, b: time });
     word(a, 'google', 'Put it into Google Calendar');
     word(ics, 'ics', 'Or open seat-14b.ics from your downloads.');
     $('l-cal').replaceChildren(when, ' ', a, '. ', ics);
     $('l-cal').hidden = false;
-    word($('b-cal'), 'reminded', 'Reminder made');
+    word($('b-cal'), 'reminded', 'Now save it in your calendar'); // it is not in there yet, and only you can do that
   };
   $('landed').addEventListener('click', (e) => { if (performance.now() - state.landedAt < 1200) { e.preventDefault(); e.stopPropagation(); } }, true);
 }

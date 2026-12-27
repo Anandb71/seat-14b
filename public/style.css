@@ -110,6 +110,7 @@ button { color: inherit; }
 #ticket #t-belly { margin-top: 5px; }
 /* who is in 14A, and in which language */
 .who { margin-top: 14px; }
+.slide { position: relative; }
 #s-tongue { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; margin: 3px -6px 0; padding: 0; border: 0; min-width: 0; }
 #s-tongue label { position: relative; cursor: pointer; }
 #s-tongue input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
@@ -134,6 +135,7 @@ input[type=checkbox] { accent-color: var(--red); width: 16px; height: 16px; marg
 #c-line { font-size: 27px; line-height: 1.3; }
 #c-en { font-size: 17.5px; line-height: 1.3; color: #5b5041; }
 #c-en:empty, #c-live:empty { display: none; }
+.reads-english :is(#c-en, #ask-q small) { font-size: 20px; color: var(--ink); }
 /* who is writing the next line, and who wrote this one */
 #caption #c-live { max-width: 34ch; text-wrap: balance; margin-top: 6px; font: 11.5px/1.35 var(--print); color: #a5301f; }
 #c-line, #c-en, #ask-q, #slips button, #three-line { overflow-wrap: anywhere; }
@@ -330,7 +332,14 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #ticket, #landed { position: relative; right: auto; top: auto; translate: none; margin: min(calc(100vw * .72), 43vh) auto 28px; max-height: none; }
   #ticket { margin-top: min(calc(100vw * .56), 37vh); } /* their face, and all three ways to begin, on the first screen */
   #landed .scroll { max-height: none; overflow: visible; }
-  #ticket { padding: 20px 20px 18px; }
+  #ticket { padding: 20px 20px 18px; display: flex; flex-direction: column; }
+  #ticket > * { min-width: 0; }
+  #ticket > :is(#t-goal, #t-line, .slide) { order: -1; } /* first the language, then the button. Nobody stays for eight seconds of one they do not understand */
+  .slide { overflow-x: auto; scrollbar-width: none; margin: 0 -13px 9px; padding: 0 13px; }
+  .slide::-webkit-scrollbar { display: none; }
+  #s-tongue { flex-wrap: nowrap; justify-content: flex-start; width: max-content; gap: 6px; margin: 0; }
+  #s-tongue span { border: 2px solid var(--ink); }
+  #t-speaks .pick { display: none; }
   #b-board { position: sticky; top: 5px; bottom: 5px; z-index: 2; box-shadow: 0 5px 0 var(--paper), 0 -5px 0 var(--paper); } /* wherever you are on the ticket, the way in is on the screen */
   .or button:not(#b-belly) { flex-direction: column; gap: 1px; padding: 4px 4px 6px; text-align: center; }
   .or button:not(#b-belly) canvas { width: 46px; height: 20px; }
@@ -358,7 +367,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #ask.brief #ask-how { margin: 1px 0 0; font: 15.5px/1.3 var(--hand); letter-spacing: 0; text-transform: none; }
   #ask.brief #ask-how .theirs { font-size: 15.5px; }
   :is(#ask-how, #ask-or, #b-ways, #l-title, #l-pace, #l-next, #felt, .acts) .theirs + small { display: none; }
-  #felt:has(:lang(ml)) { grid-template-columns: 1fr 1fr; } /* one Malayalam word can be as long as four English ones */
+  #felt:has(:lang(ml), :lang(ta)) { grid-template-columns: 1fr 1fr; } /* one Malayalam word can be as long as four English ones */
   #note .own { flex-wrap: wrap; }
   #note input { order: -1; flex: 1 1 100%; } /* a line of its own, or its hint does not fit */
   #note .own button { flex: 1; min-height: 44px; }

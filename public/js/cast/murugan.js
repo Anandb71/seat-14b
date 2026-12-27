@@ -29,6 +29,7 @@ export default {
     rude: { feel: 'relief', text: 'எங்க வீட்லயும் அப்படித்தான் சொல்லுவாங்க.', en: 'My wife says that too.' },
     alarm: { feel: 'fear', text: 'ஐயோ, அந்த பேச்சே வேணாம்!', en: 'Aiyo, let us not even talk of that!' },
     what: { feel: 'unsure', text: 'என்ன சொன்னீங்க? இன்ஜின் சத்தம் ஜாஸ்தி.', en: 'What did you say? The engine is loud.' },
+    here: { feel: 'warm', text: 'நான் இங்கயே தான் இருக்கேன். பக்கத்து சீட்ல.', en: 'I am right here. In the next seat.' },
     ran: { feel: 'unsure', text: 'என்ன, இப்படி இரைக்குது? பஸ்ஸ புடிக்க ஓடி வந்தீங்களா?', en: 'Why are you panting? Did you run for the bus?' },
     slow: { feel: 'shaky', text: 'எனக்கும் இரைக்குது... சும்மா உக்காந்தே. மெதுவாக்கலாம்.', en: 'Me too... just from sitting. Let us slow down.' },
     did: { feel: 'unsure', text: 'இன்னைக்கு என்ன? ஓடினீங்களா, வெயிட் தூக்கினீங்களா?', en: 'What did you do today? Run, or lift weights?' }, // after a workout they ask this instead of their first question

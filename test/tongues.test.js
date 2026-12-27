@@ -87,17 +87,17 @@ const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats',
   'pace', 'cooled', 'whisper_he', 'whisper_she', 'changed', 'felt', 'felt_tight', 'felt_same', 'felt_loose', 'felt_easy', 'again', 'whole', 'remind', 'bed', 'night',
   'c_fear', 'c_you', 'c_off', 'you', 'exercise', 'flight', 'night_no', 'nth', 'beside', 'time', 'minutes', 'speaks', 'belly_why', 'twelve', 'last_time', 'arc',
   'arc_all', 'practice', 'so_far', // the ticket
-  'sound', 'words', 'leave', 'let_go', 'awake', 'long', 'writing', 'picked', 'by', 'any', 'wait', 'listening', 'nothing',
-  'loud', 'no_mic', 'failed', 'offline', 'ways', 'dinner', 'treadmill', // in the air
+  'sound', 'words', 'leave', 'let_go', 'awake', 'long', 'writing', 'picked', 'by', 'by_on', 'any', 'wait', 'listening', 'nothing',
+  'loud', 'no_mic', 'failed', 'photo_again', 'offline', 'ways', 'dinner', 'treadmill', // in the air
   'rest', 'watched', 'listened', 'longer', 'pressed', 'next1', 'next2', 'next3', 'next_other', 'remembers', 'sit', 'cal',
-  'cal1', 'google', 'ics', 'call', 'call_why', 'reminded', 'other', 'save', 'note', 'note_how', 'keep', 'kept', 'noted',
+  'cal1', 'google', 'ics', 'call', 'call_why', 'reminded', 'other', 'save', 'send', 'note', 'note_how', 'keep', 'kept', 'noted',
   'thanks', 'three_ways', 'shaky', 'plain', 'hushed', 'picked_way', 'tonight', 'week', 'flown', 'fiction', 'still_shaky',
   'still_plain', 'slower', // the card once more
   'h_title', 'h_breathe', 'h_person', 'h_hurt', 'h_call', 'h_112', 'ok_back', // when somebody needs help
 ]; // the card
 
 // what is filled in later: a number, a name, a date
-const FILLED = { c_fear: 'a', pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', picked: 'a', by: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', h_hurt: 'ab' };
+const FILLED = { c_fear: 'a', pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', picked: 'a', by: 'a', by_on: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', h_hurt: 'ab' };
 
 test('a dub that nobody has fetched yet, or that does not exist, changes nothing on the page', () => {
   assert.equal(onPage('', 'board'), '');

@@ -101,7 +101,9 @@ function noBelly() {
 }
 
 const NTH = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
-const HEARD_BACK = new Set(['kind', 'funny', 'honest', 'rude', 'alarm', 'what']);
+const HEARD_BACK = new Set(['kind', 'funny', 'honest', 'rude', 'alarm', 'what', 'here']);
+/** Three of the four writers have another name than the house they work in. */
+const writtenBy = (a) => (/^Sarvam/.test(a) ? words('by', { a }) || `Written just now by ${a}` : words('by_on', { a }) || `Written just now by ${a}, on Sarvam`);
 
 function say(clip, meta) {
   const L = state.director.lines;
@@ -125,7 +127,7 @@ function say(clip, meta) {
   // small print: what is being written for you at this moment, and then who wrote it. The last whisper of the night has none.
   // With only three breaths it is the same sentence every time, and the small print counts them
   const { reply, short, spoken } = state.director;
-  const byline = short && L[line]?.moods ? `${NTH[spoken.length - 1]} breath` : live ? (live === reply?.callback || !live.by ? '' : words('by', { a: live.by }) || `Written just now by ${live.by}`) : line === 'hm' && reply?.writing && !reply.line && !reply.ready ? words('writing') || 'Four models are writing, just for you' : '';
+  const byline = short && L[line]?.moods ? `${NTH[spoken.length - 1]} breath` : live ? (live === reply?.callback || !live.by ? '' : writtenBy(live.by)) : line === 'hm' && reply?.writing && !reply.line && !reply.ready ? words('writing') || 'Four models are writing, just for you' : '';
   caption(text, en, tag(state.tonight.lang), drowsy, byline);
   // small acting: where they look, and the ease that goes through a face with a good sigh
   const helping = state.n === 3 && line !== 'tale4';
@@ -150,6 +152,7 @@ function caption(text, en, lang, drowsy, byline = '') {
   $('c-live').textContent = byline;
   box.hidden = false;
   box.classList.remove('crew');
+  document.body.classList.toggle('reads-english', !state.tongue && !/^en/.test(lang)); // then it is what they read, and no longer the small print
   box.style.setProperty('--f', clamp((view.fear - 0.25) * 1.5));
   box.classList.toggle('shake', !still && view.fear > 0.3);
   const [x, y] = stage.at(WORLD.faceX + (drowsy ? 290 : 205), 300); // a sleepy head tips over to this side
@@ -457,8 +460,8 @@ function drawPad(level, d) {
   const full = level > 0.985;
   if (d.short) for (let k = 0; k < 9; k++) p.line([[(w / 9) * k + 5, shore], [(w / 9) * (k + 0.66), shore]], full ? 5 : 3, { color: '#b63a26', raw: true, amp: 0.3, taper: 0.1 });
   else drawWay(x, p, { ...map(), left: 12, right: w - 12, y: shore, strong: full, lift: clamp(level * 10 - 9) * 5 });
-  // only while you hold, or it is an order to somebody who has not even begun. After five breaths they know, and the line speaks every language
-  if (d.breath.phase !== 'in' || d.breath.cycles.length > 4) return;
+  // only when it is time, or it is an order to somebody who has just put their thumb down. After five breaths they know, and the line speaks every language
+  if (d.breath.phase !== 'in' || d.auto || level < 0.85 || d.breath.cycles.length > 4) return;
   const go = words('let_go');
   x.font = `${go && !/^(hi|mr)$/.test(state.tongue) ? 400 : 700} ${full ? 27 : 19}px ${HAND}`; // only Kalam has a bold hand
   x.textAlign = 'center';

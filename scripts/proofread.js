@@ -72,7 +72,7 @@ async function camera(chrome, profile) {
   await tell('Emulation.setDeviceMetricsOverride', { width: 1000, height: 1360, deviceScaleFactor: 1, mobile: false });
   return {
     async shoot(url, file) {
-      const there = new Promise((ok) => { loaded = ok; });
+      const there = new Promise((ok) => { loaded = ok; setTimeout(ok, 15_000).unref(); }); // once in a thousand pages that message gets lost, and the page is there all the same
       await tell('Page.navigate', { url });
       await there;
       // the page is there, now every font that its letters need
@@ -185,7 +185,7 @@ function write(rows) {
 
 The app is written in ten Indian languages, in hand lettered fonts, and nobody here can read all of them. A font that cannot draw one conjunct would go unnoticed. So a program puts every line on a page the way the app shows it, takes a picture, and Sarvam's Document AI reads the picture back. Saaras does the same for the recordings. Made by \`node scripts/proofread.js\` on ${today}. A page costs half a rupee, so the whole round is about ${Math.round(sum('pages') / 2)} rupees.
 
-**${sum('right')} of ${sum('lines')} lines came back letter for letter, and ${sum('nearly')} more with nine letters of ten or better.**
+**${sum('right').toLocaleString('en-IN')} of ${sum('lines').toLocaleString('en-IN')} lines came back letter for letter, and ${sum('nearly')} more with nine letters of ten or better.**
 
 | Language | Pages | Lines | Letter for letter | Nearly | To look at |
 |---|---|---|---|---|---|

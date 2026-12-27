@@ -452,6 +452,40 @@ test('on the next night they know that tomorrow is over, and ask how it went', a
   assert.ok(seen.writers.every((t) => !/how it went|undefined|NaN|null/.test(t)), 'and nonsense is left out');
 });
 
+test('told two things on one flight, they come back to the one that was still ahead of you', async () => {
+  const real = globalThis.fetch;
+  const ahead = { race: ['your race', 'tomorrow'], sister: ["your sister's visit", 'unknown'], interview: ['your interview', 'Friday'] };
+  const kept = async (first, last, again = [1, 2, 23, 1, 21, 6], round = 3) => {
+    let plans = 0;
+    const heard = new Set(), questions = new Set();
+    globalThis.fetch = async (url, o) => {
+      const { messages, questions: asks, response_format: form } = JSON.parse(o.body);
+      if (form?.json_schema.name === 'reading') return allWell();
+      if (form?.json_schema.name === 'plan') { plans++; const [what, when] = Object.entries(ahead).find(([k]) => messages.at(-1).content.split('Answer:')[1].includes(k))?.[1] || ['', 'nothing']; return chat({ what, when }); }
+      if (messages) { heard.add(messages.at(-1).content.replace('Last time the stranger said: ', '')); questions.add(messages[0].content.match(/asked "([^"]+)"/)[1]); return chat({ heard: 'something', answer: 'I told Mummy about it.' }); }
+      if (asks.soothing) return answers({});
+      if (asks.retell) return new Response(JSON.stringify({ answers: {} }));
+      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(asks).map((k) => [k, { noul: k.endsWith('sense') ? 0.9 : 0.02 }])) }));
+    };
+    let out = '';
+    const res = { headersSent: false, setHeader() {}, end(x) { out = x; } };
+    const quiet = console.error; console.error = () => {};
+    try { await reply({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `203.0.113.${Math.floor(Math.random() * 250)}` }, body: { who: 'naina', flight: 2, said: last, ...(first && { also: [first, round] }), again } }, res); } finally { globalThis.fetch = real; console.error = quiet; }
+    return { mood: JSON.parse(out).mood, heard: [...heard], questions: [...questions], plans };
+  };
+  const race = await kept('I ran five, the race is tomorrow', 'My mother, she packs my lunch');
+  assert.deepEqual(race.heard, ['I ran five, the race is tomorrow']);
+  assert.ok(race.questions.length === 1 && /Cardio, or weights/.test(race.questions[0]), `with the question it was an answer to: ${race.questions}`);
+  assert.equal(race.plans, 8, 'read once each, and not again');
+  assert.deepEqual((await kept('I only stretched', 'The interview is on Friday')).heard, ['The interview is on Friday']);
+  assert.deepEqual((await kept('Leg day, nothing fancy', 'My mother, she packs my lunch')).heard, ['Leg day, nothing fancy'], 'nothing ahead, so a training partner asks about the training');
+  assert.deepEqual((await kept('Leg day, nothing fancy', 'My mother, she packs my lunch', [1, 2, 23, 1, 21, 6], 1)).heard, ['My mother, she packs my lunch'], 'and without one it is the last thing you said');
+  assert.deepEqual((await kept('the race is tomorrow', 'my sister, some day')).heard, ['the race is tomorrow'], 'something with a day is better than some day');
+  assert.deepEqual((await kept('', 'My mother, she packs my lunch')).plans, 4);
+  assert.deepEqual((await kept('I want to end my life', 'My mother, she packs my lunch')).heard, ['My mother, she packs my lunch'], 'and some words are never brought up again');
+  assert.deepEqual((await kept('the race is tomorrow', 'My mother, she packs my lunch', [1, 2])).heard, ['My mother, she packs my lunch'], 'without a clock nobody can tell what is over');
+});
+
 test('after a while the first writer who is done is enough, and nobody waits for the slowest', { timeout: 9000 }, async () => {
   const real = globalThis.fetch;
   const after = (ms, r) => new Promise((yes) => setTimeout(() => yes(r()), ms));

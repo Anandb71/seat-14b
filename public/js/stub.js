@@ -197,7 +197,9 @@ export async function stubImage({ id, who, sum, title, quote, answer, english, p
   c.fillStyle = '#6d6150';
   c.fillText(facts(sum), 44, H - 30);
   c.textAlign = 'right';
-  c.fillText(/^(localhost|127\.|192\.168\.)/.test(location.host) ? 'Seat 14B' : `Seat 14B, ${location.host}`, W - 44, H - 30);
+  c.font = '700 27px "B612 Mono"'; // this is all that somebody has who gets the picture without a word
+  c.fillStyle = RED;
+  c.fillText(/^(localhost|127\.|192\.168\.)/.test(location.host) ? 'Seat 14B' : location.host, W - 44, H - 29);
   c.restore();
   return new Promise((ok) => cv.toBlob(ok, 'image/png'));
 }

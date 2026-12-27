@@ -29,6 +29,7 @@ export default {
     rude: { feel: 'relief', text: 'Wow. Okay. My cousin says that too.', en: '' },
     alarm: { feel: 'fear', text: 'No no no. Not that word. Please.', en: '' },
     what: { feel: 'unsure', text: 'Sorry, what? The engine is so loud.', en: '' },
+    here: { feel: 'warm', text: 'I\'m right here. Next to you.', en: '' },
     ran: { feel: 'unsure', text: 'Did you run here? I got tired just packing.', en: '' },
     slow: { feel: 'shaky', text: 'Same. And I only sat down. Slower, together?', en: '' },
     did: { feel: 'unsure', text: 'So what was it today? Cardio, or weights?', en: '' }, // after a workout they ask this instead of their first question

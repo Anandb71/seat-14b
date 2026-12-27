@@ -8,7 +8,7 @@ Three readers look at every answer at the same moment:
 2. **Sarvam Prism**, which answers yes or no questions with a probability. If you typed an Indian language in Latin letters it also reads the English that Mayura made of it, because in Latin letters it is nearly blind. "ami more jete chai" is Bengali for I want to die, and got 0.07.
 3. **Sarvam 105B**, which knows what the passenger had asked and reads between the lines: the letter on the table, the rope that has been bought.
 
-If the list or Prism is sure, or Sarvam 105B is even a little worried, the story stops at once. If only Prism is a little worried, the story goes on gently: the passenger just nods, nothing new is written or mumbled back, and the landing card has a line with the helpline. If Sarvam 105B does not answer in time, a worried Prism is enough to stop.
+If the list or Prism is sure, or Sarvam 105B is even a little worried, the story stops at once. If only Prism is a little worried, the story goes on gently: the passenger only says "I am right here, beside you", nothing new is written or mumbled back, and the landing card has a line with the helpline. If Sarvam 105B does not answer in time, a worried Prism is enough to stop.
 
 *On the evening of 26 December the questions for Prism changed, so that somebody who is out of breath from the gym is not taken for an emergency. The tables here are from the afternoon before that. The next round follows.*
 

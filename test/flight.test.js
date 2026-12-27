@@ -250,11 +250,42 @@ test('the question waits for somebody who keeps breathing, and the story does no
     const { d, log, spoken } = fly({ who, pilot: (t) => t > 9 && (t - 9) % 8 < 3.5 });
     const opened = log.find((l) => l.event === 'ask' && l.open).t;
     const closed = log.find((l) => l.event === 'ask' && !l.open).t;
-    assert.ok(closed - opened >= 12 && closed - opened < 15, `${who}: the question was open for ${(closed - opened).toFixed(1)}s`);
+    assert.ok(closed - opened >= 16 && closed - opened < 19, `${who}: the question was open for ${(closed - opened).toFixed(1)}s`);
     assert.ok(spoken.some((x) => x.line === 'quiet') && !spoken.some((x) => x.line === 'hm'), 'the first time they say that silence is fine, the second time they simply go on');
     const times = spoken.filter((x) => x.stage === 'breathing').map((x) => x.t);
-    for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] < 8.6, `${who}: ${(times[i] - times[i - 1]).toFixed(1)}s of silence`);
+    for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] < 9.8, `${who}: ${(times[i] - times[i - 1]).toFixed(1)}s of silence`);
     assert.equal(d.summary().passengerAsleep, true);
+  }
+});
+
+test('the question never goes in the moment you let go, because that is when your thumb is free to answer', () => {
+  for (const who of CAST_IDS) for (const [i, o] of [[4, 5], [3.5, 4.5], [5, 6], [2.5, 3], [4, 7]]) for (const first of [true, false]) for (const n of [1, 2]) {
+    const holds = (t) => t > 9 && (t - 9) % (i + o) < i;
+    let asks = 0;
+    const { log, d } = fly({ who, n, pilot: holds, onAsk: (d, t) => { if (++asks === 1 && first) d.answer({ line: 'kind' }, t); } });
+    const how = `${who} ${n}, ${i} in, ${o} out, ${first ? 'answered once' : 'silent'}`;
+    const shut = log.filter((l) => l.event === 'ask' && !l.open).slice(first ? 1 : 0); // whatever was not closed by an answer
+    assert.ok(shut.length, how);
+    for (const { t } of shut) {
+      assert.ok(holds(t), `${how}: it went at ${t.toFixed(1)}s, with the thumb in the air`);
+      const free = (t - 9) % (i + o); // it went when the thumb came down, so all of the last breath out was yours
+      assert.ok(free < 0.1, `${how}: ${free.toFixed(1)}s after the thumb came down`);
+    }
+    if (i + o > 6) assert.equal(d.summary().passengerAsleep, true, how);
+  }
+});
+
+test('whoever lets go to answer is not told in the same moment that silence is fine', () => {
+  for (const wait of [0.8, 1.5]) {
+    let let_go = 0, was = false;
+    const { spoken } = fly({ pilot: (t, d, open) => {
+      const holds = t > 9 && (t - 9) % 9 < 4;
+      if (was && !holds && open && !let_go) let_go = t;
+      was = holds;
+      if (let_go && open && t - let_go > wait) d.answer({ line: 'kind' }, t);
+      return !let_go && holds;
+    } });
+    assert.ok(let_go && !spoken.some((s) => s.line === 'quiet') && spoken.some((s) => s.line === 'kind'), `${wait}s until the tap`);
   }
 });
 

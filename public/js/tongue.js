@@ -40,7 +40,7 @@ const sentences = (t) => t.match(/[^.!?।]+[.!?।]+\s*/g) || [t];
 export const yours = (note) => sentences(note).at(-1).trim();
 export const theirs = (note) => sentences(note).slice(0, -1).join('').trim();
 
-const fill = (text, numbers) => text.replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
+const fill = (text, numbers) => String(text ?? '').replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
 /** The language of the page, for the lang attribute and for dates. */
 export const pageLang = () => (TONGUES[state.tongue] ? tag(TONGUES[state.tongue].lang) : 'en-IN');
 /** The words for a place on the page in the chosen language, or nothing when that is English. numbers: { a, b, c } */

@@ -38,7 +38,7 @@ export function ask(open) {
       b.blur();
       if (!recorded) { tell(r.text, tag(who.lang), r.en); return; }
       state.said = { ...r, round: 1 };
-      state.talk.push({ you: r, keep: true });
+      state.talk.push({ you: r, keep: true, round: 1 });
       count('answered');
       bubble(r.text, tag(who.lang));
       state.director.answer({ line: r.id }, now());
@@ -151,7 +151,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
   const reply = (state.reply = { fallback: 'what', ready: false, writing: !heavy && (!doubtful || state.winded) });
   const { calls } = state; // of this flight, also when an answer comes after the next one has left
   const round = ROUND[d.question];
-  const talk = { you: { text: words, en, ...seen }, keep: false }; // on the stub only once somebody has read it with care
+  const talk = { you: { text: words, en, ...seen }, keep: false, round }; // on the stub only once somebody has read it with care
   state.talk.push(talk);
   if (state.talk.length === 1) count('answered');
   if (!seen) bubble(words, lang);
@@ -173,17 +173,16 @@ export async function tell(words, lang, en, seen, heavy = false) {
     // only plain, calm words are kept for the boarding pass and for the next flight
     if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { state.said = { text: words, en, round, ...seen }; talk.keep = true; }
     if (j.mood !== 'ok') {
-      progress('');
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());
       return;
     }
     // when nothing written tonight is good enough, a recorded line has to fit whatever you said. On the first question of the
-    // first flight that is an offer to breathe together, later a nod. Both are too light for heavy words
-    reply.fallback = j.gentle || heavy ? 'hm' : (j.feel?.distress ?? 0) >= 0.2 ? 'what' : round !== 2 && state.n === 1 ? 'honest' : 'hm';
+    // first flight that is an offer to breathe together, later a nod. Both are too light for heavy words, and then they only say that they are here
+    reply.fallback = j.gentle || heavy || (j.feel?.distress ?? 0) >= 0.2 ? 'here' : round !== 2 && state.n === 1 ? 'honest' : 'hm';
     d.soothed(j.feel?.soothing ?? 0, now());
     if (j.resting) calls.push({ what: 'So many people have flown today that the live voice is resting, so this answer was a recorded one', ms: 0 });
-    if (!j.answer) { reply.line = reply.fallback; progress(''); return; }
+    if (!j.answer) { reply.line = reply.fallback; return; } // the small print stays until they speak. If it went at once, it would look like something had broken
     progress(theirs('picked', { a: j.by }) || `Prism and Clef picked the one by ${j.by}. Now for ${state.tonight.they === 'he' ? 'his' : 'her'} voice`);
     const t1 = performance.now();
     if (j.later) perform(j.later, 'later').then((l) => {
@@ -210,6 +209,9 @@ export function pickPhoto() {
   $('photo').click();
 }
 
+const UNHEARD = 'That did not get through. Say it, or type it';
+const oh = (key, english) => Object.assign(new Error(english), { key }); // something to say on the card, in the language of the page
+
 /** A photo instead of words. It is a drawing at once, Gemma says what is in it, and then it is an answer like any other. */
 export async function showPhoto(file) {
   const d = state.director;
@@ -219,7 +221,7 @@ export async function showPhoto(file) {
   try {
     b.disabled = true;
     state.cabin.revive(); // a camera takes the sound away on some phones
-    const { photo, print, small } = await develop(file).catch(() => { throw new Error('That one would not open. Try another photo'); });
+    const { photo, print, small } = await develop(file).catch(() => { throw oh('photo_again', 'That one would not open. Try another photo'); });
     if (gone()) return;
     holdUp(print);
     say(b.querySelector('b'), 'One moment');
@@ -229,16 +231,16 @@ export async function showPhoto(file) {
     const j = await r.json();
     if (j.mood === 'distress') return stopEverything();
     if (gone()) return;
-    if (!r.ok) throw new Error(r.status === 429 ? j.error : 'That did not get through. Say it, or type it');
+    if (!r.ok) throw oh('failed', r.status === 429 ? j.error : UNHEARD);
     state.calls.push({ what: 'Gemma 4 looked at your photo', ms: performance.now() - t0, note: j.text ? { saw: j.seen } : null });
-    if (j.mood === 'unclear') throw new Error('Too dark in here to make that out. Try another photo');
+    if (j.mood === 'unclear') throw oh('photo_again', 'Too dark in here to make that out. Try another photo');
     if (j.mood) { lower(); d.answer((state.reply = { line: 'what' }), now()); return; } // some things nobody has to look at
     if (j.gentle) state.care = true;
     if (j.title) $('print').lastElementChild.textContent = j.title; // now you know what they are looking at
     await tell(j.text, 'en', '', { print, small, title: j.title }, Boolean(j.gentle));
   } catch (e) {
     lower();
-    if (!gone()) sorry(e instanceof TypeError ? 'That did not get through. Say it, or type it' : e.message);
+    if (!gone()) sorry(e.key || 'failed', e.key ? e.message : UNHEARD);
   } finally {
     clearInterval(state.picking);
     b.disabled = false;
@@ -246,7 +248,7 @@ export async function showPhoto(file) {
   }
 }
 
-/** On a later flight, ask for one line about what you said last time. It has about a minute to arrive. */
+/** On a later flight, ask for one line about what you said last time. If you told them two things, the server picks the one that was still ahead of you. It has about a minute to arrive. */
 export async function recall(d, f) {
   const last = pastWith(f.id).filter((x) => x.said).at(-1);
   const said = last?.said;
@@ -255,7 +257,7 @@ export async function recall(d, f) {
   const { calls } = state;
   d.recalling = true;
   try {
-    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said, ...(last.winded && { worked: true }), again: [last.n, last.round, ...howLongAgo(last.at)] });
+    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said: said.slice(0, 240), ...(last.also && { also: [last.also[0].slice(0, 240), last.also[1]] }), ...(last.winded && { worked: true }), again: [last.n, last.round, ...howLongAgo(last.at)] });
     const j = await r.json();
     if (d !== state.director) return;
     if (j.mood === 'distress') { forget(said); return stopEverything(); }

@@ -6,7 +6,7 @@ import { readLog, tonight } from './log.js';
 import { ALL, arc, arcWords, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { dress, fetchWords, nameOf, pageLang, put, speak, tag, usual, theirs, word, words, yours } from './tongue.js';
-import { $, cap, state } from './state.js';
+import { $, cap, state, still } from './state.js';
 
 /** Your flights with somebody. Three breaths at the gate are not a flight. */
 export const pastWith = (id) => readLog().filter((f) => f.who === id && !f.short);
@@ -85,11 +85,14 @@ export function flightTime() {
 /** The language somebody speaks tonight: the one you have picked for everybody, or their own. */
 const spoken = (id) => state.tongue || Object.keys(TONGUES).find((code) => TONGUES[code].lang === CAST[id].lang);
 
+/** The one you are about to hear, then the ones of your phone, then the rest. On a phone they lie on one line, and not all of it is on the screen. */
+const inOrder = (first) => [...new Set([usual() || spoken(first), ...(navigator.languages || []).map((l) => l.slice(0, 2).toLowerCase()), 'hi', 'en', 'ta', 'te', 'kn', 'ml', 'mr', 'bn', 'gu', 'pa', 'or'])].filter((code) => Object.hasOwn(TONGUES, code));
+
 /** Every language in its own letters, and the first ticket of the day. A language that does not arrive leaves everything as it was. */
 export async function tonguePicker(first, n) {
   const list = $('s-tongue');
-  const { en, ...indian } = TONGUES;
-  for (const [code, t] of Object.entries({ ...indian, en })) {
+  for (const code of inOrder(first)) {
+    const t = TONGUES[code];
     const label = document.createElement('label');
     label.innerHTML = '<input type="radio" name="tongue"><span></span>';
     const [input, span] = label.children;
@@ -118,7 +121,9 @@ export async function tonguePicker(first, n) {
   choose(first, n, !usually); // at once, so that nobody looks at an empty ticket. The voices wait until we know in which language
   if (usually) await change(usually, false);
   else packButton();
+  settled = true;
 }
+let settled = false; // the row of languages only slides when somebody can see why
 
 /** Right under the button, because nobody should be surprised by it: what you are going to hear. */
 const speaks = (f) => `Sound on. ${cap(f.they)} speaks ${f.langName} in a Sarvam AI voice${f.lang === 'en-IN' ? '' : ', with English on screen'}. Or pick another:`;
@@ -159,8 +164,13 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   const f = (state.tonight = flight(id, n, state.tongue));
   state.nerves = f.fear / 100; // how they look while you read the ticket
   document.querySelector(`#cast input[value="${id}"]`).checked = true;
-  document.querySelector(`#s-tongue input[value="${spoken(id)}"]`).checked = true;
+  const mine = document.querySelector(`#s-tongue input[value="${spoken(id)}"]`);
+  mine.checked = true;
+  const [line, one] = [$('s-tongue').parentElement, mine.parentElement];
+  line.scrollTo({ left: one.offsetLeft - (line.clientWidth - one.offsetWidth) / 2, behavior: still || !settled ? 'auto' : 'smooth' });
   word($('t-speaks'), 'speaks', speaks(f));
+  const [, what, pick] = $('t-speaks').textContent.match(/^([^.!?।]+[.!?।][^.!?।]+[.!?।])\s*(.*)$/) || [];
+  if (pick) $('t-speaks').replaceChildren(`${what} `, Object.assign(document.createElement('span'), { className: 'pick', textContent: pick })); // where the languages are above it, that part would point to nothing
   $('t-from').textContent = f.from[0];
   $('t-to').textContent = f.to[0];
   $('t-route').textContent = `${f.from[1]} to ${f.to[1]}`;

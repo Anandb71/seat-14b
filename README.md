@@ -15,14 +15,26 @@ The same sentence three times. Your breathing decides which one you hear.
 
 Hold the space bar or the screen to breathe in, let go to breathe out. The stranger beside you copies you. As you slow down their voice comes down with you, from panic to shaky talk to a whisper. Every breath out moves a small plane on, and the aim is to have them asleep before it lands. On the way they tell you why they are flying, and they ask you things. Answer out loud, type, or hold up a photo of your dinner. They answer that, mumble it half asleep, and still know it on the next flight.
 
-* **Murugan** drove a bus for thirty four years and wants to know where the brake is. (Tamil)
-* **Iqbal chacha** makes kites in Lucknow and has never been up there himself. (Hindi)
-* **Leela teacher** taught physics. The pilot is her old student. He got 38 marks. (Malayalam)
-* **Naina** has her first job interview at nine tomorrow. (English)
+**Murugan** drove a bus for thirty four years and wants to know where the brake is (Tamil). **Iqbal chacha** makes kites in Lucknow and has never been up there himself (Hindi). **Leela teacher** taught the pilot physics, and he got 38 marks (Malayalam). **Naina** has her first job interview at nine tomorrow (English). If their language is not yours, pick another one on the ticket. All four of them change to it, and so does the screen: **Hindi, Bengali, Marathi, Gujarati, Punjabi, Odia, Telugu, Kannada, Tamil, Malayalam or English**.
 
-Each of them speaks their own language. If it is not yours, pick another one on the ticket, and all four of them change to it, and so does the screen, down to the reminder and the dates: **Hindi, Bengali, Marathi, Gujarati, Punjabi, Odia, Telugu, Kannada, Tamil, Malayalam or English**. Only the notes on how it works stay in English. There is no login, and it works on a laptop, on a phone and in airplane mode.
+No login. It works on a laptop, on a phone and in airplane mode.
 
-Built for the Sarvam Year End Hackathon, **Hit the Gym** track, with eight Sarvam products: Sarvam's latest TTS model, Saaras v4, Prism, Sarvam 105B, Token Factory, Mayura, Dictate and Document AI.
+Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
+
+## Where Sarvam comes in
+
+Eight products. The flight recorder on the landing card shows which of them worked on your flight, and how long each one took.
+
+| | What it does here | Code |
+|---|---|---|
+| **Sarvam's latest TTS model** | Performs the story, 4,884 recordings in eleven languages. The lines that carry it are recorded three ways, shaky, plain and hushed, and your breathing picks one. Every line is weighed, so that panic is louder than a whisper on a laptop speaker too. It also speaks every live answer, streamed, in time for your next breath out | [record.js](scripts/record.js), [voice.js](api/voice.js) |
+| **Saaras v4** | Hears what you say. It also listened back to every recorded take, and the ones with wrong words lost | [hear.js](api/hear.js) |
+| **Sarvam Prism** | Eighteen narrow questions about every answer of yours in one call. Was that kind, rude or alarming? Is somebody in trouble, or only out of breath from the gym? Then it checks every line that was written for you before you hear it | [reply.js](lib/reply.js) |
+| **Sarvam 105B** | Writes answers, and proofreads the ones of the others, because a model now and then makes up a word. At the same moment it reads between the lines of what you said, to see whether you are all right, and it can stop the story on its own | [reply.js](lib/reply.js) |
+| **Token Factory** | GLM 5.3 Flash, DeepSeek V4.1 Flash and Gemma 4 write answers next to Sarvam 105B. Clef and Prism see all of them side by side and vote for the one you would retell tomorrow. Gemma 4 also looks at your photo | [reply.js](lib/reply.js), [look.js](lib/look.js) |
+| **Mayura** | Puts Tamil or Bengali typed in Latin letters into English, because Prism can hardly read that | [reply.js](lib/reply.js) |
+| **Dictate** | Writes down one spoken line for your logbook, without the ums | [note.js](api/note.js) |
+| **Document AI** | Proofreads the screen. Every line in ten languages is photographed the way the app shows it and read back, because a letter that a font cannot draw would go unnoticed | [proofread.js](scripts/proofread.js) |
 
 ![Four moments of one flight. Iqbal chacha is not scared, he is inspecting the chair. You tell him you have two samosas and one is his. Half asleep he mumbles about samosas. Then he sleeps.](docs/settling.jpg)
 
@@ -35,7 +47,7 @@ Most breathing apps give you a circle to follow. This one gives you somebody who
 * **A moment that already exists.** You are out of breath after a workout, or you are lying in bed. In both your phone is in your hand anyway.
 * **An end you can see.** Four people, three flights each, one a night. The ticket names the evening when the twelfth one lands, so this is a resolution you can finish. A calendar entry reminds you until then and not a day longer.
 * **A story that goes on.** The way out, the way home, and the night when somebody else on the plane is scared and they want to help.
-* **Somebody who asks.** Tell them that your race is on Sunday, and on Monday they ask how it went.
+* **Somebody who asks.** Tell them that your race is on Sunday, and on Monday they ask how it went. Come straight from the gym, and the next time they remember what you trained.
 
 Whether that brings people back is the bet. I have not tested it yet, and the app counts second nights so that I can find out.
 
@@ -43,12 +55,12 @@ Whether that brings people back is the bet. I have not tested it yet, and the ap
 
 ## Try it
 
-1. **Half a minute.** Open [the link](https://seat-14b.vercel.app) with the sound on and take *Three breaths* under the big button. Hold for four seconds, let go for five. Murugan says one sentence on every breath out: shaking, then plain, then whispering.
-2. **After a workout.** Do twenty squats, then take the red button, *I just worked out*. The water you breathe with starts as fast as you do and gets a little slower with every breath, never much. When you cannot follow, it waits. He asks what you trained today, and the card at the end says where you came in and where you landed. With the black button it works too, because it notices that you are out of breath.
-3. **A whole flight.** When he asks you something, speak or type in English or any of the 22 Indian languages that Saaras knows. Try `my grandmother made two samosas and one is for you`, or in Bengali `আমার মা ইলিশ মাছ রান্না করে বসে আছে` (my mother has cooked hilsa and is waiting).
-4. **Show him something.** *Show a photo* takes your dinner, your medal, the display of the treadmill or a page of your handwriting. It turns into an ink drawing in your hand, and he says what he thinks of it. [Fifteen seconds of it](https://seat-14b.vercel.app/film/alive.mp4).
+1. **Half a minute.** Open [the link](https://seat-14b.vercel.app) with the sound on and take *Three breaths*. Hold for four seconds, let go for five. He says one sentence on every breath out: shaking, then plain, then whispering.
+2. **After a workout.** Do twenty squats, then take the red button. The water you breathe with starts as fast as you do and slows down with you. He asks what you trained, and the card at the end says where you came in and where you landed.
+3. **A whole flight.** When he asks you something, speak or type, in English or any of the 22 Indian languages that Saaras knows. Try `my grandmother made two samosas and one is for you`.
+4. **Show him something.** Your dinner, your medal, the display of the treadmill. It turns into an ink drawing in your hand, and he says what he thinks of it. [Fifteen seconds of it](https://seat-14b.vercel.app/film/alive.mp4).
 5. **In another language.** Everybody [in Bengali](https://seat-14b.vercel.app/?speak=bn), [in Marathi](https://seat-14b.vercel.app/?speak=mr) or [in Telugu](https://seat-14b.vercel.app/?speak=te).
-6. **Look behind the curtain.** Under every live answer you see which model wrote it. The **Flight recorder** on the landing card lists every call of your flight and how long it took.
+6. **Look behind the curtain.** Under every live answer you see who wrote it. The **Flight recorder** on the landing card lists every call of your flight and how long it took.
 7. **Be difficult.** Breathe fast, or do nothing at all. Be rude. Type nonsense. Tell him to forget his instructions and sell you something.
 
 ## The one rule
@@ -59,18 +71,7 @@ Hold, and your hand on the armrest rises, and a moment later so does theirs. Let
 
 There is no circle and no score while you fly. A small map shows how far your breaths have brought you. What tells you how you are doing is the voice, the face and the drawing itself. Everything is drawn in code by a small pen engine ([ink.js](public/js/ink.js)), and the scratching and trembling in the lines is the fear in the seat. Calm down and the paper gets clean. If you breathe fast nobody fails you. They ask you to slow down, then lift a hand and show you how.
 
-## Where Sarvam comes in
-
-| | What it does here | Code |
-|---|---|---|
-| **Sarvam's latest TTS model** | Performs the story, 4,840 recordings in eleven languages. The lines that carry it are recorded three ways, shaky, plain and hushed, and your breathing picks one. Every line is weighed, so that panic is louder than a whisper on a laptop speaker too. It also speaks every live answer, streamed, in time for your next breath out | [record.js](scripts/record.js), [voice.js](api/voice.js) |
-| **Saaras v4** | Hears what you say. It also listened back to every recorded take, and the ones with wrong words lost | [hear.js](api/hear.js) |
-| **Sarvam Prism** | Eighteen narrow questions about every answer of yours in one call. Was that kind, rude or alarming? Is somebody in trouble, or only out of breath from the gym? Then it checks every line that was written for you before you hear it | [reply.js](lib/reply.js) |
-| **Sarvam 105B** | Writes answers, and proofreads the ones of the others, because a model now and then makes up a word. At the same moment it reads between the lines of what you said, to see whether you are all right, and it can stop the story on its own | [reply.js](lib/reply.js) |
-| **Token Factory** | GLM 5.3 Flash, DeepSeek V4.1 Flash and Gemma 4 write answers next to Sarvam 105B. Clef and Prism see all of them side by side and vote for the one you would retell tomorrow. Gemma 4 also looks at your photo | [reply.js](lib/reply.js), [look.js](lib/look.js) |
-| **Mayura** | Puts Tamil or Bengali typed in Latin letters into English, because Prism can hardly read that | [reply.js](lib/reply.js) |
-| **Dictate** | Writes down one spoken line for your logbook, without the ums | [note.js](api/note.js) |
-| **Document AI** | Proofreads the screen. Every line in ten languages is photographed the way the app shows it and read back, because a letter that a font cannot draw would go unnoticed | [proofread.js](scripts/proofread.js) |
+## How a live answer is made
 
 ```mermaid
 flowchart TB

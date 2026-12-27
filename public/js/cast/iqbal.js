@@ -29,6 +29,7 @@ export default {
     rude: { feel: 'relief', text: 'मेरी बेगम भी यही कहती हैं।', en: 'My wife says the same.' },
     alarm: { feel: 'fear', text: 'तौबा तौबा! यहाँ ऐसी बात मत कीजिए!', en: 'Tauba tauba! Please do not talk like that up here!' },
     what: { feel: 'unsure', text: 'जी, क्या फ़रमाया? इंजन की आवाज़ बहुत है।', en: 'Pardon, what did you say? The engine is very loud.' },
+    here: { feel: 'warm', text: 'मैं यहीं हूँ। आपके पास।', en: 'I am right here. Beside you.' },
     ran: { feel: 'unsure', text: 'अरे, दम फूल गया... कटी पतंग के पीछे?', en: 'Arre, all out of breath... after a cut kite?' },
     slow: { feel: 'shaky', text: 'मेरा भी... बैठे बैठे। चलिए, धीरे करते हैं।', en: 'Me too... just from sitting. Come, let us slow down.' },
     did: { feel: 'unsure', text: 'आज क्या किया आपने? दौड़ लगाई, या कसरत की?', en: 'What did you do today? A run, or exercises?' }, // after a workout they ask this instead of their first question

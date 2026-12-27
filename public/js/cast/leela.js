@@ -29,6 +29,7 @@ export default {
     rude: { feel: 'relief', text: 'ബാക്ക് ബെഞ്ചിലായിരുന്നു അല്ലേ?', en: 'You sat on the last bench, did you not?' },
     alarm: { feel: 'fear', text: 'അയ്യോ, അത് മാത്രം പറയല്ലേ!', en: 'Ayyo, say anything but that!' },
     what: { feel: 'unsure', text: 'എന്താ? എൻജിന്റെ ശബ്ദം കൂടുതലാ.', en: 'What? The engine is too loud.' },
+    here: { feel: 'warm', text: 'ഞാനിവിടെത്തന്നെയുണ്ട്. എങ്ങോട്ടും പോണില്ല.', en: 'I am right here. I am not going anywhere.' },
     ran: { feel: 'unsure', text: 'കിതയ്ക്കുന്നുണ്ടല്ലോ. ബെല്ലടിച്ചിട്ടാണോ ഓടി വന്നത്?', en: 'You are panting. Did you come running after the bell?' },
     slow: { feel: 'shaky', text: 'എനിക്കും കിതപ്പുണ്ട്... വെറുതെ ഇരുന്നിട്ട്. നമുക്ക് പതുക്കെയാക്കാം.', en: 'I am panting too... just from sitting. Let us slow down.' },
     did: { feel: 'unsure', text: 'ഇന്ന് എന്തായിരുന്നു? ഓട്ടമോ, അതോ ജിമ്മോ?', en: 'What was it today? Running, or the gym?' }, // after a workout they ask this instead of their first question
