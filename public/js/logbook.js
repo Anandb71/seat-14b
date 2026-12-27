@@ -1,6 +1,6 @@
 // The logbook: every flight you have taken, with the line you left for yourself.
 import { CAST, FLIGHTS, flight } from './cast.js';
-import { clearLog, count, km, minutes, nights, paceWords, readLog } from './log.js';
+import { clearLog, count, km, minutes, nights, paces, paceWords, readLog } from './log.js';
 import { FELT } from './felt.js';
 import { nightsBlock } from './nights.js';
 import { polaroid } from './print.js';
@@ -25,7 +25,7 @@ function row(f) {
     el('div', { className: 'what' }, el('p', { textContent: `${known ? nameOf(f.who) : 'Somebody'}, ${ours ? words('three') : 'only a few breaths'}` }), mood ? el('small', { textContent: mood }) : null),
   );
   const facts = ours
-    ? [`${km(f.seconds)} km`, pace && !f.alone && !f.listened && [...new Set([f.start, f.end].map(Math.round))].join(' → '), mood]
+    ? [`${km(f.seconds)} km`, pace && !f.alone && !f.listened && [...new Set(paces(f.start, f.end))].join(' → '), mood]
     : [`${km(f.seconds)} km`, f.alone ? 'you only watched' : f.listened ? 'listened' : pace && `pace ${pace}`, f.belly && 'phone on your belly', f.winded && 'after a workout', mood];
   return el('li', {},
     el('div', { className: 'when' }, el('b', { textContent: day(f.at) }), el('span', { textContent: t ? `${t.from[0]} to ${t.to[0]}` : '' })),
@@ -39,7 +39,8 @@ function row(f) {
 }
 
 function sum(log) {
-  if (words('log')) return `${words('flown')}: ${nights(log)}. ${words('minutes', { a: minutes(log) })}.`;
+  const m = minutes(log);
+  if (words('log')) return `${words(m === 1 && words('minute') ? 'minute' : 'minutes', { a: m })}, ${words('flown')}: ${nights(log)}`;
   const marked = log.filter((f) => FELT[f.felt]);
   const looser = marked.filter((f) => FELT[f.felt].looser).length;
   return `${count(nights(log), 'night', 'nights')}, ${count(minutes(log), 'minute', 'minutes')} of breathing.${marked.length ? ` You felt calmer after ${looser} of the ${marked.length} you marked.` : ''}`;

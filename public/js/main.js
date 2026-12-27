@@ -86,6 +86,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   later(() => cabin.bump(0.7), 700);
   view.flash = still ? 0 : 1;
   d.begin(now());
+  if (state.begun && !wet()) hint('how'); // the bar shows you when to let go, also when nobody has to explain it again
   if (!state.short) recall(d, f);
   $('b-hold').hidden = !feel;
   if (f.dubbed) count('dubbed');
@@ -221,10 +222,10 @@ function hint(kind) {
   if (kind === 'how' && state.short) teach(how, `${hold} and breathe in ${full}, then <b>let go</b>. <br>Three slow ones. Listen to what they do to ${they === 'he' ? 'his' : 'her'} voice.`);
   else if (kind === 'how' && state.winded) teach(`${touch ? 'worked_touch' : 'worked_space'}${copies}`, `${hold} to breathe in, <b>let go</b> to breathe out. <br>The ${water ? 'water' : 'bar'} starts fast and slows down with you.${water ? '' : ` ${cap(they)} copies you.`}`);
   else if (kind === 'how') teach(how, `${hold} and breathe in ${full}. <br><b>Let go</b> and breathe out until it is empty.${water ? '' : ` ${cap(they)} copies you.`}`);
-  if (kind === 'pulse' && !state.feel) { h.classList.remove('small'); h.classList.add('pulse'); h.hidden = false; }
+  if (kind === 'pulse' && !state.feel) { if (h.hidden) hint('how'); h.classList.remove('small'); h.classList.add('pulse'); h.hidden = false; }
   if (kind === 'awake') put(words('awake') || `Only resting. Go down with ${they === 'he' ? 'his' : 'her'} hand and ${they} may still fall asleep. We land when five minutes are up.`, { tide: !water, gone: 16000 });
   if (kind === 'known') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, known); }
-  if (kind === 'keep') teach(touch ? 'keep_touch' : 'how_space', `<b>Keep ${touch ? 'your thumb' : 'the space bar'} down.</b> The ${water ? 'water' : 'bar'} only rises while you hold. <br>When it ${water ? 'reaches the line' : 'is full'}, <b>let go</b>.`);
+  if (kind === 'keep') teach(touch ? 'keep_touch' : 'how_space', `<b>Keep ${touch ? 'your thumb' : 'the space bar'} down.</b> The ${water ? 'water only rises' : 'bar only fills'} while you hold. <br>When it ${water ? 'reaches the line' : 'is full'}, <b>let go</b>.`);
   if (kind === 'follow') put(both('follow', `A little slower. Breathe with ${they === 'he' ? 'his' : 'her'} hand: up is in, down is out.`), { tide: !water, gone: 15000 });
   if (kind === 'listen') put(state.feel ? 'I lost your breath for a moment. Just listen until I find it again.' : both('listen', 'Just listen, and breathe along with the hands.'), { gone: 6000 });
   if (kind === 'belly') put(both('lying', 'Lie down, or lean back. In a moment the crew will tell you where to put the phone.'), { gone: 12000 });
@@ -387,9 +388,9 @@ const toGate = (n = state.n, line = null) => {
 /** Whoever leaves in the middle reads on the ticket what their breaths have done so far. */
 function soFar() {
   const d = state.director, breaths = d?.breath.cycles.length;
-  if (state.screen !== 'flight' || !(breaths > 2) || d.short || d.auto || d.fear > state.tonight.fear - 5) return null;
+  if (state.screen !== 'flight' || !(breaths > 2) || d.short || d.auto || d.fear > d.history[0].fear - 5) return null;
   const he = state.tonight.they === 'he';
-  const [from, to] = [state.tonight.fear, Math.round(d.fear)];
+  const [from, to] = [d.history[0].fear, d.fear].map(Math.round);
   return [`In ${breaths} breaths ${he ? 'his' : 'her'} fear went from ${from} to ${to}. ${cap(state.tonight.they)} is ${/asleep/.test(d.stage) ? 'asleep now' : 'still awake'}.`, { a: breaths, b: from, c: to }];
 }
 $('b-leave').onclick = () => toGate(state.n, soFar());

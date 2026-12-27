@@ -100,6 +100,7 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
     const question = askedBy(who, n, asks);
     // that you are all right is known by now. When Prism has no time to read the new lines, a recorded one answers, and nobody says "What did you say?"
     const pick = (lines) => best(who, lines, clear, question, before, j.english, dub).catch((e) => { console.error('picking', e.detail || e.message); return { late: true }; });
+    if (busy()) out.crowded = true; // then nobody votes, and nobody looks for wrong words
     const top = await pick(kept);
     // neither of them any good? Then there is time for one more round, they are still saying "hmm"
     const enough = top.answer || top.refused || top.honest || top.late || busy();

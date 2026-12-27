@@ -326,13 +326,13 @@ export class Director {
     this.outs++;
     const quiet = this.queue.find((q) => q.clip === 'quiet');
     if (quiet && !this.reply) { quiet.at = t + 0.3; return; } // you have breathed in before they could say it, so this breath out is for that
-    if (this.talking(t)) return; // still finishing the last sentence, so this breath out is quiet
+    if (this.talking(t) || this.askAt) return; // still finishing the last sentence, or the question is just about to open, so this breath out is quiet
     if (this.warm() && (this.queue.length || (t - this.saidAt < UNHURRIED && !(this.breath.cycles.at(-1)?.total > 5)))) return; // the breaths are quick, the story is not
     if (this.quick >= 2 && !this.open && this.slowDown(t)) return;
     const { noticed } = this;
     if (noticed) { // it is about this moment. Whoever has answered after all gets the answer
       this.noticed = null;
-      if (!this.reply && !this.quick) { this.saw = noticed; this.queue.push({ at: t + 0.3, clip: 'live', live: noticed }); return; }
+      if (!this.reply && !this.quick && this.round === 1 && this.withYou()) { this.saw = noticed; this.queue.push({ at: t + 0.3, clip: 'live', live: noticed }); return; }
     }
     if (this.plan[this.step] === 'memory' && this.recalling && !this.memory && this.plan[this.step + 1] !== 'ask2' && this.waited++ < 2) { // it is still on its way, so tell another bit first
       const [m, next] = this.plan.slice(this.step, this.step + 2);
@@ -360,9 +360,11 @@ export class Director {
       beat = this.plan[++this.step]; // nothing to say this time, so the story simply goes on
     }
     if (this.jolts.has(beat)) { this.jolt(beat, t); beat = this.plan[this.step]; if (!beat) return; } // there was no whole breath before this one. But nobody says "again!" when nothing has happened
+    if (this.open && this.busy(t) && /^(ask2?|did|memory)$/.test(beat)) return; // you are still busy with the last question
     this.step++;
     const asks = /^(ask2?|did)$/.test(beat) || (beat === 'memory' && Boolean(this.memory) && this.wonders());
     if (asks) {
+      this.close(); // the last question goes before the next one is asked, and its countdown with it
       if (this.turns++) { this.first = this.reply; this.reply = null; this.round = 2; }
       this.question = beat;
     }
@@ -478,7 +480,7 @@ export class Director {
     this.close();
     if (t - this.breath.since > 9) this.breath.forget(); else this.breath.answer();
     this.quietSince = t;
-    this.queue = this.queue.filter((q) => q.clip !== 'quiet');
+    this.queue = this.queue.filter((q) => q.clip !== 'quiet' && !(q.live && q.live === this.saw)); // you did say something, so nobody remarks on your silence
     if (!/^answer/.test(this.plan[this.step])) this.plan.splice(this.step, 0, 'answer'); // they had stopped waiting, and here you are after all
     if (reply.line) this.feel(-8, t);
     else if (!this.talking(t) && !(this.lastClip === 'hm' && t - this.saidAt < 5)) this.speak('hm', t); // once is enough

@@ -2,7 +2,7 @@
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { calmAfter, comparable, paceWords, readLog, tonight, workout } from './log.js';
+import { calmAfter, comparable, paces, readLog, tonight, workout } from './log.js';
 import { ALL, arc, arcWords, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { dress, fetchWords, nameOf, news, pageLang, pair, phone, put, speak, tag, usual, theirs, word, words, yours } from './tongue.js';
@@ -116,9 +116,10 @@ export async function tonguePicker(first, n) {
   // The page comes in the language you tap. Only their own one is no dub: on an English phone that first brings everybody back into their own
   // language with the page in English, and a second tap puts the page into it as well
   list.onclick = ({ target: { value } }) => {
-    if (!value || value === state.tongue) return;
+    const [asked] = wish; // the last one, also while its words are still on their way
+    if (!value || value === asked) return;
     const own = TONGUES[value].lang === CAST[state.who].lang;
-    change(own && state.tongue && !phone() ? '' : value, true);
+    change(own && asked && !phone() ? '' : value, true);
   };
   document.addEventListener('screen', () => { if (state.screen === 'ticket' && wish[0] !== state.tongue) change(...wish); }); // it came while they were in the air
   const usually = usual();
@@ -134,7 +135,7 @@ let settled = false; // the row of languages only slides when somebody can see w
 const speaks = (f) => `Sound on. ${cap(f.they)} speaks ${f.langName} in a Sarvam AI voice${f.lang === 'en-IN' ? '' : ', with English on screen'}. Or pick another:`;
 
 /** What nobody expects from a breathing exercise. [theirs, english] */
-export const knows = ({ they }) => [words(`knows_${they}`), `${cap(they)} asks you something, and tomorrow ${they} still knows what you said.`];
+export const knows = ({ id, they }) => [words(`${id}.knows`) || words(`knows_${they}`), `${cap(they)} asks you something, and tomorrow ${they} still knows what you said.`];
 
 /** The small line further down: what this is for the first time, and where the twelve nights end every time after. */
 function welcome() {
@@ -156,11 +157,11 @@ function lastTime(f) {
     return then ? [words('last_time', { a: words(`${f.id}.${then.asleep ? 'asleep' : 'resting'}`) }), `Last time ${f.name} ${then.asleep ? 'fell asleep' : 'only pretended to sleep'}.`] : null;
   }
   const what = last.winded ? workout(last) : '';
-  const calm = calmAfter(last.beats);
-  const [a, b] = [last.start, last.end].map(Math.round);
+  const calm = Math.round(last.end) < 12 && calmAfter(last.beats);
+  const [a, b] = paces(last.start, last.end);
   return [
     words('last_pace') && [words('last_pace', { a: what ? `${what}, ${a}` : a, b }), calm && words('under', { a: calm }), words('today')].filter(Boolean).join(' '),
-    `Last time${what ? `: ${what}. You` : ' you'} ${a === b ? `kept a steady ${b} breaths a minute` : `came down from ${a} breaths a minute to ${b}`}${calm ? `, and after ${calm} seconds you were below twelve` : ''}. And today?`,
+    `Last time${what ? `: ${what}. You` : ' you'} ${a === b ? `kept a steady ${b} breaths a minute` : `${a > b ? 'came down' : 'went'} from ${a} breaths a minute to ${b}`}${calm ? `, and after ${calm} seconds you were below twelve` : ''}. And today?`,
   ];
 }
 

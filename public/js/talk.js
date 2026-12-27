@@ -224,7 +224,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
 }
 
 /** Who picked the line, for the flight recorder. In English nobody has to look for words that do not exist. */
-const picked = (j) => ({ what: `Prism read them before anybody heard one${/^en/.test(state.tonight.lang) || !(j.tries > 1) ? '' : ', DeepSeek and Sarvam 105B looked for wrong words'}, and together with Clef it picked ${j.by ? `the one by ${j.by}` : 'none of them'}`, ms: j.ms.checked, note: { picked: j.answer?.text, en: j.answer?.en } });
+const picked = (j) => ({ what: `Prism read them before anybody heard one${j.crowded ? '. It was crowded, so nobody else voted, and it' : `${/^en/.test(state.tonight.lang) || !(j.tries > 1) ? '' : ', DeepSeek and Sarvam 105B looked for wrong words'}, and together with Clef it`} picked ${j.by ? `the one by ${j.by}` : 'none of them'}`, ms: j.ms.checked, note: { picked: j.answer?.text, en: j.answer?.en } });
 
 /**
  * You said nothing, and that is fine. But they have watched how you breathe. How many seconds a breath of yours took at first
@@ -233,20 +233,20 @@ const picked = (j) => ({ what: `Prism read them before anybody heard one${/^en/.
 export async function notice(d) {
   const mine = d.breath.cycles.filter((c) => c.byHand && !c.answered && c.total < 15);
   const [first, last] = [mine[0], mine.at(-1)];
-  if (mine.length < 2 || state.feel || !d.talks || !d.withYou() || last.kind === 'rushed' || (!d.winded && last.total < 4.5)) return; // what the phone feels on your belly never leaves the page
+  if (mine.length < 2 || state.feel || d.tried || !d.talks || !d.withYou() || last.kind === 'rushed' || (!d.winded && last.total < 4.5)) return; // what the phone feels on your belly never leaves the page
   const at = new Date();
   const { calls } = state;
   const t0 = performance.now();
   try {
     const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, breaths: [...[Math.min(first.total, last.total), last.total].map(Math.round), at.getHours(), at.getDay()], ...(d.worked && { worked: true }) });
     const j = await r.json();
-    if (d !== state.director || !j.answer || d.reply) return; // you have said something after all
+    if (d !== state.director || !j.answer || d.reply || state.care) return; // you have said something after all
     calls.push({ what: `You said nothing, so Sarvam 105B, GLM, DeepSeek and Gemma wrote ${j.tries > 1 ? `${j.tries} lines` : 'a line'} about how you breathe`, ms: j.ms.written }, picked(j));
     const t1 = performance.now();
     const line = { ...(await perform(j.answer, 'answer')), by: j.by };
     calls.push({ what: 'Sarvam text to speech performed that line', ms: performance.now() - t1 });
-    d.noticed = line; // for their next breath out
-    if (j.later) line.callback = await perform(j.later, 'later');
+    if (!state.care) d.noticed = line; // for their next breath out
+    if (j.later) perform(j.later, 'later').then((l) => { line.callback = l; }).catch(() => {}); // without it they mumble a recorded line
   } catch (e) { // then the story simply goes on
     if (d === state.director) calls.push({ what: 'No live line about your breathing this time', ms: performance.now() - t0, note: plainly(e) });
   }
@@ -326,7 +326,7 @@ export async function recall(d, f) {
   const { calls } = state;
   d.recalling = true;
   try {
-    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said: inShort(said, last.title), ...(last.also && { also: [inShort(last.also[0], last.title), last.also[1]] }), ...(last.asked && { asked: last.asked }), ...(last.winded && { worked: true }), again: [last.n, last.round, ...howLongAgo(last.at)] });
+    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said: inShort(said, last.title), ...(last.also && { also: [inShort(last.also[0], !said.startsWith('(') && last.title), last.also[1]] }), ...(last.asked && { asked: last.asked }), ...(last.winded && { worked: true }), again: [last.n, last.round, ...howLongAgo(last.at)] });
     const j = await r.json();
     if (d !== state.director) return;
     if (j.mood === 'distress') { forget(said); return stopEverything(); }
@@ -393,7 +393,7 @@ export function clearCabin() {
   state.director = null;
   $('caption').hidden = $('hint').hidden = $('mine').hidden = $('slept').hidden = true;
   lower();
-  Object.assign(view, { sleep: 0, dawn: 0, sign: true });
+  Object.assign(view, { sleep: 0, dawn: 0, sign: true, lids: 0, yawn: 0 });
 }
 
 // the same sentence for people who do not have the head for English right now. Whoever sits next to you picks the language
@@ -411,6 +411,7 @@ function hold(d) {
   lower();
   state.cabin.ctx.suspend();
   if (d.reply && !d.reply.line) d.reply.line = 'hm'; // if you fly on, they nod. Nobody makes a joke about it
+  d.noticed = null;
   if (!state.talk.at(-1)?.them) state.talk.pop();
   $('caption').hidden = $('hint').hidden = $('mine').hidden = $('slept').hidden = true;
 }

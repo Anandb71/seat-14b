@@ -52,15 +52,6 @@ const fill = (text, numbers) => String(text ?? '').replace(/\{(\w)\}/g, (_, k) =
 export const pageLang = () => (TONGUES[state.tongue] ? tag(TONGUES[state.tongue].lang) : 'en-IN');
 /** The words for a place on the page in the chosen language, or nothing when that is English. numbers: { a, b, c } */
 export const words = (key, numbers = {}) => fill(onPage(state.tongue, key), numbers);
-/** A time the way people say it: at eight thirty five at night, and not at 20:35. */
-export function clock(at, lang = pageLang()) {
-  if (lang === 'en-IN') return at.toLocaleTimeString(lang, { hour: 'numeric', minute: '2-digit' });
-  const form = new Intl.DateTimeFormat(`${lang}-u-nu-latn`, { hour: 'numeric', minute: '2-digit', hourCycle: 'h12', dayPeriod: 'long' });
-  const part = (d) => form.formatToParts(d).find((x) => x.type === 'dayPeriod')?.value;
-  const night = new Date(at);
-  if (at.getHours() > 19) night.setHours(22); // some of these say dusk until nine, and nobody does
-  return form.formatToParts(at).map((x) => (x.type === 'dayPeriod' ? part(night) : x.value)).join('');
-}
 /** Somebody's name, in the letters of the page. */
 export const nameOf = (id) => words(`${id}.name`) || CAST[id].name;
 

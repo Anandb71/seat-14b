@@ -75,10 +75,13 @@ export function tonight(log, now = Date.now()) {
   return nights([...log, { at: now }], now);
 }
 
+/** Your pace at first and by the end, in whole numbers. Less than half a breath apart is the same: the guide is 7.5 a minute, and nobody feels 7.49 turn into 7.51. */
+export const paces = (start, end) => { const b = Math.round(end); return [Math.abs(start - end) < 0.5 ? b : Math.round(start), b]; };
+
 /** Your pace in words. In whole numbers, because nobody knows a tenth of a breath from a thumb. */
 export function paceWords(start, end) {
   if (!Number.isFinite(start) || !Number.isFinite(end)) return '';
-  const [a, b] = [Math.round(start), Math.round(end)];
+  const [a, b] = paces(start, end);
   return a === b ? `a steady ${b}` : `${a} to ${b}`;
 }
 
@@ -105,7 +108,7 @@ export const comparable = (log, worked) => log.filter((f) => !f.short && !f.alon
 /** What you did before a flight, as you told them or as it stands under your photo, when it is short enough for a ticket. Anything else you said stays in the logbook. */
 export function workout(f) {
   const [said] = [[f.said, f.round], Array.isArray(f.also) ? f.also : []].find(([, round]) => round === 3) || [];
-  const all = typeof said !== 'string' ? '' : said.startsWith('(') ? f.title : said; // a photo comes in brackets, see PHOTO in look.js
+  const all = typeof said !== 'string' ? '' : !said.startsWith('(') ? said : said === f.said || !String(f.said).startsWith('(') ? f.title : ''; // a photo comes in brackets, see PHOTO in look.js
   if (typeof all !== 'string') return '';
   const what = [all, all.split(/[.।!?]\s/)[0]].find((x) => x.length < 37) || ''; // the whole of it, or its first sentence
   return what.trim().replace(/[.।!\s]+$/, '');
