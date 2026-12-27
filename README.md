@@ -37,7 +37,7 @@ The workout has an app, a plan and a playlist. The two minutes after it have not
 So this app is built around coming back:
 
 * **A moment that already exists.** You are out of breath after a workout, or you are lying in bed. In both your phone is in your hand anyway.
-* **Something to beat.** The ticket says after how many seconds you were below twelve breaths a minute last time, and asks "And today?". On the card the last flight lies as a dashed line behind the new one.
+* **Something to beat.** The ticket says after how many seconds you were below twelve breaths a minute last time, and asks "And today?". On the card the last flight lies as a dashed line behind the new one. The logbook has the seconds of every workout in a row, next to what you did and what you planned. It is a training diary that writes itself while you talk.
 * **Somebody who asks.** After a workout they want to know when the next one is, and the evening after that one they ask how it went. The gym is harder to skip when a man on a plane is going to ask. Here are [both evenings in 32 seconds](https://seat-14b.vercel.app/film/next.mp4). There is some evidence for it, too. A review of 13 randomised trials looked at people who planned when and where they would exercise. Put together, the trials showed no clear effect. The ones in which somebody came back to the plan, by phone, by text or in person, did [3].
 * **An end you can see.** Four people, three flights each, one a night. The ticket names the evening when the twelfth one lands, and a calendar entry reminds you until then and not a day longer. When you have told them about your next workout, the reminder says: Murugan will ask how it went.
 

@@ -1,6 +1,6 @@
 // The logbook: every flight you have taken, with the line you left for yourself.
 import { CAST, FLIGHTS, flight } from './cast.js';
-import { clearLog, count, km, minutes, nights, paces, paceWords, readLog } from './log.js';
+import { calmAfter, clearLog, count, km, minutes, nights, paces, paceWords, readLog } from './log.js';
 import { FELT } from './felt.js';
 import { nightsBlock } from './nights.js';
 import { polaroid } from './print.js';
@@ -14,19 +14,23 @@ const text = (x) => (typeof x === 'string' ? x : '');
 /** What you told them that evening. A photo has its picture next to it. */
 const told = (f) => [Array.isArray(f.also) ? f.also[0] : '', f.said].map(text).filter((x) => x && !x.startsWith('('));
 
+/** After how many seconds your breath was slow again, workout by workout. The same number that is on the card and on the ticket. */
+const recovery = (log) => log.filter((f) => f.winded).map((f) => calmAfter(f.beats)).filter(Boolean).slice(-7);
+
 function row(f) {
   const known = Object.hasOwn(CAST, f.who);
   const t = known ? flight(f.who, Math.min(FLIGHTS, Math.max(1, Math.trunc(f.n) || 1))) : null;
   const pace = paceWords(f.start, f.end);
   const ours = Boolean(words('log'));
+  const [calm] = recovery([f]);
   const mood = FELT[f.felt] && (ours ? words(`felt_${f.felt}`) : `you felt ${FELT[f.felt].word}`);
   if (f.short) return el('li', {},
     el('div', { className: 'when' }, el('b', { textContent: day(f.at) })),
     el('div', { className: 'what' }, el('p', { textContent: `${known ? nameOf(f.who) : 'Somebody'}, ${ours ? words('three') : 'only a few breaths'}` }), mood ? el('small', { textContent: mood }) : null),
   );
   const facts = ours
-    ? [`${km(f.seconds)} km`, pace && !f.alone && !f.listened && [...new Set(paces(f.start, f.end))].join(' → '), mood]
-    : [`${km(f.seconds)} km`, f.alone ? 'you only watched' : f.listened ? 'listened' : pace && `pace ${pace}`, f.belly && 'phone on your belly', f.winded && 'after a workout', mood];
+    ? [`${km(f.seconds)} km`, pace && !f.alone && !f.listened && [...new Set(paces(f.start, f.end))].join(' → '), calm && words('under', { a: calm }).replace(/[.।]\s*$/, ''), mood]
+    : [`${km(f.seconds)} km`, f.alone ? 'you only watched' : f.listened ? 'listened' : pace && `pace ${pace}`, f.belly && 'phone on your belly', f.winded && 'after a workout', calm && `below twelve after ${calm} seconds`, mood];
   return el('li', {},
     el('div', { className: 'when' }, el('b', { textContent: day(f.at) }), el('span', { textContent: t ? `${t.from[0]} to ${t.to[0]}` : '' })),
     el('div', { className: 'what' },
@@ -48,6 +52,7 @@ function sum(log) {
 
 export function openLogbook(dialog) {
   const log = readLog();
+  const soon = recovery(log);
   const wipe = say('button', 'tear', 'Tear up the logbook', { type: 'button', className: 'link' });
   wipe.onclick = () => {
     if (wipe.dataset.sure) { clearLog(); dialog.close(); dialog.dispatchEvent(new Event('wiped')); return; }
@@ -60,6 +65,7 @@ export function openLogbook(dialog) {
   inside.replaceChildren(
     say('h2', 'log', 'Your logbook', { className: 'hand' }),
     el('p', { textContent: log.length ? sum(log) : 'Nothing here yet. Your first flight will be the first line.' }),
+    soon.length > 1 ? el('p', { className: 'soon', textContent: words('under', { a: soon.join(', ') }) || `After a workout your breath was below twelve a minute after ${soon.slice(0, -1).join(', ')} and then ${soon.at(-1)} seconds.` }) : '',
     nightsBlock(log, undefined, { words, name: nameOf, lang: pageLang() }),
     log.length ? el('ol', { className: 'log' }, ...log.slice().reverse().map(row)) : '',
     el('p', { className: 'fine' }, fine, ' ', log.length ? wipe : ''),
