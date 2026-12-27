@@ -95,6 +95,7 @@ export class Cabin {
     this.brown = noiseBuffer(this.ctx, 6, true);
     this.level = new Uint8Array(256);
     this.fear = 1;
+    this.listening = false; // to you: a microphone is open
   }
 
   async wake() {
@@ -157,13 +158,13 @@ export class Cabin {
     air.start();
   }
 
-  /** Follow the fear: a calmer cabin is quieter and darker. */
+  /** Follow the fear: a calmer cabin is quieter and darker. And when you speak nobody wants to shout. */
   settle(fear) {
     this.fear = fear;
     if (!this.bed || this.over) return;
     const t = this.ctx.currentTime;
-    const duck = this.talking ? 0.42 : 1;
-    this.bed.gain.setTargetAtTime((0.2 + fear * 0.3) * duck, t, this.talking ? 0.08 : 0.5);
+    const duck = this.talking ? 0.42 : this.listening ? 0.25 : 1;
+    this.bed.gain.setTargetAtTime((0.2 + fear * 0.3) * duck, t, duck < 1 ? 0.08 : 0.5);
     this.humTone.frequency.setTargetAtTime(240 + fear * 330, t, 0.8);
   }
 

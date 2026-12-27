@@ -2,7 +2,7 @@
 import { inTrouble, maybeTrouble } from './care.js';
 import { EAR, LEVEL, TONGUES } from './cast.js';
 import { count } from './count.js';
-import { backThen, eveningAfter, forget, howLongAgo, readLog, theDay } from './log.js';
+import { ahead, backThen, eveningAfter, forget, howLongAgo, readLog, theDay } from './log.js';
 import { Mic, toBase64 } from './mic.js';
 import { develop } from './print.js';
 import { even, lift } from './sound.js';
@@ -319,10 +319,10 @@ export async function showPhoto(file) {
 const inShort = (said, title) => (/^\([^)]*\) /.test(said) && title ? `${said.slice(0, said.indexOf(')') + 2)}${title}` : said).slice(0, 240);
 
 /** What the server has to know, so that somebody can come back to an earlier flight. If you told them two things, it picks the one that was still ahead of you.
- *  last: that flight, see knownTo in log.js. When it was with somebody else, they have only heard about it. at: when they are going to say it. */
-function comingBack({ id, n }, last, at) {
+ *  last: that flight, see knownTo in log.js. When it was with somebody else, they have only heard about it. at: when they are going to say it. worked: you come straight from a workout by then. */
+function comingBack({ id, n }, last, at, worked) {
   const from = last.who !== id && last.who;
-  const { ago, plan, ...due } = backThen(last, at);
+  const { ago, plan, ...due } = backThen(last, at, worked);
   const date = plan && ((last.tapped && (due.over || !last.said)) || (from && last.round !== 5)) && [theirs('workout'), onThatDay(plan)]; // tapped on the card. It is a sentence only now, and until that day they come back to what you said
   const said = date ? (date[0] ? date.join(': ') : `My next workout is on ${date[1]}`) : inShort(last.said, last.title);
   const round = date ? 5 : last.round;
@@ -335,13 +335,14 @@ export async function recall(d, f, last) {
   const { calls } = state;
   d.recalling = true;
   try {
-    const r = await post('/api/reply', { ...comingBack(f, last), ...(state.winded && { panting: true }) });
+    const over = last.plan && !ahead(last, Date.now(), state.winded);
+    const r = await post('/api/reply', { ...comingBack(f, last, Date.now(), state.winded), ...(state.winded && { panting: true }) });
     const j = await r.json();
     if (d !== state.director) return;
     if (j.mood === 'distress') { if (last.said) forget(last.said); return stopEverything(); }
     if (!r.ok) throw new Error(j.error);
     if (!j.answer) { calls.push({ what: 'Your last answer was read again, but the line about it was not good enough to say', ms: performance.now() - t0, note: j }); return; }
-    d.memory = { ...(await perform(j.answer, 'answer')), by: j.by, asks: j.asks };
+    d.memory = { ...(await perform(j.answer, 'answer')), by: j.by, asks: j.asks, back: over ? last.plan.at : 0 }; // once you have heard it, nobody asks about that workout again
     calls.push({ what: `${last.who === f.id ? 'Remembering your last flight' : 'What they have heard about you at the gate'}: Prism, ${j.by || 'the writers'} and the voice`, ms: performance.now() - t0, note: j });
   } catch (e) { // the recorded line covers for it
     if (d === state.director) calls.push({ what: 'They could not remember it live this time, so a recorded line was used', ms: performance.now() - t0, note: plainly(e) });
@@ -352,12 +353,13 @@ export async function recall(d, f, last) {
  *  id: who is going to ask, n: on which of their flights */
 export async function rehearse(id, n) {
   const last = readLog().at(-1), t0 = performance.now();
+  const { calls } = state;
   const r = await post('/api/reply', comingBack({ id, n }, last, eveningAfter(last.plan)));
   const j = await r.json();
   if (j.mood === 'distress') { if (last.said) forget(last.said); stopEverything(); return null; }
   if (!r.ok || !j.answer) throw new Error(j.error || 'no line was good enough');
   const line = await perform(j.answer, 'answer', id).catch(() => j.answer);
-  state.calls.push({ what: `The question for that evening: Prism, ${j.by || 'the writers'}${line.buffer ? ' and the voice' : '. The voice did not come through'}`, ms: performance.now() - t0, note: j });
+  calls.push({ what: `The question for that evening: Prism, ${j.by || 'the writers'}${line.buffer ? ' and the voice' : '. The voice did not come through'}`, ms: performance.now() - t0, note: j });
   return line;
 }
 
@@ -374,12 +376,17 @@ export async function speakUp() {
   if (state.mic) { state.mic.stop(); return; }
   const d = state.director;
   const mic = (state.mic = new Mic());
+  const { cabin } = state;
   let waiting;
   try {
+    cabin.listening = true; // the engine first, so that the microphone never hears it at its loudest
     word(b, 'wait', 'One moment');
     d.touch(now());
     waiting = keepOpen(d, () => mic.rec); // the question stays open while you talk, but not for a prompt that nobody answers
-    const blob = await mic.listen({ pause: state.winded ? 1900 : 1500, onOpen: () => { b.classList.add('on'); $('live').textContent = word(b, 'listening', 'Listening'); } });
+    const blob = await mic.listen({ pause: state.winded ? 1900 : 1500, onOpen: () => { b.classList.add('on'); $('live').textContent = word(b, 'listening', 'Listening'); } }).finally(() => {
+      cabin.listening = false;
+      if (state.director === d && !state.held) cabin.revive(); // like a camera, a microphone takes the sound away on some phones
+    });
     word(b, 'wait', 'One moment');
     if (state.director !== d || !d.open) return;
     if (!blob) { sorry('nothing', 'I heard nothing. Speak again, or type it'); return; }
@@ -458,7 +465,7 @@ export function stopEverything() {
       view.fear = state.nerves = 0.1;
       show('ticket');
     } else state.cabin?.quiet();
-    state.said = state.answered = state.reply = null; // never kept, never repeated
+    state.said = state.answered = state.reply = state.rehearsal = null; // never kept, never repeated, and nobody talks while you read the card
     state.talk = [];
   }
   $('b-out').hidden = !inTheAir;

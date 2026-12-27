@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, ahead, askAgain, backThen, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, eveningAfter, forget, googleCall, googleWorkout, howLongAgo, km, knownTo, lastTold, markLast, minutes, nextEvening, nights, otherHalf, paceWords, readLog, theDay, tonight, workout, workoutEntry } = await import('../public/js/log.js');
+const { addFlight, ahead, askAgain, backThen, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, eveningAfter, forget, googleCall, googleWorkout, howLongAgo, km, knownTo, markLast, minutes, nextEvening, nights, otherHalf, paceWords, planned, readLog, theDay, tonight, workout, workoutEntry } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -62,13 +62,14 @@ test('after that link it is tomorrow evening for them, and the Monday you spoke 
   assert.deepEqual(told(), { ago: [0, 0, 15, 0], plan: { at: six, hour: true }, days: 1, hour: 18, over: false });
   dayBack();
   assert.deepEqual(told(), { ago: [30, 1, 21, 1], plan: { at: six, hour: true }, days: 1, hour: 18, over: true }, 'at nine on Monday evening six is over, whatever the clock on your wall says');
-  assert.ok(askAgain(lastTold(readLog(), now), now));
+  assert.ok(askAgain(knownTo('murugan', 2, now), now));
   dayBack();
   assert.deepEqual([readLog()[0].moved, told().ago, told().plan.at], [2, [54, 2, 21, 2], six], 'and once more');
   clearLog();
   addFlight({ at: now - 864e5, who: 'murugan', n: 1, seconds: 120, said: 'My mother', round: 1 });
   assert.deepEqual(told(), { ago: [24, 1, 15, 0] }, 'nothing about a workout, when nobody spoke of one');
   assert.equal('hour' in backThen({ at: now, plan: { at: six, hour: true, either: true } }, now), false, 'at six, and nobody knows which one');
+  assert.equal(backThen({ at: now, plan: otherHalf({ at: +new Date(2026, 11, 28, 6), hour: true, either: true }) }, now).hour, 18, 'until you have said so yourself');
   clearLog();
 });
 
@@ -81,38 +82,118 @@ test('they ask on the evening of that day, and never before it can be over', () 
   }
 });
 
-test('they come back to the workout that was since then, also when you have flown and talked in between', () => {
-  const at = (d, h, m = 0) => +new Date(2026, 11, d, h, m);
-  const sunday = { at: at(27, 21), said: 'My interview is tomorrow at nine', round: 1, tapped: true, plan: { at: at(30, 18), hour: true } };
-  const monday = { at: at(28, 21), said: 'My mother is waiting', round: 1 }, wednesday = { at: at(30, 21), said: 'My legs hurt', round: 4 };
-  assert.equal(lastTold([sunday, monday], at(29, 21)), monday, 'it is still ahead of you');
-  assert.equal(lastTold([sunday, monday], at(30, 18, 30)), monday, 'half an hour after it began you may be in the middle of it');
-  assert.equal(lastTold([sunday, monday], at(30, 21)), sunday);
-  assert.equal(lastTold([sunday, monday, wednesday], at(31, 21)), wednesday, 'they have asked, and once is enough');
-  assert.equal(lastTold([{ at: at(27, 21) }, { at: at(28, 21), said: null }]), undefined);
-  const day = { at: at(27, 21), tapped: true, plan: { at: at(28, 12) } };
-  assert.deepEqual([14, 19].map((h) => [ahead(day, at(28, h)), askAgain(day, at(28, h))]), [[true, false], [false, true]], 'without an hour you have time until seven in the evening');
-  assert.equal(ahead({ at: at(27, 21), said: 'my knee hurts', round: 5 }, at(28, 9)), false);
+// ------------------------------------------------------------------ "He will ask how it went"
+
+const on = (d, h, m = 0) => +new Date(2026, 11, d, h, m); // December has as many days as we like: the 32nd is the first of January
+/** An evening as the page lives it: who sits there knows something or nothing, asks about it, and it is written down. Returns what they came back to. */
+function sit(now, who, n, { worked = false, ...more } = {}) {
+  const known = knownTo(who, n, now, worked);
+  const over = Boolean(known?.plan) && !ahead(known, now, worked);
+  addFlight({ at: now + 12e4, seconds: 120, who, n, back: over ? known.plan.at : 0, ...(worked && { winded: true }), said: null, ...more });
+  return { known, asks: over };
+}
+const PEOPLE = ['murugan', 'iqbal', 'leela', 'naina'].flatMap((who) => [1, 2, 3].map((n) => [who, n]));
+
+test('whoever sits next to you after your workout asks how it went, on the first evening after it, and only once', () => {
+  for (const teller of [0, 1, 2, 3, 4]) for (const days of [1, 2, 3, 4, 5, 6, 7]) for (const chatty of [true, false]) for (const hour of [true, false]) {
+    clearLog();
+    const plan = { at: on(27 + teller + days, hour ? 18 : 12), ...(hour && { hour }) }, asked = [];
+    PEOPLE.forEach(([who, n], i) => {
+      const told = i === teller ? { said: 'leg day', round: 5, plan } : { said: chatty ? 'My mother is waiting' : null, round: 1 };
+      const { known, asks } = sit(on(27 + i, 21), who, n, told);
+      if (asks) asked.push([i, known.who]);
+      else assert.ok(known === null || known.who === who, 'what else you said stays between the two of you');
+    });
+    assert.deepEqual(asked, [[teller + days, PEOPLE[teller][0]]], `told ${PEOPLE[teller]}, ${days} days before`);
+  }
+  clearLog();
 });
 
-test('somebody new has heard at the gate that you had a workout, and nothing else about you', () => {
+test('Monday, Wednesday, Friday, and every time you sit down straight from the workout: they ask about today, and never about the last one again', () => {
+  for (const [h, m] of [[18, 20], [18, 45], [19, 20], [21, 0]]) for (const hour of [true, false]) {
+    clearLog();
+    const gym = [28, 30, 32, 35, 37, 39, 42];
+    gym.forEach((d, i) => {
+      const next = gym[i + 1] ?? d + 2;
+      const { known, asks } = sit(on(d, h, m), ...PEOPLE[i], { worked: true, said: `no. ${i + 1}`, round: 5, plan: { at: on(next, hour ? 18 : 12), ...(hour && { hour }) } });
+      if (!i) assert.equal(known, null);
+      else assert.deepEqual([known.said, asks], [`no. ${i}`, true], `${h}:${m}, workout ${i + 1}`);
+      assert.equal(planned(on(d, h, m + 5), true), true, 'and now they know the next one');
+    });
+  }
   clearLog();
-  const at = (d, h, m = 0) => +new Date(2026, 11, d, h, m);
+  addFlight({ at: on(27, 21), who: 'murugan', n: 1, seconds: 120, said: 'tomorrow at six', round: 5, plan: { at: on(28, 18), hour: true } });
+  assert.equal(planned(on(28, 18, 25)), true, 'you may be in the middle of it');
+  assert.equal(planned(on(28, 18, 25), true), false, 'you come straight from it, so the card may ask for the next one');
+  assert.equal(ahead(readLog()[0], on(28, 9), true), false, 'you went in the morning instead');
+  assert.equal(ahead(readLog()[0], on(27, 23), true), true, 'that was another workout, and tomorrow is still tomorrow');
+  assert.equal(ahead(readLog()[0], on(29, 1), true), false, 'and at one in the morning it is still the same evening');
+  clearLog();
+});
+
+test('two workouts ahead: they ask about each one after it, and nobody asks when you go next while one is still to come', () => {
+  clearLog();
+  sit(on(27, 21), 'murugan', 1, { said: 'Tuesday at six', round: 5, plan: { at: on(29, 18), hour: true } });
+  sit(on(28, 21), 'murugan', 2, { said: 'Wednesday at six', round: 5, plan: { at: on(30, 18), hour: true } });
+  assert.equal(knownTo('murugan', 3, on(29, 21)).said, 'Tuesday at six');
+  assert.equal(planned(on(29, 21)), true, 'Wednesday is still to come');
+  const three = sit(on(29, 21), 'murugan', 3, { said: 'It went well', round: 4 });
+  assert.ok(three.asks);
+  assert.equal(knownTo('iqbal', 1, on(30, 21)).said, 'Wednesday at six');
+  assert.equal(planned(on(30, 21)), false);
+  assert.equal(knownTo('iqbal', 1, on(31, 21)).said, 'Wednesday at six', 'a day later as well, when nobody has flown in between');
+  clearLog();
+  sit(on(27, 21), 'murugan', 1, { said: 'Tuesday at six', round: 5, plan: { at: on(29, 18), hour: true } });
+  sit(on(28, 21), 'murugan', 2, { said: 'Wednesday at six', round: 5, plan: { at: on(30, 18), hour: true } });
+  assert.equal(sit(on(31, 21), 'murugan', 3).known.said, 'Wednesday at six', 'both are over, and nobody goes through a list');
+  assert.equal(knownTo('iqbal', 1, on(32, 21)), null);
+  clearLog();
+});
+
+test('they come back to it also when you have flown and talked in between, and on flights from before that was written down', () => {
+  clearLog();
+  const fly = (d, more) => addFlight({ at: on(d, 21), seconds: 120, who: 'murugan', ...more });
+  fly(27, { n: 1, said: 'My interview is tomorrow at nine', round: 1, tapped: true, plan: { at: on(30, 18), hour: true } });
+  fly(28, { n: 2, said: 'My mother is waiting', round: 1 });
+  assert.equal(knownTo('murugan', 3, on(29, 21)).round, 1);
+  assert.equal(knownTo('murugan', 3, on(29, 21)).said, 'My mother is waiting', 'it is still ahead of you');
+  assert.equal(knownTo('murugan', 3, on(30, 18, 30)).said, 'My mother is waiting', 'half an hour after it began you may be in the middle of it');
+  assert.equal(knownTo('murugan', 3, on(30, 21)).said, 'My interview is tomorrow at nine');
+  fly(30, { n: 3, said: 'My legs hurt', round: 4 });
+  assert.equal(knownTo('murugan', 3, on(31, 21)).said, 'My legs hurt', 'they have asked, and once is enough');
+  assert.equal(knownTo('iqbal', 1, on(31, 21)), null);
+  clearLog();
+  fly(27, { n: 1 });
+  fly(28, { n: 2, said: null });
+  assert.equal(knownTo('murugan', 3, on(29, 21)), null);
+  const day = { at: on(27, 21), tapped: true, plan: { at: on(28, 12) } };
+  assert.deepEqual([14, 19].map((h) => [ahead(day, on(28, h)), askAgain(day, on(28, h))]), [[true, false], [false, true]], 'without an hour you have time until seven in the evening');
+  assert.equal(ahead({ at: on(27, 21), said: 'my knee hurts', round: 5 }, on(28, 9)), false);
+  clearLog();
+});
+
+test('who hears about you at the gate hears of your workout and nothing else', () => {
+  clearLog();
   const fly = (more) => { addFlight({ seconds: 120, ...more }); return readLog().at(-1); };
-  assert.equal(knownTo('iqbal', 1, at(28, 21)), null, 'your first flight of all');
-  const leg = fly({ at: at(27, 21), who: 'murugan', n: 3, said: 'leg day, tomorrow at six', round: 5, plan: { at: at(28, 18), hour: true } });
-  assert.deepEqual(knownTo('iqbal', 1, at(28, 21)), leg);
-  assert.equal(knownTo('iqbal', 1, at(28, 17)), null, 'it is still ahead of you, and whoever has only just met you does not bring that up');
-  assert.deepEqual(knownTo('murugan', 3, at(28, 21)), leg, 'and he remembers it himself');
-  fly({ at: at(28, 21), who: 'iqbal', n: 1, seconds: 20, short: true, said: null });
-  assert.deepEqual(knownTo('iqbal', 1, at(28, 22)), leg, 'three breaths were no flight');
-  fly({ at: at(28, 22), who: 'iqbal', n: 1, said: 'It went well', round: 4 });
-  assert.equal(knownTo('leela', 1, at(29, 21)), null, 'one of them has asked already');
-  assert.equal(knownTo('iqbal', 1, at(29, 21)), null, 'and nobody meets you for the first time twice');
-  fly({ at: at(29, 21), who: 'iqbal', n: 2, said: 'My mother is waiting', round: 1 });
-  assert.equal(knownTo('leela', 1, at(30, 21)), null, 'who is waiting for you is between you and him');
-  fly({ at: at(30, 21), who: 'iqbal', n: 3, said: 'My knee hurts', round: 1, tapped: true, plan: { at: at(31, 7), hour: true } });
-  assert.equal(knownTo('leela', 1, at(31, 21)).who, 'iqbal', 'a day that you only tapped counts as well');
+  assert.equal(knownTo('iqbal', 1, on(28, 21)), null, 'your first flight of all');
+  const leg = fly({ at: on(27, 21), who: 'murugan', n: 3, said: 'leg day, tomorrow at six', round: 5, plan: { at: on(28, 18), hour: true } });
+  for (const n of [1, 2, 3]) assert.deepEqual(knownTo('iqbal', n, on(28, 21)), leg);
+  assert.equal(knownTo('iqbal', 1, on(28, 17)), null, 'it is still ahead of you, and whoever has only just met you does not bring that up');
+  assert.deepEqual(knownTo('murugan', 3, on(28, 21)), leg, 'and he remembers it himself');
+  fly({ at: on(28, 21), who: 'iqbal', n: 1, seconds: 20, short: true, said: null });
+  assert.deepEqual(knownTo('iqbal', 1, on(28, 22)), leg, 'three breaths were no flight');
+  fly({ at: on(28, 22), who: 'iqbal', n: 1, back: leg.plan.at, said: 'It went well', round: 4 });
+  assert.equal(knownTo('leela', 1, on(29, 21)), null, 'one of them has asked already');
+  assert.equal(knownTo('iqbal', 1, on(29, 21)), null, 'and nobody meets you for the first time twice');
+  fly({ at: on(29, 21), who: 'iqbal', n: 2, back: 0, said: 'My mother is waiting', round: 1 });
+  assert.equal(knownTo('leela', 1, on(30, 21)), null, 'who is waiting for you is between you and him');
+  fly({ at: on(30, 21), who: 'iqbal', n: 3, back: 0, said: 'My knee hurts', round: 1, tapped: true, plan: { at: on(31, 7), hour: true } });
+  assert.equal(knownTo('leela', 1, on(31, 21)).who, 'iqbal', 'a day that you only tapped counts as well');
+  fly({ at: on(31, 21), who: 'leela', n: 1, back: 0, said: null });
+  assert.equal(knownTo('leela', 2, on(32, 21)).who, 'iqbal', 'the line did not come through that evening, so it is asked on the next');
+  dayBack();
+  assert.equal(knownTo('leela', 2, on(32, 21)).who, 'iqbal');
+  assert.equal(readLog().find((f) => f.back)?.back, leg.plan.at - 864e5, 'and after that link everything is a day earlier, also what they have asked about');
   clearLog();
 });
 

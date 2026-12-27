@@ -48,7 +48,7 @@ export function forget(said) {
 }
 
 /** For somebody who wants to see the next evening now, see /?tomorrow in main.js: every flight was a day earlier. moved: how many days. */
-export const dayBack = () => save(readLog().map((f) => ({ ...f, at: f.at - 864e5, moved: Number(f.moved || 0) + 1, ...(f.plan && { plan: { ...f.plan, at: f.plan.at - 864e5 } }) })));
+export const dayBack = () => save(readLog().map((f) => ({ ...f, at: f.at - 864e5, moved: Number(f.moved || 0) + 1, ...(f.plan && { plan: { ...f.plan, at: f.plan.at - 864e5 } }), ...(f.back && { back: f.back - 864e5 }) })));
 
 export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);
 
@@ -79,38 +79,41 @@ export function theDay({ days, time, either } = {}, now = Date.now()) {
 }
 /** When somebody is going to ask how it went: at nine on that evening, or two hours after it began if that is later. */
 export const eveningAfter = ({ at, hour }) => Math.max(new Date(at).setHours(21, 0, 0, 0), hour ? at + 2 * 36e5 : 0);
-/** Six in the evening instead of six in the morning, or the other way round. */
-export const otherHalf = (plan) => ({ ...plan, at: plan.at + (new Date(plan.at).getHours() < 12 ? 432e5 : -432e5) });
+/** Six in the evening instead of six in the morning, or the other way round. sure: you have said so yourself now, and may still change your mind. */
+export const otherHalf = (plan) => ({ ...plan, at: plan.at + (new Date(plan.at).getHours() < 12 ? 432e5 : -432e5), sure: true });
 /** What your clock says. For a flight that /?tomorrow has moved it is at least nine in the evening, because that is what the ticket says. */
 const clockFor = (f, now) => (f.moved ? Math.max(now, evening(now).setHours(21, 0, 0, 0)) : now);
-/** Is that workout still ahead of you? It takes an hour, and without an hour you have time for it until seven in the evening, as on the server. */
-export const ahead = (f, now = Date.now()) => Boolean(f?.plan) && f.plan.at + (f.plan.hour ? 1 : 7) * 36e5 > clockFor(f, now);
+/** Is that workout still ahead of you? It takes an hour, and without an hour you have time for it until seven in the evening, as on the server.
+ *  worked: you come straight from one. Then today's is behind you, whatever the clock says. */
+export const ahead = (f, now = Date.now(), worked = false) => Boolean(f?.plan) && f.plan.at + (f.plan.hour ? 1 : 7) * 36e5 > clockFor(f, now)
+  && !(worked && evening(f.plan.at).toDateString() === evening(clockFor(f, now)).toDateString());
+/** Have you told anybody about one that is still ahead? Then nobody has to ask when you go again. */
+export const planned = (now = Date.now(), worked = false) => readLog().some((f) => ahead(f, now, worked));
 /** Do they ask again when you go, although you do not come from a workout? You had told them about one, and it is not ahead of you any more. */
-export const askAgain = (f, now = Date.now()) => Boolean(f?.tapped || (f?.round === 5 && f.said)) && !ahead(f, now);
+export const askAgain = (f, now = Date.now(), worked = false) => Boolean(f?.tapped || (f?.round === 5 && f.said)) && !ahead(f, now, worked);
 
-/** What they come back to: the workout that was since you last told them something, or else the last thing you told them. past: your flights with them. */
-export function lastTold(past, now = Date.now()) {
-  const told = past.filter((f) => f.said || (f.tapped && f.plan));
-  const last = told.at(-1);
-  return told.filter((f) => f.plan && ahead(f, last.at) && !ahead(f, now)).at(-1) || last;
-}
+const told = (f) => Boolean(f.said || (f.tapped && f.plan));
+/** Has somebody asked you how that workout went? back: on every flight the moment of the workout they came back to, or 0. A flight from before
+ *  27 December 2026 does not have it. There it counts when you had told the same passenger something new by then. */
+const settled = (f, all) => all.some((g) => g.at > f.at && (Number.isFinite(g.back) ? g.back >= f.plan.at : g.who === f.who && told(g) && !ahead(f, g.at, g.winded)));
 
-/** What tonight's passenger knows about you. On their first flight they have only just met you. All they can have heard by then is that you had a
- *  workout, from whoever sat next to you before: they all wait at the same gate. */
-export function knownTo(id, n, now = Date.now()) {
-  const all = readLog().filter((f) => !f.short), past = all.filter((f) => f.who === id);
-  if (n > 1) return lastTold(past, now);
-  const f = past.length ? null : lastTold(all, now);
-  return f?.plan && !ahead(f, now) ? f : null;
+/** What tonight's passenger comes back to: the workout that is over and that nobody has asked you about yet, whoever you had told, because they all wait
+ *  at the same gate. Or else the last thing you told them yourself. Who meets you for the first time has nothing else. worked: you come straight from one. */
+export function knownTo(id, n, now = Date.now(), worked = false) {
+  const all = readLog().filter((f) => !f.short), mine = all.filter((f) => f.who === id);
+  if (n === 1 && mine.length) return null; // their story begins again, and in it they do not know you
+  const due = all.filter((f) => f.plan && told(f) && !ahead(f, now, worked) && !settled(f, all)).sort((a, b) => a.plan.at - b.plan.at).at(-1);
+  const last = n > 1 && mine.filter(told).at(-1);
+  return due || (last && !(last.plan && settled(last, all)) ? last : null); // whoever got no answer to that question does not ask it twice
 }
 
 /** The same as the server wants to know it. ago: see howLongAgo. days: how many after that evening the workout was going to be, hour: and when, if you named one that is no riddle. over: it is behind you.
  *  After /?tomorrow the whole evening is a day later, so the Monday that you spoke of is still a Monday. */
-export function backThen(f, now = Date.now()) {
+export function backThen(f, now = Date.now(), worked = false) {
   const later = Number(f.moved || 0) * 864e5, noon = (t) => new Date(t).setHours(12, 0, 0, 0);
   return {
     ago: howLongAgo(f.at + later, clockFor(f, now) + later),
-    ...(f.plan && { plan: { ...f.plan, at: f.plan.at + later }, days: Math.round((noon(f.plan.at) - noon(evening(f.at))) / 864e5), ...(f.plan.hour && !f.plan.either && { hour: new Date(f.plan.at).getHours() }), over: !ahead(f, now) }),
+    ...(f.plan && { plan: { ...f.plan, at: f.plan.at + later }, days: Math.round((noon(f.plan.at) - noon(evening(f.at))) / 864e5), ...(f.plan.hour && (!f.plan.either || f.plan.sure) && { hour: new Date(f.plan.at).getHours() }), over: !ahead(f, now, worked) }),
   };
 }
 

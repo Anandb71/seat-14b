@@ -673,6 +673,24 @@ test('who has only heard about your workout at the gate says from whom, or says 
   assert.equal((await send(to, chacha)).answer.text, chacha.answer);
   assert.equal((await send(to, { ...chacha, answer: 'इक़बाल चाचा ने बताया। चाचा, लेग डे कैसा रहा?' })).answer, undefined);
   for (const from of ['iqbal', 'constructor', 'somebody', 7, null, undefined]) assert.match((await send({ from }, good)).told, /same stranger is in the next seat again/, String(from));
+  // he has heard of the workout, and not why you needed one
+  const secret = await send({ said: 'leg day, tomorrow at six, because my mother is in hospital' }, good);
+  assert.equal(secret.answer.text, good.answer);
+  assert.ok(!/mother|hospital/.test(secret.told) && secret.told.includes('about the next workout: leg day\n'), 'whoever writes the line never sees the rest of the sentence');
+  // on a later flight he knows you already, and still has to say who told him
+  const again = await send({ flight: 2 }, good);
+  assert.match(again.told, /It is another flight, from .*, and the same stranger is in the next seat again\. Meanwhile Murugan, a man who sat next to the stranger on another night, has talked/);
+  assert.ok(!again.told.includes('only just met'));
+  // without the sign nobody sees that it is a question, and then you could not answer it
+  const mute = await send({}, { ...good, answer: 'मुरुगन ने आपका लेग डे बताया, कैसा रहा।' });
+  assert.deepEqual([mute.answer.text, mute.asks], ['मुरुगन ने आपका लेग डे बताया, कैसा रहा?', true]);
+});
+
+test('what you answer to the question from the gate is written by somebody who knows what has been said so far', () => {
+  const [{ content }] = prompt('iqbal', 1, 'It went well', '', '', 'Murugan told me about your leg day. How did it go?', false, 'now', 4);
+  const L = flight('iqbal', 1).lines, says = (l) => content.includes(L[l].en);
+  assert.ok(content.includes('They have only just said hello. Then Iqbal chacha asked') && !['job', 'story1', 'story2', 'story3'].some(says), 'and he has told none of his stories yet');
+  assert.ok(content.includes('about something the stranger had said on an earlier flight: "Murugan told me'));
 });
 
 test('how did your race go? That is a question too, and everybody who reads or writes the answer knows it', async () => {
@@ -697,7 +715,7 @@ test('how did your race go? That is a question too, and everybody who reads or w
   const recalled = [line, sign(['naina', '', 'answer', line])];
   const L = flight('naina', 2).lines;
   const now = await send({ round: 4, recalled });
-  assert.ok(now.story.includes(`They have only just said hello. Then Naina asked, about something the stranger had told Naina on an earlier flight: "${line}" and the stranger answered.`), now.story.slice(900));
+  assert.ok(now.story.includes(`They have only just said hello. Then Naina asked, about something the stranger had said on an earlier flight: "${line}" and the stranger answered.`), now.story.slice(900));
   assert.deepEqual(now.judges, [JSON.stringify([line])]);
   assert.ok(now.readers.length === 1 && now.readers[0].includes(line), 'whoever reads it for trouble knows the question as well');
   assert.ok(!now.story.includes(L.ask.text) && !now.story.includes(L.ask2.text));

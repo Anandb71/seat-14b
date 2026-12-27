@@ -12,7 +12,7 @@ import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
-import { askAgain, dayBack, knownTo } from './log.js';
+import { askAgain, dayBack, knownTo, planned } from './log.js';
 import { drawWay } from './way.js';
 import { both, pageLang, put, tag, word, words, whole } from './tongue.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
@@ -67,7 +67,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   for (const c of clipList(f.tape, f.n)) ready(`${f.tape}/${c.file}`);
   if (feel) for (const c of clipList(staff)) ready(`${staff}/${c.file}`);
 
-  const known = !state.short && knownTo(f.id, f.n);
+  const known = !state.short && knownTo(f.id, f.n, Date.now(), state.winded);
   const d = (state.director = new Director({
     lines: feel ? { ...f.lines, ...crewLines(state.tongue) } : f.lines,
     plan: atTheGate(state.begun ? f.plan.slice(2) : f.plan, f.n === 1 && known), // the first two lines are about the breaths that you have just taken together
@@ -83,7 +83,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
     long: state.long && !state.short ? 320 : 0, // five minutes of breathing, and a little small talk before it
     talks: navigator.onLine !== false,
     did: state.winded && navigator.onLine !== false, // the answers to that one are all written live
-    goes: (state.winded || askAgain(known)) && navigator.onLine !== false, // also when you did not go
+    goes: (state.winded || askAgain(known)) && !planned(Date.now(), state.winded) && navigator.onLine !== false, // also when you did not go, and not when they know already
     on: { say, hint, ask, bump, stage: onStage },
   }));
   later(() => cabin.bump(0.7), 700);
@@ -225,7 +225,7 @@ function hint(kind) {
   if (kind === 'how' && state.short) teach(how, `${hold} and breathe in ${full}, then <b>let go</b>. <br>Three slow ones. Listen to what they do to ${they === 'he' ? 'his' : 'her'} voice.`);
   else if (kind === 'how' && state.winded) teach(`${touch ? 'worked_touch' : 'worked_space'}${copies}`, `${hold} to breathe in, <b>let go</b> to breathe out. <br>The ${water ? 'water' : 'bar'} starts fast and slows down with you.${water ? '' : ` ${cap(they)} copies you.`}`);
   else if (kind === 'how') teach(how, `${hold} and breathe in ${full}. <br><b>Let go</b> and breathe out until it is empty.${water ? '' : ` ${cap(they)} copies you.`}`);
-  if (kind === 'pulse' && !state.feel) { if (h.hidden) hint('how'); h.classList.remove('small'); h.classList.add('pulse'); h.hidden = false; }
+  if (kind === 'pulse' && !state.feel) { if (h.hidden || h.classList.contains('small')) hint('how'); h.classList.add('pulse'); }
   if (kind === 'awake') put(words('awake') || `Only resting. Go down with ${they === 'he' ? 'his' : 'her'} hand and ${they} may still fall asleep. We land when five minutes are up.`, { tide: !water, gone: 16000 });
   if (kind === 'known') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, known); }
   if (kind === 'keep') teach(touch ? 'keep_touch' : 'how_space', `<b>Keep ${touch ? 'your thumb' : 'the space bar'} down.</b> The ${water ? 'water only rises' : 'bar only fills'} while you hold. <br>When it ${water ? 'reaches the line' : 'is full'}, <b>let go</b>.`);
@@ -274,6 +274,7 @@ function down(at = now()) {
   if (!flying() || holding || state.feel) return;
   if (state.director.open && $('said').value.trim()) { $('ask').onsubmit(new Event('submit')); if (!flying()) return; } // whoever has written something and breathes on has said it
   if (!state.director.pressed && !state.short) count('pressed'); // somebody breathes with them and does not only watch
+  $('hint').classList.remove('pulse');
   holding = true; began = at; state.cabin.wake(); state.director.press(at);
 }
 function up() {

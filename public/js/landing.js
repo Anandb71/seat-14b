@@ -3,7 +3,7 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, ahead, beats, boardingCall, calmAfter, comparable, count as many, googleCall, googleWorkout, km, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, readLog, theDay, workoutEntry } from './log.js';
+import { addFlight, beats, boardingCall, calmAfter, comparable, count as many, googleCall, googleWorkout, km, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, planned, readLog, theDay, workoutEntry } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, nightsBlock, tomorrow, unflown, weekDay } from './nights.js';
@@ -88,7 +88,7 @@ export function land() {
   const before = said && state.talk.filter((x) => x.keep && !x.honest && !x.quiet && x.you.text !== said).at(-1); // they ask twice, and your race may have been the first answer
   Object.assign(sum, { was: sum.paceStart ? comparable(readLog(), sum.worked) : undefined, beats: beats(sum.cycles) });
   sum.calm = Math.round(sum.paceEnd) < 12 ? calmAfter(sum.beats) : null;
-  const log = addFlight({ at: Date.now(), beats: sum.paceStart && !sum.listened ? sum.beats : undefined, belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, plan: state.said?.plan, also: before ? [before.you.text, before.round] : undefined, asked: state.talk.find((x) => x.keep && x.asked)?.asked, print: held?.small, title: held?.title });
+  const log = addFlight({ at: Date.now(), beats: sum.paceStart && !sum.listened ? sum.beats : undefined, belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, plan: state.said?.plan, also: before ? [before.you.text, before.round] : undefined, asked: state.talk.find((x) => x.keep && x.asked)?.asked, back: state.recalled?.back || 0, print: held?.small, title: held?.title });
   count(sum.alone ? 'watched' : sum.belly ? 'landed-belly' : sum.worked ? 'landed-worked' : 'landed');
   secondNight(log);
 
@@ -209,7 +209,9 @@ function whatNext(who, name, debut, said) {
   const news = other ? `That was ${name}'s last flight for now. ${CAST[other].name} is at the gate${pastWith(other).length ? ' again' : `, and ${CAST[other].they} has never flown`}.`
     : open ? NEXT[open](name, who) : `${name} will keep your seat. Any night you like.`;
   const kept = said && open > 1 && !other;
-  const asks = state.said?.plan ? (kept ? who.id : other && !pastWith(other).length && other) : null; // who wants to know how your next workout went. Somebody new has heard of it at the gate
+  const knows = state.next.n > 1 || !pastWith(state.next.who).length; // see knownTo in log.js
+  const asks = state.said?.plan && knows ? state.next.who : null; // who wants to know how your next workout went. Somebody else has heard of it at the gate
+  state.next.plan = Boolean(asks);
   pair($('l-next'), [words(mine, { a: other && nameOf(other) }), asks ? words(`asks_${CAST[asks].they}`, { a: nameOf(asks) }) : kept && words('remembers')].filter(Boolean).join(' '), `${news}${asks ? `${other ? ` ${name} tells ${CAST[other].they === 'he' ? 'him' : 'her'} about your workout.` : ''} ${cap(CAST[asks].they)} will ask how it went.` : kept ? ` ${cap(who.they)} will remember what you said.` : ''}`);
   nextWorkout(asks, () => whatNext(who, name, debut, state.said?.text));
   put($('b-again'), other ? 'sit' : 'again', other ? `Sit next to ${CAST[other].name}` : open ? `Take flight ${open} now` : 'Fly again now', { a: other && nameOf(other) });
@@ -227,7 +229,7 @@ const HOURS = [6, 7, 18, 19, 20]; // when people go before work, and after it
 
 /** Does nobody know yet when you go again? Then nobody has asked, or nobody could read a day in what you said. Not when you said that there will be no
  *  workout, not when the evening was a hard one, and not when a workout is still ahead of you. */
-const unasked = () => !state.care && !state.said?.none && !readLog().some((f) => ahead(f));
+const unasked = () => !state.care && !state.said?.none && !planned(Date.now(), state.sum?.worked);
 
 /** Your next workout. The day and the hour were read out of one sentence, so you see both, and nothing is saved before you do it yourself.
  *  When nobody has asked you, the card does, in their words. A tap on it is an answer like any other. asks: who wants to know how it went. again: draws the card's end once more. */
@@ -293,19 +295,22 @@ function hearThem(who) {
   if (!who) return;
   const { they } = CAST[who];
   const label = () => word(b, 'hear_ask', `Hear ${they === 'he' ? 'him' : 'her'} ask`);
-  let line, busy;
+  let line, busy, tried;
   label();
   b.onclick = async () => {
     if (busy) return;
     const awake = state.cabin.wake(); // while the finger is still on it, or a phone stays silent
-    if (!line) {
+    if (!line?.buffer) { // also when they have written it and the voice did not come through
       busy = true;
       word(b, 'wait', 'One moment');
-      count('rehearsed');
-      line = await rehearse(who, nextFlight(who)).catch(() => undefined);
-      if (state.rehearsal !== mine) return;
+      if (!tried) count('rehearsed');
+      tried = true;
+      const written = await rehearse(who, nextFlight(who)).catch(() => undefined);
+      if (state.screen !== 'landed' || (state.rehearsal && state.rehearsal !== mine)) return; // you have left in the meantime, or chosen another day
       busy = false;
       label();
+      if (!state.rehearsal) { state.rehearsal = mine; return; } // the help card has come up
+      line = written || line;
       const { text = words('unvoiced') || 'This time the voice did not come through.', en } = line || {};
       box.replaceChildren(line ? `\u201c${text}\u201d` : text);
       box.lang = line ? tag(flight(who, 1, state.tongue).lang) : pageLang();
@@ -313,7 +318,7 @@ function hearThem(who) {
       recorder(state.sum, state.tonight);
     }
     await awake;
-    if (line?.buffer) { state.cabin.mute(false); state.cabin.speak(line.buffer); }
+    if (line?.buffer && state.screen === 'landed' && state.rehearsal === mine) { state.cabin.mute(false); state.cabin.speak(line.buffer); }
   };
 }
 
