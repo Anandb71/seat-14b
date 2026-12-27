@@ -397,7 +397,7 @@ $('b-photo').onclick = (e) => { if (e.detail) e.currentTarget.blur(); pickPhoto(
 $('photo').onchange = (e) => { const [file] = e.target.files; e.target.value = ''; showPhoto(file); }; // emptied, so that the same photo can be picked again
 $('photo').addEventListener('cancel', () => clearInterval(state.picking));
 $('ask').onsubmit = (e) => { e.preventDefault(); const w = $('said').value.trim(); if (w) { document.activeElement?.blur(); tell(w); } };
-for (const k of ['input', 'pointermove', 'focusin']) $('ask').addEventListener(k, () => state.director?.touch(now())); // the question waits while you are busy with it
+for (const k of ['input', 'pointermove', 'focusin']) $('ask').addEventListener(k, (e) => { if (e.pointerType !== 'touch') state.director?.touch(now()); }); // the question waits while you are busy with it. A thumb that breathes on the card is not, and no thumb lies quite still
 let wrote = -99; // when the last letter came
 $('said').addEventListener('input', () => { wrote = now(); });
 $('b-ways').onclick = () => { $('ask').classList.remove('brief'); state.director?.touch(now()); };
