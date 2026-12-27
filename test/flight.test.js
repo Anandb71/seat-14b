@@ -311,7 +311,7 @@ test('the question waits for somebody who keeps breathing, and the story does no
     const { d, log, spoken } = fly({ who, pilot: (t) => t > 9 && (t - 9) % 8 < 3.5 });
     const opened = log.find((l) => l.event === 'ask' && l.open).t;
     const closed = log.find((l) => l.event === 'ask' && !l.open).t;
-    assert.ok(closed - opened >= 16 && closed - opened < 19, `${who}: the question was open for ${(closed - opened).toFixed(1)}s`);
+    assert.ok(closed - opened >= 22 && closed - opened < 30.5, `${who}: the question was open for ${(closed - opened).toFixed(1)}s`);
     assert.ok(spoken.some((x) => x.line === 'quiet') && !spoken.some((x) => x.line === 'hm'), 'the first time they say that silence is fine, the second time they simply go on');
     const times = spoken.filter((x) => x.stage === 'breathing').map((x) => x.t);
     for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] < 9.8, `${who}: ${(times[i] - times[i - 1]).toFixed(1)}s of silence`);
@@ -482,10 +482,50 @@ test('a finger that stands still while a question is open is an answer too, and 
     let round = 0;
     const { log, spoken } = fly({ limit: 120, pilot: (t, d, ask) => t > 9 && !ask && (t - 9) % 8 < 3.5, onAsk: (d, t) => { round++; if (answered && round === 1) d.answer({ line: 'kind' }, t); } });
     const asks = log.filter((l) => l.event === 'ask').map((l) => l.t);
-    for (let i = 0; i < asks.length; i += 2) assert.ok(asks[i + 1] - asks[i] < 21, `the question stood there for ${(asks[i + 1] - asks[i]).toFixed(1)} s`);
+    for (let i = 0; i < asks.length; i += 2) assert.ok(asks[i + 1] - asks[i] < 31, `the question stood there for ${(asks[i + 1] - asks[i]).toFixed(1)} s`);
     const said = spoken.map((x) => x.line);
     if (!answered) assert.ok(spoken.find((x) => x.line === 'quiet').t - asks[0] < 9, 'they say it themselves');
     assert.ok(said.includes('story2'), 'and the story goes on');
+  }
+});
+
+test('once a question has taken your hands off the screen, the story carries on by itself, and nobody sits there in silence', () => {
+  for (const who of CAST_IDS) for (const answers of [0, 1, 2]) for (const winded of [false, true]) {
+    let asked = 0, still = 0; // four breaths, and after the question the hands never come back
+    const breath = winded ? [1.6, 1.6] : [3.5, 4.5];
+    const { d, spoken, log } = fly({ who, winded, did: winded, goes: winded, ...(winded && { hello: ['open', 'ran', 'slow'] }), pilot: (t) => !still && t > 6 && (t - 6) % (breath[0] + breath[1]) < breath[0],
+      onAsk: () => { asked++; still ||= 1; }, onTime: (d, t) => { if (d.open && asked <= answers && d.round === asked && !d.reply && t - d.askedAt > 5) d.answer({ fallback: 'hm', ready: true, seconds: 3 }, t); } });
+    const how = `${who}, ${answers} answers${winded ? ', after a workout' : ''}`;
+    const from = log.find((l) => l.event === 'ask').t, lines = spoken.filter((x) => x.t >= from);
+    for (let i = 1; i < lines.length - 1; i++) assert.ok(lines[i].t - lines[i - 1].t < 14.5, `${how}: ${(lines[i].t - lines[i - 1].t).toFixed(1)} s from ${lines[i - 1].line} to ${lines[i].line}`);
+    assert.ok(d.summary().seconds < 150, `${how}: ${d.summary().seconds} s`);
+    assert.equal(d.stage, 'landed');
+    if (answers) assert.ok(d.summary().passengerAsleep && !d.summary().alone, `${how}: whoever has talked to them is somebody, so they fall asleep`);
+  }
+});
+
+test('the question stays for somebody who is still looking for the words, while the story goes on', () => {
+  for (const who of CAST_IDS) for (const after of [12, 16, 20]) for (const breathes of [true, false]) {
+    let at = 0;
+    const { spoken, log } = fly({ who, pilot: (t, d, ask) => t > 6 && (breathes || !at) && (t - 6) % 8 < 3.5 && !(ask && t - at > after - 2), onAsk: (d, t) => { at ||= t; }, onTime: (d, t) => { if (at && d.open && d.round === 1 && t - at > after) d.answer({ line: 'kind' }, t); } });
+    const how = `${who}, ${after} s, ${breathes ? 'breathing on' : 'hands still'}`;
+    const kind = spoken.find((x) => x.line === 'kind');
+    assert.ok(kind && kind.t - at < after + 7, `${how}: an answer after ${after} seconds is still an answer`);
+    if (after > 16) assert.ok(spoken.some((x) => x.t > at && x.t < at + after && !/^(quiet|hm)$/.test(x.line)), `${how}: and the story had gone on by then`);
+    assert.ok(log.filter((l) => l.event === 'ask' && !l.open)[0].t - at >= after, how);
+  }
+});
+
+test('while somebody types, nobody talks over them, and the next question waits', () => {
+  for (const who of CAST_IDS) {
+    let at = 0;
+    const { spoken, log } = fly({ who, pilot: (t) => !at && t > 6 && (t - 6) % 8 < 3.5, onAsk: (d, t) => { at ||= t; }, onTime: (d, t) => {
+      if (at && d.open && d.round === 1 && t > at + 11 && t < at + 40) d.touch(t); // half a minute for one long sentence
+      if (at && d.open && d.round === 1 && t >= at + 40) d.answer({ line: 'honest' }, t);
+    } });
+    assert.deepEqual(spoken.filter((x) => x.t > at + 14 && x.t < at + 40).map((x) => x.line), [], who);
+    assert.equal(log.filter((l) => l.event === 'ask' && l.open && l.t < at + 40).length, 1, `${who}: only one question at a time`);
+    assert.ok(spoken.some((x) => x.line === 'honest' && x.t < at + 43), `${who}: and then they get their answer at once`);
   }
 });
 
@@ -588,6 +628,28 @@ test('after a workout, and for somebody who only listens, the plane moves too', 
 test('a long flight lands by the clock, so the plane goes by the clock', () => {
   const { all } = journey({ long: 320, pilot: rhythm(3.5, 4.5) });
   assert.ok(Math.abs(all[30 * 160] - 0.5) < 0.02 && all.at(-1) > 0.99);
+});
+
+test('the time on the map is about right, never goes up, and is gone once they sleep', () => {
+  const times = (o) => { const all = []; fly({ ...o, onTime: (d, t) => all.push([t, d.left(t), d.stage]) }); return { all, end: all.at(-1)[0] }; };
+  const kinds = { answers: { onAsk: (d, t) => d.answer({ line: 'kind' }, t), pilot: rhythm(3.5, 4.5, 6) }, listens: { listen: true }, workout: { winded: true, onAsk: (d, t) => d.answer({ line: 'kind' }, t), pilot: (t) => t > 6 && (t - 6) % 3.2 < 1.5 } };
+  for (const [kind, o] of Object.entries(kinds)) for (const who of CAST_IDS) for (let n = 1; n <= FLIGHTS; n++) {
+    const { all, end } = times({ who, n, ...o });
+    let last = Infinity;
+    for (const [t, left, stage] of all) {
+      if (/^(asleep|resting|landed)$/.test(stage)) { assert.equal(left, null); continue; }
+      assert.ok(left <= last, `${kind} ${who} ${n}: it went up`);
+      last = left;
+      if (t > 15) assert.ok(Math.abs(end - t - left) < 30, `${kind} ${who} ${n}: ${Math.round(left)} s on the map, and it takes ${Math.round(end - t)}`);
+    }
+  }
+  const { all, end } = times({ long: 320, pilot: rhythm(3.5, 4.5) });
+  for (const [t, left] of all.slice(0, -5)) assert.ok(Math.abs(end - t - left) < 3, 'five minutes are five minutes');
+});
+
+test('with closed eyes and on three breaths there is no time on the map', () => {
+  fly({ short: true, limit: 20, onTime: (d, t) => assert.equal(d.left(t), null) });
+  fly({ listen: true, limit: 40, onTime: (d, t) => { d.soft = true; assert.equal(d.left(t), null); } });
 });
 
 // ------------------------------------------------------------------ straight from a workout

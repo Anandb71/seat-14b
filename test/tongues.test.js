@@ -87,7 +87,7 @@ const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats',
   'pace', 'cooled', 'whisper_he', 'whisper_she', 'changed', 'felt', 'felt_tight', 'felt_same', 'felt_loose', 'felt_easy', 'again', 'whole', 'remind', 'bed', 'night',
   'c_fear', 'c_you', 'c_off', 'you', 'silent', 'exercise', 'flight', 'night_no', 'nth', 'beside', 'time', 'minutes', 'speaks', 'belly_why', 'twelve', 'last_time', 'arc',
   'arc_all', 'practice', 'so_far', // the ticket
-  'sound', 'words', 'leave', 'let_go', 'awake', 'long', 'writing', 'picked', 'by', 'by_on', 'any', 'wait', 'listening', 'nothing',
+  'sound', 'words', 'leave', 'let_go', 'awake', 'long', 'writing', 'by', 'by_on', 'any', 'wait', 'listening', 'nothing',
   'loud', 'no_mic', 'failed', 'photo_again', 'offline', 'ways', 'dinner', 'treadmill', // in the air
   'rest', 'watched', 'listened', 'longer', 'pressed', 'next1', 'next2', 'next3', 'next_other', 'remembers', 'asks_he', 'asks_she', 'workout', 'sit', 'cal',
   'cal1', 'google', 'ics', 'call', 'call_why', 'reminded', 'other', 'save', 'send', 'note', 'note_how', 'keep', 'kept', 'noted',
@@ -99,7 +99,7 @@ const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats',
 ]; // the card
 
 // what is filled in later: a number, a name, a date
-const FILLED = { c_fear: 'a', pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', picked: 'a', by: 'a', by_on: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', h_hurt: 'ab', last_pace: 'ab', under: 'a', under_last: 'a', call: 'a', asks_he: 'a', asks_she: 'a' };
+const FILLED = { c_fear: 'a', pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', by: 'a', by_on: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', h_hurt: 'ab', last_pace: 'ab', under: 'a', under_last: 'a', call: 'a', asks_he: 'a', asks_she: 'a' };
 
 test('a dub that nobody has fetched yet, or that does not exist, changes nothing on the page', () => {
   assert.equal(onPage('', 'board'), '');

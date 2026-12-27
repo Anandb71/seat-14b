@@ -6,15 +6,15 @@ import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, crewLines, tape } from './c
 import { atTheGate, Director, START_FEAR } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
-import { castPicker, choose, drawBelly, drawThree, drawWorked, fetchCrew, flightTime, pastWith, somebodyNew, tonguePicker, waiting } from './ticket.js';
-import { ask, clearCabin, flyOn, lower, moreWays, notice, onCard, pickPhoto, recall, showPhoto, speakUp, stopEverything, tell } from './talk.js';
+import { castPicker, choose, drawBelly, drawThree, drawWorked, fetchCrew, flightTime, somebodyNew, tonguePicker, waiting } from './ticket.js';
+import { ask, backToIt, clearCabin, flyOn, lower, moreWays, notice, onCard, pickPhoto, recall, showPhoto, speakUp, stopEverything, tell } from './talk.js';
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
-import { askAgain, dayBack, knownTo, planned } from './log.js';
+import { dayBack, knownTo, planned } from './log.js';
 import { drawWay } from './way.js';
-import { both, pageLang, put, tag, word, words, whole } from './tongue.js';
+import { both, put, tag, word, words, whole } from './tongue.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
 
 const stage = new Stage($('cabin'));
@@ -83,7 +83,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
     long: state.long && !state.short ? 320 : 0, // five minutes of breathing, and a little small talk before it
     talks: navigator.onLine !== false,
     did: state.winded && navigator.onLine !== false, // the answers to that one are all written live
-    goes: (state.winded || askAgain(known)) && !planned(Date.now(), state.winded) && navigator.onLine !== false, // also when you did not go, and not when they know already
+    goes: !planned(Date.now(), state.winded) && navigator.onLine !== false, // when is your next workout? That is what this is for, so everybody is asked, unless they know already
     on: { say, hint, ask, bump, stage: onStage },
   }));
   later(() => cabin.bump(0.7), 700);
@@ -108,8 +108,8 @@ function noBelly() {
 
 const NTH = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
 const HEARD_BACK = new Set(['kind', 'funny', 'honest', 'rude', 'alarm', 'what', 'here']);
-/** Three of the four writers have another name than the house they work in. */
-const writtenBy = (name, a = whole(name)) => (/^Sarvam/.test(a) ? words('by', { a }) || `Written just now by ${a}` : words('by_on', { a }) || `Written just now by ${a}, on Sarvam`);
+/** Under a line that is only for you: who wrote it, who picked it and who speaks it. Three of the four writers have another name than the house they work in. */
+const writtenBy = ({ by, crowded, buffer }, a = whole(by)) => (/^Sarvam/.test(a) ? words('by', { a }) : words('by_on', { a })) || `Written just now by ${a}, picked by Prism${crowded ? '' : ' and Clef'}${buffer ? ', spoken by Sarvam' : ''}`;
 
 function say(clip, meta) {
   const L = state.director.lines;
@@ -124,6 +124,7 @@ function say(clip, meta) {
   if (live && live === state.director.memory) state.recalled = live; // you may answer that later, when they ask you something
   if (live && live === state.director.saw) { count('noticed'); state.talk.push({ quiet: true, you: { text: '' }, them: live, keep: true }); }
   if (live ? live === state.reply : HEARD_BACK.has(line)) { // only what was really said aloud
+    if (!state.answered) count('heard'); // they stayed for what came back
     state.answered = live || L[line];
     const last = state.talk.at(-1);
     if (last && !last.them) last.them = state.answered;
@@ -132,11 +133,11 @@ function say(clip, meta) {
   const drowsy = clip.endsWith('.hush') || L[line]?.feel === 'hush' || Boolean(live?.drowsy);
   view.mute = !!crew; // the crew speaks, not the face you see
   if (crew) { caption(text, en, tag(TONGUES[state.tongue || 'en'].lang), false); $('caption').classList.add('crew'); view.lookTo = [0.1, -0.6]; return; }
-  if (state.director?.open && line !== 'hm') onCard(text, en, tag(state.tonight.lang), live?.by && writtenBy(live.by)); // while they only wait, the question stays where it is
+  if (state.director?.open && line !== 'hm') onCard(text, en, tag(state.tonight.lang), live?.by && writtenBy(live)); // while they only wait, the question stays where it is
   // small print: what is being written for you at this moment, and then who wrote it. The last whisper of the night has none.
   // With only three breaths it is the same sentence every time, and the small print counts them
   const { reply, short, spoken } = state.director;
-  const byline = short && L[line]?.moods ? `${NTH[spoken.length - 1]} breath` : live ? (!live.by ? '' : `${writtenBy(live.by)}${buffer ? '' : `. ${words('unvoiced') || 'This time the voice did not come through.'}`}`) : line === 'hm' && reply?.writing && !reply.line && !reply.ready ? words('writing') || 'Four models are writing, just for you' : '';
+  const byline = short && L[line]?.moods ? `${NTH[spoken.length - 1]} breath` : live ? (!live.by ? '' : `${writtenBy(live)}${buffer ? '' : `. ${words('unvoiced') || 'This time the voice did not come through.'}`}`) : line === 'hm' && reply?.writing && !reply.line && !reply.ready ? words('writing') || 'Four models are writing, just for you' : '';
   caption(text, en, tag(state.tonight.lang), drowsy, byline);
   // small acting: where they look, and the ease that goes through a face with a good sigh
   const helping = state.n === 3 && line !== 'tale4';
@@ -225,6 +226,7 @@ function hint(kind) {
   if (kind === 'how' && state.short) teach(how, `${hold} and breathe in ${full}, then <b>let go</b>. <br>Three slow ones. Listen to what they do to ${they === 'he' ? 'his' : 'her'} voice.`);
   else if (kind === 'how' && state.winded) teach(`${touch ? 'worked_touch' : 'worked_space'}${copies}`, `${hold} to breathe in, <b>let go</b> to breathe out. <br>The ${water ? 'water' : 'bar'} starts fast and slows down with you.${water ? '' : ` ${cap(they)} copies you.`}`);
   else if (kind === 'how') teach(how, `${hold} and breathe in ${full}. <br><b>Let go</b> and breathe out until it is empty.${water ? '' : ` ${cap(they)} copies you.`}`);
+  if (kind === 'pulse' && state.director?.pressed && !state.director.carried) { state.director.carried = true; count('carried'); } // their hands lay still, and the story went on by itself
   if (kind === 'pulse' && !state.feel) { if (h.hidden || h.classList.contains('small')) hint('how'); h.classList.add('pulse'); }
   if (kind === 'awake') put(words('awake') || `Only resting. Go down with ${they === 'he' ? 'his' : 'her'} hand and ${they} may still fall asleep. We land when five minutes are up.`, { tide: !water, gone: 16000 });
   if (kind === 'known') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, known); }
@@ -330,6 +332,7 @@ let resting = 0, restedAt = 0; // a finger lying on the question
 let breathed = false;
 let slow = null, made = -999; // the button under that finger, and when this page has pressed one for it
 let finger = null, second = 0; // the one that breathes, and when another one came down
+let thumb = [-999, 0]; // where it breathed last
 addEventListener('pointerdown', (e) => {
   clearTimeout(resting); // two fingers on the question left one of two clocks running, and that was a breath nobody held
   resting = 0;
@@ -337,9 +340,11 @@ addEventListener('pointerdown', (e) => {
   finger = e.pointerId;
   breathed = false;
   if (!flying() || e.target.closest('input, header, dialog, a, #b-hold')) return;
-  if (!e.target.closest('form')) { e.preventDefault(); fold(); down(); return; }
+  if (!e.target.closest('form')) { e.preventDefault(); fold(); thumb = [e.clientX, e.clientY]; down(); return; }
   // on a phone the question lies on top of the thumb pad: a tap answers it, a longer press is a breath, and that one began when the finger came down. Slow fingers get more time on a button
   if (e.pointerType !== 'touch') return;
+  // it has just come up under the thumb that was breathing there, and that thumb still means the next breath. It presses nothing, but the one after it does
+  if (state.director.open && now() - state.director.askedAt < 3.5 && Math.hypot(e.clientX - thumb[0], e.clientY - thumb[1]) < 70) { thumb = [-999, 0]; breathed = true; down(); return; }
   slow = e.target.closest('button');
   restedAt = now();
   resting = setTimeout(() => { resting = 0; breathed = true; down(restedAt); }, slow ? 1000 : 300);
@@ -440,8 +445,8 @@ $('photo').onchange = (e) => { const [file] = e.target.files; e.target.value = '
 $('photo').addEventListener('cancel', () => clearInterval(state.picking));
 $('ask').onsubmit = (e) => { e.preventDefault(); const w = $('said').value.trim(); if (w) { document.activeElement?.blur(); tell(w); } };
 for (const k of ['input', 'pointermove', 'focusin']) $('ask').addEventListener(k, (e) => { if (e.pointerType !== 'touch') state.director?.touch(now()); }); // the question waits while you are busy with it. A thumb that breathes on the card is not, and no thumb lies quite still
-let wrote = -99; // when the last letter came
-$('said').addEventListener('input', () => { wrote = now(); });
+let wrote = -99; // when the last letter came, or the finger in the field
+for (const k of ['input', 'focus']) $('said').addEventListener(k, () => { wrote = now(); backToIt(); });
 $('b-ways').onclick = moreWays;
 $('b-notes').onclick = () => $('notes').showModal();
 for (const b of ['b-log', 'b-log2']) $(b).onclick = () => openLogbook($('logbook'));
@@ -482,8 +487,8 @@ function sheet(c) {
   return { x, w, h };
 }
 
-/** From where to where, and how far your breaths have brought you. */
-const map = () => ({ from: state.tonight.from[0], to: state.tonight.to[0], far: view.way });
+/** From where to where, how far your breaths have brought you, and how long it still takes. */
+const map = () => ({ from: state.tonight.from[0], to: state.tonight.to[0], far: view.way, wait: state.director?.left(now()) ?? null });
 
 /** On a laptop the map hangs next to the seat sign. */
 function drawPlate() {
@@ -561,7 +566,7 @@ function frame() {
   if (state.held) { view.fear = ease(view.fear, 0.1, 3); view.lookTo = [0.3, 0]; } // behind the help card nobody is afraid
   if (d && state.screen !== 'ticket' && !state.held) {
     state.feel?.feed(t);
-    if (d.open && t - wrote < 60 && document.activeElement === $('said') && $('said').value.trim()) d.touch(t); // half a sentence stands there, so wait for the rest, but not for somebody who has put the phone away
+    if (d.open && document.activeElement === $('said') && t - wrote < ($('said').value.trim() ? 60 : 20)) d.touch(t); // they are about to write, or half a sentence stands there, so wait for it, but not for somebody who has put the phone away
     if (state.screen === 'flight') d.tick(t, dt);
     if (state.director !== d) return;
     const b = d.breath;

@@ -2,10 +2,10 @@
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { calmAfter, comparable, paces, readLog, tonight, workout } from './log.js';
+import { ahead, calmAfter, comparable, evening, knownTo, paces, readLog, tonight, upcoming, workout } from './log.js';
 import { ALL, arc, arcWords, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
-import { dress, fetchWords, nameOf, news, pageLang, pair, phone, put, speak, tag, usual, theirs, word, words, yours } from './tongue.js';
+import { dress, fetchWords, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, word, words, yours } from './tongue.js';
 import { $, cap, state, still } from './state.js';
 
 /** Your flights with somebody. Three breaths at the gate are not a flight. */
@@ -135,7 +135,16 @@ let settled = false; // the row of languages only slides when somebody can see w
 const speaks = (f) => `Sound on. ${cap(f.they)} speaks ${f.langName} in a Sarvam AI voice${f.lang === 'en-IN' ? '' : ', with English on screen'}. Or pick another:`;
 
 /** What nobody expects from a breathing exercise. [theirs, english] */
-export const knows = ({ id, they }) => [words(`${id}.knows`) || words(`knows_${they}`), `${cap(they)} asks you something, and tomorrow ${they} still knows what you said.`];
+export const knows = ({ id, they }) => [words(`${id}.knows`) || words(`knows_${they}`), `${cap(they)} asks when your next workout is, and that evening how it went.`];
+
+/** Your workout is over, and whoever sits next to you tonight has heard of it. Then that is the first thing on the ticket. [theirs, english], or nothing */
+function wonders({ id, n, name, they }) {
+  const f = navigator.onLine !== false && knownTo(id, n);
+  if (!f?.plan || ahead(f)) return null;
+  const { at, hour } = f.plan, days = Math.round((evening(Date.now()).setHours(12, 0, 0, 0) - evening(at).setHours(12, 0, 0, 0)) / 864e5);
+  const when = `${days < 1 ? 'today' : days < 2 ? 'yesterday' : `on ${new Date(at).toLocaleDateString('en-GB', { weekday: 'long' })}`}${hour ? ` at ${new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(':00', '')}` : ''}`;
+  return [words(`wants_${they}`) && `${onThatDay(f.plan)}. ${words(`wants_${they}`, { a: nameOf(id) })}`, `Your workout ${when}: ${name} wants to know how it went.`];
+}
 
 /** The small line further down: what this is for the first time, and where the twelve nights end every time after. */
 function welcome() {
@@ -203,13 +212,15 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   const goal = `Can you get ${f.they === 'he' ? 'him' : 'her'} to sleep before you land?`;
   const before = lastTime(f);
   const on = n > 1 && readLog().length > 0; // the story goes on, so the ticket begins with what is new
-  $('t-goal').classList.toggle('told', on);
-  if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else put($('t-goal'), `${id}.goal`, goal);
+  const due = wonders(f);
+  $('t-goal').classList.toggle('told', on || Boolean(due));
+  if (due) pair($('t-goal'), ...due); else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else put($('t-goal'), `${id}.goal`, goal);
   const [theyDo, english] = knows(f);
   if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && `${yours(note)} ${note === f.note ? english : theyDo}`); // the buttons come right after that, so that a phone shows all three of them at once
-  const story = on ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
+  const story = on && !due ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
   put($('t-story'), `${id}.note${n}`, f.note, {}, story);
-  $('t-calm').textContent = welcome();
+  const next = upcoming();
+  $('t-calm').textContent = `${next ? `${words('workout') || 'Your next workout'}: ${onThatDay(next.plan)}. ` : ''}${welcome()}`;
   $('t-calm').lang = pageLang();
   place(f);
   $('t-n').replaceChildren(...Array.from({ length: FLIGHTS }, (_, i) => {

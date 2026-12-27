@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, ahead, askAgain, backThen, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, eveningAfter, forget, googleCall, googleWorkout, howLongAgo, km, knownTo, markLast, minutes, nextEvening, nights, otherHalf, paceWords, planned, readLog, theDay, tonight, workout, workoutEntry } = await import('../public/js/log.js');
+const { addFlight, ahead, askingCall, backThen, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, eveningAfter, forget, googleAsking, googleCall, googleWorkout, howLongAgo, km, knownTo, markLast, minutes, nextEvening, nights, otherHalf, paceWords, planned, readLog, theDay, tonight, upcoming, workout, workoutEntry } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -46,10 +46,10 @@ test('a link makes it the next evening, for people who do not want to wait for i
   assert.deepEqual([readLog()[0].said, readLog()[0].moved], ['tomorrow at six', 1], 'and it does not count as somebody who came back');
   clearLog();
   addFlight({ at: now, who: 'murugan', n: 1, seconds: 120, said: 'tomorrow at six', round: 5, plan: theDay({ days: 1, time: '06:00' }, now) });
-  assert.equal(askAgain(readLog()[0], now), false, 'it is still ahead of you, so nobody asks for another one');
+  assert.equal(planned(now), true, 'it is still ahead of you, so nobody asks for another one');
   dayBack();
   assert.equal(new Date(readLog()[0].plan.at).toString().slice(0, 21), 'Fri Dec 25 2026 06:00', 'the workout comes a day earlier as well');
-  assert.equal(askAgain(readLog()[0], now), true);
+  assert.equal(planned(now), false, 'and now they do');
   clearLog();
   assert.equal(dayBack().length, 0);
 });
@@ -62,7 +62,7 @@ test('after that link it is tomorrow evening for them, and the Monday you spoke 
   assert.deepEqual(told(), { ago: [0, 0, 15, 0], plan: { at: six, hour: true }, days: 1, hour: 18, over: false });
   dayBack();
   assert.deepEqual(told(), { ago: [30, 1, 21, 1], plan: { at: six, hour: true }, days: 1, hour: 18, over: true }, 'at nine on Monday evening six is over, whatever the clock on your wall says');
-  assert.ok(askAgain(knownTo('murugan', 2, now), now));
+  assert.ok(knownTo('murugan', 2, now) && !planned(now), 'they come back to that one, and ask for the next');
   dayBack();
   assert.deepEqual([readLog()[0].moved, told().ago, told().plan.at], [2, [54, 2, 21, 2], six], 'and once more');
   clearLog();
@@ -167,7 +167,7 @@ test('they come back to it also when you have flown and talked in between, and o
   fly(28, { n: 2, said: null });
   assert.equal(knownTo('murugan', 3, on(29, 21)), null);
   const day = { at: on(27, 21), tapped: true, plan: { at: on(28, 12) } };
-  assert.deepEqual([14, 19].map((h) => [ahead(day, on(28, h)), askAgain(day, on(28, h))]), [[true, false], [false, true]], 'without an hour you have time until seven in the evening');
+  assert.deepEqual([14, 19].map((h) => ahead(day, on(28, h))), [true, false], 'without an hour you have time until seven in the evening');
   assert.equal(ahead({ at: on(27, 21), said: 'my knee hurts', round: 5 }, on(28, 9)), false);
   clearLog();
 });
@@ -343,15 +343,29 @@ test('your next workout becomes a day and an hour on your own clock, and one ent
   assert.equal(u(six).get('details'), `${words[1]} ${link}`);
 });
 
-test('they ask again when you go only when the last one you told them about is not ahead of you any more', () => {
-  const now = +new Date(2026, 11, 28, 21);
-  const told = (more) => askAgain({ said: 'tomorrow at six', round: 5, ...more }, now);
-  assert.equal(told({ plan: { at: now - 5e7 } }), true);
-  assert.equal(told({ plan: { at: now + 5e7 } }), false);
-  assert.equal(told({}), true, 'when the sofa lets me go');
-  assert.equal(told({ round: 2 }), false);
-  assert.equal(told({ said: null }), false);
-  assert.equal(askAgain(undefined, now), false);
+test('of two workouts that are ahead of you the ticket and the card show the one that comes first, and none once you are straight from it', () => {
+  clearLog();
+  const sunday = +new Date(2026, 11, 27, 21), at = (d, h) => ({ at: +new Date(2026, 11, d, h), hour: true });
+  assert.equal(upcoming(sunday), undefined);
+  addFlight({ at: sunday - 864e5, who: 'murugan', n: 1, seconds: 120, said: 'Wednesday at seven', round: 5, plan: at(30, 19) });
+  addFlight({ at: sunday, who: 'murugan', n: 2, seconds: 120, tapped: true, plan: at(28, 18) });
+  assert.deepEqual([sunday, +new Date(2026, 11, 28, 18, 30), +new Date(2026, 11, 28, 21), +new Date(2026, 11, 30, 21)].map((t) => upcoming(t)?.plan.at), [+new Date(2026, 11, 28, 18), +new Date(2026, 11, 28, 18), +new Date(2026, 11, 30, 19), undefined]);
+  assert.equal(upcoming(+new Date(2026, 11, 28, 18, 30), true).plan.at, +new Date(2026, 11, 30, 19), 'who comes straight from it has it behind them');
+  clearLog();
+});
+
+test('one reminder, on the evening after the workout, by itself or in the file with the workout', () => {
+  const plan = { at: +new Date(2026, 11, 28, 18), hour: true }, link = 'https://seat.example/', words = ['Seat 14B. Murugan will ask how it went.', 'Two slow minutes.'];
+  const alone = askingCall(plan, link, words), both = workoutEntry(plan, link, ['Workout.', 'You said: leg day'], words);
+  for (const ics of [alone, both]) {
+    assert.ok(ics.startsWith('BEGIN:VCALENDAR\r\n') && ics.endsWith('END:VCALENDAR\r\n') && ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
+    assert.match(ics, /UID:after-20261228@seat14b[\s\S]*DTSTART:20261228T210000\r\nDTEND:20261228T210500\r\nSUMMARY:Seat 14B\. Murugan will ask how it went\./);
+    assert.ok(!ics.includes('RRULE'), 'and not every night');
+  }
+  assert.deepEqual([alone, both].map((x) => x.match(/BEGIN:VEVENT/g).length), [1, 2]);
+  assert.equal(workoutEntry(plan, link, ['Workout.', '']).match(/BEGIN:VEVENT/g).length, 1, 'nobody is going to ask, so nobody says so');
+  const u = new URL(googleAsking({ at: +new Date(2026, 11, 28, 20, 30), hour: true }, link, words)).searchParams;
+  assert.deepEqual([u.get('dates'), u.get('text'), u.get('details'), u.get('recur')], ['20261228T223000/20261228T223500', words[0], `${words[1]} ${link}`, null], 'two hours after a late one has begun');
 });
 
 test('the same entry as a link for Google Calendar', () => {

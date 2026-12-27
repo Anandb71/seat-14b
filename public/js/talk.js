@@ -2,12 +2,12 @@
 import { inTrouble, maybeTrouble } from './care.js';
 import { EAR, LEVEL, TONGUES } from './cast.js';
 import { count } from './count.js';
-import { ahead, backThen, eveningAfter, forget, howLongAgo, readLog, theDay } from './log.js';
+import { ahead, backThen, eveningAfter, forget, howLongAgo, theDay } from './log.js';
 import { Mic, toBase64 } from './mic.js';
 import { develop } from './print.js';
 import { even, lift } from './sound.js';
-import { drawPhoto, pastWith } from './ticket.js';
-import { onThatDay, pageLang, put, tag, word, words as theirs, whole } from './tongue.js';
+import { drawPhoto } from './ticket.js';
+import { onThatDay, pageLang, put, tag, word, words as theirs } from './tongue.js';
 import { $, cap, now, pause, post, show, state, view } from './state.js';
 
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
@@ -50,7 +50,7 @@ export function ask(open) {
   $('ask').classList.toggle('slim', reach && state.director.round === 2 && !state.director.first); // whoever has said nothing so far gets a smaller one, so that the story stays in sight
   $('ask').classList.remove('sorry');
   for (const k of ['left', 'top']) $('ask').style.setProperty(`--${k}`, $('caption').style[k]); // where the bubble was
-  put($('ask-how'), reach ? 'ask_how' : 'offline', reach ? 'Say what comes to mind, or just breathe' : 'No network up here. Pick a line, or just breathe');
+  howTo(reach);
   put($('ask-or'), 'borrow', 'Or pick one of these');
   document.querySelector('#ask .own').hidden = !reach;
   $('ask-or').hidden = !reach || !$('slips').firstChild;
@@ -101,9 +101,19 @@ export function onCard(text, en, lang, by = '') {
   $('ask-q').lang = lang;
   $('ask-q').replaceChildren(text, ...(en ? [small(en)] : []));
   $('ask-how').classList.toggle('asked', text !== q.text);
+  if (text === q.text) return;
   if (by) say($('ask-how'), by, pageLang());
-  else if (text !== q.text) say($('ask-how'), state.tongue ? q.text : `${cap(state.tonight.they)} asked: ${q.en || q.text}`, state.tongue ? lang : 'en');
+  else say($('ask-how'), state.tongue ? q.text : `${cap(state.tonight.they)} asked: ${q.en || q.text}`, state.tongue ? lang : 'en');
 }
+
+/** Whoever begins to answer has the question in front of them again, whatever has been said since. */
+export function backToIt() {
+  if (!state.director?.open || !$('ask-how').classList.contains('asked')) return;
+  const q = question();
+  onCard(q.text, q.en, tag(state.tonight.lang));
+  howTo();
+}
+const howTo = (reach = navigator.onLine !== false) => put($('ask-how'), reach ? 'ask_how' : 'offline', reach ? 'Say what comes to mind, or just breathe' : 'No network up here. Pick a line, or just breathe');
 
 /** Your own words, for a moment, next to your own hand. */
 function bubble(text, lang = '') {
@@ -201,15 +211,15 @@ export async function tell(words, lang, en, seen, heavy = false) {
     d.soothed(j.feel?.soothing ?? 0, now());
     if (j.resting) calls.push({ what: 'So many people have flown today that the live voice is resting, so this answer was a recorded one', ms: 0 });
     if (!j.answer) { reply.line = reply.fallback; return; } // the small print stays until they speak. If it went at once, it would look like something had broken
-    progress(!j.by ? '' : theirs('picked', { a: whole(j.by) }) || `Prism and Clef picked the one by ${whole(j.by)}. Now for ${state.tonight.they === 'he' ? 'his' : 'her'} voice`);
     const t1 = performance.now();
     if (j.later) perform(j.later, 'later').then((l) => {
       reply.callback = l;
       calls.push({ what: 'Sarvam text to speech whispered the line for falling asleep', ms: performance.now() - t1 });
     }).catch(() => {});
-    reply.words = { text: j.answer.text, en: j.answer.en, by: j.by, seconds: toRead(j.answer.text) }; // a good answer is not lost because of a voice
+    const { by, crowded } = j;
+    reply.words = { text: j.answer.text, en: j.answer.en, by, crowded, seconds: toRead(j.answer.text) }; // a good answer is not lost because of a voice
     try {
-      Object.assign(reply, await perform(j.answer, 'answer'), { by: j.by, ready: true });
+      Object.assign(reply, await perform(j.answer, 'answer'), { by, crowded, ready: true });
       calls.push({ what: 'Sarvam text to speech performed that line', ms: performance.now() - t1 });
     } catch (e) {
       Object.assign(reply, reply.words, { ready: true });
@@ -244,7 +254,7 @@ export async function notice(d) {
     if (d !== state.director || !j.answer || d.reply || state.care) return; // you have said something after all
     calls.push({ what: `You said nothing, so Sarvam 105B, GLM, DeepSeek and Gemma wrote ${j.tries > 1 ? `${j.tries} lines` : 'a line'} about how you breathe`, ms: j.ms.written }, picked(j));
     const t1 = performance.now();
-    const line = { ...(await perform(j.answer, 'answer')), by: j.by };
+    const line = { ...(await perform(j.answer, 'answer')), by: j.by, crowded: j.crowded };
     calls.push({ what: 'Sarvam text to speech performed that line', ms: performance.now() - t1 });
     if (!state.care) d.noticed = line; // for their next breath out
     if (j.later) perform(j.later, 'later').then((l) => { line.callback = l; }).catch(() => {}); // without it they mumble a recorded line
@@ -263,6 +273,7 @@ function keepOpen(d, talking = () => false) {
 /** All the ways to answer. They take longer to read than a question, so it waits. */
 export function moreWays() {
   $('ask').classList.remove('brief', 'slim');
+  backToIt();
   const reading = keepOpen(state.director);
   setTimeout(() => clearInterval(reading), 12_000);
 }
@@ -350,9 +361,9 @@ export async function recall(d, f, last) {
 }
 
 /** The card says that they will ask how your workout went. This is what they are going to say on that evening, written and spoken now. It is only a rehearsal, and nobody remembers it.
- *  id: who is going to ask, n: on which of their flights */
-export async function rehearse(id, n) {
-  const last = readLog().at(-1), t0 = performance.now();
+ *  id: who is going to ask, n: on which of their flights, last: the one on which you spoke of it */
+export async function rehearse(id, n, last) {
+  const t0 = performance.now();
   const { calls } = state;
   const r = await post('/api/reply', comingBack({ id, n }, last, eveningAfter(last.plan)));
   const j = await r.json();
@@ -379,6 +390,7 @@ export async function speakUp() {
   const { cabin } = state;
   let waiting;
   try {
+    backToIt();
     cabin.listening = true; // the engine first, so that the microphone never hears it at its loudest
     word(b, 'wait', 'One moment');
     d.touch(now());

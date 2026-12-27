@@ -105,16 +105,17 @@
    <div class="scroll">
     <p class="tiny" data-w="stub">Boarding pass, passenger copy</p>
     <h2 id="l-title" class="hand" tabindex="-1"></h2>
-    <p id="l-pace"></p>
-    <p id="l-next" class="hand"></p>
     <div id="l-plan" hidden>
       <p><span class="tiny" id="p-label" data-w="workout">Your next workout</span> <b id="p-when" role="status"></b> <button type="button" id="p-other" class="link"></button></p>
       <p id="p-ask" class="hand"></p>
       <div id="p-days" class="pick" role="group" aria-labelledby="p-label"></div>
       <div id="p-hours" class="pick" role="group" aria-labelledby="p-label"></div>
+      <p id="p-who" hidden><span class="hand"></span> <button type="button" id="b-hear" class="link"></button></p>
+      <p id="p-heard" class="hand" role="status"></p>
       <p id="p-take"><a id="p-google" class="tear" target="_blank" rel="noopener" data-w="google">Put it into Google Calendar</a> <button type="button" id="p-file" class="link" title="workout.ics">.ics</button></p>
-      <p id="p-hear" hidden><button type="button" id="b-hear" class="link"></button> <span id="p-heard" class="hand" role="status"></span></p>
     </div>
+    <p id="l-pace"></p>
+    <p id="l-next" class="hand"></p>
     <canvas id="chart" height="170" aria-hidden="true"></canvas>
     <div id="l-talk" class="hand"></div>
     <p id="l-live" hidden></p>
@@ -155,7 +156,7 @@
   </section>
 </main>
 
-<div id="night" aria-hidden="true"><p class="hand"></p></div>
+<div id="night" aria-hidden="true"><p class="hand"></p><p id="n-plan" class="hand"></p></div>
 
 <dialog id="help" class="paper" role="alertdialog" aria-labelledby="h-title" aria-describedby="h-body">
   <h2 id="h-title" class="hand" tabindex="-1" data-w="h_title">Let us stop the story here.</h2>

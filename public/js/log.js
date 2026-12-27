@@ -87,10 +87,10 @@ const clockFor = (f, now) => (f.moved ? Math.max(now, evening(now).setHours(21, 
  *  worked: you come straight from one. Then today's is behind you, whatever the clock says. */
 export const ahead = (f, now = Date.now(), worked = false) => Boolean(f?.plan) && f.plan.at + (f.plan.hour ? 1 : 7) * 36e5 > clockFor(f, now)
   && !(worked && evening(f.plan.at).toDateString() === evening(clockFor(f, now)).toDateString());
+/** The flight on which you spoke of your next workout, if it is still ahead of you. With two of them the one that comes first. */
+export const upcoming = (now = Date.now(), worked = false) => readLog().filter((f) => ahead(f, now, worked)).sort((a, b) => a.plan.at - b.plan.at)[0];
 /** Have you told anybody about one that is still ahead? Then nobody has to ask when you go again. */
-export const planned = (now = Date.now(), worked = false) => readLog().some((f) => ahead(f, now, worked));
-/** Do they ask again when you go, although you do not come from a workout? You had told them about one, and it is not ahead of you any more. */
-export const askAgain = (f, now = Date.now(), worked = false) => Boolean(f?.tapped || (f?.round === 5 && f.said)) && !ahead(f, now, worked);
+export const planned = (now, worked) => Boolean(upcoming(now, worked));
 
 const told = (f) => Boolean(f.said || (f.tapped && f.plan));
 /** Has somebody asked you how that workout went? back: on every flight the moment of the workout they came back to, or 0. A flight from before
@@ -185,6 +185,8 @@ const plain = (text) => text.replace(/[\\;,]/g, '\\$&'); // these three mean som
 
 const z = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
 const wall = (d) => z(new Date(d.getTime() - d.getTimezoneOffset() * 6e4)).slice(0, -1); // the time on your own clock, also after it changes in spring
+const five = (when) => [when, new Date(when.getTime() + 3e5)].map(wall); // five minutes of an evening
+const lasts = ([from, to], day = ':') => [`DTSTART${day}${from}`, `DTEND${day}${to}`];
 const [CALL, WHY] = ['Seat 14B. Your neighbour is boarding.', 'Two slow minutes next to somebody who is afraid of flying.'];
 
 /** The same time tomorrow, when that is an evening or you come from the gym. Everybody else gets ten in the evening:
@@ -198,19 +200,28 @@ export function nextEvening(now = Date.now(), trained = false) {
 }
 
 /** The same entry as a link, for people whose phone does not know what to do with a calendar file. Nothing is sent before they tap it. */
-export const googleCall = (left, when, link = `${location.origin}/`, [call, why] = [CALL, WHY]) => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: call, details: `${why} ${link}`, dates: `${wall(when)}/${wall(new Date(when.getTime() + 3e5))}`, recur: `RRULE:FREQ=DAILY;COUNT=${left}` })}`;
+const googleLink = (text, details, dates, more) => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text, details: details.trim(), dates: dates.join('/'), ...more })}`;
+export const googleCall = (left, when, link = `${location.origin}/`, [call, why] = [CALL, WHY]) => googleLink(call, `${why} ${link}`, five(when), { recur: `RRULE:FREQ=DAILY;COUNT=${left}` });
 
-/** One entry as a file. early: how long before it your phone says something, or nothing when it is a whole day. */
-const entry = (id, times, link, [title, why], early) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', 'BEGIN:VEVENT', `UID:${id}@seat14b`, `SEQUENCE:${Math.floor(Date.now() / 60000)}`, `DTSTAMP:${z(new Date())}`, ...times, `SUMMARY:${plain(title)}`, `DESCRIPTION:${`${plain(why)} ${link}`.trim()}`, `URL:${link}`, ...(early ? ['BEGIN:VALARM', `TRIGGER:${early}`, 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM'] : []), 'END:VEVENT', 'END:VCALENDAR'].map((l) => `${fold(l)}\r\n`).join('');
+/** One entry. early: how long before it your phone says something, or nothing when it is a whole day. */
+const entry = (id, times, link, [title, why], early) => ['BEGIN:VEVENT', `UID:${id}@seat14b`, `SEQUENCE:${Math.floor(Date.now() / 60000)}`, `DTSTAMP:${z(new Date())}`, ...times, `SUMMARY:${plain(title)}`, `DESCRIPTION:${`${plain(why)} ${link}`.trim()}`, `URL:${link}`, ...(early ? ['BEGIN:VALARM', `TRIGGER:${early}`, 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM'] : []), 'END:VEVENT'];
+/** And the file for your calendar, with one of them or two. */
+const file = (...entries) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', ...entries.flat(), 'END:VCALENDAR'].map((l) => `${fold(l)}\r\n`).join('');
 
 /** A repeating calendar entry for the flights that are left, so they are in your own calendar and not in our database. */
 export const boardingCall = (left, when, link = `${location.origin}/`, words = [CALL, WHY]) => // whoever is next is waiting there, also when you have missed a night
-  entry('tonight', [`DTSTART:${wall(when)}`, `DTEND:${wall(new Date(when.getTime() + 5 * 60000))}`, `RRULE:FREQ=DAILY;COUNT=${left}`], link, words, 'PT0M');
+  file(entry('tonight', [...lasts(five(when)), `RRULE:FREQ=DAILY;COUNT=${left}`], link, words, 'PT0M'));
+
+/** The evening after your workout, when somebody wants to know how it went. Only that one. */
+const after = (plan, link, words) => { const when = five(new Date(eveningAfter(plan))); return entry(`after-${when[0].slice(0, 8)}`, lasts(when), link, words, 'PT0M'); };
+export const askingCall = (plan, link, words) => file(after(plan, link, words));
+export const googleAsking = (plan, link, [title, why]) => googleLink(title, `${why} ${link}`, five(new Date(eveningAfter(plan))));
 
 /** Your next workout, once: an hour of it, or the whole day when you named no hour. */
 const span = ({ at, hour }) => (hour ? [at, at + 36e5].map((t) => wall(new Date(t))) : [at, at + 864e5].map((t) => wall(new Date(t)).slice(0, 8)));
-export const googleWorkout = (plan, link, [title, why]) => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: title, details: `${why} ${link}`.trim(), dates: span(plan).join('/') })}`;
-export function workoutEntry(plan, link, words) {
-  const [from, to] = span(plan), day = plan.hour ? ':' : ';VALUE=DATE:';
-  return entry(`workout-${from.slice(0, 8)}`, [`DTSTART${day}${from}`, `DTEND${day}${to}`], link, words, plan.hour && '-PT30M');
+export const googleWorkout = (plan, link, [title, why]) => googleLink(title, `${why} ${link}`, span(plan));
+/** asking: the words for that evening, when somebody is going to ask. Then the file has both. */
+export function workoutEntry(plan, link, words, asking) {
+  const day = span(plan);
+  return file(entry(`workout-${day[0].slice(0, 8)}`, lasts(day, plan.hour ? ':' : ';VALUE=DATE:'), link, words, plan.hour && '-PT30M'), ...(asking ? [after(plan, link, asking)] : []));
 }

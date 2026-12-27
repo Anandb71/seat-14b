@@ -3,7 +3,7 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, beats, boardingCall, calmAfter, comparable, count as many, googleCall, googleWorkout, km, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, planned, readLog, theDay, workoutEntry } from './log.js';
+import { addFlight, askingCall, beats, boardingCall, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, km, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, planned, readLog, theDay, upcoming, workoutEntry } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, nightsBlock, tomorrow, unflown, weekDay } from './nights.js';
@@ -198,7 +198,7 @@ function liveLine() {
   $('l-live').replaceChildren(`Live tonight, all of it on Sarvam: ${saw ? `your photo seen by Gemma 4 in ${s(saw)}, ` : ''}${heard ? `heard by Saaras in ${s(heard)}, ` : ''}${read ? `written by Sarvam 105B and three others in ${s(wrote)}, ${picked} by Prism${state.calls.some((c) => c.what.includes('together with Clef')) ? ' and Clef' : ''} in ${s(read)}, ` : ''}spoken by Sarvam text to speech in ${s(said)}. `, all);
 }
 
-const buttons = () => { if (CAN_SEND) word($('b-save'), 'send', 'Send it to a friend'); put($('b-cal'), 'remind', 'Remind me nightly'); $('b-cal').disabled = false; $('l-cal').hidden = true; put($('b-night'), 'bed', 'Good night'); };
+const buttons = () => { if (CAN_SEND) word($('b-save'), 'send', 'Send it to a friend'); put($('b-cal'), ...(state.next?.plan ? ['remind_then', 'Remind me then'] : ['remind', 'Remind me nightly'])); $('b-cal').disabled = false; $('l-cal').hidden = true; put($('b-night'), 'bed', 'Good night'); };
 
 /** On the very first night the story should go on. After that, tomorrow is the main button and now is always possible. */
 function whatNext(who, name, debut, said) {
@@ -210,10 +210,12 @@ function whatNext(who, name, debut, said) {
     : open ? NEXT[open](name, who) : `${name} will keep your seat. Any night you like.`;
   const kept = said && open > 1 && !other;
   const knows = state.next.n > 1 || !pastWith(state.next.who).length; // see knownTo in log.js
-  const asks = state.said?.plan && knows ? state.next.who : null; // who wants to know how your next workout went. Somebody else has heard of it at the gate
-  state.next.plan = Boolean(asks);
-  pair($('l-next'), [words(mine, { a: other && nameOf(other) }), asks ? words(`asks_${CAST[asks].they}`, { a: nameOf(asks) }) : kept && words('remembers')].filter(Boolean).join(' '), `${news}${asks ? `${other ? ` ${name} tells ${CAST[other].they === 'he' ? 'him' : 'her'} about your workout.` : ''} ${cap(CAST[asks].they)} will ask how it went.` : kept ? ` ${cap(who.they)} will remember what you said.` : ''}`);
-  nextWorkout(asks, () => whatNext(who, name, debut, state.said?.text));
+  const told = state.said?.plan ? readLog().at(-1) : !state.care && upcoming(Date.now(), state.sum?.worked); // the flight on which you spoke of your next workout: this one, or one of the evenings before
+  const asks = told && knows ? state.next.who : null; // who wants to know how it went. Somebody else has heard of it at the gate
+  state.next.plan = asks && told.plan;
+  state.next.workout = told && told.plan;
+  pair($('l-next'), [words(mine, { a: other && nameOf(other) }), kept && !asks && words('remembers')].filter(Boolean).join(' '), `${news}${kept && !asks ? ` ${cap(who.they)} will remember what you said.` : ''}`);
+  nextWorkout(told, asks, other && name, () => whatNext(who, name, debut, state.said?.text));
   put($('b-again'), other ? 'sit' : 'again', other ? `Sit next to ${CAST[other].name}` : open ? `Take flight ${open} now` : 'Fly again now', { a: other && nameOf(other) });
   buttons();
   $('b-other').hidden = !!other;
@@ -226,32 +228,37 @@ function whatNext(who, name, debut, said) {
 }
 
 const HOURS = [6, 7, 18, 19, 20]; // when people go before work, and after it
+const narrow = () => matchMedia('(max-width: 430px)').matches; // there tomorrow is as short as the other days
 
 /** Does nobody know yet when you go again? Then nobody has asked, or nobody could read a day in what you said. Not when you said that there will be no
  *  workout, not when the evening was a hard one, and not when a workout is still ahead of you. */
 const unasked = () => !state.care && !state.said?.none && !planned(Date.now(), state.sum?.worked);
 
-/** Your next workout. The day and the hour were read out of one sentence, so you see both, and nothing is saved before you do it yourself.
- *  When nobody has asked you, the card does, in their words. A tap on it is an answer like any other. asks: who wants to know how it went. again: draws the card's end once more. */
-function nextWorkout(asks, again) {
-  const { said } = state, { plan, tapped } = said || {};
+/** What stands in your calendar on the evening when somebody wants to know how it went. */
+const asking = (id) => { const { name, they } = CAST[id]; return words('call') ? [`Seat 14B. ${words(`asks_${they}`, { a: nameOf(id) })}`, words('call_why')] : [`Seat 14B. ${name} will ask how it went.`, 'Two slow minutes next to somebody who is afraid of flying.']; };
+
+/** Your next workout, and it is the first thing on the card. The day and the hour were read out of one sentence, so you see both, and nothing is saved before you do it yourself.
+ *  When nobody has asked you, the card does, in their words. A tap on it is an answer like any other. told: the flight on which you spoke of it. Only tonight's can still be changed.
+ *  asks: who wants to know how it went. from: who tells them about it. again: draws the card's end once more. */
+function nextWorkout(told, asks, from, again) {
+  const { said } = state, plan = told && told.plan, mine = Boolean(said?.plan), tapped = mine && said.tapped;
   const open = !plan && unasked();
   $('l-plan').hidden = !plan && !open;
   if (!plan && !open) return;
   const lang = pageLang();
   const take = (next) => {
-    const theirs = plan && !tapped; // you said the day, and only the hour changes. Else the card has asked, and what you said tonight stays as it is
+    const theirs = mine && !tapped; // you said the day, and only the hour changes. Else the card has asked, and what you said tonight stays as it is
     if (theirs) Object.assign(said, { plan: next, pick: said.pick || !plan.hour });
     else state.said = { text: onThatDay(next), round: 5, plan: next, tapped: true };
     markLast({ plan: next, ...(!theirs && { tapped: true }) });
     again();
   };
-  const row = (box, list, mine, label) => {
+  const row = (box, list, chosen, label) => {
     const had = $(box).contains(document.activeElement);
     $(box).replaceChildren(...list.map((x, i) => {
       const b = document.createElement('button');
       Object.assign(b, { type: 'button', lang, textContent: label(x.at, i), onclick: () => take(x) });
-      b.setAttribute('aria-pressed', mine(x));
+      b.setAttribute('aria-pressed', chosen(x));
       return b;
     }));
     if (had) $(box).querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
@@ -261,23 +268,25 @@ function nextWorkout(asks, again) {
   $('p-ask').textContent = plan ? '' : state.tongue ? q.text : q.en || q.text;
   $('p-ask').lang = state.tongue ? lang : 'en';
   const sameHour = (x) => (plan?.hour ? { at: new Date(x.at).setHours(new Date(plan.at).getHours(), 0, 0, 0), hour: true } : x);
-  row('p-days', open || tapped ? [1, 2, 3, 4, 5].map((days) => theDay({ days })).filter(Boolean).map(sameHour) : [], (x) => Boolean(plan) && day(x) === day(plan), (at, i) => (i ? weekDay : tomorrow)(new Date(at), lang));
-  row('p-hours', plan && (tapped || said.pick || !plan.hour) ? HOURS.map((h) => ({ at: new Date(plan.at).setHours(h, 0, 0, 0), hour: true })) : [], (x) => Boolean(plan.hour) && x.at === plan.at, (at) => clock(at).replace(/:00(?= )/, ''));
+  row('p-days', open || tapped ? [1, 2, 3, 4, 5].map((days) => theDay({ days })).filter(Boolean).map(sameHour) : [], (x) => Boolean(plan) && day(x) === day(plan), (at, i) => (i || narrow() ? weekDay : tomorrow)(new Date(at), lang));
+  row('p-hours', mine && (tapped || said.pick || !plan.hour) ? HOURS.map((h) => ({ at: new Date(plan.at).setHours(h, 0, 0, 0), hour: true })) : [], (x) => Boolean(plan.hour) && x.at === plan.at, (at) => clock(at).replace(/:00(?= )/, ''));
   $('p-when').textContent = plan ? onThatDay(plan) : '';
   $('p-when').lang = lang;
-  const other = plan?.either && otherHalf(plan); // "at six" can be both
+  const other = mine && plan.either && otherHalf(plan); // "at six" can be both
   $('p-other').hidden = !other;
   if (other) $('p-other').textContent = `${clock(other.at)}?`;
   $('p-other').onclick = () => take(other);
   $('p-take').hidden = !plan;
-  hearThem(plan && asks);
+  $('p-who').hidden = !asks;
+  if (asks) { const { name, they } = CAST[asks]; word($('p-who').firstElementChild, `asks_${they}`, from ? `${from} tells ${name} about it, and ${they} will ask how it went.` : `${name} will ask how it went.`, { a: nameOf(asks) }); }
+  hearThem(asks, told);
   if (!plan) return;
-  const quote = tapped ? '' : `\u201c${said.text}\u201d`;
+  const quote = told.tapped || !told.said ? '' : `\u201c${told.said}\u201d`;
   const theirs = words('workout');
   const entry = theirs ? [theirs, [quote, asks && words(`asks_${CAST[asks].they}`, { a: nameOf(asks) })].filter(Boolean).join(' ')] : [`Workout.${asks ? ` ${CAST[asks].name} will ask how it went.` : ''}`, quote ? `You said: ${quote}` : 'Two slow minutes afterwards:'];
   $('p-google').href = googleWorkout(plan, home(), entry);
   $('p-google').onclick = () => count('booked');
-  $('p-file').onclick = () => { count('booked'); download(new Blob([workoutEntry(plan, home(), entry)], { type: 'text/calendar' }), 'workout.ics'); };
+  $('p-file').onclick = () => { count('booked'); download(new Blob([workoutEntry(plan, home(), entry, asks && asking(asks))], { type: 'text/calendar' }), 'workout.ics'); }; // with the evening after it, too
   if (APPLE) { // there the file opens by itself, so it goes first
     word($('p-file'), 'reminded', 'Save it in your calendar');
     $('p-file').className = 'tear';
@@ -286,11 +295,11 @@ function nextWorkout(asks, again) {
   }
 }
 
-/** "He will ask how it went." One tap, and you hear him do it. who: whoever is going to ask, or nobody. */
-function hearThem(who) {
+/** "He will ask how it went." One tap, and you hear him do it. who: whoever is going to ask, or nobody. told: the flight that they are going to come back to. */
+function hearThem(who, told) {
   const b = $('b-hear'), box = $('p-heard');
   const mine = (state.rehearsal = {}); // another day, and it is another question
-  $('p-hear').hidden = !who || navigator.onLine === false;
+  b.hidden = !who || navigator.onLine === false;
   box.replaceChildren();
   if (!who) return;
   const { they } = CAST[who];
@@ -305,7 +314,7 @@ function hearThem(who) {
       word(b, 'wait', 'One moment');
       if (!tried) count('rehearsed');
       tried = true;
-      const written = await rehearse(who, nextFlight(who)).catch(() => undefined);
+      const written = await rehearse(who, nextFlight(who), told).catch(() => undefined);
       if (state.screen !== 'landed' || (state.rehearsal && state.rehearsal !== mine)) return; // you have left in the meantime, or chosen another day
       busy = false;
       label();
@@ -326,6 +335,9 @@ function hearThem(who) {
 function goodNight() {
   const { name, they } = state.tonight;
   put($('night').firstElementChild, 'night', `Good night. ${touch() ? 'Put the phone away' : 'Close the laptop'}, ${name} will keep your seat. If you cannot sleep, ${they} will not mind you coming back.`);
+  const { workout } = state.next;
+  $('n-plan').textContent = workout ? `${words('workout') || 'Your next workout'}: ${onThatDay(workout)}` : ''; // the last thing you read
+  $('n-plan').lang = pageLang();
   view.asleep = true;
   view.lightUntil = 0;
 }
@@ -449,13 +461,14 @@ export function landingButtons() {
     const { who, plan } = state.next;
     const { name, they } = CAST[who];
     const knew = pastWith(who).some((f) => f.said);
-    // the reminder comes back to the plan as well, because that is what helped in the studies, see the README
-    const entry = words('call') ? [words('call', { a: nameOf(who) }), (plan && words(`asks_${they}`, { a: nameOf(who) })) || words('call_why')] : [`Seat 14B. ${name} ${plan ? 'will ask how it went' : 'has kept your seat'}.`, knew ? `${cap(they)} still knows what you told ${they === 'he' ? 'him' : 'her'}. Two slow minutes.` : 'Two slow minutes next to somebody who is afraid of flying.'];
-    download(new Blob([boardingCall(left, tomorrow, link, entry)], { type: 'text/calendar' }), 'seat-14b.ics');
+    // the reminder comes back to your workout, because that is what helped in the studies, see the README. Then it rings once, on the evening after it, and not every night
+    const entry = plan ? asking(who) : words('call') ? [words('call', { a: nameOf(who) }), words('call_why')] : [`Seat 14B. ${name} has kept your seat.`, knew ? `${cap(they)} still knows what you told ${they === 'he' ? 'him' : 'her'}. Two slow minutes.` : 'Two slow minutes next to somebody who is afraid of flying.'];
+    download(new Blob([plan ? askingCall(plan, link, entry) : boardingCall(left, tomorrow, link, entry)], { type: 'text/calendar' }), 'seat-14b.ics');
     const time = clock(tomorrow);
     const [when, ics] = [document.createElement('span'), document.createElement('span')];
-    const a = Object.assign(document.createElement('a'), { href: googleCall(left, tomorrow, link, entry), target: '_blank', rel: 'noopener' });
-    word(when, left > 1 ? 'cal' : 'cal1', left > 1 ? `The next ${left} ${tomorrow.getHours() < 17 ? 'days' : 'evenings'}, at ${time}.` : `Tomorrow, at ${time}.`, { a: left, b: time });
+    const a = Object.assign(document.createElement('a'), { href: plan ? googleAsking(plan, link, entry) : googleCall(left, tomorrow, link, entry), target: '_blank', rel: 'noopener' });
+    if (plan) Object.assign(when, { textContent: `${onThatDay({ at: eveningAfter(plan), hour: true })}.`, lang: pageLang() });
+    else word(when, left > 1 ? 'cal' : 'cal1', left > 1 ? `The next ${left} ${tomorrow.getHours() < 17 ? 'days' : 'evenings'}, at ${time}.` : `Tomorrow, at ${time}.`, { a: left, b: time });
     word(a, 'google', 'Put it into Google Calendar');
     word(ics, 'ics', 'Or open seat-14b.ics from your downloads.');
     $('l-cal').replaceChildren(when, ' ', a, '. ', ics);
