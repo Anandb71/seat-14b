@@ -1,5 +1,6 @@
 // The language everybody speaks tonight, and how its words get onto the page: theirs first, the English small below.
-import { CAST, TONGUES, knows, learn, onPage } from './cast.js';
+import { CAST, TONGUES, knows, learn, moveIn, onPage } from './cast.js';
+import { MOVES } from './moves.js';
 import { longDay } from './nights.js';
 import { keepWords } from './pack.js';
 import { state } from './state.js';
@@ -57,6 +58,8 @@ export const words = (key, numbers = {}) => fill(onPage(state.tongue, key), numb
 export const clock = (at) => new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: !words('cal') });
 /** The day of your next workout, and the hour if you named one. */
 export const onThatDay = ({ at, hour }) => `${words('cal') ? longDay(new Date(at), pageLang()) : new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${hour ? `, ${clock(at)}` : ''}`;
+/** A move in a flight plan: [its name, how it is done]. */
+export const moveWords = (id) => moveIn(state.tongue, id) || [MOVES[id].name, MOVES[id].how];
 /** Somebody's name, in the letters of the page. */
 export const nameOf = (id) => words(`${id}.name`) || CAST[id].name;
 

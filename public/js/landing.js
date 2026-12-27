@@ -9,9 +9,11 @@ import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, nightsBlock, tomorrow, unflown, weekDay } from './nights.js';
 import { Mic, toBase64 } from './mic.js';
 import { fetchVoices, knows, nextFlight, pastWith, somebodyNew } from './ticket.js';
+import { inShort, openPlan } from './plan.js';
 import { polaroid } from './print.js';
 import { rehearse, stopEverything } from './talk.js';
 import { clock, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
+import { openRing, caller } from './ring.js';
 import { boxes } from './went.js';
 import { $, cap, later, post, show, state, still, view } from './state.js';
 
@@ -253,6 +255,7 @@ function nextWorkout(told, asks, from, again) {
   if (!plan && !open) return;
   const lang = pageLang();
   const take = (next) => {
+    if (plan?.list) next = { ...next, list: plan.list };
     const theirs = mine && !tapped; // you said the day, and only the hour changes. Else the card has asked, and what you said tonight stays as it is
     if (theirs) Object.assign(said, { plan: next, pick: said.pick || !plan.hour });
     else state.said = { text: onThatDay(next), round: 5, plan: next, tapped: true };
@@ -286,10 +289,19 @@ function nextWorkout(told, asks, from, again) {
   $('p-who').hidden = !asks;
   if (asks) { const { name, they } = CAST[asks]; word($('p-who').firstElementChild, `asks_${they}`, from ? `${from} tells ${name} about it, and ${they} will ask how it went.` : `${name} will ask how it went.`, { a: nameOf(asks) }); }
   hearThem(asks, told);
+  $('p-list').hidden = !plan;
   if (!plan) return;
+  word($('b-list'), plan.list ? 'plan_mine' : 'plan_what', plan.list ? 'My workout plan' : 'What will you do there?');
+  $('b-list').onclick = () => openPlan(again);
+  $('b-ring2').hidden = !caller();
+  if (caller()) word($('b-ring2'), 'ring', 'Let {a} ring me before it', { a: nameOf(caller()).split(' ')[0] });
+  $('b-ring2').onclick = () => openRing();
+  $('p-list').lastElementChild.textContent = plan.list ? inShort(plan.list) : '';
+  $('p-list').lastElementChild.lang = lang;
   const quote = told.tapped || !told.said ? '' : `\u201c${told.said}\u201d`;
   const theirs = words('workout');
-  const entry = theirs ? [theirs, [quote, asks && words(`asks_${CAST[asks].they}`, { a: nameOf(asks) })].filter(Boolean).join(' ')] : [`Workout.${asks ? ` ${CAST[asks].name} will ask how it went.` : ''}`, quote ? `You said: ${quote}` : 'Two slow minutes afterwards:'];
+  const todo = plan.list ? `${inShort(plan.list)}.` : '';
+  const entry = theirs ? [theirs, [todo, quote, asks && words(`asks_${CAST[asks].they}`, { a: nameOf(asks) })].filter(Boolean).join(' ')] : [`Workout.${asks ? ` ${CAST[asks].name} will ask how it went.` : ''}`, [todo, quote ? `You said: ${quote}` : 'Two slow minutes afterwards:'].filter(Boolean).join(' ')];
   $('p-google').href = googleWorkout(plan, home(), entry);
   $('p-google').onclick = () => count('booked');
   $('p-file').onclick = () => { count('booked'); download(new Blob([workoutEntry(plan, home(), entry, asks && asking(asks))], { type: 'text/calendar' }), 'workout.ics'); }; // with the evening after it, too

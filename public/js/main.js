@@ -6,10 +6,12 @@ import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, crewLines, tape } from './c
 import { atTheGate, Director, START_FEAR } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
-import { castPicker, choose, drawBelly, drawThree, drawWorked, fetchCrew, flightTime, somebodyNew, tonguePicker, waiting } from './ticket.js';
+import { castPicker, choose, drawBelly, drawPlan, drawRing, drawThree, drawWorked, fetchCrew, flightTime, planButton, somebodyNew, tonguePicker, waiting } from './ticket.js';
 import { ask, backToIt, clearCabin, flyOn, lower, moreWays, notice, onCard, pickPhoto, recall, showPhoto, speakUp, stopEverything, tell } from './talk.js';
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
+import { openPlan } from './plan.js';
+import { openRing } from './ring.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
 import { ahead, dayBack, knownTo, planned, pretend, pretending } from './log.js';
@@ -453,6 +455,9 @@ $('b-ways').onclick = moreWays;
 $('b-notes').onclick = () => $('notes').showModal();
 for (const b of ['b-log', 'b-log2']) $(b).onclick = () => openLogbook($('logbook'));
 $('logbook').addEventListener('wiped', () => toGate(1));
+$('b-plan').onclick = () => openPlan(planButton);
+$('b-ring').onclick = () => openRing();
+$('plan').addEventListener('cool', () => { if (state.screen !== 'ticket') toGate(); takeSeat({ winded: true }); }); // every box is ticked, and now the breath may come down
 // a finger or a space bar that was still breathing must not wipe the card away before anybody has read it
 const tooSoon = () => performance.now() - state.helpAt < 1500;
 $('b-ok').onclick = () => { if (!tooSoon()) $('help').close('on'); };
@@ -649,7 +654,7 @@ function frame() {
 function paint(t) {
   const d = state.director;
   lastDraw = t;
-  if (state.screen === 'ticket') { drawThree($('b-three').firstElementChild, still ? 7 : t); drawWorked($('b-worked').firstElementChild, still ? 7 : t); }
+  if (state.screen === 'ticket') { drawThree($('b-three').firstElementChild, still ? 7 : t); drawWorked($('b-worked').firstElementChild, still ? 7 : t); drawPlan($('b-plan').firstElementChild, still ? 3 : t); drawRing($('b-ring').firstElementChild, still ? 2 : t); }
   if (state.screen === 'ticket' && !$('b-belly').hidden) drawBelly($('b-belly').firstElementChild, still ? 2 : t);
   const fear = still ? Math.round(view.fear * 8) / 8 : view.fear; // with reduced motion no line crawls: the fear leaves the picture step by step
   const nerve = clamp(fear * 1.05 - 0.05);
@@ -697,5 +702,10 @@ addEventListener('resize', fitAll);
 document.addEventListener('screen', fitAll);
 fitAll();
 requestAnimationFrame(frame);
+for (const [k, open] of [['plan', () => openPlan(planButton)], ['call', () => openRing({ ringing: true })]]) if (params.has(k)) { // from your calendar, or because somebody has sent you here to see it
+  params.delete(k);
+  history.replaceState(null, '', `${location.pathname}${String(params) && `?${params}`}`);
+  open();
+}
 navigator.serviceWorker?.register('/sw.js').catch(() => {}); // it still works without, only not in airplane mode
 window.__seat = { state, view, now, stopEverything }; // for the browser test

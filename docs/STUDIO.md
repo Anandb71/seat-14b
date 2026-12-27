@@ -18,9 +18,17 @@ The committed default is the public Bulbul v4 Flash voice, which speaks the line
 
 Before a new voice goes in, read [who listened to the ones that are there](VOICE.md#who-listened).
 
+## Your own agents
+
+Both are optional. Without them everybody gets the plain plan from the same list, and nobody rings.
+
+**The one that writes the plan.** Make an agent in Sarvam Cowork, paste the text from [flight-plan.md](../agents/flight-plan.md), switch off web search and every skill, and publish it for your workspace. Its id and a key go into `.env`, see [.env.example](../.env.example). The moves it may choose from are in [moves.js](../public/js/moves.js): add one there, and it knows it on the next question.
+
+**The one that rings.** Make an agent in Sarvam Voice Agents with the settings and the text from [murugan-rings.md](../agents/murugan-rings.md), and commit a version. The ids of your organisation and workspace, a key and the id of the agent go into `.env`. What he says first is in [lib/ring.js](../lib/ring.js), once for every language, and who has a telephone is `PHONES` in [ring.js](../public/js/ring.js). Your browser may only talk to addresses that stand in `Content-Security-Policy` in [vercel.json](../vercel.json).
+
 ## Putting it online
 
-It is a folder of static files and five small functions, set up for Vercel, where https://seat-14b.vercel.app runs. For your own copy, run `npm run stamp` and `vercel deploy`, and set `SARVAM_API_KEY` as an environment variable. The stamp tells browsers that kept an older version for airplane mode that there is a new one.
+It is a folder of static files and a few small functions, set up for Vercel, where https://seat-14b.vercel.app runs. For your own copy, run `npm run stamp` and `vercel deploy`, and set `SARVAM_API_KEY` as an environment variable. The stamp tells browsers that kept an older version for airplane mode that there is a new one.
 
 The key never reaches the browser. The functions turn other websites away and slow down heavy use on each server, and the voice function speaks a line only if our own server wrote and signed it a moment ago, and only once. None of that is a hard ceiling. The real one is the credit on the key.
 

@@ -1,0 +1,188 @@
+// Before your workout the telephone rings, and it is the passenger from the plane. One minute, and it is about the shoes.
+// The voice at the other end is an agent that was built in Sarvam Voice Agents, see agents/murugan-rings.md. This is the sheet with the telephone on it, line.js is the line.
+import { Pen } from './ink.js';
+import { drawPassenger, LOOKS } from './passenger.js';
+import { inTrouble } from './care.js';
+import { count } from './count.js';
+import { Line } from './line.js';
+import { evening, googleRinging, ringingCall, theNext, workouts } from './log.js';
+import { openPlan, dayAndHour } from './plan.js';
+import { stopEverything } from './talk.js';
+import { nameOf, onThatDay, pageLang, tag, words } from './tongue.js';
+import { $, post, state, still } from './state.js';
+
+export const PHONES = []; // who has one. Nobody yet, the agent in Sarvam Voice Agents is still being made
+/** Whoever is on the ticket, if they have a telephone. Undefined when nobody has one. */
+export const caller = () => (PHONES.includes(state.who) ? state.who : PHONES[0]);
+
+const ENGLISH = {
+  ring: 'Let {a} ring me before it', ring_title: '{a} rings you before your workout', ring_what: 'One minute on the phone. Are the shoes on, what is in the way, and what is the smallest first step?',
+  ring_none: 'Nobody knows about a workout of yours yet, so in this call we pretend that there is one in twenty minutes.', ring_now: 'Let it ring now', ring_then: 'Put it into my calendar, half an hour before',
+  ring_in: '{a} is calling', ring_yes: 'Answer', ring_no: 'Not now', ring_wait: 'Connecting', ring_on: 'On the line. Just talk.', ring_off: 'Hang up', ring_over: 'The call is over. {a} will keep a seat for you afterwards.',
+  ring_lost: 'The line went dead. Please try once more.', ring_busy: 'Too many calls at once. Please try again in a minute.', ring_mic: 'Without the microphone nobody can hear you. Please allow it and try once more.',
+  ring_fine: 'This is an AI voice, made with Sarvam Voice Agents. Sarvam hears what you say and keeps the written words for one day. The sound is not recorded, and nothing of it stays here.',
+  plan_mine: 'My workout plan', you: 'You',
+};
+const say = (key, numbers = {}) => words(key, numbers) || ENGLISH[key].replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
+const el = (tag_, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag_), props); n.append(...kids.filter((k) => k != null && k !== '')); return n; };
+
+/** When it is, in English, for the agent. */
+function when({ at, hour }) {
+  const minutes = Math.round((at - Date.now()) / 6e4);
+  if (hour && minutes < 100) return minutes > 1 ? `in about ${minutes > 25 ? Math.round(minutes / 10) * 10 : Math.round(minutes / 5) * 5 || 5} minutes` : 'right now';
+  const days = Math.round((evening(at).setHours(12, 0, 0, 0) - evening(Date.now()).setHours(12, 0, 0, 0)) / 864e5);
+  const [day, ...rest] = dayAndHour({ at, hour }).split(' ');
+  return [days < 1 ? 'today' : days < 2 ? 'tomorrow' : `on ${day}`, rest.length && `at ${rest.join(' ')}`].filter(Boolean).join(' ');
+}
+
+/** An old telephone, twice short and then a pause. Returns what makes it stop. */
+function bell() {
+  const sound = new AudioContext(), out = sound.createGain();
+  sound.resume();
+  out.gain.value = 0;
+  out.connect(sound.destination);
+  const tones = [400, 450].map((f) => { const o = sound.createOscillator(); o.frequency.value = f; o.connect(out); o.start(); return o; });
+  for (let i = 0; i < 9; i++) for (const s of [0, 0.6]) { const t = sound.currentTime + 0.1 + i * 3 + s; out.gain.setTargetAtTime(0.09, t, 0.01); out.gain.setTargetAtTime(0, t + 0.4, 0.01); }
+  return () => { tones.forEach((o) => o.stop()); sound.close().catch(() => {}); };
+}
+
+/** The passenger with the receiver at one ear. mouth: 0 to 1, how far it is open just now. */
+function portrait(who, mouth, shaking) {
+  const S = 168, canvas = el('canvas', { width: S * 2, height: S * 2, ariaHidden: 'true' });
+  const c = canvas.getContext('2d'), pen = new Pen(c);
+  const t0 = performance.now();
+  let lips = 0;
+  const draw = () => {
+    if (!canvas.isConnected) return;
+    const t = (performance.now() - t0) / 1000;
+    lips += ((mouth() || 0) - lips) * 0.6;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#cfc3d0';
+    c.fillRect(0, 0, S * 2, S * 2);
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    c.translate(S / 2 + (shaking() && !still ? Math.sin(t * 60) * 1.2 * (t % 3 < 1 ? 1 : 0) : 0), S * 0.55);
+    c.scale(0.42, 0.42);
+    pen.begin(0.05, still ? 5 : Math.floor(t * 4) % 97);
+    drawPassenger(pen, LOOKS[who], { fear: 0.12, look: [Math.sin(t * 0.4) * 0.3, 0.1], breath: 0.5 + 0.5 * Math.sin(t * 1.2), talk: lips, t, blink: t % 4.1 < 0.13 ? 1 : 0 });
+    receiver(pen);
+    setTimeout(() => requestAnimationFrame(draw), still ? 200 : 66);
+  };
+  requestAnimationFrame(draw);
+  return canvas;
+}
+/** A black receiver from the time when telephones had a weight. */
+function receiver(pen) {
+  const back = [[-138, -42], [-162, -20], [-170, 34], [-158, 92], [-128, 122]], front = [[-112, 104], [-132, 80], [-140, 34], [-134, -4], [-116, -26]];
+  pen.wash([...back, ...front], '#2b2724', { raw: true, amp: 0.6 });
+  pen.wash([[-142, -50], [-108, -58], [-96, -24], [-128, -10]], '#2b2724', { raw: true, amp: 0.6 });
+  pen.wash([[-136, 88], [-102, 82], [-84, 116], [-116, 132]], '#2b2724', { raw: true, amp: 0.6 });
+  pen.line([[-152, -18], [-160, 34], [-150, 84]], 3, { raw: true, amp: 0.5, taper: 0.4, color: '#7a7168' });
+}
+
+/** The sheet. ringing: it is already ringing when the page opens, because you have come from your calendar. */
+export function openRing({ ringing = false } = {}) {
+  if ($('ring').open || !caller()) return;
+  const dialog = $('ring'), inside = dialog.querySelector('.inside');
+  const who = caller(), name = nameOf(who).split(' ')[0];
+  const entry = theNext();
+  let phase = ringing ? 'ringing' : 'before', line = null, quiet = null, note = '', heavy = false, late = 0, asked = '';
+  const talk = el('div', { className: 'talk hand', role: 'log' });
+  const face = portrait(who, () => line?.mouth(), () => phase === 'ringing');
+
+  const button = (key, onclick, className = 'go', numbers = {}) => el('button', { type: 'button', className, textContent: say(key, numbers), onclick });
+  const PHASES = {
+    before: () => [
+      el('p', { className: 'hand', textContent: say('ring_what') }),
+      el('p', { textContent: entry ? `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}.` : say('ring_none') }),
+      button('ring_now', () => ring()),
+      entry?.plan.hour ? calendar() : '',
+      el('p', { className: 'fine', textContent: say('ring_fine') }),
+    ],
+    ringing: () => [el('div', { className: 'two' }, button('ring_yes', answer, 'go yes'), button('ring_no', () => { stopBell(); dialog.close(); }, 'go no')), el('p', { className: 'fine', textContent: say('ring_fine') })],
+    wait: () => [el('p', { className: 'hand', role: 'status', textContent: say('ring_wait') }), button('ring_off', () => line?.end(), 'go off')],
+    line: () => [el('p', { className: 'tiny', textContent: say('ring_on') }), talk, button('ring_off', () => line?.end(), 'go off')],
+    after: () => [
+      el('p', { className: 'hand', role: 'status', textContent: say('ring_over', { a: name }) }),
+      heavy ? el('p', { className: 'person', innerHTML: (words('person') || 'Need a real person? Tele MANAS, free, any hour: 14416').replace('14416', '<a href="tel:14416">14416</a>') }) : '',
+      entry?.plan.list ? button('plan_mine', () => { dialog.close(); openPlan(); }) : '',
+    ],
+  };
+
+  function draw() {
+    inside.lang = pageLang();
+    inside.dataset.phase = phase;
+    inside.replaceChildren(el('h2', { className: 'hand', textContent: say(phase === 'ringing' ? 'ring_in' : 'ring_title', { a: name }) }), face, ...PHASES[phase]().filter(Boolean), ...(note ? [el('p', { className: 'hand', role: 'status', textContent: note })] : []));
+    note = '';
+  }
+  const turn = (to, more = '') => { phase = to; note = more; draw(); };
+
+  /** Half an hour before it, in your own calendar, with a link that lets the telephone ring. */
+  function calendar() {
+    const link = `${location.origin}/?call${state.tongue ? `&speak=${state.tongue}` : ''}`;
+    const text = [`Seat 14B. ${say('ring_in', { a: name })}`, say('ring_title', { a: name })];
+    const file = el('button', { type: 'button', className: 'link', textContent: '.ics', title: 'call.ics', onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([ringingCall(entry.plan, link, text)], { type: 'text/calendar' })), download: 'call.ics' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } });
+    return el('p', { className: 'links' }, el('a', { className: 'link', target: '_blank', rel: 'noopener', href: googleRinging(entry.plan, link, text), textContent: say('ring_then') }), file);
+  }
+
+  const stopBell = () => { quiet?.(); quiet = null; clearTimeout(late); if (!still) navigator.vibrate?.(0); };
+  function ring() {
+    quiet = bell();
+    if (!still) navigator.vibrate?.([400, 200, 400, 1600, 400, 200, 400]);
+    late = setTimeout(() => { stopBell(); if (phase === 'ringing') turn('before'); }, 27_000); // nobody has picked up
+    turn('ringing');
+  }
+
+  async function answer() {
+    stopBell();
+    if (!Line.ok()) { turn('before', say('ring_mic')); return; }
+    const mine = (line = new Line({ said, up: () => turn('line'), over })); // here, while your finger is still on the button, or a phone stays silent
+    turn('wait');
+    talk.replaceChildren();
+    const past = workouts().filter((w) => !w.ahead).at(-1);
+    const t0 = performance.now();
+    try {
+      const mic = mine.listen().catch((e) => { throw Object.assign(e, { deaf: true }); });
+      const asked = post('/api/ring', {
+        who, tongue: state.tongue, when: entry ? when(entry.plan) : 'in twenty minutes', where: entry?.plan.list?.where, first: entry?.plan.list?.moves.map(([id]) => id), said: entry?.said,
+        ...(past && { last: { when: dayAndHour(past), went: past.went, said: past.said } }),
+      }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error), { busy: r.status === 429 }); return j; });
+      const [j] = await Promise.all([asked, mic]);
+      if (j.mood === 'distress') return trouble();
+      state.calls.push({ what: 'Our server asked Sarvam Voice Agents for a line, and your browser called the agent itself', ms: performance.now() - t0 });
+      count('ring');
+      await mine.awake;
+      mine.dial(j);
+    } catch (e) {
+      console.error('ring', e.message);
+      note = say(e.deaf ? 'ring_mic' : e.busy ? 'ring_busy' : 'ring_lost');
+      mine.end('failed');
+    }
+  }
+
+  function over(why) {
+    if (phase === 'gone') return;
+    if (why === 'failed') turn('before', note);
+    else if (why === 'lost') turn('before', say('ring_lost'));
+    else if (phase === 'wait') turn('before');
+    else { if (why === 'done') count('ring-done'); turn('after'); }
+  }
+
+  const trouble = () => { phase = 'gone'; line?.end(); dialog.close(); stopEverything(); };
+
+  /** Both of you, in writing. What you say is read with the same care as an answer on the plane: first here, then on the server. */
+  async function said(by, text) {
+    talk.append(el('p', { className: by }, el('b', { textContent: by === 'you' ? say('you') : name }), text));
+    while (talk.children.length > 4) talk.firstChild.remove();
+    if (by !== 'you') { asked = text; return; }
+    if (inTrouble(text)) { trouble(); return; }
+    try {
+      const j = await (await post('/api/ring', { heard: text, asked })).json();
+      if (j.mood === 'distress') trouble(); // also when they have already hung up
+      if (j.gentle) heavy = true;
+    } catch (e) { console.error('care', e.message); }
+  }
+
+  dialog.addEventListener('close', () => { stopBell(); if (phase !== 'gone') { phase = 'gone'; line?.end(); } }, { once: true });
+  draw();
+  dialog.showModal();
+}

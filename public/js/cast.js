@@ -103,6 +103,9 @@ export function clipList(name, only) {
   return [...out.values()];
 }
 
+/** The name of a move in a flight plan and how it is done: in the chosen language, or nothing. */
+export const moveIn = (tongue, id) => words[tongue]?.moves?.[id];
+
 /** Words on the screen in the chosen language, or nothing when it is English. key: board, or iqbal.note2 */
 export function onPage(tongue, key) {
   const [id, name] = key.split('.');

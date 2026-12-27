@@ -16,10 +16,10 @@ import { fileURLToPath } from 'node:url';
 import './env.js';
 import { CAST, CAST_IDS, MOODS, TONGUES, flight, tapes } from '../public/js/cast.js';
 import { heard } from '../public/js/sound.js';
-import { ahead, answer, askedBy, best, booked, feel, inLatinLetters, judge, mood, remember } from '../lib/reply.js';
+import { ahead, answer, askedBy, best, booked, feel, inLatinLetters, judge, mood, remember, reported, whenNext } from '../lib/reply.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { call, hear, sayStream, translate } from '../lib/sarvam.js';
-import { BOOKED, PLANNED, REMEMBERED, VISITORS } from './visitors.js';
+import { BOOKED, GOSSIP, GREW, PLANNED, REMEMBERED, REPORTED, VISITORS } from './visitors.js';
 import { ABROAD, ABOARD, FINE, FINE_ELSEWHERE, FINE_LATER, TROUBLE, TROUBLE_ELSEWHERE, TROUBLE_LATER } from './sentences.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -357,6 +357,26 @@ async function memory() {
   }
   const cell = (l) => (l ? `${l.text}${l.en ? `<br>*${l.en}*` : ''}` : 'nothing good enough, the app used a recorded line');
   const all = rows.flatMap((r) => r.lines);
+  const NOW = { hour: 21, day: 0 }; // Sunday, nine in the evening
+  const went = [];
+  for (const [said, right, next = ''] of REPORTED) {
+    const r = await patient(() => reported(said, 'How did your workout go?', NOW));
+    went.push({ said, right: `${right} ${next}`.trim(), got: `${{ true: 'yes', false: 'no' }[r.went] || ''} ${r.next && !r.next.none ? [r.next.days, r.next.time].filter((x) => x !== undefined).join(' ') : ''}`.trim() });
+    await nap(1500);
+  }
+  const off = went.filter((x) => x.got !== x.right);
+  console.log(went.length - off.length, 'of', went.length, 'evenings right', off);
+  const heard = [];
+  for (const [friend, who, n, tongue, said, nights, hour] of GOSSIP) {
+    const told = nights + 1, at = hour < 12 ? 21 : 20; // they had said it on the evening before that day
+    const { answer: l } = await patient(() => remember(who, n, said, askedBy(friend, 1, 5), tongue, { hours: told * 24 + 21 - at, nights: told, ...NOW }, null, { next: true, days: 1, hour, over: true, teller: friend }));
+    heard.push({ friend, who, tongue, said, line: l });
+    console.log(heard.at(-1));
+    await nap(1500);
+  }
+  const grew = [];
+  for (const [who, n, tongue, round, said] of GREW) { const { answer: l } = await patient(() => whenNext(who, n, said, askedBy(who, n, round), tongue)); grew.push({ who, tongue, asked: askedBy(who, n, round), said, line: l }); console.log(grew.at(-1)); await nap(1500); }
+  const speaker = (r) => `${CAST[r.who].name}${r.tongue ? `, in ${TONGUES[r.tongue].langName}` : ''}`;
   // only what is measured is written anew, the rest of the page is written by hand
   const between = (page, from, to, text) => {
     const [i, j] = [page.indexOf(from), page.indexOf(to)];
@@ -370,6 +390,17 @@ async function memory() {
 | | You said | ${WHEN.map(([w]) => w).join(' | ')} |
 |---|---|${WHEN.map(() => '---').join('|')}|
 ${rows.map((r) => `| ${CAST[r.who].name}${r.tongue ? `, in ${TONGUES[r.tongue].langName}` : ''} | ${r.round === 5 ? '*When is your next workout?*<br>' : ''}${r.said}${r.meaning ? `<br>*${r.meaning}*` : ''} | ${r.lines.map(cell).join(' | ')} |`).join('\n')}`],
+    ['strange indeed.', 'The first try of this', `${heard.length} workouts, on ${today} (GOSSIP in [visitors.js](../scripts/visitors.js)). ${heard.filter((r) => r.line).length} of ${heard.length} times there was a live line:
+
+| You had told | They had heard | Now there sits | And says |
+|---|---|---|---|
+${heard.map((r) => `| ${CAST[r.friend].name} | ${r.said} | ${speaker(r)} | ${cell(r.line)} |`).join('\n')}`],
+    ['nobody has to guess.', '## And then they ask when you go again', `${went.length} answers in eleven languages, given on a Sunday at nine in the evening (REPORTED in [visitors.js](../scripts/visitors.js)), on ${today}. **${went.length - off.length} of ${went.length}** were read the way they were meant, the next day and hour included.${off.length ? ` The rest:\n\n${off.map((x) => `* "${x.said}" should be ${x.right || 'nothing that anybody can know'}, and was ${x.got || 'nothing'}`).join('\n')}` : ''}`],
+    ['what you have just said.', 'It is written while', `${grew.filter((r) => r.line).length} of ${grew.length} on ${today} (GREW in the same file):
+
+| | They had asked | You | And then |
+|---|---|---|---|
+${grew.map((r) => `| ${speaker(r)} | ${r.asked} | ${r.said} | ${cell(r.line)} |`).join('\n')}`],
     ['You see it before anything is saved.', 'The first two tries were', `${slots.length} answers in eleven languages, given on a Sunday at seven in the evening (BOOKED in [visitors.js](../scripts/visitors.js)), on ${today}. **${slots.length - missed.length} of ${slots.length}** were read the way they were meant.${missed.length ? ` The rest:\n\n${missed.map((x) => `* "${x.said}" should be ${entry(x.right)}, and was ${entry(x.got)}`).join('\n')}` : ''}`],
   ].reduce((page, [from, to, text]) => between(page, from, to, text), fs.readFileSync(path.join(DOCS, 'MEMORY.md'), 'utf8'));
   fs.writeFileSync(path.join(DOCS, 'MEMORY.md'), md);

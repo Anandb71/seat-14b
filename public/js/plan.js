@@ -1,0 +1,167 @@
+// Your flight plan: what you will do at your next workout. An agent that was made in Sarvam Cowork writes it, and it may only choose from the list in moves.js,
+// see api/plan.js. You tick it off while you are there, and after the last box somebody has kept the seat next to them for you.
+import { LENGTHS, MOVES, PARTS, PLACES, long } from './moves.js';
+import { evening, keepList, moveList, pretending, theDay, theNext, workouts } from './log.js';
+import { count } from './count.js';
+import { drawnBox } from './went.js';
+import { tomorrow, weekDay } from './nights.js';
+import { stopEverything } from './talk.js';
+import { clock, moveWords, nameOf, onThatDay, pageLang, word, words } from './tongue.js';
+import { $, post, state, still } from './state.js';
+
+const KEY = 'seat14b.gym'; // where you work out, how long, and what hurts, so that nobody has to say it twice. It stays in this browser
+const HOURS = [6, 7, 18, 19, 20];
+const ENGLISH = {
+  where: 'Where?', home: 'At home', gym: 'Gym', outside: 'Outside', length: 'How long?', min: '{a} min', hurts: 'Does anything hurt?', knee: 'Knee', back: 'Back', shoulder: 'Shoulder', wrist: 'Wrist', ankle: 'Ankle',
+  when: 'When?', now: 'Now', plan: 'Your flight plan', plan_what: 'What will you do at your next workout?', plan_go: 'Write my flight plan', plan_wait: 'An agent is writing it. That takes about ten seconds.', about: 'about {a} minutes', seconds: '{a} seconds', minutes: '{a} minutes', each: 'each side',
+  plan_by: 'Written by an agent in Sarvam Cowork, only from our list of {a} moves. We check it, and fill it up when it is too short.', plan_late: 'The agent did not answer in time, so this is the plain plan from the same list.',
+  plan_stop: 'Stop when something hurts. This is not medical advice.', plan_rest: 'Everything on our list would be hard on what hurts. So this one is a rest day, and that is a good plan too.', plan_off: 'That did not work. Please try once more.',
+  plan_new: 'Write another one', plan_edit: 'Change it', plan_done: 'That was all of it.', plan_cool: 'Now two slow minutes with {a}',
+};
+const say = (key, numbers = {}) => words(key, numbers) || ENGLISH[key].replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null && k !== '')); return n; };
+
+/** What you chose the last time. Whatever is in storage, this is something that we can use. */
+function choice() {
+  let kept = {};
+  try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+  return { where: PLACES.includes(kept.where) ? kept.where : PLACES[0], minutes: LENGTHS.includes(kept.minutes) ? kept.minutes : 20, easy: PARTS.filter((p) => Array.isArray(kept.easy) && kept.easy.includes(p)) };
+}
+const remember = (c) => { if (!pretending()) try { localStorage.setItem(KEY, JSON.stringify({ where: c.where, minutes: c.minutes, easy: c.easy })); } catch {} };
+
+/** "2 × 8, each side", "45 seconds" or "5 minutes" */
+function amount([id, rounds, n]) {
+  const m = MOVES[id];
+  const once = m.unit === 'x' ? String(n) : n < 100 ? say('seconds', { a: n }) : say('minutes', { a: Math.round(n / 30) / 2 });
+  return `${rounds > 1 ? `${rounds} × ` : ''}${once}${m.each ? `, ${say('each')}` : ''}`;
+}
+/** A plan on one line, for the card and for your calendar. */
+export const inShort = (list) => list.moves.map((m) => `${moveWords(m[0])[0]} ${amount(m)}`).join(', ');
+export const lasting = (list) => say('about', { a: Math.max(1, Math.round(long(list.moves) / 60)) });
+
+/** What we know about you, for the agent: the day in English, what you said about it, and how the last few went. */
+export const dayAndHour = ({ at, hour }) => `${new Date(at).toLocaleDateString('en-GB', { weekday: 'long' })}${hour ? ` ${new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '').toLowerCase()}` : ''}`;
+const history = () => workouts().filter((w) => !w.ahead).slice(-3).reverse().map((w) => ({ when: dayAndHour(w), went: w.went, said: w.said }));
+
+const sameEvening = (at) => evening(at).toDateString() === evening(Date.now()).toDateString();
+
+/** The sheet. changed: called when there is something new on it, so that whatever lies underneath can show it. */
+export function openPlan(changed = () => {}) {
+  const dialog = $('plan'), inside = dialog.querySelector('.inside');
+  const c = choice();
+  let entry = theNext(); // the workout it is for, if you have told anybody about one
+  let days = 1, oclock = null, busy = false, editing = false;
+
+  /** One question and its answers. more: a second row of answers to the same question. */
+  const chips = (key, list, chosen, pick, label, more) => {
+    const box = el('div', { className: 'pick', role: 'group' }, ...list.map((x) => {
+      const b = el('button', { type: 'button', textContent: label(x), onclick: () => { const i = [...inside.querySelectorAll('.pick')].indexOf(box); pick(x); draw(); inside.querySelectorAll('.pick')[i]?.children[list.indexOf(x)]?.focus({ preventScroll: true }); } });
+      b.setAttribute('aria-pressed', chosen(x));
+      return b;
+    }));
+    box.dataset.q = key;
+    box.setAttribute('aria-label', say(more || key));
+    return more ? [box] : [el('p', { className: 'tiny', textContent: say(key), ariaHidden: 'true' }), box];
+  };
+
+  /** The day you have picked here, as a moment. days: 0 is now. */
+  const picked = () => (days ? theDay({ days, ...(oclock && { time: `${String(oclock).padStart(2, '0')}:00` }) }) : { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true });
+  const own = () => !entry || (entry.desk && editing); // a day that you have told somebody on a flight stays as you said it
+
+  function questions() {
+    const mine = own();
+    return [
+      el('p', { className: 'hand', textContent: say('plan_what') }),
+      ...(mine ? [
+        ...chips('when', [0, 1, 2, 3, 4], (d) => d === days, (d) => { days = d; }, (d) => (!d ? say('now') : (d === 1 && innerWidth > 430 ? tomorrow : weekDay)(new Date(Date.now() + d * 864e5), pageLang()))),
+        ...(days ? chips('hours', HOURS, (h) => h === oclock, (h) => { oclock = h === oclock ? null : h; }, (h) => clock(new Date().setHours(h, 0, 0, 0)).replace(/:00(?= )/, ''), 'when') : []),
+      ] : [el('p', { className: 'hand', textContent: onThatDay(entry.plan) })]),
+      ...chips('where', PLACES, (p) => p === c.where, (p) => { c.where = p; }, say),
+      ...chips('length', LENGTHS, (m) => m === c.minutes, (m) => { c.minutes = m; }, (a) => say('min', { a })),
+      ...chips('hurts', PARTS, (p) => c.easy.includes(p), (p) => { c.easy = PARTS.filter((x) => (x === p ? !c.easy.includes(p) : c.easy.includes(x))); }, say),
+      el('button', { type: 'button', className: 'go', id: 'f-go', textContent: say('plan_go'), onclick: write }),
+    ];
+  }
+
+  /** The agent needs a few seconds, and meanwhile you can watch it write. */
+  function waiting() {
+    const lines = [58, 74, 46, 66].map((w) => { const li = el('li', { className: 'scribble' }, drawnBox('')); li.style.setProperty('--w', `${w}%`); li.append(el('i')); return li; });
+    const p = el('p', { className: 'hand', role: 'status', textContent: say('plan_wait') });
+    return [p, el('ol', { className: 'moves', ariaHidden: 'true' }, ...lines)];
+  }
+
+  function written() {
+    const { plan } = entry, { list } = plan, done = new Set(list.done);
+    const row = (m) => {
+      const [id] = m, [name, how] = moveWords(id);
+      const b = el('button', { type: 'button', className: 'mark', onclick: () => tickOff(id) }, drawnBox(done.has(id) ? 'yes' : ''), el('b', { textContent: name }), el('span', { textContent: amount(m) }));
+      b.setAttribute('aria-pressed', done.has(id));
+      return el('li', {}, b, el('p', { className: 'hand', textContent: how }));
+    };
+    const all = list.moves.every(([id]) => done.has(id));
+    return [
+      el('p', {}, `${onThatDay(plan)}. ${say(list.where)}, ${lasting(list)}.`),
+      list.why ? el('p', { className: 'hand', textContent: list.why }) : '',
+      el('ol', { className: 'moves' }, ...list.moves.map(row)),
+      all ? el('p', { className: 'hand done', role: 'status', textContent: say('plan_done') }) : '',
+      all ? el('button', { type: 'button', className: 'go', id: 'f-cool', textContent: say('plan_cool', { a: nameOf(state.who).split(' ')[0] }), onclick: () => { dialog.close(); dialog.dispatchEvent(new Event('cool')); } }) : '',
+      el('p', { className: 'links' }, el('button', { type: 'button', className: 'link', textContent: say('plan_new'), onclick: write }), el('button', { type: 'button', className: 'link', id: 'f-edit', textContent: say('plan_edit'), onclick: () => { editing = true; draw(); } })),
+      el('p', { className: 'fine', textContent: `${list.by ? say('plan_by', { a: Object.keys(MOVES).length }) : say('plan_late')} ${say('plan_stop')}` }),
+    ];
+  }
+
+  function draw(more) {
+    inside.lang = pageLang();
+    inside.replaceChildren(el('h2', { className: 'hand', textContent: say('plan') }), ...[busy ? waiting() : entry?.plan.list && !editing ? written() : questions()].flat(), ...(more ? [el('p', { className: 'hand', role: 'status', textContent: more })] : []));
+  }
+
+  function tickOff(id) {
+    const { list } = entry.plan;
+    const done = list.done.includes(id) ? list.done.filter((x) => x !== id) : [...list.done, id];
+    const all = list.moves.every(([m]) => done.includes(m));
+    if (all && !list.counted) count('plan-done');
+    const early = entry.desk && entry.plan.at > Date.now() && !sameEvening(entry.plan.at); // all of it, and it was going to be on another day? Then it was today
+    if (all && early) { const to = { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true }; moveList(entry.plan.at, to); entry = theNext(); }
+    save({ ...list, done, counted: list.counted || all || undefined }, all && sameEvening(entry.plan.at) ? { ...entry.plan, went: true } : entry.plan);
+    draw();
+    inside.querySelectorAll('.moves button')[list.moves.findIndex(([m]) => m === id)]?.focus({ preventScroll: true });
+    if (all) $('f-cool').scrollIntoView({ block: 'end', behavior: still ? 'auto' : 'smooth' });
+  }
+
+  function save(list, plan) {
+    keepList(list, plan, state.who);
+    entry = theNext();
+    changed();
+  }
+
+  async function write() {
+    if (busy) return;
+    if (own()) { const to = picked(); if (entry) { moveList(entry.plan.at, to); entry = theNext(); } else entry = { plan: to }; }
+    busy = true;
+    editing = false;
+    remember(c);
+    draw();
+    const { plan, said } = entry;
+    const t0 = performance.now();
+    let j = {}, ok = false;
+    try {
+      const r = await post('/api/plan', { when: dayAndHour(plan), where: c.where, minutes: c.minutes, easy: c.easy, said, before: history(), tongue: state.tongue });
+      j = await r.json();
+      ok = r.ok;
+    } catch {}
+    busy = false;
+    if (j.mood === 'distress') { dialog.close(); stopEverything(); return; }
+    if (ok && j.moves) {
+      state.calls.push({ what: j.by ? 'An agent in Sarvam Cowork wrote your flight plan' : 'The agent for your flight plan did not answer, so it is the plain one from the list', ms: j.by ? performance.now() - t0 : 0 });
+      if (j.by) count('plan');
+      save({ where: c.where, minutes: c.minutes, easy: c.easy, moves: j.moves, ...(j.why && { why: j.why }), ...(j.by && { by: j.by }), done: [] }, plan);
+      draw();
+      return;
+    }
+    if (!entry.at) entry = undefined; // nothing was written, so there is no such workout yet
+    draw(say(ok && j.rest ? 'plan_rest' : 'plan_off'));
+  }
+
+  draw();
+  if (!dialog.open) dialog.showModal();
+}

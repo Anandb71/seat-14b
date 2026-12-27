@@ -1,6 +1,6 @@
 // Counts flights, not people. When somebody takes off, breathes along for the first time, has taken three breaths, is half way
 // there, is asked something, answers, hears what comes back, says nothing and hears a line about it, keeps their hands still so that the story goes on by itself, lands, has only watched until then, picks a
-// scribble, takes the next workout into a calendar, listens to the question that waits for them, opens the evening that is made up or comes back on another night, a tiny file is fetched, and the host knows how often it was asked for. That is how
+// scribble, takes the next workout into a calendar, listens to the question that waits for them, gets a flight plan or ticks the last box of it, picks up the telephone before a workout or listens until the goodbye, opens the evening that is made up or comes back on another night, a tiny file is fetched, and the host knows how often it was asked for. That is how
 // we learn where people stop, and whether it does them any good. No cookies, no ids, and nothing about you or what you said.
 import { pretending } from './log.js';
 
@@ -14,6 +14,8 @@ export const COUNTED = [
   'booked', // the next workout, into a calendar
   'rehearsed', // how they are going to ask about it
   'sample', // the evening that is made up, see sample.js
+  'plan', 'plan-done', // a flight plan was written, and every box of one was ticked
+  'ring', 'ring-done', // somebody has picked up the telephone, and has heard it to the end
 ];
 
 export function count(what) {

@@ -37,7 +37,7 @@ These are 16 sentences, said on a Friday at ten in the evening on the first flig
 
 ## When is your next workout?
 
-Since 27 December this is the second question of every flight after a workout. The [README](../README.md#why-this-is-a-gym-habit) says why. "Tomorrow at six" is over on the next evening, and then they ask how it went. If you come straight from a workout, today's one is over as well, whatever the clock says. And if you come without one, they ask how it went and then when the next one is. So you can say that the sofa won, and the plan goes on.
+Since 27 December this is the second question of every flight, unless a workout is still ahead of you. The [README](../README.md#why-somebody-who-asks) says why. "Tomorrow at six" is over on the next evening, and then they ask how it went. If you come straight from a workout, today's one is over as well, whatever the clock says. And if you come without one, they ask how it went and then when the next one is. So you can say that the sofa won, and the plan goes on.
 
 The first evening with this question found a gap. Somebody who says "In the new year. Promise." on 27 December was asked on the 28th: "New year's come. Promise kept?" The writers knew the day of the week and not the date. Now they know it, and until the first of January nobody asks about it.
 
@@ -51,21 +51,21 @@ Say "Friday evening at seven", and the card after the flight has it ready: Frida
 
 The first two tries were 39 and 38 of 40. "In three days" was lost, and "two days from now" was a tie, because half of the readers wrote Tuesday and half wrote the day after tomorrow. On a Sunday that is one day, so now it is one vote. The sentences were known by then, so Qwen, which is none of the four, wrote 52 new ones for days and hours that a script had picked. 33 came back as they were picked. In the other 19 the sentence itself names another day or hour, or none, or uses a word that does not exist. We found no clear one that was read wrongly, but a language model checked that and not a person who speaks all eleven.
 
-After a workout they ask this aloud. On any other evening nobody does, so the card asks, in the passenger's own words, with five days and then five hours to tap. It stays quiet when a workout is still ahead of you, when you have said that there will be none, and when the evening was a hard one. What you tap is a date and nothing else, so everything you said that evening stays in the logbook next to it.
+They ask this aloud on every flight. When you have not answered, the card asks once more, in the passenger's own words, with five days and then five hours to tap. Both stay quiet when a workout is still ahead of you, and the card also when you have said that there will be none, or when the evening was a hard one. What you tap is a date and nothing else, so everything you said that evening stays in the logbook next to it.
 
-They come back to a workout once it is over, also when you have flown and talked in between. This part your own browser counts, because it has the date: how many days later it was going to be, morning or evening, and whether it is behind you. That is an hour after it began, or seven in the evening when you named no hour. The language models only write. We gave 21 made up logbooks to them, in ten languages. In 14 the workout was over, and every time there was a question about it with the right day and the right part of the day ("How did this evening's six o'clock workout with your daughter go?"). Half an hour before one began nobody asked how it went ("Your workout is this evening, na? All the best!").
+They come back to a workout once it is over, also when you have flown and talked in between. This part your own browser counts, because it has the date: how many days later it was going to be, morning or evening, and whether it is behind you. That is an hour after it began, or seven in the evening when you named no hour. The language models only write: "How did this evening's six o'clock workout with your daughter go?" And half an hour before one begins nobody asks how it went: "Your workout is this evening, na? All the best!"
 
-The card does not only promise that. Tap *Hear him ask*, and the line for that evening is written and spoken now, about five seconds later, the same way and by the same models as on the evening itself. For six o'clock on Tuesday it is a line for Tuesday at nine. Nobody remembers this rehearsal, so when the evening comes they ask anew.
+The card does not only promise that. Tap *Hear him ask*, and the line for that evening is written and spoken now, three to five seconds later, the same way and by the same models as on the evening itself. For six o'clock on Tuesday it is a line for Tuesday at nine. Nobody remembers this rehearsal, so when the evening comes they ask anew.
 
-Two language models that had not written this code went looking for its mistakes on the evening before it went online. They found that a tap wiped out your first answer, that a flight in between made everybody forget the workout, and that somebody asked at half past seven how it had gone at eight. All of that is repaired, and each has a test now.
+Two language models that had not written this code went looking for its mistakes on the evening before it went online. They found that a tap wiped out your first answer, that a flight in between made everybody forget the workout, and that somebody asked at half past seven how it had gone at eight. All of that is repaired. A third one tried 140 orders of flights, taps and days, and found evenings on which the promise on the card came to nothing. So now every flight writes down which workout was asked about, and one that nobody has asked about is waiting, whoever sits there.
 
-## And when somebody new sits next to you?
+## And when somebody else sits next to you?
 
-After three flights with Murugan somebody else takes the seat. Until the evening of 27 December they knew nothing about you, so the question he had promised on the card went to sleep with him. But they all wait at the same gate. Now the card says "Murugan tells him about your workout. He will ask how it went", and once the workout is over, the new one brings it up right after hello: "Murugan told me about your leg day. How did it go?" You can answer, and then you are asked when you go again, like everybody else.
+Until the evening of 27 December only the one you had told knew about your workout. When somebody else took the seat, the question he had promised on the card went to sleep with him. But they all wait at the same gate. Now the card says "Murugan tells him about your workout. He will ask how it went", and whoever sits there on the evening after it brings it up right after hello. You can answer, and then you are asked when you go again, like everybody else.
 
-The workout is all he passes on. If you told him that your mother is in hospital, that stays between the two of you. And whoever has only just met you has to say where they know it from. A line without his name is not used, because a stranger who knows about your leg day would be strange indeed.
+A few words about the workout are all that is passed on. If you had told him why you need it, or that your mother is in hospital, that stays between the two of you. And whoever has it from somebody else has to say from whom. A line without that name is not used, because a stranger who knows about your leg day would be strange indeed.
 
-We gave them 20 made up workouts, in all eleven languages and from every passenger to at least one other, on 2026-12-27. 20 of 20 named the right friend and the right workout. The first try was 7 of 10: "chacha" is part of Iqbal's name, and the check that keeps them from calling you uncle threw those lines away. When no line is good enough, or it comes too late, it is simply their usual first flight.
+The first try of this, on 27 December, was 7 of 10: "chacha" is part of Iqbal's name, and the check that keeps them from calling you uncle threw those lines away. When no line is good enough, or it comes too late, it is simply their usual flight, and at the end of it they still want to know when you go next.
 
 ## And if you told them two things?
 
@@ -73,6 +73,14 @@ On every flight they ask twice, and after a workout both questions are about tha
 
 ## And if you want to tell them?
 
-"How did leg day go?" is a question, and until 27 December nobody could answer it, the story simply went on. Now you can. Your answer gets a live line of its own, and on the flight after that they know how it went. It takes the place of the first question of that flight, because two in two minutes are enough. After a workout they still ask when the next one is.
+"How did leg day go?" is a question, and until 27 December nobody could answer it, the story simply went on. Now you can. Your answer gets a live line of its own, and on the flight after that they know how it went. It takes the place of the first question of that flight, because two in two minutes are enough.
 
-What goes to our server for this is what you told them last time and what they had asked you, a few small numbers, who you were sitting next to, and whether you come from a workout now. The logbook itself stays in your browser.
+Whether you went becomes a box in your logbook, with a tick or a cross. Four models read that in your answer, and vote. When they do not agree the box has a question mark. You can tick every box yourself, and that counts more than anything they have understood, so nobody has to guess.
+
+## And then they ask when you go again
+
+It used to be the same recorded question on every flight. Now it follows from what you have just said.
+
+It is written while they still talk about your answer, so nobody waits for it. When it is late, not good enough, or when anything you said sounded like a worry, they ask the way it was recorded.
+
+What goes to our server for all this is what you told them last time and what they had asked you, a few small numbers, who you were sitting next to, and whether you come from a workout now. The logbook itself stays in your browser.

@@ -2,11 +2,12 @@
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { ahead, calmAfter, comparable, evening, knownTo, paces, readLog, tonight, upcoming, workout } from './log.js';
+import { ahead, calmAfter, comparable, evening, knownTo, paces, readLog, theNext, tonight, upcoming, workout } from './log.js';
 import { ALL, arc, arcWords, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { dress, fetchWords, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, word, words, yours } from './tongue.js';
 import { boxes } from './went.js';
+import { caller } from './ring.js';
 import { $, cap, state, still } from './state.js';
 
 /** Your flights with somebody. Three breaths at the gate are not a flight. */
@@ -221,6 +222,7 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   const story = on && !due ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
   put($('t-story'), `${id}.note${n}`, f.note, {}, story);
   boxes($('t-went'));
+  planButton();
   const next = upcoming();
   $('t-calm').textContent = `${next ? `${words('workout') || 'Your next workout'}: ${onThatDay(next.plan)}. ` : ''}${welcome()}`;
   $('t-calm').lang = pageLang();
@@ -236,6 +238,14 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   }));
   $('b-log').hidden = !readLog().length;
   return voices ? fetchVoices(f) : undefined;
+}
+
+/** What you will do at your next workout. Before there is a plan the button offers to write one. */
+export function planButton() {
+  const plan = theNext()?.plan;
+  pair($('b-plan').lastElementChild, words(plan?.list ? 'plan_mine' : 'plan_next'), plan?.list ? 'My workout plan' : 'Plan my next workout');
+  $('b-ring').hidden = !caller();
+  if (caller()) pair($('b-ring').lastElementChild, words('ring', { a: nameOf(caller()).split(' ')[0] }), `Let ${CAST[caller()].name.split(' ')[0]} ring me before it`);
 }
 
 /** All recordings of one flight. On a slow line the first words matter most, so the rest waits until those have arrived. */
@@ -317,6 +327,30 @@ export function drawWorked(canvas, t) {
   pen.line(line, 2.4, { raw: true, amp: 0.25, taper: 0.1, color: '#b63a26' });
   const i = Math.floor((t * 5) % 43);
   pen.dot(...line[i], 3.8, '#17130f');
+}
+
+/** A list, and somebody ticks it off. */
+export function drawPlan(canvas, t) {
+  const { pen } = small(canvas, t);
+  const done = Math.floor(t * 0.8) % 6;
+  for (const i of [0, 1, 2]) {
+    const y = 8 + i * 12;
+    pen.line([[17, y - 4], [25, y - 4], [25, y + 4], [17, y + 4]], 1.7, { closed: true, raw: true, amp: 0.25 });
+    pen.line([[33, y], [48, y + 0.6], [[74, 62, 69][i], y]], 2.1, { raw: true, amp: 0.5, taper: 0.2 });
+    if (i < done) pen.line([[18, y - 1], [21, y + 3], [29, y - 8]], 2.7, { raw: true, amp: 0.2, taper: 0.2, color: '#2f5673' });
+  }
+}
+
+/** The receiver of an old telephone. Every few seconds it cannot lie still. */
+export function drawRing(canvas, t) {
+  const { c, pen } = small(canvas, t);
+  const now = t % 3.2 < 1.1;
+  c.translate(46, 21);
+  c.rotate(-0.5 + (now ? Math.sin(t * 38) * 0.09 : 0));
+  const body = [[-19, -3], [-8, -6], [8, -6], [19, -3], [19, 8], [11, 8], [9, 1], [-9, 1], [-11, 8], [-19, 8]];
+  pen.wash(body, '#17130f', { raw: true, amp: 0.25 });
+  pen.line(body, 1.6, { closed: true, raw: true, amp: 0.25 });
+  if (now) for (const s of [-1, 1]) for (const r of [27, 33]) pen.line([[s * r, -7], [s * (r + 2.5), 0], [s * r, 7]], 1.9, { raw: true, amp: 0.2, taper: 0.4, color: '#b63a26' });
 }
 
 /** A photo with a hill and a sun, for the button that asks for one. */

@@ -203,3 +203,32 @@ export const REPORTED = [
   ['kal nahi gaya, kal jaunga pakka', 'no', '1'],
   ['Do not ask', ''],
 ];
+
+/** Workouts that one passenger has told another one about at the gate. Who was told, who sits there now, on which flight, in which language, what you had said, how many days ago it was
+ *  going to be, and at what hour. It is Sunday, nine in the evening. Nobody but the first one ever hears why your legs hurt, only the few words about the workout go on. */
+export const GOSSIP = [
+  ['murugan', 'iqbal', 1, '', 'நாளைக்கு காலைல ஆறு மணிக்கு லெக் டே', 0, 6],
+  ['murugan', 'leela', 1, '', 'badminton with my office gang on Sunday evening', 0, 18],
+  ['iqbal', 'naina', 1, '', 'कल सुबह दौड़ने जाऊँगा, डॉक्टर ने कहा है', 0, 7],
+  ['naina', 'murugan', 1, 'en', 'swimming tomorrow at six, my ex goes there too', 1, 18],
+  ['leela', 'murugan', 2, '', 'നാളെ വൈകുന്നേരം യോഗ', 0, 18],
+  ['naina', 'iqbal', 1, 'bn', 'কাল সন্ধ্যায় জিম, পা দুটোর দিন', 0, 19],
+  ['iqbal', 'leela', 1, 'mr', 'उद्या सकाळी सात वाजता सायकल', 0, 7],
+  ['leela', 'naina', 2, 'te', 'రేపు ఉదయం పరుగు, మా అన్నయ్యతో', 1, 6],
+  ['murugan', 'naina', 1, 'kn', 'ನಾಳೆ ಸಂಜೆ ಈಜು', 0, 17],
+  ['iqbal', 'murugan', 1, 'gu', 'કાલે સવારે જિમ, છાતીનો દિવસ', 0, 6],
+  ['naina', 'leela', 1, 'pa', 'ਕੱਲ੍ਹ ਸ਼ਾਮ ਨੂੰ ਕ੍ਰਿਕਟ', 0, 17],
+  ['leela', 'iqbal', 2, 'or', 'କାଲି ସକାଳେ ଦୌଡ଼', 0, 6],
+];
+
+/** What you have just said, and they want to know when you go again. */
+export const GREW = [
+  ['murugan', 1, '', 3, 'leg day. the stairs won'],
+  ['iqbal', 1, '', 3, 'aaj sirf bees minute, barish thi'],
+  ['leela', 2, '', 3, 'ഇന്ന് നീന്തി, വെള്ളം തണുപ്പായിരുന്നു'],
+  ['naina', 1, '', 1, 'My dog waits for me, he hates the lift'],
+  ['murugan', 2, 'te', 3, 'జిమ్‌లో లైట్లు పోయాయి, చీకట్లో పరిగెత్తాను'],
+  ['iqbal', 2, 'bn', 2, 'আজ মা প্রথমবার আমার রান্না খেয়ে হাসলেন'],
+  ['leela', 1, 'mr', 3, 'सायकल पंक्चर झाली, चालत आलो'],
+  ['naina', 3, 'kn', 3, 'ಯೋಗ ಮಾಡಿದೆ, ಮಧ್ಯದಲ್ಲಿ ನಿದ್ದೆ ಬಂತು'],
+];

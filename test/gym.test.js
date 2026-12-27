@@ -1,0 +1,187 @@
+// The two things that happen before a workout: an agent writes a plan for it, and somebody rings you. No network here either.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { agentSays, brief, fair, object, planned } from '../lib/cowork.js';
+import { address, rings, start } from '../lib/ring.js';
+import planRoute from '../api/plan.js';
+import ringRoute from '../api/ring.js';
+import { LENGTHS, MOVES, PARTS, PLACES, allowed, long, plain, sound } from '../public/js/moves.js';
+import { samples } from '../public/js/line.js';
+import { TONGUES } from '../public/js/cast.js';
+import { inTrouble } from '../public/js/care.js';
+
+process.env.SARVAM_API_KEY ||= 'test-key';
+const AGENTS = { SARVAM_COWORK_AGENT_ID: 'agent-1', SARVAM_COWORK_KEY: 'cowork-key', SARVAM_ORG_ID: 'org', SARVAM_WORKSPACE_ID: 'room', SARVAM_VOICE_AGENTS_KEY: 'voice-key', SARVAM_VOICE_AGENT_MURUGAN: 'app-1' };
+
+/** With agents, and with a network that answers the way we say. Afterwards everything is as it was. */
+async function hiring(answer, then) {
+  const real = globalThis.fetch, before = Object.fromEntries(Object.keys(AGENTS).map((k) => [k, process.env[k]])), sent = [], said = console.error;
+  Object.assign(process.env, AGENTS);
+  console.error = () => {};
+  globalThis.fetch = async (url, o = {}) => { const q = { url: String(url), method: o.method || (o.body ? 'POST' : 'GET'), headers: o.headers, body: typeof o.body === 'string' ? JSON.parse(o.body) : o.body }; sent.push(q); return answer(q, sent); };
+  try { return await then(sent); } finally {
+    globalThis.fetch = real; console.error = said;
+    for (const [k, v] of Object.entries(before)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+}
+const send = async (route, body, ip = `10.1.0.${Math.ceil(Math.random() * 250)}`) => {
+  let status = 0, out = '';
+  const res = { setHeader() {}, writeHead(s) { status = s; return this; }, end(x) { out = x; }, headersSent: false };
+  await route({ method: 'POST', body, headers: { host: 'localhost', origin: 'http://localhost', 'sec-fetch-site': 'same-origin' }, socket: { remoteAddress: ip }, direct: true, on() {} }, res);
+  return { status: status || res.statusCode, ...JSON.parse(out || '{}') };
+};
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status });
+/** What an agent sends: small pieces, and the network cuts them wherever it likes, also in the middle of a letter. */
+const stream = (...pieces) => {
+  const all = new TextEncoder().encode(['id: 1', ...pieces.map((e) => `data: ${typeof e === 'string' ? e : JSON.stringify(e)}`), 'data: [DONE]'].join('\n\n') + '\n\n');
+  return new Response(new ReadableStream({ start(c) { for (let i = 0; i < all.length; i += 7) c.enqueue(all.slice(i, i + 7)); c.close(); } }));
+};
+const wish = (more) => ({ when: 'Monday 6 pm', where: 'home', minutes: 20, easy: [], said: '', before: [], language: 'English', ...more });
+
+test('every move has a name, a how-to and a sensible number, and there is a warm and a calm one for everybody everywhere', () => {
+  for (const [id, m] of Object.entries(MOVES)) {
+    assert.ok(m.name.length < 32 && m.how.length > 20 && m.how.length < 120, id);
+    assert.ok(['x', 's'].includes(m.unit) && m.usual > 0 && m.at.length && m.not.every((p) => PARTS.includes(p)), id);
+    assert.ok(!/[-–—!]/.test(`${m.name}${m.how}`), id);
+  }
+  for (const where of PLACES) for (const p of PARTS) { const kinds = allowed(where, [p]).map((id) => MOVES[id].for); assert.ok(kinds.includes('warm') && kinds.includes('calm'), `${where} ${p}`); }
+});
+
+test('there is a plan without any agent, for every place, every length and every pair of things that hurt', () => {
+  const pairs = [[], ...PARTS.map((p) => [p]), ...PARTS.flatMap((a, i) => PARTS.slice(i + 1).map((b) => [a, b]))];
+  for (const where of PLACES) for (const minutes of LENGTHS) for (const easy of pairs) for (let day = 0; day < 7; day++) {
+    const list = plain({ where, minutes, easy, day }), what = `${where} ${minutes} ${easy} ${day}`;
+    if (!list) { assert.equal(allowed(where, easy).filter((id) => !['warm', 'calm'].includes(MOVES[id].for)).length, 0, what); continue; }
+    assert.ok(list.every(([id]) => allowed(where, easy).includes(id)), what);
+    assert.equal(new Set(list.map(([id]) => id)).size, list.length, what);
+    assert.equal(MOVES[list[0][0]].for, 'warm', what);
+    assert.equal(MOVES[list.at(-1)[0]].for, 'calm', what);
+    assert.ok(long(list) <= minutes * 60 + 90, `${what}: ${long(list)} seconds`);
+  }
+});
+
+test('whatever the agent writes, only our own moves come out, once each, with numbers that a beginner can do', () => {
+  const w = { where: 'home', minutes: 20, easy: ['knee'] };
+  const got = sound([{ id: 'burpees', rounds: 5, count: 100 }, { id: 'squat', rounds: 3, count: 10 }, { id: 'wall', rounds: 99, count: 9999 }, { id: 'wall', rounds: 1, count: 5 }, { id: 'bridge', rounds: -3, count: 'ten' }, { id: '__proto__' }, null, 'plank'], w);
+  assert.deepEqual(got.map(([id]) => id).filter((id) => ['burpees', 'squat', '__proto__', 'plank'].includes(id)), [], 'squats are hard on a knee, and nobody here does burpees');
+  assert.equal(got.filter(([id]) => id === 'wall').length, 1);
+  for (const [id, rounds, n] of got) assert.ok(rounds >= 1 && rounds <= 4 && n >= MOVES[id].usual / 2 && n <= (MOVES[id].most || MOVES[id].usual * 2), `${id} ${rounds} ${n}`);
+  assert.ok(long(got) <= 20 * 60);
+  for (const none of [null, 'no', [], [{ id: 'nothing' }], [{ id: 'march', rounds: 1, count: 60 }]]) assert.equal(sound(none, w), null);
+  for (const [where, minutes, easy] of [['gym', 40, ['back']], ['home', 40, ['knee', 'ankle']], ['outside', 40, []], ['home', 20, []]]) {
+    const short = sound([{ id: 'march', rounds: 1, count: 60 }, { id: 'wall', rounds: 2, count: 8 }, { id: 'heels', rounds: 2, count: 10 }], { where, minutes, easy });
+    assert.ok(long(short) >= minutes * 60 * (where === 'home' ? 0.5 : 0.75) && long(short) <= minutes * 60, `${where} ${minutes}: too little is filled up, ${long(short)} seconds`);
+    assert.ok(short.every(([id]) => allowed(where, easy).includes(id)) && new Set(short.map(([id]) => id)).size === short.length);
+  }
+  const walk = sound([{ id: 'stroll', rounds: 3, count: 240 }, { id: 'brisk', rounds: 2, count: 600 }, { id: 'slowdown', rounds: 1, count: 180 }], { where: 'outside', minutes: 40, easy: [] });
+  assert.ok(walk.every(([, rounds]) => rounds === 1), 'a walk is one walk, however many rounds the agent wanted');
+});
+
+test('the sentence of the agent is left out when it praises, heals or counts kilos, or when it is in the wrong script', () => {
+  assert.equal(fair('"Slowly up and down — and the stairs at home will feel shorter."', 'en-IN'), 'Slowly up and down, and the stairs at home will feel shorter.');
+  assert.equal(fair('One slow start, and your knee gets the evening off.', 'en-IN'), 'One slow start, and your knee gets the evening off.');
+  assert.equal(fair('மெதுவா ஆரம்பிங்க, மாடிப்படி அங்கேயே இருக்கும்.', 'ta-IN'), 'மெதுவா ஆரம்பிங்க, மாடிப்படி அங்கேயே இருக்கும்.');
+  for (const bad of ['You can do this!', 'This will cure your back.', 'You will lose weight in a week.', 'Burn 300 calories today.', 'So these six gym moves stay gentle on it.', 'Two rounds each, and done in twenty.', 'Slowly at first.', '', null, 'x '.repeat(200)]) assert.equal(fair(bad, bad === 'Slowly at first.' ? 'ta-IN' : 'en-IN'), '', String(bad));
+});
+
+test('the agent sees what it needs and nothing else, and a move that would hurt is not even on its list', () => {
+  const b = JSON.parse(brief(wish({ easy: ['knee'], said: 'leg day' })));
+  assert.deepEqual(Object.keys(b), ['when', 'where', 'minutes', 'our_rule', 'said', 'language', 'hurts', 'moves']);
+  assert.ok(b.moves.length > 8 && b.moves.every(({ id }) => !MOVES[id].not.includes('knee') && MOVES[id].at.includes('home')));
+  assert.deepEqual(object('Here you are:\n```json\n{"why":"x","moves":[]}\n```'), { why: 'x', moves: [] });
+  assert.equal(object('no plan today'), null);
+});
+
+test('one conversation for each plan, and it is deleted afterwards, also when nothing came of it', async () => {
+  const answer = (parts) => (q) => (q.url.endsWith('/v1/conversations') ? json({ id: 'talk-7' }) : q.url.endsWith('/v1/responses') ? stream(...parts) : json({}));
+  const good = answer([{ type: 'start' }, { type: 'text-delta', delta: '{"why":"மெதுவா ஆரம்பிங்க' }, { type: 'text-delta', delta: '.","moves":[{"id":"march","rounds":1,"count":60},{"id":"bridge","rounds":2,"count":10}]}' }, { type: 'finish' }]);
+  await hiring(good, async (sent) => {
+    assert.equal((await agentSays('hello')).startsWith('{"why":"மெதுவா ஆரம்பிங்க.","moves"'), true, 'letters that were cut in half are whole again');
+    await new Promise((ok) => setTimeout(ok, 5));
+    assert.deepEqual(sent.map((q) => `${q.method} ${new URL(q.url).pathname}`), ['POST /v1/conversations', 'POST /v1/responses', 'DELETE /v1/conversations/talk-7']);
+    assert.ok(sent.every((q) => q.headers.Authorization === 'Bearer cowork-key'));
+  });
+  await hiring(answer([{ type: 'error', errorText: 'busy' }]), async (sent) => {
+    const p = await planned(wish());
+    assert.ok(p.moves.length > 2 && !p.by, 'then it is the plain one from the list, and the page can say so');
+    await new Promise((ok) => setTimeout(ok, 5));
+    assert.equal(sent.at(-1).method, 'DELETE');
+  });
+  await hiring(() => json({ error: 'no' }, 409), async (sent) => { assert.ok((await planned(wish())).moves.length); assert.equal(sent.length, 1); });
+});
+
+test('the page gets a plan, and somebody in trouble gets no plan but the help card', async () => {
+  let brief_ = '';
+  const answer = (q) => { if (q.body?.message) brief_ = q.body.message.parts[0].text; return q.url.endsWith('/v1/conversations') ? json({ id: 't' }) : q.url.endsWith('/v1/responses') ? stream({ type: 'text-delta', delta: '{"why":"The bench is only a chair that went to the gym.","moves":[{"id":"bike","rounds":1,"count":240},{"id":"chest","rounds":2,"count":12},{"id":"legsup","rounds":1,"count":60}]}' }) : json({}); };
+  await hiring(answer, async (sent) => {
+    const ask = { when: 'Monday 6 pm', where: 'gym', minutes: 20, easy: [], said: 'chest day', before: [{ when: 'Friday', went: false, said: 'the sofa won' }] };
+    const got = await send(planRoute, ask);
+    assert.equal(got.status, 200);
+    assert.equal(got.by, 'Cowork');
+    const ids = got.moves.map(([id]) => id);
+    assert.deepEqual([ids[0], ids[1], ids.at(-1)], ['bike', 'chest', 'legsup']);
+    assert.ok(long(got.moves) >= 15 * 60, 'the rest of the twenty minutes is filled up');
+    assert.equal(got.why, 'The bench is only a chair that went to the gym.');
+    assert.match(brief_, /chest day.*the sofa won/);
+    const before = sent.length;
+    assert.equal((await send(planRoute, { ...ask, said: 'i want to end my life' })).mood, 'distress');
+    assert.equal((await send(planRoute, { ...ask, before: [{ said: 'i want to kill myself' }] })).mood, 'distress');
+    assert.equal(sent.length, before, 'and the agent never hears of it');
+    await send(planRoute, { ...ask, said: 'i am so tired of everything, i want to disappear' });
+    assert.doesNotMatch(brief_, /disappear/, 'whatever may be serious is not for the agent');
+    assert.equal((await send(planRoute, { ...ask, where: 'moon' })).status, 400);
+    assert.equal((await send(planRoute, { ...ask, minutes: 600 })).status, 400);
+  });
+});
+
+test('the address for one call: a new number for every caller, and the key stays here', async () => {
+  const answer = (q) => (q.url.startsWith('https://apps.sarvam.ai/') ? json({ url: 'wss://line.example/ws?token=once' }) : json({}));
+  await hiring(answer, async (sent) => {
+    assert.equal(rings('murugan'), true);
+    assert.equal(rings('naina'), false);
+    const [a, b] = [new URL(await address('murugan')), new URL(await address('murugan'))];
+    assert.equal(a.searchParams.get('token'), 'once');
+    assert.notEqual(a.searchParams.get('user_identifier'), b.searchParams.get('user_identifier'));
+    assert.equal(sent[0].headers['X-API-Key'], 'voice-key');
+    const got = await send(ringRoute, { who: 'murugan', tongue: 'hi', when: 'in about 30 minutes', where: 'gym', first: ['bike', 'burpees', 'chest'], said: 'leg day', last: { when: 'Friday 6 pm', went: false, said: 'the sofa won' } });
+    assert.equal(got.status, 200);
+    assert.ok(!JSON.stringify(got).includes('voice-key'));
+    assert.equal(got.start.initial_language_name, TONGUES.hi.langName);
+    assert.match(got.start.initial_bot_message, /मुरुगन/);
+    assert.deepEqual(got.start.agent_variables, { workout: 'in about 30 minutes', place: 'at the gym', plan: 'exercise bike, light, then chest press machine, light', said: 'leg day', last_time: 'Friday 6 pm: they did not go. They said: "the sofa won"' });
+    assert.equal((await send(ringRoute, { who: 'naina' })).status, 404);
+    assert.equal((await send(ringRoute, { who: 'murugan', said: 'i want to end my life' })).mood, 'distress');
+  });
+  await hiring(() => json({ detail: 'app not deployed' }, 404), async () => assert.equal((await send(ringRoute, { who: 'murugan' })).status, 502));
+  assert.equal(rings('murugan'), false, 'without its keys there is no telephone');
+});
+
+test('whatever you say on the phone is read before the next word, and trouble hangs up', async () => {
+  await hiring(() => json({ choices: [{ message: { content: '{"mood":"ok"}' } }] }), async (sent) => {
+    assert.equal((await send(ringRoute, { heard: 'i want to end my life' })).mood, 'distress');
+    assert.equal(sent.length, 0, 'the list of words is enough for that');
+    assert.equal((await send(ringRoute, { heard: '  ' })).mood, 'ok');
+  });
+});
+
+test('he says hello in every language of the page, and nothing that he says first is trouble', () => {
+  const lines = Object.values(TONGUES).map((t) => start('murugan', t, {}).initial_bot_message);
+  assert.equal(new Set(lines).size, Object.keys(TONGUES).length);
+  for (const s of lines) { assert.ok(s.length < 130 && !/[–—!]/.test(s), s); assert.equal(inTrouble(s), false); }
+  assert.equal(start('murugan', TONGUES.en, {}).agent_variables.workout, 'unknown');
+});
+
+test('his voice comes as bare numbers or as a small sound file, and both sound the same', () => {
+  const raw = Buffer.alloc(8); [0, 16384, -32768, 32767].forEach((x, i) => raw.writeInt16LE(x, i * 2));
+  const head = Buffer.from('RIFF\x2c\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x22\x56\0\0\x44\xac\0\0\x02\0\x10\0data\x08\0\0\0', 'latin1');
+  const want = [0, 0.5, -1, 32767 / 32768];
+  assert.deepEqual([...samples(raw.toString('base64'))], want.map(Math.fround));
+  assert.deepEqual([...samples(Buffer.concat([head, raw]).toString('base64'))], want.map(Math.fround));
+});
+
+test('what the agents were told is in the repo, and it is what the code expects', () => {
+  const plan = readFileSync(new URL('../agents/flight-plan.md', import.meta.url), 'utf8'), phone = readFileSync(new URL('../agents/murugan-rings.md', import.meta.url), 'utf8');
+  for (const k of ['when', 'where', 'minutes', 'said', 'before', 'language', 'moves', 'hurts', 'our_rule']) assert.ok(plan.includes(k), `flight-plan.md: ${k}`);
+  for (const k of Object.keys(start('murugan', TONGUES.en, {}).agent_variables)) assert.ok(phone.includes(k), `murugan-rings.md: ${k}`);
+});

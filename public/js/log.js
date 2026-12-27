@@ -5,26 +5,28 @@ let spare = null; // private windows may refuse storage, so then the log lasts u
 export const KM_PER_SECOND = 0.225; // about 810 km an hour, an ordinary airliner
 
 /** Whatever is in storage, this returns a clean list. Browsers, extensions and curious people all edit it. */
-export function readLog() {
+function everything() {
   if (spare) return spare;
   try {
     const l = JSON.parse(localStorage.getItem(KEY));
     return Array.isArray(l) ? l.filter((f) => f && typeof f === 'object' && Number.isFinite(f.at) && Number.isFinite(f.seconds) && typeof f.who === 'string') : [];
   } catch { return []; }
 }
+/** Your flights. A workout that you have planned at the counter, without flying, is in the same book, see keepList, but it is not a flight. */
+export const readLog = () => everything().filter((f) => !f.desk);
 
 const DRAWINGS = 30; // about 20 kB each, and a browser gives us five million letters
 
 function save(all) {
   let left = DRAWINGS;
   const log = all.slice(-400).reverse().map((f) => (f.print && --left < 0 ? { ...f, print: undefined } : f)).reverse();
-  if (made) return (spare = log);
+  if (made) { spare = log; return readLog(); }
   const keep = (l) => localStorage.setItem(KEY, JSON.stringify(l));
   try {
     try { keep(log); } catch { keep(log.map((f) => ({ ...f, print: undefined }))); } // full? Then the nights matter more than the drawings
     spare = null;
   } catch { spare = log; }
-  return log;
+  return log.filter((f) => !f.desk);
 }
 
 /** A logbook that somebody has made up, for whoever wants to see that evening before they have one of their own. It is gone when the page is closed, and yours is not touched. */
@@ -35,27 +37,26 @@ export const pretending = () => made;
 export function clearLog() {
   spare = null;
   if (made) { made = false; return; } // then only that one is torn up
-  try { localStorage.removeItem(KEY); } catch {}
+  try { for (const key of [KEY, 'seat14b.gym']) localStorage.removeItem(key); } catch {} // also what you told the agent about your knee, see plan.js
 }
 
 export function addFlight(f) {
-  return save([...readLog(), f]);
+  return save([...everything(), f]);
 }
 
 /** Things you add after landing: how you feel, and the one line you leave for yourself. */
 export function markLast(more) {
-  const log = readLog();
-  if (!log.length) return log;
-  return save([...log.slice(0, -1), { ...log.at(-1), ...more }]);
+  const last = readLog().at(-1);
+  return last ? save(everything().map((f) => (f === last || (f.at === last.at && !f.desk) ? { ...f, ...more } : f))) : [];
 }
 
 /** Some words should not be repeated to anybody on another flight. */
 export function forget(said) {
-  return save(readLog().map((f) => { if (f.said !== said) return f; const { print, title, also, plan, ...rest } = f; return { ...rest, said: null, ...(f.tapped && { plan }) }; }));
+  return save(everything().map((f) => { if (f.said !== said) return f; const { print, title, also, plan, ...rest } = f; return { ...rest, said: null, ...(f.tapped && { plan }) }; }));
 }
 
 /** For somebody who wants to see the next evening now, see /?tomorrow in main.js: every flight was a day earlier. moved: how many days. */
-export const dayBack = () => save(readLog().map((f) => ({ ...f, at: f.at - 864e5, moved: Number(f.moved || 0) + 1, ...(f.plan && { plan: { ...f.plan, at: f.plan.at - 864e5 } }), ...(f.back && { back: f.back - 864e5 }) })));
+export const dayBack = () => save(everything().map((f) => ({ ...f, at: f.at - 864e5, moved: Number(f.moved || 0) + 1, ...(f.plan && { plan: { ...f.plan, at: f.plan.at - 864e5 } }), ...(f.back && { back: f.back - 864e5 }) })));
 
 export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);
 
@@ -95,14 +96,14 @@ const clockFor = (f, now) => (f.moved || made ? Math.max(now, evening(now).setHo
 export const ahead = (f, now = Date.now(), worked = false) => Boolean(f?.plan) && f.plan.at + (f.plan.hour ? 1 : 7) * 36e5 > clockFor(f, now)
   && !(worked && evening(f.plan.at).toDateString() === evening(clockFor(f, now)).toDateString());
 /** The flight on which you spoke of your next workout, if it is still ahead of you. With two of them the one that comes first. */
-export const upcoming = (now = Date.now(), worked = false) => readLog().filter((f) => ahead(f, now, worked)).sort((a, b) => a.plan.at - b.plan.at)[0];
+export const upcoming = (now = Date.now(), worked = false) => everything().filter((f) => ahead(f, now, worked)).sort((a, b) => a.plan.at - b.plan.at)[0];
 /** Have you told anybody about one that is still ahead? Then nobody has to ask when you go again. */
 export const planned = (now, worked) => Boolean(upcoming(now, worked));
 
 const told = (f) => Boolean(f.said || (f.tapped && f.plan));
 /** Has somebody asked you how that workout went? back: on every flight the moment of the workout they came back to, or 0. A flight from before
  *  27 December 2026 does not have it. There it counts when you had told the same passenger something new by then. */
-const settled = (f, all) => all.some((g) => g.at > f.at && (Number.isFinite(g.back) ? g.back >= f.plan.at : g.who === f.who && told(g) && !ahead(f, g.at, g.winded)));
+const settled = (f, all) => all.some((g) => g.at > f.at && !g.desk && (Number.isFinite(g.back) ? g.back >= f.plan.at : g.who === f.who && told(g) && !ahead(f, g.at, g.winded)));
 
 /** Your workouts, one for each evening, the oldest first: { at, hour, went, ahead, open, said }. went is true when you came straight from it or told them so, false when you told
  *  somebody that you had not gone, and undefined as long as nobody knows. A box you have ticked yourself counts more than anything they have understood. open: only you can tell.
@@ -110,7 +111,7 @@ const settled = (f, all) => all.some((g) => g.at > f.at && (Number.isFinite(g.ba
 export function workouts(now = Date.now(), worked = false) {
   const days = {};
   const on = (at) => (days[evening(at).toDateString()] ??= { at });
-  for (const f of readLog()) {
+  for (const f of everything()) {
     if (Number.isFinite(f.plan?.at)) {
       const d = Object.assign(on(f.plan.at), { at: f.plan.at, hour: f.plan.hour, ahead: ahead(f, now, worked), told: true });
       if (typeof f.plan.went === 'boolean') d.sure = f.plan.went;
@@ -124,8 +125,23 @@ export function workouts(now = Date.now(), worked = false) {
 /** You tick a box yourself, or take the tick away again. */
 export function tick(at, went) {
   const day = evening(at).toDateString();
-  return save(readLog().map((f) => (Number.isFinite(f.plan?.at) && evening(f.plan.at).toDateString() === day ? { ...f, plan: { ...f.plan, went } } : f)));
+  return save(everything().map((f) => (Number.isFinite(f.plan?.at) && evening(f.plan.at).toDateString() === day ? { ...f, plan: { ...f.plan, went } } : f)));
 }
+
+/** The line in the book that your flight plan belongs to: the next workout that is not over. In the middle of it the plan has to stay in reach, so it is over
+ *  after three hours, or when you have sat down next to somebody afterwards. */
+export const theNext = (now = Date.now()) => everything().filter((f) => Number.isFinite(f.plan?.at) && f.plan.at + (f.plan.hour ? 3 : 14) * 36e5 > clockFor(f, now)
+  && !readLog().some((g) => g.winded && g.at > f.plan.at)).sort((a, b) => a.plan.at - b.plan.at)[0];
+
+/** What you will do there: { where, minutes, easy, moves, why, by, done }, see plan.js. It goes to the workout at that moment, or becomes a line of its own when you had
+ *  told nobody about one. who: whoever sits at the gate with you, and is going to ask how it went. */
+export function keepList(list, plan, who) {
+  const all = everything();
+  if (all.some((f) => f.plan?.at === plan.at)) return save(all.map((f) => (f.plan?.at === plan.at ? { ...f, plan: { ...f.plan, ...plan, list } } : f)));
+  return save([...all, { at: Date.now(), who, n: 0, desk: true, seconds: 0, breaths: 0, tapped: true, plan: { ...plan, list } }]);
+}
+/** Another day for a workout that you have planned at the counter. What you have told somebody on a flight stays as you said it. */
+export const moveList = (from, plan) => save(everything().map((f) => (f.desk && f.plan.at === from ? { ...f, plan: { ...plan, list: f.plan.list } } : f)));
 
 /** What you answered to one of their questions, by its number, when it was words and is short enough to stand next to a box. */
 function answered(f, round) {
@@ -136,7 +152,7 @@ function answered(f, round) {
 /** What tonight's passenger comes back to: the workout that is over and that nobody has asked you about yet, whoever you had told, because they all wait
  *  at the same gate. Or else the last thing you told them yourself. Who meets you for the first time has nothing else. worked: you come straight from one. */
 export function knownTo(id, n, now = Date.now(), worked = false) {
-  const all = readLog().filter((f) => !f.short), mine = all.filter((f) => f.who === id);
+  const all = everything().filter((f) => !f.short), mine = all.filter((f) => f.who === id && !f.desk);
   if (n === 1 && mine.length) return null; // their story begins again, and in it they do not know you
   const due = all.filter((f) => f.plan && told(f) && !ahead(f, now, worked) && !settled(f, all)).sort((a, b) => a.plan.at - b.plan.at).at(-1);
   const last = n > 1 && mine.filter(told).at(-1);
@@ -252,6 +268,11 @@ export const boardingCall = (left, when, link = `${location.origin}/`, words = [
 const after = (plan, link, words) => { const when = five(new Date(eveningAfter(plan))); return entry(`after-${when[0].slice(0, 8)}`, lasts(when), link, words, 'PT0M'); };
 export const askingCall = (plan, link, words) => file(after(plan, link, words));
 export const googleAsking = (plan, link, [title, why]) => googleLink(title, `${why} ${link}`, five(new Date(eveningAfter(plan))));
+
+/** Half an hour before your workout, so that somebody can ring you. */
+const before = (plan) => five(new Date(plan.at - 18e5));
+export const ringingCall = (plan, link, words) => file(entry(`ring-${before(plan)[0].slice(0, 8)}`, lasts(before(plan)), link, words, 'PT0M'));
+export const googleRinging = (plan, link, [title, why]) => googleLink(title, `${why} ${link}`, before(plan));
 
 /** Your next workout, once: an hour of it, or the whole day when you named no hour. */
 const span = ({ at, hour }) => (hour ? [at, at + 36e5].map((t) => wall(new Date(t))) : [at, at + 864e5].map((t) => wall(new Date(t)).slice(0, 8)));

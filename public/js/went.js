@@ -15,11 +15,14 @@ const kind = ({ went, ahead }) => (went === undefined ? (ahead ? 'ahead' : 'open
 const svg = (tag, props, ...kids) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(props)) n.setAttribute(k, v); n.append(...kids); return n; };
 const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
+/** An empty box, or one with a sign in it. */
+export const drawnBox = (is) => svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': true }, svg('path', { d: BOX }), svg('path', { d: is ? KINDS[is][0] : '', class: 'sign' }));
+
 /** One box. again: when you may tick it yourself, it draws everything once more. */
 function box(w, name, again) {
-  const is = kind(w), [sign, key, english] = KINDS[is];
+  const is = kind(w), [, key, english] = KINDS[is];
   const label = `${onThatDay(w)}: ${words(key) || english}`;
-  const drawn = [svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': true }, svg('path', { d: BOX }), svg('path', { d: sign, class: 'sign' })), el('span', { textContent: name })];
+  const drawn = [drawnBox(is), el('span', { textContent: name })];
   if (!again || !w.open || w.ahead) { const n = el('span', { className: 'mark', title: label }, ...drawn); n.append(el('span', { className: 'vh', textContent: `, ${words(key) || english}` })); return n; }
   const b = el('button', { type: 'button', className: 'mark', title: label, onclick: () => { tick(w.at, w.went !== true); again(); } }, ...drawn);
   b.setAttribute('aria-label', label);
