@@ -8,19 +8,19 @@ import { Line } from './line.js';
 import { evening, googleRinging, ringingCall, theNext, workouts } from './log.js';
 import { openPlan, dayAndHour } from './plan.js';
 import { stopEverything } from './talk.js';
-import { nameOf, onThatDay, pageLang, tag, words } from './tongue.js';
+import { nameOf, onThatDay, pageLang, stop, tag, words } from './tongue.js';
 import { $, post, state, still } from './state.js';
 
-export const PHONES = []; // who has one. Nobody yet, the agent in Sarvam Voice Agents is still being made
+export const PHONES = ['murugan']; // who has one. The others have to be asked on the plane
 /** Whoever is on the ticket, if they have a telephone. Undefined when nobody has one. */
 export const caller = () => (PHONES.includes(state.who) ? state.who : PHONES[0]);
 
 const ENGLISH = {
-  ring: 'Let {a} ring me before it', ring_title: '{a} rings you before your workout', ring_what: 'One minute on the phone. Are the shoes on, what is in the way, and what is the smallest first step?',
+  ring: 'Let {a} ring me before it', ring_title: '{a} rings you before your workout', ring_what: 'One minute on the phone. Are the shoes on, what is in the way, and what is the smallest first step? Talk in any of eleven languages, {a} follows.',
   ring_none: 'Nobody knows about a workout of yours yet, so in this call we pretend that there is one in twenty minutes.', ring_now: 'Let it ring now', ring_then: 'Put it into my calendar, half an hour before',
   ring_in: '{a} is calling', ring_yes: 'Answer', ring_no: 'Not now', ring_wait: 'Connecting', ring_on: 'On the line. Just talk.', ring_off: 'Hang up', ring_over: 'The call is over. {a} will keep a seat for you afterwards.',
   ring_lost: 'The line went dead. Please try once more.', ring_busy: 'Too many calls at once. Please try again in a minute.', ring_mic: 'Without the microphone nobody can hear you. Please allow it and try once more.',
-  ring_fine: 'This is an AI voice, made with Sarvam Voice Agents. Sarvam hears what you say and keeps the written words for one day. The sound is not recorded, and nothing of it stays here.',
+  ring_fine: 'This is an AI voice, made with Sarvam Voice Agents. Sarvam records the call and deletes it after one day. Nothing of it stays here.',
   plan_mine: 'My workout plan', you: 'You',
 };
 const say = (key, numbers = {}) => words(key, numbers) || ENGLISH[key].replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
@@ -92,8 +92,8 @@ export function openRing({ ringing = false } = {}) {
   const button = (key, onclick, className = 'go', numbers = {}) => el('button', { type: 'button', className, textContent: say(key, numbers), onclick });
   const PHASES = {
     before: () => [
-      el('p', { className: 'hand', textContent: say('ring_what') }),
-      el('p', { textContent: entry ? `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}.` : say('ring_none') }),
+      el('p', { className: 'hand', textContent: say('ring_what', { a: name }) }),
+      el('p', { textContent: entry ? `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}${stop()}` : say('ring_none') }),
       button('ring_now', () => ring()),
       entry?.plan.hour ? calendar() : '',
       el('p', { className: 'fine', textContent: say('ring_fine') }),
@@ -111,7 +111,7 @@ export function openRing({ ringing = false } = {}) {
   function draw() {
     inside.lang = pageLang();
     inside.dataset.phase = phase;
-    inside.replaceChildren(el('h2', { className: 'hand', textContent: say(phase === 'ringing' ? 'ring_in' : 'ring_title', { a: name }) }), face, ...PHASES[phase]().filter(Boolean), ...(note ? [el('p', { className: 'hand', role: 'status', textContent: note })] : []));
+    inside.replaceChildren(el('h2', { className: 'hand', textContent: { before: say('ring_title', { a: name }), ringing: say('ring_in', { a: name }) }[phase] || name }), face, ...PHASES[phase]().filter(Boolean), ...(note ? [el('p', { className: 'hand', role: 'status', textContent: note })] : []));
     note = '';
   }
   const turn = (to, more = '') => { phase = to; note = more; draw(); };
@@ -171,8 +171,12 @@ export function openRing({ ringing = false } = {}) {
 
   /** Both of you, in writing. What you say is read with the same care as an answer on the plane: first here, then on the server. */
   async function said(by, text) {
-    talk.append(el('p', { className: by }, el('b', { textContent: by === 'you' ? say('you') : name }), text));
-    while (talk.children.length > 4) talk.firstChild.remove();
+    const last = talk.lastElementChild, more = by === 'you' && last?.className === 'you'; // your sentence has grown
+    if (more && last.lastChild.textContent === text) return;
+    if (more) last.lastChild.textContent = text;
+    else talk.append(el('p', { className: by }, el('b', { textContent: by === 'you' ? say('you') : name }), text));
+    while (talk.children.length > 8) talk.firstChild.remove();
+    talk.scrollTop = talk.scrollHeight;
     if (by !== 'you') { asked = text; return; }
     if (inTrouble(text)) { trouble(); return; }
     try {

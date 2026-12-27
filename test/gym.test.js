@@ -150,6 +150,7 @@ test('the address for one call: a new number for every caller, and the key stays
     assert.equal(got.start.initial_language_name, TONGUES.hi.langName);
     assert.match(got.start.initial_bot_message, /मुरुगन/);
     assert.deepEqual(got.start.agent_variables, { workout: 'in about 30 minutes', place: 'at the gym', plan: 'exercise bike, light, then chest press machine, light', said: 'leg day', last_time: 'Friday 6 pm: they did not go. They said: "the sofa won"' });
+    assert.match((await send(ringRoute, { who: 'murugan' })).start.initial_bot_message, /^Hello\?/, 'on the phone there is no English below his Tamil, so on the English page he begins in English');
     assert.equal((await send(ringRoute, { who: 'naina' })).status, 404);
     assert.equal((await send(ringRoute, { who: 'murugan', said: 'i want to end my life' })).mood, 'distress');
   });

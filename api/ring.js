@@ -33,7 +33,7 @@ export default route({ name: 'ring', perMinute: 60, max: 3000 }, async (ask, res
   spend();
   const todo = (Array.isArray(first) ? first : []).filter((id) => Object.hasOwn(MOVES, id)).slice(0, 8).map((id) => MOVES[id].name.toLowerCase());
   const went = typeof last?.went === 'boolean' && `${line(last.when, 40)}: ${last.went ? 'they went' : 'they did not go'}.${calm(last.said) ? ` They said: "${calm(last.said)}"` : ''}`;
-  const speaks = Object.hasOwn(TONGUES, tongue) ? TONGUES[tongue] : CAST[who];
+  const speaks = Object.hasOwn(TONGUES, tongue) ? TONGUES[tongue] : TONGUES.en; // on the plane there is English below their own language, on the phone there is not. They follow you into any other one
   return json(res, 200, {
     url: await address(who),
     start: start(who, speaks, { workout: line(when, 40), place: { home: 'at home', gym: 'at the gym', outside: 'outside' }[PLACES.includes(where) ? where : ''], plan: todo.join(', then '), said: calm(said), last: went }),

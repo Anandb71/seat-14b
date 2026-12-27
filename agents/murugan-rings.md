@@ -6,12 +6,12 @@ It is the same Murugan who sits in 14A, only this time he is the calm one. On th
 
 | Setting | What it is |
 |---|---|
-| Voice | the public Bulbul v4 speaker that Murugan has on the plane, a little lower |
-| Languages | all eleven of the app. The call begins in the language of the page, and he follows when you change it |
+| Voice | Aravind, a Tamil voice of Bulbul v4, a little lower than he usually speaks |
+| Languages | all eleven of the app. The call begins in the one you have picked, otherwise in English, and he follows when you change it |
 | Longest call | two minutes |
-| Interrupting | allowed. He stops in the middle of the word |
+| Interrupting | allowed, eagerness balanced. He stops in the middle of the word |
 | Silence | after seven seconds he asks once whether you are still there, then he says goodbye |
-| Recording | switched off. The written words stay with Sarvam for one day, which is the shortest there is |
+| Recording | Sarvam records every call, and there is no switch for it. The data policy deletes it after one day, which is the shortest there is |
 | What he knows | `workout`, `place`, `plan`, `said`, `last_time`, and nothing that sounded like trouble. No name, no number |
 
 Every sentence that you say is also read the way an answer on a flight is read: by a list of words in your browser, by Prism, and by Sarvam 105B. If it sounds like real trouble the call ends at once and the help card opens. What stands under "If somebody is in trouble" is only the last net.

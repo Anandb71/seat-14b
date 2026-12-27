@@ -58,6 +58,8 @@ export const words = (key, numbers = {}) => fill(onPage(state.tongue, key), numb
 export const clock = (at) => new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: !words('cal') });
 /** The day of your next workout, and the hour if you named one. */
 export const onThatDay = ({ at, hour }) => `${words('cal') ? longDay(new Date(at), pageLang()) : new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${hour ? `, ${clock(at)}` : ''}`;
+/** What a sentence ends with. Four of the languages write a danda. */
+export const stop = () => (['hi', 'bn', 'pa', 'or'].includes(state.tongue) ? '।' : '.');
 /** A move in a flight plan: [its name, how it is done]. */
 export const moveWords = (id) => moveIn(state.tongue, id) || [MOVES[id].name, MOVES[id].how];
 /** Somebody's name, in the letters of the page. */

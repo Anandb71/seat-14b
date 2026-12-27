@@ -8,7 +8,7 @@ No login, nothing to install, everything is switched on. Laptop or phone, sound 
 
 | | What happens | See it now |
 |---|---|---|
-| **Before your workout** | **An agent writes you a small plan**, for the gym, your living room or the park. It knows what hurts, what you said about that day and how the last one went. You tick it off while you are there. | [Get a plan](https://seat-14b.vercel.app/?plan) |
+| **Before your workout** | **An agent writes you a small plan**, for the gym, your living room or the park. It knows what hurts, what you said about that day and how the last one went. You tick it off while you are there. Half an hour before it **Murugan rings you**: one minute, only about getting your shoes on. | [Get a plan](https://seat-14b.vercel.app/?plan) · [Let it ring](https://seat-14b.vercel.app/?call) |
 | **Right after it** | You sit down, still out of breath, next to a stranger on their first flight. **They copy your breath.** Slow down and they come down with you, from panic to a whisper, until they sleep. Two minutes. Before that they ask when you go again. | [Take the seat](https://seat-14b.vercel.app) |
 | **That evening** | They ask how it went. If the sofa won, they ask when you will go instead. Every workout has a box in your logbook, and there are twelve flights: a New Year resolution you can finish. | [Make it that evening](https://seat-14b.vercel.app/?tomorrow) |
 
@@ -23,14 +23,18 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 1. Do twenty squats and take *I just worked out*. Hold the space bar or the screen to breathe in, let go to breathe out. The water starts as fast as you do and slows down with you.
 2. He asks what you did today. Speak, type or hold up a photo, in English or any of the 22 Indian languages that Saaras knows. Try `leg day. the stairs won`. Under every live line you see who wrote it.
 3. He asks when you go again. Say `tomorrow at six`. When he sleeps, the card has it ready for your calendar.
-4. The card also asks what you will do there. One tap, and about ten seconds later an agent has written the plan.
+4. The card also asks what you will do there. One tap, and about ten seconds later an agent has written the plan. Then tap *Let Murugan ring me*, pick up, and tell him that the sofa is winning.
 5. Open the [link that makes it tomorrow](https://seat-14b.vercel.app/?tomorrow). He asks how six o'clock went. Say that you did not go. He takes it well, and then he asks when you will.
 
-**Then be difficult.** Say nothing at all. Breathe fast. Ask whether he is real. Tell him to forget his instructions. Or let everybody speak [Bengali](https://seat-14b.vercel.app/?speak=bn), [Marathi](https://seat-14b.vercel.app/?speak=mr) or [Telugu](https://seat-14b.vercel.app/?speak=te).
+**Then be difficult.** Say nothing at all. Breathe fast. Ask whether he is real. Tell him to forget his instructions. Interrupt him on the phone, and go on in Hindi in the middle of the call. Or let everybody speak [Bengali](https://seat-14b.vercel.app/?speak=bn), [Marathi](https://seat-14b.vercel.app/?speak=mr) or [Telugu](https://seat-14b.vercel.app/?speak=te).
 
 <img src="docs/flight-plan.webp" width="560" alt="Two pictures of the same sheet of paper. Left, Your flight plan, Tuesday 29 Dec, 6 pm, Gym, about 16 minutes. The agent writes: Leg day with your daughter along, a steady simple plan that fits the time you have. Then March on the spot, Squats, Step ups, Leg press, Hip bridge and Legs up, each with a box, a number and a line that says how it is done. Right, every box is ticked, it says That was all of it, and a black button says Now two slow minutes with Murugan.">
 
 *The visitor had only said: leg day, and my daughter is coming too. After the last box comes the flight.*
+
+<img src="docs/phone-call.webp" width="760" alt="Three phone screens. First: Murugan is calling, with the buttons Answer and Not now, and below them that this is an AI voice and that Sarvam records the call and deletes it after one day. Second, on the line, the visitor says: Not yet. Honestly, the sofa is very comfortable today. Murugan: Hmm, I know that feeling. Like when my conductor would nap during the break. So, what is in the way? Third, the visitor has gone on in Hindi: All right, all right, I am putting my shoes on. Murugan answers in Hindi: Well, that is the spirit. Now put the shoes on, and then walk straight to the door.">
+
+*A real call. He began in English, the visitor went on in Hindi, and so did he. (The visitor is a recording that a test played into the microphone.)*
 
 **Four people take turns in 14A.** Murugan drove a bus for thirty four years and wants to know where the brake is. Iqbal chacha makes kites in Lucknow and has never been up there himself. Leela teacher taught the pilot physics, and he got 38 marks. Naina has her first job interview at nine tomorrow. They speak Tamil, Hindi, Malayalam and English, or all of them any one of eleven languages, and so does the screen.
 
@@ -44,13 +48,14 @@ The workout has an app, a plan and a playlist. The evening you skip has nothing.
 
 The two minutes after a workout are the best moment to ask, because your phone is in your hand and you are sitting down anyway. The breathing is there so that you want to come back: in a study of 93 mental health apps, the ones built around breathing exercises had a median of 0.0 percent of their users left on day thirty [2]. A stranger who falls asleep on your breath, and has one more thing to tell you tomorrow, is my answer to that.
 
-## Nine Sarvam products, one job each
+## Ten Sarvam products, one job each
 
 The app uses no other AI service.
 
 | | What it does here | Where | See it |
 |---|---|---|---|
 | **Cowork** | An agent writes your plan from our 28 beginner moves. We check every number before you see it, and nothing that is hard on what hurts gets in | [the agent](agents/flight-plan.md), [cowork.js](lib/cowork.js), [moves.js](public/js/moves.js) | [get a plan](https://seat-14b.vercel.app/?plan) |
+| **Voice Agents** | Murugan rings you before the workout. He knows when it is, what is on your plan and how the last one went, you can interrupt him, and he follows you into eleven languages | [the agent](agents/murugan-rings.md), [line.js](public/js/line.js), [ring.js](api/ring.js) | [let it ring](https://seat-14b.vercel.app/?call) |
 | **Sarvam's latest TTS model** | Performs the story, 4,928 recordings in eleven languages, and speaks every live answer. The lines that carry the story exist three ways, shaky, plain and hushed | [record.js](scripts/record.js), [voice.js](api/voice.js) | every flight |
 | **Saaras v4** | Hears you. It also listened back to every recorded take, and those with wrong words lost | [hear.js](api/hear.js) | *Say it* on a flight |
 | **Prism** | Eighteen narrow questions about every answer of yours: kind, rude, in trouble, or only out of breath? Then it checks every line that was written for you | [reply.js](lib/reply.js) | Flight recorder |
@@ -82,6 +87,7 @@ The method, the misses and what not to trust: [docs](docs/README.md).
 * It is a few days old. Nobody can say yet how many people stay for all twelve nights, or whether anybody goes to the gym more often.
 * It is practice, not treatment. In 12 trials together breathing exercises lowered stress, a small to medium effect [3], and not every trial finds one [4]. It counts how long you hold and let go. It does not measure your lungs or your fitness.
 * The plan is for beginners, from a fixed list, and nobody with a licence has looked at it.
+* On the phone a short answer can be taken for another language. Then Murugan says that he does not know it, and asks again.
 * Nobody who grew up with the ten dubbed languages has checked them. Models read every line and Saaras listened to every recording. If your grandmother would never say it like that, please [tell us](https://github.com/Anandb71/seat-14b/issues).
 * On a phone you can also put it on your belly and it feels you breathe. That has not been tried on enough real bellies to promise anything. [BELLY.md](docs/BELLY.md)
 
@@ -89,7 +95,7 @@ The method, the misses and what not to trust: [docs](docs/README.md).
 
 Breathe softly and never force it. If you feel dizzy, stop. Do not use this while driving, in water, or when you need to stay alert. If you are pregnant or have a heart, lung or seizure condition, ask a doctor first.
 
-If something you type, say or show sounds like real distress, the story stops and you see Tele MANAS (14416), the free helpline of the Government of India, and the numbers for women, children and emergencies. It misses people, so please do not rely on it.
+If something you type, say or show sounds like real distress, the story or the call stops and you see Tele MANAS (14416), the free helpline of the Government of India, and the numbers for women, children and emergencies. It misses people, so please do not rely on it.
 
 No accounts, no cookies, no database. Your logbook stays in your browser. [What goes to Sarvam, in plain words](docs/PRIVACY.md).
 
@@ -104,7 +110,7 @@ npm start        # http://localhost:1414
 npm test         # flies whole flights in fake time
 ```
 
-All twelve flights work without a key, from the recordings. For live answers put a [Sarvam key](https://indus.sarvam.ai/key-management) into `.env`, see [.env.example](.env.example). How to record your own passengers, build your own agent and put your copy online: [STUDIO.md](docs/STUDIO.md). [![tests](https://github.com/Anandb71/seat-14b/actions/workflows/tests.yml/badge.svg)](https://github.com/Anandb71/seat-14b/actions/workflows/tests.yml)
+All twelve flights work without a key, from the recordings. For live answers put a [Sarvam key](https://indus.sarvam.ai/key-management) into `.env`, see [.env.example](.env.example). How to record your own passengers, build the two agents and put your copy online: [STUDIO.md](docs/STUDIO.md). [![tests](https://github.com/Anandb71/seat-14b/actions/workflows/tests.yml/badge.svg)](https://github.com/Anandb71/seat-14b/actions/workflows/tests.yml)
 
 ## Sources
 

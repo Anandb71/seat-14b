@@ -6,7 +6,7 @@ import { count } from './count.js';
 import { drawnBox } from './went.js';
 import { tomorrow, weekDay } from './nights.js';
 import { stopEverything } from './talk.js';
-import { clock, moveWords, nameOf, onThatDay, pageLang, word, words } from './tongue.js';
+import { clock, moveWords, nameOf, onThatDay, pageLang, stop, word, words } from './tongue.js';
 import { $, post, state, still } from './state.js';
 
 const KEY = 'seat14b.gym'; // where you work out, how long, and what hurts, so that nobody has to say it twice. It stays in this browser
@@ -100,7 +100,7 @@ export function openPlan(changed = () => {}) {
     };
     const all = list.moves.every(([id]) => done.has(id));
     return [
-      el('p', {}, `${onThatDay(plan)}. ${say(list.where)}, ${lasting(list)}.`),
+      el('p', {}, `${onThatDay(plan)}${stop()} ${say(list.where)}, ${lasting(list)}${stop()}`),
       list.why ? el('p', { className: 'hand', textContent: list.why }) : '',
       el('ol', { className: 'moves' }, ...list.moves.map(row)),
       all ? el('p', { className: 'hand done', role: 'status', textContent: say('plan_done') }) : '',

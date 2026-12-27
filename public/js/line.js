@@ -5,6 +5,7 @@ import { phoneIsFor } from './sound.js';
 const UP = 16000, DOWN = 22050; // samples a second
 const MOST = 135; // seconds. The agent says goodbye long before
 const DEAD = 15; // so long without a sound from the other end, and there is nobody
+const AHEAD = 0.22; // seconds. Their voice comes in pieces of a tenth of a second, one after another, and on a train some of them are late
 
 const packed = (piece) => { const b = new Uint8Array(piece.buffer); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };
 /** What comes down is 16 bits for each sample, sometimes with the head of a wav file in front of it. */
@@ -19,11 +20,13 @@ export function samples(text) {
 export class Line {
   static ok = () => Boolean(navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode && window.WebSocket);
 
-  /** Call it while the finger is still on the button. on.said(role, words), on.up() when they have begun to speak, on.over(why): 'done', 'lost' or 'you' */
+  /** Call it while the finger is still on the button. on.said(role, words), on.up() when they have begun to speak, on.over(why): 'done', 'lost' or 'you'
+   *  Your words come more than once while your sentence grows, and every time it is all of it. Theirs come once, at the moment when you hear them. */
   constructor(on) {
     this.on = on;
     this.playing = new Set();
     this.free = 0; // when the last piece of their voice will be over
+    this.next = ''; // what they are about to say
     phoneIsFor('play-and-record');
     this.sound = new AudioContext();
     this.awake = this.sound.resume();
@@ -52,7 +55,8 @@ export class Line {
     const to = new URL(url);
     for (const [k, v] of Object.entries({ interaction_type: 'call', input_sample_rate: UP, output_sample_rate: DOWN })) to.searchParams.set(k, v);
     const ws = (this.ws = new WebSocket(to));
-    ws.onopen = () => this.send({ type: 'client.action.interaction_start', ...start });
+    this.next = start.initial_bot_message || '';
+    ws.onopen = () => { this.send({ type: 'client.action.interaction_start', ...start }); this.live = true; }; // from now on they hear you, and only then do they say hello
     ws.onmessage = (e) => { try { this.hear(JSON.parse(e.data)); } catch (x) { console.error('line', x); } };
     ws.onclose = () => this.end(this.spoke ? 'done' : 'lost');
     this.began = performance.now();
@@ -67,10 +71,9 @@ export class Line {
 
   hear(m) {
     if (m.type === 'server.system.ping') this.send({ type: 'client.system.pong', event_id: m.event_id });
-    if (m.type === 'server.action.interaction_connected') this.live = true;
-    if (m.type === 'server.media.audio_chunk' && m.audio_base64) this.play(samples(m.audio_base64));
-    if (m.type === 'server.event.user_interrupt') this.hush();
-    if (m.type === 'server.event.transcription' && m.content) this.on.said?.(m.role === 'user' ? 'you' : 'them', String(m.content));
+    if (m.type === 'server.media.audio_chunk' && m.audio_base64 && (m.sample_rate ?? DOWN) === DOWN) this.play(samples(m.audio_base64)); // while nobody speaks the line sends silence, and that has another rate
+    if (m.type === 'server.event.user_interrupt') { this.hush(); this.next = ''; } // you were faster, so they never said it
+    if (m.type === 'server.event.transcription' && m.content) { if (m.role === 'user') this.on.said?.('you', String(m.content)); else this.next = String(m.content); }
     if (m.type === 'server.action.interaction_end') { this.live = false; setTimeout(() => this.end('done'), Math.max(0, this.free - this.sound.currentTime) * 1000 + 300); } // the last word is still on its way to your ear
   }
 
@@ -81,12 +84,14 @@ export class Line {
     const node = this.sound.createBufferSource();
     node.buffer = piece;
     node.connect(this.out);
-    const at = Math.max(this.sound.currentTime + 0.06, this.free);
+    const now = this.sound.currentTime, at = this.free > now ? this.free : now + AHEAD;
     node.start(at);
     this.free = at + piece.duration;
     this.playing.add(node);
     node.onended = () => this.playing.delete(node);
+    if (!x.some((v) => Math.abs(v) > 0.015)) return; // a breath between two words
     if (!this.spoke) { this.spoke = true; this.on.up?.(); }
+    if (this.next) { this.on.said?.('them', this.next); this.next = ''; }
   }
 
   /** You have begun to talk, so they stop in the middle of the word, like everybody with manners. */

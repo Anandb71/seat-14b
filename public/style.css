@@ -103,12 +103,11 @@ button { color: inherit; }
 #b-worked { border-color: var(--red); border-radius: 6px 9px 5px 8px; color: var(--red); font-size: 13px; }
 #b-belly { grid-column: 1 / -1; gap: 12px; }
 .or #b-plan:has(+ [hidden]) { grid-column: 1 / -1; flex-direction: row; gap: 12px; } /* nobody has a telephone, so it is alone in its row */
-@media (min-aspect-ratio: 23/20) { /* a laptop is wide and low: three in one row, or the four faces are not on the first screen */
-  .or:has(> #b-ring[hidden]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .or:has(> #b-ring[hidden]) button:not(#b-belly) { grid-column: auto; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 5px 4px 6px; text-align: center; }
-  .or:has(> #b-ring[hidden]) button:not(#b-belly) canvas { width: 46px; height: 20px; }
+@media (min-aspect-ratio: 23/20) { /* a laptop is wide and low: lower buttons, or the four faces are not on the first screen */
+  .or { margin-top: 7px; gap: 7px 8px; }
+  .or button { gap: 4px; min-height: 45px; padding: 4px 4px 5px; }
+  .or button:not(#b-belly) canvas { width: 46px; height: 20px; }
 }
-
 .or button:hover { background: var(--paper2); }
 .or button:disabled { opacity: .6; }
 .or canvas { width: 57px; height: 25px; flex: none; }
@@ -338,15 +337,16 @@ button.mark:hover svg { background: var(--paper2); }
 #ring p { margin: 0 0 10px; text-wrap: balance; }
 #ring .hand { font-size: 18px; line-height: 1.32; }
 #ring h2.hand { font-size: 25px; line-height: 1.2; }
-#ring canvas:not(.edge) { display: block; width: 168px; height: 168px; margin: 4px auto 12px; border: 3px solid var(--ink); border-radius: 12px 9px 13px 10px; }
+#ring canvas:not(.edge) { display: block; width: clamp(84px, 24dvh, 168px); aspect-ratio: 1; margin: 4px auto 12px; border: 3px solid var(--ink); border-radius: 12px 9px 13px 10px; }
 #ring .inside .go { width: 100%; margin: 4px 0 10px; }
 #ring .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #ring .yes { background: #2f6b4a; }
 #ring :is(.no, .off) { background: var(--red); }
 #ring form .go { padding: 12px 16px 11px; font-size: 14.5px; color: var(--ink); background: none; border: 2px solid var(--ink); }
+#ring .inside:is([data-phase=ringing], [data-phase=wait], [data-phase=line]) { max-height: calc(100dvh - 60px); margin-bottom: 0; }
 #ring .inside:is([data-phase=ringing], [data-phase=wait], [data-phase=line]) ~ form { display: none; } /* a telephone is not closed, it is answered or hung up */
 #ring .links { display: flex; justify-content: center; gap: 2px 18px; }
-#ring .talk { min-height: 96px; margin: 0 0 12px; text-align: left; }
+#ring .talk { height: clamp(84px, 25dvh, 184px); overflow: auto; margin: 0 -8px 12px 0; padding-right: 8px; scrollbar-width: thin; text-align: left; } /* so high from the start, or the red button would move away from your finger */
 #ring .talk p { margin: 0 0 5px; text-wrap: wrap; }
 #ring .talk b { font: 700 11px var(--print); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; color: #6d6150; }
 #ring .talk .you { color: #2f5673; }
@@ -555,10 +555,11 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #t-line { margin-bottom: 9px; font-size: 18px; }
   #ticket .go { padding: 13px; }
   .fine { margin-top: 8px; }
-  .who { margin-top: 8px; }
+  #ticket .small { margin-top: 6px; font-size: 15px; line-height: 1.32; }
+  .who { margin-top: 7px; }
   #cast { margin-top: 5px; }
 }
-@media (max-height: 745px) and (min-aspect-ratio: 23/20) {
+@media (max-height: 790px) and (min-aspect-ratio: 23/20) {
   .face em { display: none; }
   .face canvas { aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 30%; }
 }
