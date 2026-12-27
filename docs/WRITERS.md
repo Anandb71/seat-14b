@@ -109,7 +109,7 @@ In the Indian languages one of the two tries of GLM 5.3 Flash went to DeepSeek V
 
 ## If you say nothing
 
-Most people breathe and do not answer, and until 27 December they never heard a live line. Now the passenger looks over to them. When you let the first question pass, the same models write about the way you breathe, and Prism and Clef pick one line the way they pick an answer. All they get is how many seconds your first and your latest breath took, the day of the week and the hour. You hear it on your next breath out.
+Most people breathe and do not answer, and until 27 December they never heard a live line. Now the passenger looks over to them. When you let the first question pass, the same models write about the way you breathe, and Prism and Clef pick one line the way they pick an answer. All they get is how many seconds your first and your latest breath took, the day of the week, the hour, and whether you came from a workout. You hear it on your next breath out.
 
 With six seconds at first, nine now, on a Sunday evening, these were the lines that were picked:
 
