@@ -20,6 +20,9 @@ const FIRST_MINUTE = 60; // seconds after a workout, until somebody who is as fa
 const PANTING = 3.4; // seconds. Two breaths in a row that are shorter, and somebody is out of breath, whatever they pressed on the ticket
 const STILL = 8; // seconds without a finger moving while a question is open. That is an answer too
 const ROUGH = 78; // no bump makes anybody more frightened than this
+const AFTER = { ask: 'did', ask2: 'next' }; // what they ask instead when you come straight from a workout
+const SECOND = /^(ask2|next)$/;
+const ASKS = /^(ask2?|did|next)$/;
 const THUMB = 2; // seconds. You have just let go of the screen and are about to tap an answer, so nobody says yet that silence is fine
 
 export const RUNGS = ['hush', 'plain', 'shaky'];
@@ -50,13 +53,13 @@ export class Director {
    * @param {boolean} [o.short]   only three breaths. The plan is one line, again and again
    * @param {string[]} [o.hello]  what they say before you take over
    * @param {boolean} [o.winded]  you come straight from a workout, so your breath may start fast and get slower step by step
-   * @param {boolean} [o.did]     and then they first ask what you did today
+   * @param {boolean} [o.did]     and then they ask what you did today, and when you go again
    * @param {boolean} [o.soon]    say at once how it works, because half of the screen would be empty without it
    * @param {object} [o.belly]    the phone lies on your belly and feels you breathe: { still(), begin(), learn(asked) }, see belly.js
    */
   constructor({ lines, plan, jolt = null, seconds, on, fear = START_FEAR, listen = false, long = 0, short = false, talks = true, belly = null, winded = false, did = false, soon = false, hello = ['open', 'pride', 'copy'] }) {
     this.lines = lines;
-    this.plan = short ? Array(SHORT_MOST).fill(plan.find((l) => lines[l]?.moods)) : plan.map((l) => (did && l === 'ask' ? 'did' : l));
+    this.plan = short ? Array(SHORT_MOST).fill(plan.find((l) => lines[l]?.moods)) : plan.map((l) => (did && AFTER[l]) || l);
     this.jolts = new Set([jolt, 'bump'].filter(Boolean)); // before which lines it still has to shake
     this.short = short;
     this.winded = winded; // also when nobody said so, but the first two breaths did
@@ -100,7 +103,7 @@ export class Director {
     this.noticed = null; // a line about how you breathe, written while you said nothing
     this.saw = null; // the same one, once they have said it
     this.wondered = false; // one of the two was about something you had told them on an earlier flight
-    this.question = did ? 'did' : 'ask'; // which one is open, or was the last one: 'ask', 'ask2', 'did', or 'memory' when they wonder how something went
+    this.question = did ? 'did' : 'ask'; // which one is open, or was the last one: 'ask', 'ask2', 'did', 'next', or 'memory' when they wonder how something went
     this.first = null; // your first answer, once the second question is on its way
     this.hummed = false; // they have said "hmm" while they waited for your second answer
     this.talks = talks;
@@ -334,13 +337,14 @@ export class Director {
       this.noticed = null;
       if (!this.reply && !this.quick && this.round === 1 && this.withYou()) { this.saw = noticed; this.queue.push({ at: t + 0.3, clip: 'live', live: noticed }); return; }
     }
-    if (this.plan[this.step] === 'memory' && this.recalling && !this.memory && this.plan[this.step + 1] !== 'ask2' && this.waited++ < 2) { // it is still on its way, so tell another bit first
+    if (this.plan[this.step] === 'memory' && this.recalling && !this.memory && !SECOND.test(this.plan[this.step + 1]) && this.waited++ < 2) { // it is still on its way, so tell another bit first
       const [m, next] = this.plan.slice(this.step, this.step + 2);
       this.plan.splice(this.step, 2, next, m);
     }
+    if (this.plan[this.step] === 'did' && this.memory?.asks && this.plan.includes('memory', this.step)) this.plan.splice(this.step, 0, ...this.plan.splice(this.plan.indexOf('memory', this.step), 1)); // how leg day went comes first, and then nobody has to ask what it was today
     let beat = this.plan[this.step];
     if ((beat === 'relief' || beat === 'see') && !this.helped) beat = this.plan[++this.step]; // never claim it worked when it did not
-    if (beat === 'ask2' && !(this.talks && (this.reply || this.withYou()))) beat = this.plan[(this.step += 2)]; // whoever only listens is asked once
+    if (SECOND.test(beat) && !(this.talks && (this.reply || this.withYou()))) beat = this.plan[(this.step += 2)]; // whoever only listens is asked once
     if (!beat) { this.after++; return; } // their last words are said, so from here you only breathe together
     if (beat === 'last' && this.fear >= SLEEPY) {
       this.extra++;
@@ -360,9 +364,9 @@ export class Director {
       beat = this.plan[++this.step]; // nothing to say this time, so the story simply goes on
     }
     if (this.jolts.has(beat)) { this.jolt(beat, t); beat = this.plan[this.step]; if (!beat) return; } // there was no whole breath before this one. But nobody says "again!" when nothing has happened
-    if (this.open && this.busy(t) && /^(ask2?|did|memory)$/.test(beat)) return; // you are still busy with the last question
+    if (this.open && this.busy(t) && (ASKS.test(beat) || beat === 'memory')) return; // you are still busy with the last question
     this.step++;
-    const asks = /^(ask2?|did)$/.test(beat) || (beat === 'memory' && Boolean(this.memory) && this.wonders());
+    const asks = ASKS.test(beat) || (beat === 'memory' && Boolean(this.memory) && this.wonders());
     if (asks) {
       this.close(); // the last question goes before the next one is asked, and its countdown with it
       if (this.turns++) { this.first = this.reply; this.reply = null; this.round = 2; }
@@ -377,10 +381,10 @@ export class Director {
     else this.queue.push({ at: t + 0.3, clip: beat, ask: asks });
   }
 
-  /** "How did your race go?" is a real question, so you can answer it, and it takes the place of another one tonight. After a workout that is never the one about today. */
+  /** "How did your race go?" is a real question, so you can answer it, and it takes the place of the next one tonight. After a workout that is mostly the one about today: how it went says that already, and when you go again nobody else will ask. */
   wonders() {
     if (!this.memory.asks || !this.talks || !this.withYou()) return false;
-    const i = this.plan.findIndex((l, k) => k >= this.step && (l === 'ask2' || (l === 'ask' && !this.plan.includes('did'))));
+    const i = this.plan.findIndex((l, k) => k >= this.step && ASKS.test(l));
     if (i < 0) return false;
     this.plan.splice(i, 2);
     const other = this.plan.indexOf('answer', this.step);

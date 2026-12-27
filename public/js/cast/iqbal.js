@@ -34,6 +34,7 @@ export default {
     ran: { feel: 'unsure', text: 'अरे, दम फूल गया... कटी पतंग के पीछे?', en: 'Arre, all out of breath... after a cut kite?' },
     slow: { feel: 'shaky', text: 'मेरा भी... बैठे बैठे। चलिए, धीरे करते हैं।', en: 'Me too... just from sitting. Come, let us slow down.' },
     did: { feel: 'unsure', text: 'आज क्या किया आपने? दौड़ लगाई, या कसरत की?', en: 'What did you do today? A run, or exercises?' }, // after a workout they ask this instead of their first question
+    next: { feel: 'unsure', text: 'अगली कसरत कब है? या हवा देखकर?', en: 'When is your next workout? Or when the wind is right?' }, // and this instead of the second one. Next time they ask how it went
     rest: { feel: 'hush', text: 'सो नहीं रहा... बस आराम कर रहा हूँ।', en: 'I am not sleeping... only resting.' },
     callback: { feel: 'hush', text: 'बेटे को बताऊँगा... आपके बारे में...', en: 'I will tell my son... about you...' },
     dream1: { feel: 'hush', text: 'ढील दो... ढील...', en: 'Give it slack... more slack...' },
@@ -47,6 +48,13 @@ export default {
     { text: 'दौड़ लगाई। अब टाँगें रबर की हो गई हैं।', en: 'I ran. Now my legs are rubber.' },
     { text: 'डंबल उठाए। प्लेन नहीं, मेरे हाथ काँप रहे हैं।', en: 'Dumbbells. My arms are shaking, not the plane.' },
     { text: 'बीस स्क्वॉट। फिर सोफ़े ने बुला लिया।', en: 'Twenty squats. Then the sofa called.' },
+  ],
+
+  // and when they ask when your next workout is
+  repliesNext: [
+    { text: 'कल सुबह। टाँगें मान गईं तो।', en: 'Tomorrow morning. If my legs agree.' },
+    { text: 'सोमवार को। हमेशा सोमवार ही होता है।', en: 'Monday. It is always Monday.' },
+    { text: 'जब सोफ़ा मुझे छोड़ेगा।', en: 'When the sofa lets me go.' },
   ],
 
   // how they sound when they remember something you told them, examples for the live writer

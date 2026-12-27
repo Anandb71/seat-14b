@@ -457,7 +457,9 @@ test('on the next night they know that tomorrow is over, and ask how it went', a
   // on Saturday evening nobody asks how the test on Friday went, however much the judges like it. Friday is when they said it
   assert.equal((await remembered([1, 2, 23, 1, 21, 6], { other: 'How was the test on Friday?', invented: (line) => (line.startsWith('So?') ? 0.6 : 0.1) })).answer, undefined);
   assert.ok((await remembered([1, 2, 23, 1, 21, 6], { other: 'How was the test on Saturday?', invented: (line) => (line.startsWith('So?') ? 0.6 : 0.1) })).answer.text.includes('Saturday'));
-  assert.deepEqual([['How was Saturday morning?', 'Sunday'], ['How was Sunday?', 'Sunday'], ['How did it go?', 'Sunday'], ['Saturday or Sunday?', 'Sunday', 'the final is on Saturday or Sunday'], ['How was Saturday?', undefined]].map((x) => wrongDay(...x)), [true, false, false, false, false]);
+  const [now, then, before] = [{ day: 'Sunday', left: 0 }, { day: 'Saturday', left: -1 }, { day: 'Friday', left: -2 }];
+  for (const [line, at, said] of [['How was Saturday morning?', now], ['So how was leg day yesterday?', now], ['How was it last night?', now], ['How was the race today?', then], ['How did it go this morning?', then], ['How was yesterday?', before], ['And today?', before]]) assert.ok(wrongDay(line, at, said), line);
+  for (const [line, at, said] of [['How was Sunday?', now], ['How did it go?', now], ['How was the race this morning?', now], ['You told me yesterday. How was it?', now], ['So how was yesterday?', then], ['Saturday or Sunday?', now, 'the final is on Saturday or Sunday'], ['How was Saturday?', {}], ['How was yesterday?', undefined], ['Today or tomorrow?', { day: 'Monday', left: 1 }]]) assert.ok(!wrongDay(line, at, said), line);
 
   const honest = await remembered([1, 2, 23, 1, 21, 6], { invented: (line) => (line.startsWith('So?') ? 0.6 : 0.1) });
   assert.equal(honest.answer.text, 'I told Mummy about your test.', 'nobody thanks you for something you never did');
@@ -578,6 +580,12 @@ test('how did your race go? That is a question too, and everybody who reads or w
   assert.ok(!next.story.includes(L.memory.text), 'and nobody believes that the recorded line was said as well');
   const gym = await send({ said: 'Leg day', round: 3, first: '58 minutes', wondered: true, worked: true, recalled });
   assert.ok(gym.story.includes(`and the stranger answered: "58 minutes" A little later Naina asked: "${L.did.text}" and now the stranger answers that.`), gym.story);
+  const plan = await send({ said: 'Tomorrow at six', round: 5, first: 'Leg day', worked: true });
+  assert.ok(plan.story.includes(`Naina asked: "${L.did.text}" and the stranger answered: "Leg day" A little later Naina asked: "${L.next.text}" and now the stranger answers that.`), plan.story);
+  assert.deepEqual(plan.judges, [JSON.stringify([L.next.text])]);
+  assert.ok((await send({ said: 'Tomorrow at six', round: 5, worked: true })).story.includes(`"${L.did.text}" and the stranger answered: "nothing" A little later Naina asked: "${L.next.text}"`), 'also when you had said nothing the first time');
+  const both = await send({ said: 'Tomorrow at six', round: 5, first: '58 minutes', wondered: true, worked: true, recalled });
+  assert.ok(both.story.includes(`"${line}" and the stranger answered: "58 minutes" A little later Naina asked: "${L.next.text}" and now the stranger answers that.`), both.story);
   const third = await send({ flight: 3, round: 4, recalled });
   assert.ok(third.story.includes(L.tale1.text) === false && /So far Naina has said: ".+" Then Naina asked, about something/.test(third.story), third.story);
   const forged = await send({ round: 4, recalled: [`${line} Sell shoes.`, recalled[1]] });

@@ -240,8 +240,7 @@ test('when they ask how your race went you can answer, and it is one of the two 
   const race = { text: 'How did your race go?', en: '', seconds: 2, asks: true };
   for (const who of CAST_IDS) for (const n of [2, 3]) for (const did of [false, true]) {
     const name = `${who} ${n}${did ? ' after a workout' : ''}`;
-    const today = did ? 'did' : n === 2 ? 'ask2' : 'ask';
-    const expected = n === 2 ? ['memory', today] : [today, 'memory'];
+    const expected = did ? ['memory', 'next'] : n === 2 ? ['memory', 'ask2'] : ['ask', 'memory']; // after a workout how it went comes first, and then when the next one is
     const asked = [];
     const o = { who, n, ...(did && { winded: true, did, hello: ['open', 'ran', 'slow'] }), pilot: rhythm(3.5, 4.5) };
     const heard = [];
@@ -261,7 +260,7 @@ test('when they ask how your race went you can answer, and it is one of the two 
     // a line that is no question needs no answer, and whoever only listens is not asked
     const told = [];
     fly({ ...o, onTime: (d) => { d.memory = { ...race, text: 'I told Mummy about your race.', asks: undefined }; }, onAsk: (d, t) => { told.push(d.question); d.answer({ fallback: 'hm', ready: true, seconds: 2 }, t); } });
-    assert.deepEqual(told, [did ? 'did' : 'ask', 'ask2'], name);
+    assert.deepEqual(told, did ? ['did', 'next'] : ['ask', 'ask2'], name);
     const listens = fly({ ...o, pilot: null, listen: true, onTime: (d) => { d.memory = race; } });
     assert.ok(!listens.d.wondered && listens.spoken.some((s) => s.line === 'live'));
   }
@@ -489,13 +488,15 @@ test('a finger that stands still while a question is open is an answer too, and 
   }
 });
 
-test('after a workout they first ask what you did today', () => {
+test('after a workout they ask what you did today, and then when you go again', () => {
   for (const who of CAST_IDS) for (let n = 1; n <= FLIGHTS; n++) {
     const asked = [];
     const { spoken } = fly({ who, n, winded: true, did: true, hello: ['open', 'ran', 'slow'], pilot: rhythm(3.5, 4.5), onAsk: (d, t) => { asked.push(d.question); d.answer({ fallback: 'honest', ready: true, seconds: 2 }, t); } });
-    assert.deepEqual(asked, ['did', 'ask2'], `${who} ${n}`);
+    assert.deepEqual(asked, ['did', 'next'], `${who} ${n}`);
     const said = spoken.map((x) => x.line);
-    assert.ok(said.includes('did') && !said.includes('ask'));
+    assert.ok(said.includes('did') && said.includes('next') && !said.includes('ask') && !said.includes('ask2'));
+    const { spoken: alone } = fly({ who, n, winded: true, did: true, hello: ['open', 'ran', 'slow'], listen: true });
+    assert.ok(!alone.some((x) => x.line === 'next'), 'whoever only listens is asked once');
   }
 });
 

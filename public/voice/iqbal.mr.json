@@ -210,6 +210,19 @@
    "v": "7e8e0d06",
    "up": 2
   },
+  "next": {
+   "sig": "191bb70b24",
+   "dur": 3.38,
+   "take": 2,
+   "takes": 2,
+   "match": 1,
+   "db": -15.8,
+   "f0": 93,
+   "rate": 9.6,
+   "voiced": 0.66,
+   "up": 1.4,
+   "v": "d72df3cc"
+  },
   "rest": {
    "sig": "fe5f06ea4d",
    "dur": 4.12,

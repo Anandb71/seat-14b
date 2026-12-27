@@ -34,6 +34,7 @@ export default {
     ran: { feel: 'unsure', text: 'என்ன, இப்படி இரைக்குது? பஸ்ஸ புடிக்க ஓடி வந்தீங்களா?', en: 'Why are you panting? Did you run for the bus?' },
     slow: { feel: 'shaky', text: 'எனக்கும் இரைக்குது... சும்மா உக்காந்தே. மெதுவாக்கலாம்.', en: 'Me too... just from sitting. Let us slow down.' },
     did: { feel: 'unsure', text: 'இன்னைக்கு என்ன? ஓடினீங்களா, வெயிட் தூக்கினீங்களா?', en: 'What did you do today? Run, or lift weights?' }, // after a workout they ask this instead of their first question
+    next: { feel: 'unsure', text: 'என் பஸ்ஸுக்கு டைம்டேபிள் இருந்துச்சு. உங்க அடுத்த எக்சர்சைஸ் எப்போ?', en: 'My bus had a timetable. When is your next workout?' }, // and this instead of the second one. Next time they ask how it went
     rest: { feel: 'hush', text: 'நான் தூங்கல... சும்மா ரெஸ்ட் எடுக்குறேன்.', en: 'I am not sleeping... just taking rest.' },
     callback: { feel: 'hush', text: 'மீனுகிட்ட சொல்றேன்... உங்கள பத்தி...', en: 'I will tell Meenu... about you...' },
     dream1: { feel: 'hush', text: 'ரைட்... ரைட்...', en: 'Right... right...' },
@@ -47,6 +48,13 @@ export default {
     { text: 'ஓடினேன். இப்போ காலு ரப்பர் மாதிரி இருக்கு.', en: 'I ran. Now my legs are rubber.' },
     { text: 'டம்பெல்ஸ். ஆடுறது பிளேன் இல்ல, என் கை.', en: 'Dumbbells. My arms are shaking, not the plane.' },
     { text: 'இருபது ஸ்குவாட். அப்புறம் சோஃபா கூப்பிட்டுச்சு.', en: 'Twenty squats. Then the sofa called.' },
+  ],
+
+  // and when they ask when your next workout is
+  repliesNext: [
+    { text: 'நாளைக்கு காலைல. என் காலு ஒத்துக்கிட்டா.', en: 'Tomorrow morning. If my legs agree.' },
+    { text: 'திங்கக்கிழமை. எப்பவுமே திங்கக்கிழமை தான்.', en: 'Monday. It is always Monday.' },
+    { text: 'சோஃபா என்ன விடும்போது.', en: 'When the sofa lets me go.' },
   ],
 
   // how they sound when they remember something you told them, examples for the live writer

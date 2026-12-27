@@ -209,7 +209,8 @@ function whatNext(who, name, debut, said) {
   const news = other ? `That was ${name}'s last flight for now. ${CAST[other].name} is at the gate${pastWith(other).length ? ' again' : `, and ${CAST[other].they} has never flown`}.`
     : open ? NEXT[open](name, who) : `${name} will keep your seat. Any night you like.`;
   const kept = said && open > 1 && !other;
-  pair($('l-next'), [words(mine, { a: other && nameOf(other) }), kept && words('remembers')].filter(Boolean).join(' '), `${news}${kept ? ` ${cap(who.they)} will remember what you said.` : ''}`);
+  const plan = kept && state.said.round === 5; // you have told them when your next workout is
+  pair($('l-next'), [words(mine, { a: other && nameOf(other) }), kept && (plan ? words(`asks_${who.they}`, { a: nameOf(who.id) }) : words('remembers'))].filter(Boolean).join(' '), `${news}${plan ? ` ${cap(who.they)} will ask how it went.` : kept ? ` ${cap(who.they)} will remember what you said.` : ''}`);
   put($('b-again'), other ? 'sit' : 'again', other ? `Sit next to ${CAST[other].name}` : open ? `Take flight ${open} now` : 'Fly again now', { a: other && nameOf(other) });
   buttons();
   $('b-other').hidden = !!other;

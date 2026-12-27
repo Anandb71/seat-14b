@@ -13,7 +13,7 @@ import { $, cap, now, pause, post, show, state, view } from './state.js';
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
 
 const question = () => (state.director.question === 'memory' ? state.director.memory : state.tonight.lines[state.director.question]);
-const ROUND = { ask: 1, ask2: 2, did: 3, memory: 4 }; // how the server calls them
+const ROUND = { ask: 1, ask2: 2, did: 3, memory: 4, next: 5 }; // how the server calls them
 
 export function ask(open) {
   $('ask').hidden = !open;
@@ -27,7 +27,7 @@ export function ask(open) {
   const q = question();
   onCard(q.text, q.en, tag(who.lang));
   $('live').textContent = `${who.name} asks: ${q.en || q.text} You can answer, or just keep breathing.`;
-  $('slips').replaceChildren(...({ ask: who.replies, ask2: who.replies2, did: who.repliesDid }[asked] || []).map((r) => { // how your race went only you can say
+  $('slips').replaceChildren(...({ ask: who.replies, ask2: who.replies2, did: who.repliesDid, next: who.repliesNext }[asked] || []).map((r) => { // how your race went only you can say
     const b = document.createElement('button');
     b.type = 'button';
     b.lang = tag(who.lang);
@@ -174,7 +174,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
   d.answer(reply, now());
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(((round === 2 && !state.winded) || state.said?.round > 2) && { first: state.said?.text }), ...(d.wondered && round < 4 && { wondered: true }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(((round === 2 && !state.winded) || state.said?.round > 2) && { first: state.said?.text }), ...(d.wondered && round !== 4 && { wondered: true }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }) });
     const j = await r.json();
     if (r.ok) clearTimeout(unheard);
     if (j.mood === 'distress') return stopEverything(); // even if they have just left the seat
@@ -326,7 +326,7 @@ export async function recall(d, f) {
   const { calls } = state;
   d.recalling = true;
   try {
-    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said: inShort(said, last.title), ...(last.also && { also: [inShort(last.also[0], !said.startsWith('(') && last.title), last.also[1]] }), ...(last.asked && { asked: last.asked }), ...(last.winded && { worked: true }), again: [last.n, last.round, ...howLongAgo(last.at)] });
+    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said: inShort(said, last.title), ...(last.also && { also: [inShort(last.also[0], !said.startsWith('(') && last.title), last.also[1]] }), ...(last.asked && { asked: last.asked }), ...(last.winded && { worked: true }), ...(state.winded && { panting: true }), again: [last.n, last.round, ...howLongAgo(last.at)] });
     const j = await r.json();
     if (d !== state.director) return;
     if (j.mood === 'distress') { forget(said); return stopEverything(); }

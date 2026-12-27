@@ -61,7 +61,7 @@ test('every dub is complete, in its own letters, short enough for one breath, an
       }
       for (let n = 1; n <= FLIGHTS; n++) {
         const f = flight(id, n, tongue);
-        for (const r of [...f.replies, ...f.replies2, ...f.repliesDid]) { fair(r.text, `${id}.${tongue} ${n} answer`); assert.ok(r.en); assert.ok(borrowed(id, r.text, tongue)); }
+        for (const r of [...f.replies, ...f.replies2, ...f.repliesDid, ...f.repliesNext]) { fair(r.text, `${id}.${tongue} ${n} answer`); assert.ok(r.en); assert.ok(borrowed(id, r.text, tongue)); }
         for (const [, line, en] of f.remembers) { fair(line, `${id}.${tongue} remembers`); assert.ok(en); }
       }
     }
@@ -89,7 +89,7 @@ const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats',
   'arc_all', 'practice', 'so_far', // the ticket
   'sound', 'words', 'leave', 'let_go', 'awake', 'long', 'writing', 'picked', 'by', 'by_on', 'any', 'wait', 'listening', 'nothing',
   'loud', 'no_mic', 'failed', 'photo_again', 'offline', 'ways', 'dinner', 'treadmill', // in the air
-  'rest', 'watched', 'listened', 'longer', 'pressed', 'next1', 'next2', 'next3', 'next_other', 'remembers', 'sit', 'cal',
+  'rest', 'watched', 'listened', 'longer', 'pressed', 'next1', 'next2', 'next3', 'next_other', 'remembers', 'asks_he', 'asks_she', 'sit', 'cal',
   'cal1', 'google', 'ics', 'call', 'call_why', 'reminded', 'other', 'save', 'send', 'note', 'note_how', 'keep', 'kept', 'noted',
   'thanks', 'three_ways', 'shaky', 'plain', 'hushed', 'picked_way', 'tonight', 'week', 'flown', 'fiction', 'still_shaky',
   'still_plain', 'slower', // the card once more
@@ -99,7 +99,7 @@ const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats',
 ]; // the card
 
 // what is filled in later: a number, a name, a date
-const FILLED = { c_fear: 'a', pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', picked: 'a', by: 'a', by_on: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', h_hurt: 'ab', last_pace: 'ab', under: 'a', under_last: 'a', call: 'a' };
+const FILLED = { c_fear: 'a', pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', picked: 'a', by: 'a', by_on: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', h_hurt: 'ab', last_pace: 'ab', under: 'a', under_last: 'a', call: 'a', asks_he: 'a', asks_she: 'a' };
 
 test('a dub that nobody has fetched yet, or that does not exist, changes nothing on the page', () => {
   assert.equal(onPage('', 'board'), '');

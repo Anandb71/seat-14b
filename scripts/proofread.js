@@ -27,7 +27,7 @@ async function texts(tongue) {
   const { lang } = TONGUES[tongue];
   const words = (await import(`../public/js/cast/tongues/${tongue}.js`)).default;
   const own = CAST_IDS.filter((id) => CAST[id].lang === lang); // whoever speaks it anyway has no dub
-  const theirs = own.flatMap((id) => [1, 2, 3].flatMap((n) => { const f = flight(id, n); return [...Object.values(f.lines), ...f.replies, ...f.replies2, ...f.repliesDid].map((l) => l.text); }));
+  const theirs = own.flatMap((id) => [1, 2, 3].flatMap((n) => { const f = flight(id, n); return [...Object.values(f.lines), ...f.replies, ...f.replies2, ...f.repliesDid, ...f.repliesNext].map((l) => l.text); }));
   const all = [...Object.values(words).flatMap((w) => (typeof w === 'string' ? w : w?.text || '')), ...theirs, ...Object.values(crewLines(tongue)).map((l) => l.text)];
   return [...new Set(all.map((t) => t.replace(/\{\w\}/g, '7').trim()).filter((t) => /\p{L}/u.test(t)))];
 }

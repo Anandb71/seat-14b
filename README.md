@@ -63,7 +63,7 @@ Eight products. Your breathing picks the performance, and everything you say, ty
 
 | | What it does here | Code |
 |---|---|---|
-| **Sarvam's latest TTS model** | Performs the story, 4,884 recordings in eleven languages. The lines that carry it are recorded three ways, shaky, plain and hushed, and your breathing picks one. It also speaks every live answer, streamed, in time for your next breath out | [record.js](scripts/record.js), [voice.js](api/voice.js) |
+| **Sarvam's latest TTS model** | Performs the story, 4,928 recordings in eleven languages. The lines that carry it are recorded three ways, shaky, plain and hushed, and your breathing picks one. It also speaks every live answer, streamed, in time for your next breath out | [record.js](scripts/record.js), [voice.js](api/voice.js) |
 | **Saaras v4** | Hears what you say, and knows the names in the story. It also listened back to every recorded take, and the ones with wrong words lost | [hear.js](api/hear.js) |
 | **Sarvam Prism** | Eighteen narrow questions about every answer of yours in one call. Was that kind, rude or alarming? Is somebody in trouble, or only out of breath from the gym? Then it checks every line that was written for you before you hear it | [reply.js](lib/reply.js) |
 | **Sarvam 105B** | Writes lines, and proofreads the ones of the others, because a model now and then makes up a word. At the same moment it reads between the lines of what you said, to see whether you are all right, and it can stop the story on its own | [reply.js](lib/reply.js) |

@@ -34,6 +34,7 @@ export default {
     ran: { feel: 'unsure', text: 'Did you run here? I got tired just packing.', en: '' },
     slow: { feel: 'shaky', text: 'Same. And I only sat down. Slower, together?', en: '' },
     did: { feel: 'unsure', text: 'So what was it today? Cardio, or weights?', en: '' }, // after a workout they ask this instead of their first question
+    next: { feel: 'unsure', text: 'So when\'s the next workout? Not tomorrow, right?', en: '' }, // and this instead of the second one. Next time they ask how it went
     rest: { feel: 'hush', text: 'I am not sleeping... only buffering.', en: '' },
     callback: { feel: 'hush', text: 'I will tell Mummy... about you...', en: '' },
     dream1: { feel: 'hush', text: 'My strengths... are...', en: '' },
@@ -47,6 +48,13 @@ export default {
     { text: 'I ran. Now my legs are rubber.', en: '' },
     { text: 'Dumbbells. My arms are shaking, not the plane.', en: '' },
     { text: 'Twenty squats. Then the sofa called.', en: '' },
+  ],
+
+  // and when they ask when your next workout is
+  repliesNext: [
+    { text: 'Tomorrow morning. If my legs agree.', en: '' },
+    { text: 'Monday. It is always Monday.', en: '' },
+    { text: 'When the sofa lets me go.', en: '' },
   ],
 
   // how they sound when they remember something you told them, examples for the live writer

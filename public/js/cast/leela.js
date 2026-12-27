@@ -34,6 +34,7 @@ export default {
     ran: { feel: 'unsure', text: 'കിതയ്ക്കുന്നുണ്ടല്ലോ. ബെല്ലടിച്ചിട്ടാണോ ഓടി വന്നത്?', en: 'You are panting. Did you come running after the bell?' },
     slow: { feel: 'shaky', text: 'എനിക്കും കിതപ്പുണ്ട്... വെറുതെ ഇരുന്നിട്ട്. നമുക്ക് പതുക്കെയാക്കാം.', en: 'I am panting too... just from sitting. Let us slow down.' },
     did: { feel: 'unsure', text: 'ഇന്ന് എന്തായിരുന്നു? ഓട്ടമോ, അതോ ജിമ്മോ?', en: 'What was it today? Running, or the gym?' }, // after a workout they ask this instead of their first question
+    next: { feel: 'unsure', text: 'ഞാൻ എഴുതി വയ്ക്കാം. ഇനി എന്നാ വ്യായാമം?', en: 'Let me write it down. When is your next workout?' }, // and this instead of the second one. Next time they ask how it went
     rest: { feel: 'hush', text: 'ഉറങ്ങിയിട്ടില്ല... വെറുതെ ചാരിയിരുന്നതാ.', en: 'I have not slept... I only leaned back.' },
     callback: { feel: 'hush', text: 'അവനോട് പറയാം... നിങ്ങളുടെ കാര്യം...', en: 'I will tell him... about you...' },
     dream1: { feel: 'hush', text: 'സൈലൻസ്... സൈലൻസ്...', en: 'Silence... silence...' },
@@ -47,6 +48,13 @@ export default {
     { text: 'ഓടി. ഇപ്പോ കാല് റബ്ബർ പോലെയായി.', en: 'I ran. Now my legs are rubber.' },
     { text: 'ഡംബെൽ. വിറയ്ക്കുന്നത് വിമാനമല്ല, എന്റെ കൈകളാ.', en: 'Dumbbells. My arms are shaking, not the plane.' },
     { text: 'ഇരുപത് സ്ക്വാട്ട്. പിന്നെ സോഫ വിളിച്ചു.', en: 'Twenty squats. Then the sofa called.' },
+  ],
+
+  // and when they ask when your next workout is
+  repliesNext: [
+    { text: 'നാളെ രാവിലെ. എന്റെ കാല് സമ്മതിച്ചാൽ.', en: 'Tomorrow morning. If my legs agree.' },
+    { text: 'തിങ്കളാഴ്ച. എപ്പോഴും തിങ്കളാഴ്ച തന്നെ.', en: 'Monday. It is always Monday.' },
+    { text: 'സോഫ എന്നെ വിടുമ്പോൾ.', en: 'When the sofa lets me go.' },
   ],
 
   // how they sound when they remember something you told them, examples for the live writer
