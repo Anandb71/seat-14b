@@ -37,11 +37,19 @@ These are 16 sentences, said on a Friday at ten in the evening on the first flig
 
 ## When is your next workout?
 
-Since 27 December this is the second question of every flight after a workout. The [README](../README.md#why-this-is-a-gym-habit) says why. "Tomorrow at six" is over on the next evening, and then they ask how it went. If you come straight from a workout, today's one is over as well, whatever the clock says.
+Since 27 December this is the second question of every flight after a workout. The [README](../README.md#why-this-is-a-gym-habit) says why. "Tomorrow at six" is over on the next evening, and then they ask how it went. If you come straight from a workout, today's one is over as well, whatever the clock says. And if you come without one, they ask how it went and then when the next one is. So you can say that the sofa won, and the plan goes on.
 
 The first evening with this question found a gap. Somebody who says "In the new year. Promise." on 27 December was asked on the 28th: "New year's come. Promise kept?" The writers knew the day of the week and not the date. Now they know it, and until the first of January nobody asks about it.
 
 Two more gaps showed up the same evening. The judge that throws out lines which make no sense had never seen the question, and "How was the six o'clock workout?" makes little sense to somebody who has only read "tomorrow at six". So the best lines were lost, and in 2 of 12 evenings nothing was left and the passenger fell back to a recorded line. Now the judge knows what was asked, and a line may also stay because it clearly asks how that very thing went. And "in two days" was "some time later" to half of the readers, in every language we tried. One example taught them.
+
+## What goes into your calendar?
+
+Say "Friday evening at seven", and the card after the flight has it ready: Friday 1 Jan, 7:00 pm. The four that read what is ahead of you read this as well, and only what most of them say counts. "At six" can be both, so the card takes the morning and has the evening next to it. Without an hour it is a whole day, and without a day there is no entry. You see it before anything is saved.
+
+40 answers in eleven languages, given on a Sunday at seven in the evening (BOOKED in [visitors.js](../scripts/visitors.js)), on 2026-12-27. **40 of 40** were read the way they were meant.
+
+The first two tries were 39 and 38 of 40. "In three days" was lost, and "two days from now" was a tie, because half of the readers wrote Tuesday and half wrote the day after tomorrow. On a Sunday that is one day, so now it is one vote. The sentences were known by then, so Qwen, which is none of the four, wrote 52 new ones for days and hours that a script had picked. 33 came back as they were picked. In the other 19 the sentence itself names another day or hour, or none, or uses a word that does not exist. We found no clear one that was read wrongly, but a language model checked that and not a person who speaks all eleven.
 
 ## And if you told them two things?
 

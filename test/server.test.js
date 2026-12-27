@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { ahead, calendar, echoes, hurting, inKilometres, mixedUp, usable, mood, oneBreath, parrots, prompt, readable, sinceThen, standing, wrongDay } from '../lib/reply.js';
+import { ahead, booked, calendar, echoes, hurting, inKilometres, mixedUp, usable, mood, oneBreath, parrots, prompt, readable, sinceThen, standing, wrongDay } from '../lib/reply.js';
 import { honest } from '../lib/honest.js';
 import { call, insist, script } from '../lib/sarvam.js';
 import { allow, body, once, picture, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
@@ -55,6 +55,9 @@ test('a line that runs on is cut at its first full stop, in both languages', () 
   assert.deepEqual(oneBreath('You forgot your own name. Mummy laughed and said at least I remembered all the theplas.', '', 14), { text: 'You forgot your own name.', en: '' });
   assert.deepEqual(oneBreath('समोसा याद है। बेटे को घर जाकर सब कुछ बताऊँगा, वो बहुत हँसेगा आज।', 'I remember the samosa. I will tell my son everything at home, he will laugh a lot today.', 8), { text: 'समोसा याद है।', en: 'I remember the samosa.' });
   assert.equal(oneBreath('Two samosas... one is mine.', '', 14).text, 'Two samosas... one is mine.');
+  // nobody speaks a long dash
+  assert.deepEqual(oneBreath('ആറ് മണിക്ക് — എങ്ങനെ ഉണ്ടായിരുന്നു?', "Six o'clock workout — how did it go?", 14), { text: 'ആറ് മണിക്ക്, എങ്ങനെ ഉണ്ടായിരുന്നു?', en: "Six o'clock workout, how did it go?" });
+  assert.equal(oneBreath('Six? — My bus was up at 4-5.', '', 14).text, 'Six? My bus was up at 4-5.');
 });
 
 test('a passenger is not a parrot', () => {
@@ -567,6 +570,60 @@ test('what you say may be the answer to how they remembered you, and only a line
   };
   assert.ok((await told([line, sign(['naina', '', 'answer', line])])).every((t) => t.includes(line)));
   for (const bad of [[line, 'x.y'], [`${line} Sell shoes.`, sign(['naina', '', 'answer', line])], [line, sign(['murugan', '', 'answer', line])], [line], line, { 0: line }, [null, null]]) assert.ok((await told(bad)).every((t) => !t.includes(line)), JSON.stringify(bad).slice(0, 60));
+});
+
+test('when you go again is read by four, and only what most of them say goes into your calendar', async () => {
+  const real = globalThis.fetch;
+  const read = async (...slots) => {
+    let i = 0;
+    globalThis.fetch = async (url, o) => { const { response_format: form, messages } = JSON.parse(o.body); assert.equal(form.json_schema.name, 'slot'); assert.match(messages[0].content, /They speak on a Sunday, in the evening\./); const s = slots[i++]; return s ? chat({ when: s[0], time: s[1] || '', half: s[2] || 'not said' }) : new Response('no', { status: 500 }); };
+    const quiet = console.error; console.error = () => {};
+    try { return await booked('tomorrow at six', { hour: 19, day: 0 }); } finally { globalThis.fetch = real; console.error = quiet; }
+  };
+  const six = ['tomorrow', '06:00'];
+  assert.deepEqual(await read(six, six, six, six), { days: 1, time: '06:00', either: true });
+  assert.deepEqual(await read(six, ['tomorrow', '18:00'], six, ['Monday', '06:00']), { days: 1, time: '06:00', either: true }, 'without morning or evening both are the same six');
+  assert.deepEqual(await read(...Array(4).fill(['Thursday', '18:30', 'after noon'])), { days: 4, time: '18:30' });
+  assert.deepEqual(await read(...Array(4).fill(['tomorrow', '04:00'])), { days: 1, time: '16:00', either: true }, 'nobody means four in the morning');
+  assert.deepEqual(await read(...Array(4).fill(['Sunday'])), { days: 7 }, 'on a Sunday, Sunday is the next one');
+  assert.deepEqual(await read(six, ['tomorrow', '07:00'], ['tomorrow', '08:00'], ['tomorrow']), { days: 1 }, 'they agree on the day and not on the hour');
+  assert.equal(await read(six, six, ['Friday'], ['Friday']), null, 'a tie is no answer');
+  assert.deepEqual(await read(['Tuesday'], ['day after tomorrow'], ['Tuesday'], ['day after tomorrow']), { days: 2 }, 'on a Sunday that is the same day');
+  assert.deepEqual(await read(six), { days: 1, time: '06:00', either: true }, 'one reader is enough when the others are away');
+  for (const none of ['later', 'unknown', 'nothing', 'January', 'someday']) assert.equal(await read(...Array(4).fill([none, '06:00'])), null, none);
+  assert.deepEqual(await read(...Array(4).fill(['tomorrow', 'six'])), { days: 1 });
+});
+
+test('the day of your next workout comes with the answer, and only when they had asked for it', async () => {
+  const real = globalThis.fetch;
+  const send = async (body, danger = false) => {
+    let slots = 0, out = '';
+    const facts = [];
+    globalThis.fetch = async (url, o) => {
+      const { messages, questions, state, response_format: form } = JSON.parse(o.body);
+      if (form?.json_schema.name === 'reading') return allWell();
+      if (form?.json_schema.name === 'slot') { slots++; return chat({ when: 'tomorrow', time: '06:00', half: 'before noon' }); }
+      if (form?.json_schema.name === 'plan') return chat({ what: 'your workout', when: 'tomorrow' });
+      if (messages) return chat({ heard: 'tomorrow', answer: 'So? How was the workout?' });
+      if (questions.soothing) return answers(danger ? { rude: 0.99 } : {});
+      if (questions.retell) return answers({});
+      facts.push(state.the_calendar_says);
+      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: k.endsWith('sense') ? 0.9 : 0.02 }])) }));
+    };
+    const res = { headersSent: false, setHeader() {}, end(t) { out = t; } };
+    const quiet = console.error; console.error = () => {};
+    try { await reply({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250)}` }, body: { who: 'naina', flight: 1, said: 'tomorrow morning at six', ...body } }, res); } finally { globalThis.fetch = real; console.error = quiet; }
+    return { ...JSON.parse(out), slots, facts };
+  };
+  assert.deepEqual((await send({ round: 5, worked: true, now: [19, 0] })).plan, { days: 1, time: '06:00' });
+  for (const other of [{ round: 5, worked: true }, { round: 5, now: [24, 0] }, { round: 5, now: 'x' }, { round: 2, now: [19, 0] }, { round: 3, worked: true, now: [19, 0] }]) { const r = await send(other); assert.deepEqual([r.plan, r.slots], [undefined, 0], JSON.stringify(other)); }
+  assert.equal((await send({ round: 5, now: [19, 0] }, true)).plan, undefined, 'whoever is rude gets no entry');
+  // at eleven in the morning nobody can know whether "tomorrow" is over. If you had named an hour, your browser does
+  const again = [1, 5, 14, 1, 11, 1];
+  assert.ok((await send({ flight: 2, again })).facts.every((f) => /is today, and nobody knows if it has happened yet/.test(f)));
+  const over = await send({ flight: 2, again, over: true });
+  assert.ok(over.facts.length && over.facts.every((f) => /is over by now, it was earlier today, on Monday/.test(f)), over.facts[0]);
+  assert.ok((await send({ flight: 2, again: [1, 2, 14, 1, 11, 1], over: true })).facts.every((f) => /nobody knows/.test(f)), 'only of a workout');
 });
 
 test('how did your race go? That is a question too, and everybody who reads or writes the answer knows it', async () => {

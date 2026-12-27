@@ -3,7 +3,7 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, beats, boardingCall, calmAfter, comparable, count as many, googleCall, km, markLast, minutes, nextEvening, nights, paces, paceWords, readLog } from './log.js';
+import { addFlight, beats, boardingCall, calmAfter, comparable, count as many, googleCall, googleWorkout, km, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, readLog, workoutEntry } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, nightsBlock, unflown } from './nights.js';
@@ -11,7 +11,7 @@ import { Mic, toBase64 } from './mic.js';
 import { fetchVoices, knows, nextFlight, pastWith, somebodyNew } from './ticket.js';
 import { polaroid } from './print.js';
 import { stopEverything } from './talk.js';
-import { nameOf, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
+import { clock, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
 import { $, cap, later, post, show, state, still, view } from './state.js';
 
 const firstName = (f = state.tonight) => f.name.split(' ')[0];
@@ -88,7 +88,7 @@ export function land() {
   const before = said && state.talk.filter((x) => x.keep && !x.honest && !x.quiet && x.you.text !== said).at(-1); // they ask twice, and your race may have been the first answer
   Object.assign(sum, { was: sum.paceStart ? comparable(readLog(), sum.worked) : undefined, beats: beats(sum.cycles) });
   sum.calm = Math.round(sum.paceEnd) < 12 ? calmAfter(sum.beats) : null;
-  const log = addFlight({ at: Date.now(), beats: sum.paceStart && !sum.listened ? sum.beats : undefined, belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, also: before ? [before.you.text, before.round] : undefined, asked: state.talk.find((x) => x.keep && x.asked)?.asked, print: held?.small, title: held?.title });
+  const log = addFlight({ at: Date.now(), beats: sum.paceStart && !sum.listened ? sum.beats : undefined, belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, plan: state.said?.plan, also: before ? [before.you.text, before.round] : undefined, asked: state.talk.find((x) => x.keep && x.asked)?.asked, print: held?.small, title: held?.title });
   count(sum.alone ? 'watched' : sum.belly ? 'landed-belly' : sum.worked ? 'landed-worked' : 'landed');
   secondNight(log);
 
@@ -160,7 +160,7 @@ function landShort(d, who, sum) {
       : last === 'hush' ? `The words were the same every time. What changed ${them[0]} voice was your breath.` : `Longer breaths out are what bring ${them[0]} voice down. About four seconds in, and a little longer out.`);
     word($('l-how'), 'pressed', PRESSED);
     $('l-talk').replaceChildren();
-    $('l-live').hidden = $('l-care').hidden = $('l-felt').hidden = true;
+    $('l-live').hidden = $('l-care').hidden = $('l-felt').hidden = $('l-plan').hidden = true;
     feltPicker($('felt'), felt);
     pair($('l-next'), knows(who)[0] && `${words('whole')}: ${knows(who)[0]}`, `That was only ${them[0]} voice. On a whole flight ${who.they} asks you something, answers what you say, and tomorrow ${who.they} still knows it.`);
     state.next = { who: who.id, n: who.n };
@@ -211,6 +211,7 @@ function whatNext(who, name, debut, said) {
   const kept = said && open > 1 && !other;
   const plan = state.next.plan = kept && state.said.round === 5; // you have told them when your next workout is
   pair($('l-next'), [words(mine, { a: other && nameOf(other) }), kept && (plan ? words(`asks_${who.they}`, { a: nameOf(who.id) }) : words('remembers'))].filter(Boolean).join(' '), `${news}${plan ? ` ${cap(who.they)} will ask how it went.` : kept ? ` ${cap(who.they)} will remember what you said.` : ''}`);
+  nextWorkout(state.said?.plan, plan && name, who.they);
   put($('b-again'), other ? 'sit' : 'again', other ? `Sit next to ${CAST[other].name}` : open ? `Take flight ${open} now` : 'Fly again now', { a: other && nameOf(other) });
   buttons();
   $('b-other').hidden = !!other;
@@ -220,6 +221,31 @@ function whatNext(who, name, debut, said) {
   $('b-night').hidden = !late;
   $('b-again').classList.toggle('go', !late && debut);
   $('b-cal').classList.toggle('go', !late && !debut);
+}
+
+/** You have told them when you go again. The day and the hour were read out of one sentence, so you see both, and nothing is saved before
+ *  you do it yourself. asks: who wants to know how it went. */
+function nextWorkout(plan, asks, they) {
+  $('l-plan').hidden = !plan;
+  if (!plan) return;
+  $('p-when').textContent = onThatDay(plan);
+  $('p-when').lang = pageLang();
+  const other = plan.either && otherHalf(plan); // "at six" can be both
+  $('p-other').hidden = !other;
+  if (other) $('p-other').textContent = `${clock(other.at)}?`;
+  $('p-other').onclick = () => { state.said.plan = other; markLast({ plan: other }); nextWorkout(other, asks, they); };
+  const quote = `\u201c${state.said.text}\u201d`;
+  const theirs = words('workout');
+  const entry = theirs ? [theirs, [quote, asks && words(`asks_${they}`, { a: nameOf(state.tonight.id) })].filter(Boolean).join(' ')] : [`Workout.${asks ? ` ${asks} will ask how it went.` : ''}`, `You said: ${quote}`];
+  $('p-google').href = googleWorkout(plan, home(), entry);
+  $('p-google').onclick = () => count('booked');
+  $('p-file').onclick = () => { count('booked'); download(new Blob([workoutEntry(plan, home(), entry)], { type: 'text/calendar' }), 'workout.ics'); };
+  if (APPLE) { // there the file opens by itself, so it goes first
+    word($('p-file'), 'reminded', 'Save it in your calendar');
+    $('p-file').className = 'tear';
+    $('p-google').className = 'link';
+    $('p-file').after(' ', $('p-google'));
+  }
 }
 
 /** The light goes out. A touch brings the card back. */
@@ -352,7 +378,7 @@ export function landingButtons() {
     // the reminder comes back to the plan as well, because that is what helped in the studies, see the README
     const entry = words('call') ? [words('call', { a: nameOf(who) }), (plan && words(`asks_${they}`, { a: nameOf(who) })) || words('call_why')] : [`Seat 14B. ${name} ${plan ? 'will ask how it went' : 'has kept your seat'}.`, knew ? `${cap(they)} still knows what you told ${they === 'he' ? 'him' : 'her'}. Two slow minutes.` : 'Two slow minutes next to somebody who is afraid of flying.'];
     download(new Blob([boardingCall(left, tomorrow, link, entry)], { type: 'text/calendar' }), 'seat-14b.ics');
-    const time = tomorrow.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: !words('cal') }); // 10:00 pm, or 22:00 in the other ten, whose words for the time of day no browser gets right
+    const time = clock(tomorrow);
     const [when, ics] = [document.createElement('span'), document.createElement('span')];
     const a = Object.assign(document.createElement('a'), { href: googleCall(left, tomorrow, link, entry), target: '_blank', rel: 'noopener' });
     word(when, left > 1 ? 'cal' : 'cal1', left > 1 ? `The next ${left} ${tomorrow.getHours() < 17 ? 'days' : 'evenings'}, at ${time}.` : `Tomorrow, at ${time}.`, { a: left, b: time });

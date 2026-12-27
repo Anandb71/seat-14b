@@ -5,18 +5,19 @@
 // answer wondered says that they had asked it.
 // worked: you come straight from a workout. heavy: it was a photo, and whoever looked at it was a little worried.
 // tongue is the language everybody speaks tonight, or nothing when each speaks their own.
-// POST { who, flight, tongue, said, also, asked, panting, again: [flight, round, hours, nights, hour, day] }: said is what you told them back then, that many
+// now: [hour, day] by your clock and your calendar, only with round 5. Then plan in the answer says when that workout is: { days, time, either }, see booked() in lib/reply.js
+// POST { who, flight, tongue, said, also, asked, panting, over, again: [flight, round, hours, nights, hour, day] }: said is what you told them back then, that many
 // hours and nights ago. hour and day are what your clock and your calendar say now. The answer is them remembering it.
 // also is [text, round] of the other thing you told them on that flight. They ask about the one that was still ahead of you.
 // asks in the answer: that line is a question.
-// asked is how they had put it, when one of the two was round 4. panting: you come straight from a workout now.
+// asked is how they had put it, when one of the two was round 4. panting: you come straight from a workout now. over: the hour that you had named for it is past.
 // POST { who, flight, tongue, breaths: [first, last, hour, day], worked }: you said nothing when they asked, and that is fine. first and last are how many
 // seconds a breath of yours took at first and takes now. The answer is them noticing it.
 import { route, json, sign, signed, spend, stillCares } from '../lib/guard.js';
 import { SarvamError, busy } from '../lib/sarvam.js';
 import { CAST, FLIGHTS, TONGUES, flight as seat } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { answer, askedBy, best, borrowed, inKilometres, judge, notice, remember, sight, worthAsking } from '../lib/reply.js';
+import { answer, askedBy, best, booked, borrowed, inKilometres, judge, notice, remember, sight, worthAsking } from '../lib/reply.js';
 import { honest } from '../lib/honest.js';
 
 const clock = () => { const t = performance.now(); return () => Math.round(performance.now() - t); };
@@ -43,7 +44,7 @@ async function silence(who, n, dub, breaths, sport) {
   return { mood: 'ok', tries: tries.length, ms, ...(top.by && { by: top.by }), ...written(who, dub, top) };
 }
 
-export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, flight, tongue, said, also, asked, round, first, recalled, wondered, again, breaths, worked, heavy, panting }, res) => {
+export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, flight, tongue, said, also, asked, round, first, recalled, wondered, again, breaths, worked, heavy, panting, over, now }, res) => {
   if (!Object.hasOwn(CAST, who)) throw new SarvamError(400, 'Nobody by that name is on this flight');
   const number = (x) => Math.min(FLIGHTS, Math.max(1, Math.trunc(Number(x)) || 1));
   const n = number(flight);
@@ -83,7 +84,10 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   const sport = worked === true && asks !== 1; // they have asked about the workout, or are going to
   const clear = inKilometres(words, worked === true);
   const wonder = asks === earlier ? 'now' : wondered === true && earlier ? 'before' : '';
-  const write = () => (again ? remember(who, n, clear, then ? askedBy(who, ...then) : undefined, dub, ago, plan, { next: then?.[1] === 5, back: panting === true && then?.[1] === 5 }) : answer(who, n, clear, before, dub, earlier, sport, wonder, asks));
+  const write = () => (again ? remember(who, n, clear, then ? askedBy(who, ...then) : undefined, dub, ago, plan, { next: then?.[1] === 5, back: panting === true && then?.[1] === 5, gone: over === true && then?.[1] === 5 }) : answer(who, n, clear, before, dub, earlier, sport, wonder, asks));
+  const [thisHour, thisDay] = Array.isArray(now) ? now : [];
+  const slot = rich && asks === 5 && !again && Number.isInteger(thisHour) && thisHour >= 0 && thisHour < 24 && Number.isInteger(thisDay) && thisDay >= 0 && thisDay < 7
+    ? (async () => { const took = clock(); const it = await booked(clear, { hour: thisHour, day: thisDay }).catch(() => null); ms.booked = took(); return it; })() : null;
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
   const ours = borrowed(who, words, dub);
@@ -117,5 +121,7 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   if (kept.refused) out.mood = 'what'; // whatever led to a line like that is best not heard over the engine
   if (kept.by) out.by = kept.by; // whose line it was, for the flight recorder
   if (kept.asks) out.asks = true; // they want to know something, so there has to be a way to answer
+  const when = slot && await Promise.race([slot, new Promise((ok) => setTimeout(ok, 400))]); // it began together with the writers, so it is mostly here long before them
+  if (when) out.plan = when;
   return json(res, 200, { ...out, ...written(who, dub, kept) });
 });

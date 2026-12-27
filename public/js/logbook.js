@@ -2,13 +2,13 @@
 import { CAST, FLIGHTS, flight } from './cast.js';
 import { calmAfter, clearLog, count, km, minutes, nights, paces, paceWords, readLog } from './log.js';
 import { FELT } from './felt.js';
-import { nightsBlock } from './nights.js';
+import { dayInShort, nightsBlock } from './nights.js';
 import { polaroid } from './print.js';
-import { nameOf, pageLang, word, words } from './tongue.js';
+import { nameOf, onThatDay, pageLang, word, words } from './tongue.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; };
 const say = (tag, key, english, props = {}) => { const n = el(tag, props); word(n, key, english); return n; };
-const day = (at) => new Date(at).toLocaleDateString(pageLang() === 'en-IN' ? undefined : `${pageLang()}-u-nu-latn`, { weekday: 'short', day: 'numeric', month: 'short' });
+const day = (at) => dayInShort(new Date(at), pageLang());
 const text = (x) => (typeof x === 'string' ? x : '');
 
 /** What you told them that evening. A photo has its picture next to it. */
@@ -36,6 +36,7 @@ function row(f) {
     el('div', { className: 'what' },
       el('p', { textContent: !known ? 'A flight' : ours ? words(`${f.who}.${f.asleep ? 'asleep' : 'resting'}`) : `${CAST[f.who].name}${f.asleep ? ', asleep on landing' : ', only resting'}` }),
       ...told(f).map((x) => el('p', { className: 'hand', textContent: `${words('you') || 'You'}: ${x}` })),
+      Number.isFinite(f.plan?.at) ? el('small', { className: 'plan', textContent: `${words('workout') || 'Next workout'}: ${onThatDay(f.plan)}` }) : null,
       f.note ? el('p', { className: 'hand', textContent: f.note }) : null,
       el('small', { textContent: facts.filter(Boolean).join(', ') })),
     /^data:image\/jpeg;base64,/.test(f.print) ? polaroid(f.print, text(f.title)) : null,

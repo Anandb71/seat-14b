@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, forget, googleCall, howLongAgo, km, markLast, minutes, nextEvening, nights, paceWords, readLog, tonight, workout } = await import('../public/js/log.js');
+const { addFlight, askAgain, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, forget, googleCall, googleWorkout, howLongAgo, km, markLast, minutes, nextEvening, nights, otherHalf, paceWords, readLog, theDay, tonight, workout, workoutEntry } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -44,6 +44,12 @@ test('a link makes it the next evening, for people who do not want to wait for i
   assert.deepEqual(howLongAgo(readLog()[0].at, now), [24, 1, 22, 5]);
   assert.equal(tonight(readLog(), now), 2);
   assert.deepEqual([readLog()[0].said, readLog()[0].moved], ['tomorrow at six', true], 'and it does not count as somebody who came back');
+  clearLog();
+  addFlight({ at: now, who: 'murugan', n: 1, seconds: 120, said: 'tomorrow at six', round: 5, plan: theDay({ days: 1, time: '06:00' }, now) });
+  assert.equal(askAgain(readLog()[0], now), false, 'it is still ahead of you, so nobody asks for another one');
+  dayBack();
+  assert.equal(new Date(readLog()[0].plan.at).toString().slice(0, 21), 'Fri Dec 25 2026 06:00', 'the workout comes a day earlier as well');
+  assert.equal(askAgain(readLog()[0], now), true);
   clearLog();
   assert.equal(dayBack().length, 0);
 });
@@ -163,6 +169,43 @@ test('the reminder comes at the same time tomorrow, but nobody is woken at three
   assert.equal(at(28, 17, 20), 'Tue Dec 29 2026 17:20');
   assert.equal(gym(28, 6, 30), 'Tue Dec 29 2026 06:30', 'whoever trains before breakfast does it again tomorrow');
   assert.equal(gym(28, 1, 15), 'Mon Dec 28 2026 22:00');
+});
+
+test('your next workout becomes a day and an hour on your own clock, and one entry in your calendar', () => {
+  const sunday = +new Date(2026, 11, 27, 19);
+  const on = (plan, now = sunday) => { const x = theDay(plan, now); return x && `${new Date(x.at).toString().slice(0, 21)}${x.hour ? '' : ' all day'}${x.either ? ' or' : ''}`; };
+  assert.equal(on({ days: 1, time: '06:00', either: true }), 'Mon Dec 28 2026 06:00 or');
+  assert.equal(on({ days: 5 }), 'Fri Jan 01 2027 12:00 all day');
+  assert.equal(on({ days: 0, time: '21:00' }), 'Sun Dec 27 2026 21:00');
+  assert.equal(on({ days: 0, time: '09:00', either: true }), 'Sun Dec 27 2026 21:00', 'nine in the morning is over, so it can only be the evening');
+  assert.equal(on({ days: 1, time: '06:00' }, +new Date(2026, 11, 28, 0, 40)), 'Mon Dec 28 2026 06:00', 'at twenty to one tomorrow is the morning after this night');
+  for (const no of [{ days: 0 }, { days: 0, time: '18:00' }, { days: 9, time: '06:00' }, { days: 1.5 }, { time: '06:00' }, {}, undefined]) assert.equal(on(no), null);
+  assert.equal(on({ days: 1, time: '25:00' }), 'Mon Dec 28 2026 12:00 all day', 'an hour that does not exist is none');
+  assert.equal(new Date(otherHalf(theDay({ days: 1, time: '06:30', either: true }, sunday)).at).getHours(), 18);
+  assert.equal(otherHalf(otherHalf({ at: sunday })).at, sunday);
+
+  const six = theDay({ days: 1, time: '06:00' }, sunday), friday = theDay({ days: 5 }, sunday);
+  const words = ['Workout. Murugan will ask how it went.', 'You said: \u201ctomorrow at six, legs again\u201d'], link = 'https://seat.example/';
+  const file = (plan) => { const ics = workoutEntry(plan, link, words); assert.ok(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75)); return ics.replaceAll('\r\n ', ''); };
+  assert.match(file(six), /DTSTART:20261228T060000\r\nDTEND:20261228T070000\r\nSUMMARY:Workout\. Murugan will ask how it went\.\r/);
+  assert.match(file(six), /TRIGGER:-PT30M/);
+  assert.ok(file(six).includes('at six\\, legs again') && !file(six).includes('RRULE'), 'once, and not every day');
+  assert.match(file(friday), /DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270102\r/);
+  assert.ok(!file(friday).includes('VALARM'), 'nobody rings a bell at midnight');
+  const u = (plan) => new URL(googleWorkout(plan, link, words)).searchParams;
+  assert.deepEqual([u(six).get('dates'), u(friday).get('dates'), u(six).get('recur')], ['20261228T060000/20261228T070000', '20270101/20270102', null]);
+  assert.equal(u(six).get('details'), `${words[1]} ${link}`);
+});
+
+test('they ask again when you go only when the last one you told them about is not ahead of you any more', () => {
+  const now = +new Date(2026, 11, 28, 21);
+  const told = (more) => askAgain({ said: 'tomorrow at six', round: 5, ...more }, now);
+  assert.equal(told({ plan: { at: now - 5e7 } }), true);
+  assert.equal(told({ plan: { at: now + 5e7 } }), false);
+  assert.equal(told({}), true, 'when the sofa lets me go');
+  assert.equal(told({ round: 2 }), false);
+  assert.equal(told({ said: null }), false);
+  assert.equal(askAgain(undefined, now), false);
 });
 
 test('the same entry as a link for Google Calendar', () => {

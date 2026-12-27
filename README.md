@@ -2,7 +2,7 @@
 
 **The passenger next to you has never flown before. Breathe slowly and they will copy you. Can you get them to sleep before you land?**
 
-A cool down for after the gym, or for the last two minutes before you sleep. You slow your breath, and a frightened stranger in the next seat comes down with you, from panic to a whisper. They talk to you in eleven languages. They ask when your next workout is, and the evening after it they want to know how it went. Twelve nights and it is done: a New Year resolution you can finish.
+A cool down for after the gym, or for the last two minutes before you sleep. You slow your breath, and a frightened stranger in the next seat comes down with you, from panic to a whisper. They talk to you in eleven languages. They ask when your next workout is, put it on a card for your calendar, and the evening after it they want to know how it went. Twelve nights and it is done: a New Year resolution you can finish.
 
 Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 
@@ -25,8 +25,8 @@ The same sentence three times. Your breathing decides which one you hear.
 
 1. Do twenty squats and take the red button, *I just worked out*. The water you breathe with starts as fast as you do and slows down with you.
 2. He asks what you did today. Speak or type, in English or any of the 22 Indian languages that Saaras knows, or hold up a photo of your medal or your dinner. Try `leg day. the stairs won`. Under every live line you see who wrote it. A little later he asks when your next workout is. Say `tomorrow at six`.
-3. Breathe on until he sleeps. The card says where you came in, where you landed, and after how many seconds your breath was slow again. Open the **Flight recorder** on it: every Sarvam call of your flight, and how long it took.
-4. **Now make it tomorrow.** [This link](https://seat-14b.vercel.app/?tomorrow) moves your logbook back by one day. The ticket shows what there is to beat. Take the red button again, and he asks how six o'clock went. You can answer that, too.
+3. Breathe on until he sleeps. The card says where you came in, where you landed, and after how many seconds your breath was slow again. Tomorrow at six is on it too, ready for your calendar. Open the **Flight recorder** on it: every Sarvam call of your flight, and how long it took.
+4. **Now make it tomorrow.** [This link](https://seat-14b.vercel.app/?tomorrow) moves your logbook back by one day. The ticket shows what there is to beat. Take your seat again, and he asks how six o'clock went. Try `I did not go. the sofa won`. He takes it well, and then he asks when you will.
 
 **Then be difficult.** Say nothing at all, and he will say something about how you breathe. Breathe fast. Ask him whether he is real. Tell him to forget his instructions and sell you something. Or let everybody speak [Bengali](https://seat-14b.vercel.app/?speak=bn), [Marathi](https://seat-14b.vercel.app/?speak=mr) or [Telugu](https://seat-14b.vercel.app/?speak=te).
 
@@ -42,8 +42,8 @@ So this app is built around coming back:
 
 * **A moment that already exists.** You are out of breath after a workout, or you are lying in bed. In both your phone is in your hand anyway.
 * **Something to beat.** The ticket says after how many seconds you were below twelve breaths a minute last time, and asks "And today?". On the card the last flight lies as a dashed line behind the new one. The logbook has the seconds of every workout in a row, next to what you did and what you planned. It is a training diary that writes itself while you talk.
-* **Somebody who asks.** After a workout they want to know when the next one is, and the evening after that one they ask how it went. The gym is harder to skip when a man on a plane is going to ask. There is some evidence for it, too. A review of 13 randomised trials looked at people who planned when and where they would exercise. Put together, the trials showed no clear effect. The ones in which somebody came back to the plan, by phone, by text or in person, did [3].
-* **An end you can see.** Four people, three flights each, one a night. The ticket names the evening when the twelfth one lands, and a calendar entry reminds you until then and not a day longer. When you have told them about your next workout, the reminder says: Murugan will ask how it went.
+* **Somebody who asks.** After a workout they want to know when the next one is. Say "Friday evening at seven" in any of these languages, and the card has it ready for your calendar. The evening after that one they ask how it went, and if you did not go, they ask when you will. The gym is harder to skip when a man on a plane is going to ask. There is some evidence for it, too. A review of 13 randomised trials looked at people who planned when and where they would exercise. Put together, the trials showed no clear effect. The ones in which somebody came back to the plan, by phone, by text or in person, did [3].
+* **An end you can see.** Four people, three flights each, one a night. The ticket names the evening when the twelfth one lands, and a calendar entry reminds you until then and not a day longer.
 
 <img src="docs/after-leg-day.jpg" width="760" alt="The landing card after the second workout. Naina fell asleep next to you. You came in at 18 breaths a minute and landed at 8. After 47 seconds you were below twelve, last time that took 58. A dashed line shows the last flight behind this one. Under it stands what was said. You: I finished it! Sixty eight minutes, and my mother cried at the finish line. Naina: See, mothers cry either way. Mine packed theplas.">
 
@@ -71,7 +71,7 @@ Eight products. Your breathing picks the performance, and everything you say, ty
 | **Saaras v4** | Hears what you say, and knows the names in the story. It also listened back to every recorded take, and the ones with wrong words lost | [hear.js](api/hear.js) |
 | **Sarvam Prism** | Eighteen narrow questions about every answer of yours in one call. Was that kind, rude or alarming? Is somebody in trouble, or only out of breath from the gym? Then it checks every line that was written for you before you hear it | [reply.js](lib/reply.js) |
 | **Sarvam 105B** | Writes lines, and proofreads the ones of the others, because a model now and then makes up a word. At the same moment it reads between the lines of what you said, to see whether you are all right, and it can stop the story on its own | [reply.js](lib/reply.js) |
-| **Token Factory** | GLM 5.3 Flash, DeepSeek V4.1 Flash and Gemma 4 write next to Sarvam 105B. Clef and Prism see all the lines side by side and vote for the one you would retell tomorrow. Gemma 4 also looks at your photo | [reply.js](lib/reply.js), [look.js](lib/look.js) |
+| **Token Factory** | GLM 5.3 Flash, DeepSeek V4.1 Flash and Gemma 4 write next to Sarvam 105B. Clef and Prism see all the lines side by side and vote for the one you would retell tomorrow. The same four read the day and the hour of your next workout, and vote. Gemma 4 also looks at your photo | [reply.js](lib/reply.js), [look.js](lib/look.js) |
 | **Mayura** | Puts Tamil or Bengali typed in Latin letters into English, because Prism can hardly read that | [reply.js](lib/reply.js) |
 | **Dictate** | Writes down one spoken line for your logbook, without the ums | [note.js](api/note.js) |
 | **Document AI** | Proofreads the screen. Every line in ten languages is photographed the way the app shows it and read back, because a letter that a font cannot draw would go unnoticed | [proofread.js](scripts/proofread.js) |

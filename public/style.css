@@ -251,6 +251,15 @@ body.nowords #caption { opacity: 0; }
 #l-talk b { font: 700 11px var(--print); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; color: #6d6150; }
 #l-next { margin: 0 0 9px; font-size: 17.5px; line-height: 1.32; color: var(--red); }
 #l-facts { display: flex; gap: 26px; margin: 14px 0 0; }
+/* the next workout, like a coupon that is still attached */
+#l-plan { margin: 0 0 11px; padding: 8px 12px 9px; font-size: 13.5px; background: #fffaf0; border: 2px dashed #a9997c; border-radius: 6px 8px 5px 7px; }
+#l-plan p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0; }
+#l-plan p + p { margin-top: 6px; }
+#l-plan .tiny { flex: 1 0 100%; margin: 0; }
+#l-plan b { font-size: 15px; }
+#l-plan .link { padding: 6px 2px; font-size: 13px; }
+#l-plan .tear { font: 12.5px/1.2 var(--print); color: var(--ink); text-decoration: none; background: none; border: 2px solid var(--ink); border-radius: 5px 7px 6px 8px; padding: 8px 10px; cursor: pointer; }
+#l-plan .tear:hover { background: var(--paper2); }
 /* twelve nights: where you have been, and who is still waiting */
 .nights { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: center; margin: 12px 0 0; }
 .nights canvas { width: 172px; aspect-ratio: 172 / 262; }

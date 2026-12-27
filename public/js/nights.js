@@ -40,6 +40,9 @@ export const shortDay = (date, lang = 'en-IN') => { const month = ours(lang, 1, 
 /** Tuesday, 6 January */
 export const longDay = (date, lang = 'en-IN') => { const day = ours(lang, 0, date.getDay()); return day ? `${day}, ${shortDay(date, lang)}` : date.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', numberingSystem: 'latn' }); };
 
+/** Tue, 6 Jan, for the logbook. The two that Chrome does not know are written out. */
+export const dayInShort = (date, lang = 'en-IN') => (ours(lang, 0, 0) ? longDay(date, lang) : date.toLocaleDateString(lang === 'en-IN' ? undefined : lang, { weekday: 'short', day: 'numeric', month: 'short', numberingSystem: 'latn' }));
+
 // where these airports really are, in degrees north and east, and on which side their three letters fit
 const PLACES = { DEL: [28.57, 77.1, 0, -9], LKO: [26.76, 80.88, 0, -9], JAI: [26.82, 75.8, -1, 4], BDQ: [22.33, 73.22, -1, 4], BOM: [19.09, 72.87, 0, 18], BLR: [13.2, 77.71, 1, 4], COK: [10.15, 76.4, -1, 4], IXM: [9.83, 78.09, 1, 4] };
 const [W, H] = [172, 262];

@@ -6,7 +6,7 @@ import { CAST_IDS, FLIGHTS, clipList, flight } from '../public/js/cast.js';
 import { Descent } from '../public/js/breath.js';
 
 /** Fly a whole flight in fake time. pilot(t, d, state) returns true while the user is holding. */
-function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime, winded, did, soon, hello }) {
+function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime, winded, did, goes, soon, hello }) {
   const log = [];
   let ask = false;
   const f = flight(who, n);
@@ -20,6 +20,7 @@ function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk
     short,
     winded,
     did,
+    goes,
     soon,
     hello,
     on: {
@@ -497,6 +498,20 @@ test('after a workout they ask what you did today, and then when you go again', 
     assert.ok(said.includes('did') && said.includes('next') && !said.includes('ask') && !said.includes('ask2'));
     const { spoken: alone } = fly({ who, n, winded: true, did: true, hello: ['open', 'ran', 'slow'], listen: true });
     assert.ok(!alone.some((x) => x.line === 'next'), 'whoever only listens is asked once');
+  }
+});
+
+test('who had a workout ahead and did not come from one is asked how it went, and when they go again', () => {
+  const race = { text: "How was the six o'clock workout?", en: '', seconds: 2, asks: true };
+  for (const who of CAST_IDS) for (const n of [2, 3]) {
+    const asked = [];
+    const o = { who, n, goes: true, pilot: rhythm(3.5, 4.5) };
+    const { spoken, d } = fly({ ...o, onTime: (d) => { d.memory = race; }, onAsk: (d, t) => { asked.push(d.question); d.answer({ fallback: 'hm', ready: true, seconds: 2 }, t); } });
+    assert.deepEqual(asked, ['memory', 'next'], `${who} ${n}`);
+    assert.ok(d.stage === 'landed' && !spoken.some((x) => /^(ask2?|did)$/.test(x.line)));
+    const plain = []; // the live line did not come, or it was no question
+    fly({ ...o, onAsk: (d, t) => { plain.push(d.question); d.answer({ fallback: 'hm', ready: true, seconds: 2 }, t); } });
+    assert.deepEqual(plain, ['ask', 'next'], `${who} ${n}`);
   }
 });
 

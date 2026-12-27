@@ -89,7 +89,7 @@ const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats',
   'arc_all', 'practice', 'so_far', // the ticket
   'sound', 'words', 'leave', 'let_go', 'awake', 'long', 'writing', 'picked', 'by', 'by_on', 'any', 'wait', 'listening', 'nothing',
   'loud', 'no_mic', 'failed', 'photo_again', 'offline', 'ways', 'dinner', 'treadmill', // in the air
-  'rest', 'watched', 'listened', 'longer', 'pressed', 'next1', 'next2', 'next3', 'next_other', 'remembers', 'asks_he', 'asks_she', 'sit', 'cal',
+  'rest', 'watched', 'listened', 'longer', 'pressed', 'next1', 'next2', 'next3', 'next_other', 'remembers', 'asks_he', 'asks_she', 'workout', 'sit', 'cal',
   'cal1', 'google', 'ics', 'call', 'call_why', 'reminded', 'other', 'save', 'send', 'note', 'note_how', 'keep', 'kept', 'noted',
   'thanks', 'three_ways', 'shaky', 'plain', 'hushed', 'picked_way', 'tonight', 'week', 'flown', 'fiction', 'still_shaky',
   'still_plain', 'slower', // the card once more

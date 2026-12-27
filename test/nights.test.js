@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL, arc, arcWords, longDay, shortDay, twelve, unflown } from '../public/js/nights.js';
+import { ALL, arc, arcWords, dayInShort, longDay, shortDay, twelve, unflown } from '../public/js/nights.js';
 import { nights, tonight } from '../public/js/log.js';
 import { CAST_IDS, FLIGHTS } from '../public/js/cast.js';
 
@@ -35,6 +35,8 @@ test('no browser has to know the days and months in Odia and Punjabi', () => {
   }
   assert.deepEqual([months.size, days.size], [24, 14]);
   assert.equal(longDay(new Date(2027, 0, 6), 'pa-IN'), 'ਬੁੱਧਵਾਰ, 6 ਜਨਵਰੀ');
+  assert.equal(dayInShort(new Date(2027, 0, 6), 'pa-IN'), 'ਬੁੱਧਵਾਰ, 6 ਜਨਵਰੀ', 'also in the logbook');
+  assert.match(dayInShort(new Date(2027, 0, 6), 'hi-IN'), /^बुध/);
 });
 
 test('twenty past midnight still belongs to the evening before', () => {

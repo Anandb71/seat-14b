@@ -16,10 +16,10 @@ import { fileURLToPath } from 'node:url';
 import './env.js';
 import { CAST, CAST_IDS, MOODS, TONGUES, flight, tapes } from '../public/js/cast.js';
 import { heard } from '../public/js/sound.js';
-import { ahead, answer, askedBy, best, feel, inLatinLetters, judge, mood, remember } from '../lib/reply.js';
+import { ahead, answer, askedBy, best, booked, feel, inLatinLetters, judge, mood, remember } from '../lib/reply.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { call, hear, sayStream, translate } from '../lib/sarvam.js';
-import { PLANNED, REMEMBERED, VISITORS } from './visitors.js';
+import { BOOKED, PLANNED, REMEMBERED, VISITORS } from './visitors.js';
 import { ABROAD, ABOARD, FINE, FINE_ELSEWHERE, FINE_LATER, TROUBLE, TROUBLE_ELSEWHERE, TROUBLE_LATER } from './sentences.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -339,6 +339,11 @@ async function languages() {
 async function memory() {
   const days = [];
   for (const [asked, said, right] of PLANNED) { const { when } = await patient(() => ahead(said, asked, { hours: 0, nights: 0, hour: 22, day: 3 })); days.push({ said, right, when: when || 'nothing' }); await nap(700); }
+  const slots = [];
+  for (const [said, right] of BOOKED) { const b = await patient(() => booked(said, { hour: 19, day: 0 })); slots.push({ said, right, got: b ? [b.days, b.time, b.either && 'or'].filter((x) => x !== undefined).join(' ') : '' }); await nap(1500); }
+  const missed = slots.filter((x) => x.got !== x.right);
+  const entry = (x) => { const [days, time, or] = x.split(' '); return !days ? 'no entry' : `${days === '0' ? 'today' : days === '1' ? 'tomorrow' : `in ${days} days`}${time ? ` at ${time}${or ? ' or twelve hours later' : ''}` : ', without an hour'}`; };
+  console.log(slots.length - missed.length, 'of', slots.length, 'entries right', missed);
   const loose = (w) => (w === 'unknown' ? 'later' : w === 'tonight' ? 'today' : w); // both lead to the same behaviour in the first week
   const wrong = days.filter((d) => loose(d.when) !== loose(d.right));
   console.log(days.length - wrong.length, 'of', days.length, 'days right', wrong);
@@ -365,6 +370,7 @@ async function memory() {
 | | You said | ${WHEN.map(([w]) => w).join(' | ')} |
 |---|---|${WHEN.map(() => '---').join('|')}|
 ${rows.map((r) => `| ${CAST[r.who].name}${r.tongue ? `, in ${TONGUES[r.tongue].langName}` : ''} | ${r.round === 5 ? '*When is your next workout?*<br>' : ''}${r.said}${r.meaning ? `<br>*${r.meaning}*` : ''} | ${r.lines.map(cell).join(' | ')} |`).join('\n')}`],
+    ['You see it before anything is saved.', 'The first two tries were', `${slots.length} answers in eleven languages, given on a Sunday at seven in the evening (BOOKED in [visitors.js](../scripts/visitors.js)), on ${today}. **${slots.length - missed.length} of ${slots.length}** were read the way they were meant.${missed.length ? ` The rest:\n\n${missed.map((x) => `* "${x.said}" should be ${entry(x.right)}, and was ${entry(x.got)}`).join('\n')}` : ''}`],
   ].reduce((page, [from, to, text]) => between(page, from, to, text), fs.readFileSync(path.join(DOCS, 'MEMORY.md'), 'utf8'));
   fs.writeFileSync(path.join(DOCS, 'MEMORY.md'), md);
   console.log(md);

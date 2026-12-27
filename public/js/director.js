@@ -20,7 +20,6 @@ const FIRST_MINUTE = 60; // seconds after a workout, until somebody who is as fa
 const PANTING = 3.4; // seconds. Two breaths in a row that are shorter, and somebody is out of breath, whatever they pressed on the ticket
 const STILL = 8; // seconds without a finger moving while a question is open. That is an answer too
 const ROUGH = 78; // no bump makes anybody more frightened than this
-const AFTER = { ask: 'did', ask2: 'next' }; // what they ask instead when you come straight from a workout
 const SECOND = /^(ask2|next)$/;
 const ASKS = /^(ask2?|did|next)$/;
 const THUMB = 2; // seconds. You have just let go of the screen and are about to tap an answer, so nobody says yet that silence is fine
@@ -53,17 +52,19 @@ export class Director {
    * @param {boolean} [o.short]   only three breaths. The plan is one line, again and again
    * @param {string[]} [o.hello]  what they say before you take over
    * @param {boolean} [o.winded]  you come straight from a workout, so your breath may start fast and get slower step by step
-   * @param {boolean} [o.did]     and then they ask what you did today, and when you go again
+   * @param {boolean} [o.did]     and then they ask what you did today, instead of the first question
+   * @param {boolean} [o.goes]    they ask when you go again, instead of the second one: after a workout, and when the one you had told them about is over
    * @param {boolean} [o.soon]    say at once how it works, because half of the screen would be empty without it
    * @param {object} [o.belly]    the phone lies on your belly and feels you breathe: { still(), begin(), learn(asked) }, see belly.js
    */
-  constructor({ lines, plan, jolt = null, seconds, on, fear = START_FEAR, listen = false, long = 0, short = false, talks = true, belly = null, winded = false, did = false, soon = false, hello = ['open', 'pride', 'copy'] }) {
+  constructor({ lines, plan, jolt = null, seconds, on, fear = START_FEAR, listen = false, long = 0, short = false, talks = true, belly = null, winded = false, did = false, goes = did, soon = false, hello = ['open', 'pride', 'copy'] }) {
     this.lines = lines;
-    this.plan = short ? Array(SHORT_MOST).fill(plan.find((l) => lines[l]?.moods)) : plan.map((l) => (did && AFTER[l]) || l);
+    this.plan = short ? Array(SHORT_MOST).fill(plan.find((l) => lines[l]?.moods)) : plan.map((l) => (did && l === 'ask' ? 'did' : goes && l === 'ask2' ? 'next' : l));
     this.jolts = new Set([jolt, 'bump'].filter(Boolean)); // before which lines it still has to shake
     this.short = short;
     this.winded = winded; // also when nobody said so, but the first two breaths did
     this.worked = winded; // only when you said so
+    this.goes = goes;
     this.soon = soon;
     this.hello = hello;
     this.scale = fear / START_FEAR; // later flights start calmer, so every step is smaller
@@ -341,7 +342,7 @@ export class Director {
       const [m, next] = this.plan.slice(this.step, this.step + 2);
       this.plan.splice(this.step, 2, next, m);
     }
-    if (this.plan[this.step] === 'did' && this.memory?.asks && this.plan.includes('memory', this.step)) this.plan.splice(this.step, 0, ...this.plan.splice(this.plan.indexOf('memory', this.step), 1)); // how leg day went comes first, and then nobody has to ask what it was today
+    if ((this.plan[this.step] === 'did' || (this.goes && this.plan[this.step] === 'ask')) && this.memory?.asks && this.plan.includes('memory', this.step)) this.plan.splice(this.step, 0, ...this.plan.splice(this.plan.indexOf('memory', this.step), 1)); // how leg day went comes first, and then nobody has to ask what it was today
     let beat = this.plan[this.step];
     if ((beat === 'relief' || beat === 'see') && !this.helped) beat = this.plan[++this.step]; // never claim it worked when it did not
     if (SECOND.test(beat) && !(this.talks && (this.reply || this.withYou()))) beat = this.plan[(this.step += 2)]; // whoever only listens is asked once
