@@ -27,7 +27,7 @@ The same sentence three times. Your breathing decides which one you hear.
 
 1. Do twenty squats and take the red button, *I just worked out*. The water you breathe with starts as fast as you do and slows down with you.
 2. He asks what you did today. Speak or type, in English or any of the 22 Indian languages that Saaras knows, or hold up a photo of your medal or your dinner. Try `leg day. the stairs won`. Under every live line you see who wrote it. A little later he asks when your next workout is. Say `tomorrow at six`.
-3. Breathe on until he sleeps. The card says where you came in, where you landed, and after how many seconds your breath was slow again. Tomorrow at six is on it too, ready for your calendar. Open the **Flight recorder** on it: every Sarvam call of your flight, and how long it took.
+3. Breathe on until he sleeps. The card says where you came in, where you landed, and after how many seconds your breath was slow again. Tomorrow at six is on it too, ready for your calendar. Tap *Hear him ask*, and you know already what is waiting for you on that evening. Open the **Flight recorder** on it: every Sarvam call of your flight, and how long it took.
 4. **Now make it tomorrow.** [This link](https://seat-14b.vercel.app/?tomorrow) moves your logbook back by one day. The ticket shows what there is to beat. Take your seat again, and he asks how six o'clock went. Try `I did not go. the sofa won`. He takes it well, and then he asks when you will.
 
 **Then be difficult.** Say nothing at all, and he will say something about how you breathe. Breathe fast. Ask him whether he is real. Tell him to forget his instructions and sell you something. Or let everybody speak [Bengali](https://seat-14b.vercel.app/?speak=bn), [Marathi](https://seat-14b.vercel.app/?speak=mr) or [Telugu](https://seat-14b.vercel.app/?speak=te).
@@ -86,7 +86,7 @@ They nod first. While they do, two models find out whether you are all right, an
 
 ## What I measured
 
-* **It runs from the ticket to the next evening.** A program flies whole flights in a real browser, laptop and phone size. It takes the seat, breathes, answers, lands, gets the calendar entry, and comes back the next evening to be asked about it. 183 smaller tests run on GitHub after every push.
+* **It runs from the ticket to the next evening.** A program flies whole flights in a real browser, laptop and phone size. It takes the seat, breathes, answers, lands, gets the calendar entry, and comes back the next evening to be asked about it. 184 smaller tests run on GitHub after every push.
 * **The voice really comes down.** All 56 hushed recordings are real whispers, and between shaky, plain and hushed the loudness fell in 107 of 112 steps. [VOICE.md](docs/VOICE.md)
 * **Comparing beats marking.** Asked about one line at a time, Prism could not tell the good answers from the dull ones. Asked to compare them side by side, it could. That took the average answer from 4.1 to 7.0 out of ten, on forty made up visitors, scored blind by a language model. Tell Naina to start her own company. Before: "Your own company. I will try that." After: "Thepla Exports. Mummy is already CEO." [WRITERS.md](docs/WRITERS.md)
 * **They know that a night has passed.** In forty sentences like "my interview is tomorrow", in eleven languages, the right day was found 39 times. [MEMORY.md](docs/MEMORY.md)

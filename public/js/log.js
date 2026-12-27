@@ -77,6 +77,8 @@ export function theDay({ days, time, either } = {}, now = Date.now()) {
   if (d <= now) return null;
   return { at: +d, ...(h && { hour: true, ...(either && (d.getHours() < 12 || d - 432e5 > now) && { either: true }) }) };
 }
+/** When somebody is going to ask how it went: at nine on that evening, or two hours after it began if that is later. */
+export const eveningAfter = ({ at, hour }) => Math.max(new Date(at).setHours(21, 0, 0, 0), hour ? at + 2 * 36e5 : 0);
 /** Six in the evening instead of six in the morning, or the other way round. */
 export const otherHalf = (plan) => ({ ...plan, at: plan.at + (new Date(plan.at).getHours() < 12 ? 432e5 : -432e5) });
 /** What your clock says. For a flight that /?tomorrow has moved it is at least nine in the evening, because that is what the ticket says. */

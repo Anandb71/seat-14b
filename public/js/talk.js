@@ -2,7 +2,7 @@
 import { inTrouble, maybeTrouble } from './care.js';
 import { EAR, LEVEL, TONGUES } from './cast.js';
 import { count } from './count.js';
-import { backThen, forget, howLongAgo, theDay } from './log.js';
+import { backThen, eveningAfter, forget, howLongAgo, readLog, theDay } from './log.js';
 import { Mic, toBase64 } from './mic.js';
 import { develop } from './print.js';
 import { even, lift } from './sound.js';
@@ -117,8 +117,8 @@ function bubble(text, lang = '') {
 }
 
 /** Have a line that our server wrote spoken by the voice model. */
-async function perform(line, as) {
-  const v = await post('/api/voice', { who: state.who, as, text: line.text, sig: line.sig, tongue: state.tongue });
+async function perform(line, as, who = state.who) {
+  const v = await post('/api/voice', { who, as, text: line.text, sig: line.sig, tongue: state.tongue });
   if (!v.ok) throw new Error('no voice');
   const buffer = await state.cabin.decode(await v.arrayBuffer());
   const mood = as === 'later' ? 'hush' : 'warm';
@@ -318,29 +318,47 @@ export async function showPhoto(file) {
 /** Of a photo they remember what you have written under it, and not every button on the treadmill. */
 const inShort = (said, title) => (/^\([^)]*\) /.test(said) && title ? `${said.slice(0, said.indexOf(')') + 2)}${title}` : said).slice(0, 240);
 
-/** On a later flight, ask for one line about what you said last time. If you told them two things, the server picks the one that was still ahead of you. It has about a minute to arrive.
- *  last: that flight, see knownTo in log.js. When it was with somebody else, they have only heard about it. */
-export async function recall(d, f, last) {
-  const from = last.who !== f.id && last.who;
-  const { ago, plan, ...due } = backThen(last);
+/** What the server has to know, so that somebody can come back to an earlier flight. If you told them two things, it picks the one that was still ahead of you.
+ *  last: that flight, see knownTo in log.js. When it was with somebody else, they have only heard about it. at: when they are going to say it. */
+function comingBack({ id, n }, last, at) {
+  const from = last.who !== id && last.who;
+  const { ago, plan, ...due } = backThen(last, at);
   const date = plan && ((last.tapped && (due.over || !last.said)) || (from && last.round !== 5)) && [theirs('workout'), onThatDay(plan)]; // tapped on the card. It is a sentence only now, and until that day they come back to what you said
   const said = date ? (date[0] ? date.join(': ') : `My next workout is on ${date[1]}`) : inShort(last.said, last.title);
   const round = date ? 5 : last.round;
+  return { who: id, flight: n, tongue: state.tongue, said, ...(from && { from }), ...(!date && !from && last.also && { also: [inShort(last.also[0], !last.said.startsWith('(') && last.title), last.also[1]] }), ...(last.asked && { asked: last.asked }), ...(last.winded && { worked: true }), ...(round === 5 && due), again: [last.n, round, ...ago] };
+}
+
+/** On a later flight, ask for one line about what you said last time. It has about a minute to arrive. */
+export async function recall(d, f, last) {
   const t0 = performance.now();
   const { calls } = state;
   d.recalling = true;
   try {
-    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said, ...(from && { from }), ...(!date && !from && last.also && { also: [inShort(last.also[0], !last.said.startsWith('(') && last.title), last.also[1]] }), ...(last.asked && { asked: last.asked }), ...(last.winded && { worked: true }), ...(state.winded && { panting: true }), ...(round === 5 && due), again: [last.n, round, ...ago] });
+    const r = await post('/api/reply', { ...comingBack(f, last), ...(state.winded && { panting: true }) });
     const j = await r.json();
     if (d !== state.director) return;
     if (j.mood === 'distress') { if (last.said) forget(last.said); return stopEverything(); }
     if (!r.ok) throw new Error(j.error);
     if (!j.answer) { calls.push({ what: 'Your last answer was read again, but the line about it was not good enough to say', ms: performance.now() - t0, note: j }); return; }
     d.memory = { ...(await perform(j.answer, 'answer')), by: j.by, asks: j.asks };
-    calls.push({ what: `${from ? 'What they have heard about you at the gate' : 'Remembering your last flight'}: Prism, ${j.by || 'the writers'} and the voice`, ms: performance.now() - t0, note: j });
+    calls.push({ what: `${last.who === f.id ? 'Remembering your last flight' : 'What they have heard about you at the gate'}: Prism, ${j.by || 'the writers'} and the voice`, ms: performance.now() - t0, note: j });
   } catch (e) { // the recorded line covers for it
     if (d === state.director) calls.push({ what: 'They could not remember it live this time, so a recorded line was used', ms: performance.now() - t0, note: plainly(e) });
   } finally { d.recalling = false; }
+}
+
+/** The card says that they will ask how your workout went. This is what they are going to say on that evening, written and spoken now. It is only a rehearsal, and nobody remembers it.
+ *  id: who is going to ask, n: on which of their flights */
+export async function rehearse(id, n) {
+  const last = readLog().at(-1), t0 = performance.now();
+  const r = await post('/api/reply', comingBack({ id, n }, last, eveningAfter(last.plan)));
+  const j = await r.json();
+  if (j.mood === 'distress') { if (last.said) forget(last.said); stopEverything(); return null; }
+  if (!r.ok || !j.answer) throw new Error(j.error || 'no line was good enough');
+  const line = await perform(j.answer, 'answer', id).catch(() => j.answer);
+  state.calls.push({ what: `The question for that evening: Prism, ${j.by || 'the writers'}${line.buffer ? ' and the voice' : '. The voice did not come through'}`, ms: performance.now() - t0, note: j });
+  return line;
 }
 
 /** Something went wrong, and there are other ways to answer. Where a phone hides the small print, it shows this. */

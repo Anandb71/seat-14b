@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, ahead, askAgain, backThen, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, forget, googleCall, googleWorkout, howLongAgo, km, knownTo, lastTold, markLast, minutes, nextEvening, nights, otherHalf, paceWords, readLog, theDay, tonight, workout, workoutEntry } = await import('../public/js/log.js');
+const { addFlight, ahead, askAgain, backThen, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, eveningAfter, forget, googleCall, googleWorkout, howLongAgo, km, knownTo, lastTold, markLast, minutes, nextEvening, nights, otherHalf, paceWords, readLog, theDay, tonight, workout, workoutEntry } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -70,6 +70,15 @@ test('after that link it is tomorrow evening for them, and the Monday you spoke 
   assert.deepEqual(told(), { ago: [24, 1, 15, 0] }, 'nothing about a workout, when nobody spoke of one');
   assert.equal('hour' in backThen({ at: now, plan: { at: six, hour: true, either: true } }, now), false, 'at six, and nobody knows which one');
   clearLog();
+});
+
+test('they ask on the evening of that day, and never before it can be over', () => {
+  const at = (d, h, m = 0) => +new Date(2026, 11, d, h, m);
+  for (const [plan, when] of [[{ at: at(28, 6), hour: true }, at(28, 21)], [{ at: at(28, 18), hour: true }, at(28, 21)], [{ at: at(28, 12) }, at(28, 21)], [{ at: at(28, 20, 30), hour: true }, at(28, 22, 30)], [{ at: at(28, 23), hour: true }, at(29, 1)]]) {
+    assert.equal(eveningAfter(plan), when);
+    const f = { at: at(27, 21), who: 'murugan', n: 1, said: 'tomorrow', round: 5, plan }, then = backThen(f, when);
+    assert.deepEqual([then.over, then.days, then.ago[1], then.ago[3]], [true, 1, 1, 1], 'one night later, on Monday, and it is over');
+  }
 });
 
 test('they come back to the workout that was since then, also when you have flown and talked in between', () => {

@@ -55,6 +55,8 @@ After a workout they ask this aloud. On any other evening nobody does, so the ca
 
 They come back to a workout once it is over, also when you have flown and talked in between. This part your own browser counts, because it has the date: how many days later it was going to be, morning or evening, and whether it is behind you. That is an hour after it began, or seven in the evening when you named no hour. The language models only write. We gave 21 made up logbooks to them, in ten languages. In 14 the workout was over, and every time there was a question about it with the right day and the right part of the day ("How did this evening's six o'clock workout with your daughter go?"). Half an hour before one began nobody asked how it went ("Your workout is this evening, na? All the best!").
 
+The card does not only promise that. Tap *Hear him ask*, and the line for that evening is written and spoken now, about five seconds later, the same way and by the same models as on the evening itself. For six o'clock on Tuesday it is a line for Tuesday at nine. Nobody remembers this rehearsal, so when the evening comes they ask anew.
+
 Two language models that had not written this code went looking for its mistakes on the evening before it went online. They found that a tap wiped out your first answer, that a flight in between made everybody forget the workout, and that somebody asked at half past seven how it had gone at eight. All of that is repaired, and each has a test now.
 
 ## And when somebody new sits next to you?

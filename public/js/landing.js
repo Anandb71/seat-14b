@@ -10,7 +10,7 @@ import { ALL, arc, nightsBlock, tomorrow, unflown, weekDay } from './nights.js';
 import { Mic, toBase64 } from './mic.js';
 import { fetchVoices, knows, nextFlight, pastWith, somebodyNew } from './ticket.js';
 import { polaroid } from './print.js';
-import { stopEverything } from './talk.js';
+import { rehearse, stopEverything } from './talk.js';
 import { clock, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
 import { $, cap, later, post, show, state, still, view } from './state.js';
 
@@ -268,6 +268,7 @@ function nextWorkout(asks, again) {
   if (other) $('p-other').textContent = `${clock(other.at)}?`;
   $('p-other').onclick = () => take(other);
   $('p-take').hidden = !plan;
+  hearThem(plan && asks);
   if (!plan) return;
   const quote = tapped ? '' : `\u201c${said.text}\u201d`;
   const theirs = words('workout');
@@ -281,6 +282,39 @@ function nextWorkout(asks, again) {
     $('p-google').className = 'link';
     $('p-file').after(' ', $('p-google'));
   }
+}
+
+/** "He will ask how it went." One tap, and you hear him do it. who: whoever is going to ask, or nobody. */
+function hearThem(who) {
+  const b = $('b-hear'), box = $('p-heard');
+  const mine = (state.rehearsal = {}); // another day, and it is another question
+  $('p-hear').hidden = !who || navigator.onLine === false;
+  box.replaceChildren();
+  if (!who) return;
+  const { they } = CAST[who];
+  const label = () => word(b, 'hear_ask', `Hear ${they === 'he' ? 'him' : 'her'} ask`);
+  let line, busy;
+  label();
+  b.onclick = async () => {
+    if (busy) return;
+    const awake = state.cabin.wake(); // while the finger is still on it, or a phone stays silent
+    if (!line) {
+      busy = true;
+      word(b, 'wait', 'One moment');
+      count('rehearsed');
+      line = await rehearse(who, nextFlight(who)).catch(() => undefined);
+      if (state.rehearsal !== mine) return;
+      busy = false;
+      label();
+      const { text = words('unvoiced') || 'This time the voice did not come through.', en } = line || {};
+      box.replaceChildren(line ? `\u201c${text}\u201d` : text);
+      box.lang = line ? tag(flight(who, 1, state.tongue).lang) : pageLang();
+      if (en) { const s = document.createElement('small'); s.lang = 'en'; s.textContent = en; box.append(s); }
+      recorder(state.sum, state.tonight);
+    }
+    await awake;
+    if (line?.buffer) { state.cabin.mute(false); state.cabin.speak(line.buffer); }
+  };
 }
 
 /** The light goes out. A touch brings the card back. */
