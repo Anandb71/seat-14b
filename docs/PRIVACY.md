@@ -6,12 +6,14 @@ There are no accounts, no cookies and no ids, and there is no database.
 
 **What goes to Sarvam.** If you answer a passenger, your words or your voice clip go to Sarvam to be understood. What you told them last time, at most two answers, is sent again on the next flight, so that the passenger can remember it. If you speak a line for your logbook, that clip goes to Sarvam to be written down.
 
+**If you say nothing.** Then the passenger may say something about how you breathe. For that, these go to Sarvam: how many seconds your first and your latest breath took, the hour, the day of the week, and whether you came straight from a workout. With the phone on your belly nothing is sent.
+
 **Photos.** If you hold up a photo, your browser makes a small copy without the place and the time it was taken. That copy goes to Sarvam and is looked at once. We do not keep it. What stays in your logbook is an ink drawing made in your browser and one sentence about what was on the photo.
 
 **The microphone.** If you have allowed it before, it listens for a few seconds after a question, and you hear a soft note first.
 
 **How long Sarvam keeps any of it** depends on the data policy of the account behind the key.
 
-**What the site counts.** How many flights take off, get past the third breath, get half way, are asked something, get an answer and land. In how many somebody breathes along, and in how many they only watch. How many were only three breaths, straight from a workout, in another language or with the phone on a belly, and whether it felt a breath. How often somebody comes back on another night, and how often each of the four scribbles about how you feel is picked. It does that by fetching a [tiny file](../public/js/count.js), and nothing about you or your words is in it.
+**What the site counts.** How many flights take off, get past the third breath, get half way, are asked something, get an answer, hear a line about their breathing and land. In how many somebody breathes along, and in how many they only watch. How many were only three breaths, straight from a workout, in another language or with the phone on a belly, and whether it felt a breath. How often somebody comes back on another night, and how often each of the four scribbles about how you feel is picked. It does that by fetching a [tiny file](../public/js/count.js), and nothing about you or your words is in it.
 
 **When it sounds like real trouble.** Three readers look at everything you type, say or show: a list of words in your browser, Prism, and Sarvam 105B reading between the lines. If the list or Prism is sure, or Sarvam 105B is even a little worried, the story stops and you see where to get help. If only Prism is a little worried, the passenger only says that they are right here, and the helpline is on the landing card. [How well that works, and whom it misses](SAFETY.md).

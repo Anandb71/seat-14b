@@ -14,6 +14,7 @@ export default {
   persona:
     'Iqbal chacha, 64, kite maker from Lucknow. Forty years of sending kites into the sky, first time going up himself. Flying to Jaipur for the kite festival. His son bought the ticket from his first salary. Gentle, courteous Lucknow Hindustani, always says aap, quietly funny. Compares everything to kites, string and wind.',
   voice: { speaker: 'mani_hi_conversational', pitch: -0.15 },
+  names: ['Iqbal', 'Lucknow', 'Jaipur', 'Bareilly', 'manjha', 'Abbu'], // of their story, for the ear of Saaras
 
   // said on any flight
   always: {
@@ -60,7 +61,8 @@ export default {
       to: ['JAI','Jaipur'],
       fear: 90,
       note: 'Iqbal chacha has made kites all his life. Tonight he is the one up in the wind. Breathe slowly and he will copy you.',
-      plan: ['like', 'relief', 'job', 'ask', 'answer', 'story1', 'ask2', 'answer2', 'story2', 'bump', 'story3', 'last'],
+      plan: ['like', 'job', 'ask', 'answer', 'relief', 'story1', 'ask2', 'answer2', 'story2', 'bump', 'story3', 'last'],
+      jolt: 'ask', // the plane shakes just before this line, because that is what it is about
       lines: {
         open: { feel: 'fear', text: 'अरे... ये कैसी आवाज़ थी?', en: 'Arre... what was that sound?' },
         pride: { feel: 'shaky', text: 'डर नहीं रहा हूँ। कुर्सी देख रहा हूँ।', en: 'I am not scared. I am inspecting the chair.' },

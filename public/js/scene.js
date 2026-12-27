@@ -36,7 +36,7 @@ const tone = (name, calm, dawn) => {
   return dawn > 0 ? mixColor(quiet, c, dawn) : mixColor(a, quiet, calm);
 };
 
-/** s: { n, fear, t, look, breath, sleep, talk, blink, flash, dawn, mine, theirs, rise, show, child, sign } */
+/** s: { n, fear, t, look, breath, sleep, talk, blink, flash, dawn, mine, theirs, rise, show, child, sign, tall } */
 export function drawScene(pen, id, s) {
   const c = pen.ctx;
   const L = LOOKS[id];
@@ -81,6 +81,12 @@ export function drawScene(pen, id, s) {
   c.restore();
 
   drawWindow(pen, { fear, calm, dawn, flash, t });
+  if (s.tall) { // held upright, that one is off the screen. The next one ahead is not
+    c.save();
+    c.translate(1112, 196); c.scale(0.7, 0.8); c.translate(-116, -196);
+    drawWindow(pen, { fear, calm, dawn, flash, t });
+    c.restore();
+  }
 
   // the seat
   const back = [[394, 330], [446, 262], [566, 236], [926, 240], [1020, 268], [1066, 340], [1094, 600], [1106, 1100], [346, 1100], [366, 640]];
@@ -233,7 +239,7 @@ export class Stage {
     c.translate(noise1(s.t * 8.3) * shake * 5, noise1(s.t * 9.7 + 9) * shake * 7);
     c.scale(f.k, f.k);
     c.translate(-f.x, -f.y);
-    drawScene(pen, id, s);
+    drawScene(pen, id, { ...s, tall: this.w / this.h <= 1.15 });
     c.restore();
   }
 }

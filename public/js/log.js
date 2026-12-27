@@ -75,10 +75,40 @@ export function tonight(log, now = Date.now()) {
   return nights([...log, { at: now }], now);
 }
 
-/** Your pace in words. A difference you could not feel is not reported as one. */
+/** Your pace in words. In whole numbers, because nobody knows a tenth of a breath from a thumb. */
 export function paceWords(start, end) {
   if (!Number.isFinite(start) || !Number.isFinite(end)) return '';
-  return Math.abs(start - end) < 0.5 ? `a steady ${end.toFixed(1)}` : `${start.toFixed(1)} to ${end.toFixed(1)}`;
+  const [a, b] = [Math.round(start), Math.round(end)];
+  return a === b ? `a steady ${b}` : `${a} to ${b}`;
+}
+
+/** The breaths of a flight, small enough to keep: a second and a pace, again and again. */
+export const beats = (cycles) => cycles.flatMap((c) => [Math.round(c.at), Math.round(600 / c.total) / 10]);
+export const pairs = (b) => (Array.isArray(b) ? b.flatMap((x, i) => (i % 2 || ![x, b[i + 1]].every(Number.isFinite) ? [] : [[x, b[i + 1]]])) : []);
+
+export const RESTED = 12; // breaths a minute. Most people at rest take twelve to twenty
+/** Seconds after take off until you breathed no faster than that, and it stayed so. Null when it did not, or when you came in like that. */
+export function calmAfter(b) {
+  const all = pairs(b);
+  if (all.length < 5 || (all[0][1] + all[1][1]) / 2 < RESTED + 3) return null;
+  let at = null;
+  for (const [t, pace] of all.reverse()) {
+    if (pace > RESTED + (at === null ? 0 : 2)) break; // one breath that is a little quicker does not undo it
+    if (pace <= RESTED) at = t;
+  }
+  return at;
+}
+
+/** The last flight whose numbers can stand next to these: after a workout one that was after a workout, too. Without worked: the last one with numbers. */
+export const comparable = (log, worked) => log.filter((f) => !f.short && !f.alone && !f.listened && Number.isFinite(f.start) && Number.isFinite(f.end) && (worked === undefined || Boolean(f.winded) === worked)).at(-1);
+
+/** What you did before a flight, as you told them or as it stands under your photo, when it is short enough for a ticket. Anything else you said stays in the logbook. */
+export function workout(f) {
+  const [said] = [[f.said, f.round], Array.isArray(f.also) ? f.also : []].find(([, round]) => round === 3) || [];
+  const all = typeof said !== 'string' ? '' : said.startsWith('(') ? f.title : said; // a photo comes in brackets, see PHOTO in look.js
+  if (typeof all !== 'string') return '';
+  const what = [all, all.split(/[.।!?]\s/)[0]].find((x) => x.length < 37) || ''; // the whole of it, or its first sentence
+  return what.trim().replace(/[.।!\s]+$/, '');
 }
 
 /** The calendar format wants lines of 75 bytes at most, and a letter of an Indian script takes three. */

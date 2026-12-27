@@ -51,5 +51,6 @@ test('the line about tonight on the landing card finds its times under the label
   const words = landing.match(/const \[saw, heard, wrote, read, said\] = \[(.*?)\]/)[1].split(', ').map((w) => w.slice(1, -1));
   const labels = [...talk.matchAll(/what: ['`](.*?)['`], ms/g)].map((m) => m[1]);
   assert.equal(words.length, 5);
-  for (const w of words) assert.equal(labels.filter((l) => l.includes(w)).length, 1, w);
+  const twice = ['Gemma wrote', 'performed']; // an answer, and a line for somebody who says nothing
+  for (const w of words) assert.equal(labels.filter((l) => l.includes(w)).length, twice.includes(w) ? 2 : 1, w);
 });

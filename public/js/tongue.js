@@ -12,6 +12,9 @@ export const whole = (name = '') => name.replace(/ /g, '\u00a0');
 /** For the lang attribute. Sarvam calls Odia od, the rest of the world calls it or. */
 export const tag = (lang) => lang.replace(/^od/, 'or');
 
+/** The language of your phone, if it is one of these. Half of India has its phone in English, and that says nothing about the voice they would like to hear. */
+export const phone = () => { const p = (navigator.language || '').slice(0, 2).toLowerCase(); return has(p) && p !== 'en' ? p : ''; };
+
 /** What you picked last time. Otherwise the language of your phone, because whoever reads Bengali should not have to begin in English. */
 export function usual() {
   const asked = new URLSearchParams(location.search).get('speak'); // a link like /?speak=bn, to show it to somebody
@@ -19,8 +22,7 @@ export function usual() {
   let kept = null;
   try { kept = localStorage.getItem(KEY); } catch {}
   if (kept !== null) return has(kept) ? kept : '';
-  const phone = (navigator.language || '').slice(0, 2).toLowerCase();
-  return has(phone) && phone !== 'en' ? phone : ''; // half of India has its phone in English, and that says nothing about the voice they would like to hear
+  return phone();
 }
 
 /** Fetches the words of a dub, once. Throws when they do not arrive. */
@@ -42,12 +44,23 @@ const sentences = (t) => t.match(/[^.!?।]+[.!?।]+\s*/g) || [t];
 /** The note on the ticket ends with what you do tonight. Everything before that is their story. */
 export const yours = (note) => sentences(note).at(-1).trim();
 export const theirs = (note) => sentences(note).slice(0, -1).join('').trim();
+/** And it begins with what is new since last time. */
+export const news = (note) => sentences(note)[0].trim();
 
 const fill = (text, numbers) => String(text ?? '').replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
 /** The language of the page, for the lang attribute and for dates. */
 export const pageLang = () => (TONGUES[state.tongue] ? tag(TONGUES[state.tongue].lang) : 'en-IN');
 /** The words for a place on the page in the chosen language, or nothing when that is English. numbers: { a, b, c } */
 export const words = (key, numbers = {}) => fill(onPage(state.tongue, key), numbers);
+/** A time the way people say it: at eight thirty five at night, and not at 20:35. */
+export function clock(at, lang = pageLang()) {
+  if (lang === 'en-IN') return at.toLocaleTimeString(lang, { hour: 'numeric', minute: '2-digit' });
+  const form = new Intl.DateTimeFormat(`${lang}-u-nu-latn`, { hour: 'numeric', minute: '2-digit', hourCycle: 'h12', dayPeriod: 'long' });
+  const part = (d) => form.formatToParts(d).find((x) => x.type === 'dayPeriod')?.value;
+  const night = new Date(at);
+  if (at.getHours() > 19) night.setHours(22); // some of these say dusk until nine, and nobody does
+  return form.formatToParts(at).map((x) => (x.type === 'dayPeriod' ? part(night) : x.value)).join('');
+}
 /** Somebody's name, in the letters of the page. */
 export const nameOf = (id) => words(`${id}.name`) || CAST[id].name;
 

@@ -24,8 +24,10 @@ export class Breath {
     if (this.phase === 'out' && this.startedAt !== null) {
       done = { at: t, in: this.inFor, out: t - this.since, total: t - this.startedAt, byHand: byHand && this.byHand };
       done.kind = judge(done, this.guide);
+      if (this.answered) done.answered = true;
       this.cycles.push(done);
     }
+    this.answered = false;
     this.phase = 'in';
     this.since = t;
     this.startedAt = t;
@@ -45,6 +47,12 @@ export class Breath {
   forget() {
     this.phase = 'rest';
     this.startedAt = null;
+    this.answered = false;
+  }
+
+  /** You said something in the middle of this one. It calms them all the same, but how long it took says nothing about how you breathe. */
+  answer() {
+    this.answered = this.startedAt !== null;
   }
 
   held(t) {
@@ -60,9 +68,9 @@ export class Breath {
     return this.level;
   }
 
-  /** The breaths a person really made. Anything slower than five a minute was a pause, not a breath. */
+  /** The breaths a person really made. Anything slower than five a minute was a pause, not a breath, and so was an answer. */
   own() {
-    return this.cycles.filter((x) => x.byHand && x.total > 1 && x.total < 12.5);
+    return this.cycles.filter((x) => x.byHand && !x.answered && x.total > 1 && x.total < 12.5);
   }
 }
 

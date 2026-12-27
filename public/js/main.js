@@ -7,7 +7,7 @@ import { Director, START_FEAR } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
 import { castPicker, choose, drawBelly, drawThree, drawWorked, fetchCrew, flightTime, somebodyNew, tonguePicker, waiting } from './ticket.js';
-import { ask, clearCabin, flyOn, lower, onCard, pickPhoto, recall, showPhoto, speakUp, stopEverything, tell } from './talk.js';
+import { ask, clearCabin, flyOn, lower, moreWays, notice, onCard, pickPhoto, recall, showPhoto, speakUp, stopEverything, tell } from './talk.js';
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
@@ -36,8 +36,9 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   cabin.start();
   cabin.chime();
   Object.assign(state, { calls: [], said: null, talk: [], answered: null, recalled: null, reply: null, sum: null, care: false });
-  Object.assign(view, { way: 0, sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, night: 0, lightUntil: 0, asleep: false });
-  trail.length = tide = 0;
+  Object.assign(view, { way: 0, sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, lids: 0, yawn: 0, night: 0, lightUntil: 0, asleep: false });
+  trail.length = tide = yawns = 0;
+  yawnAt = -99;
   shore = null;
   ask(false);
   show('flight');
@@ -54,7 +55,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   ]);
   await Promise.race([list, pause(2500)]);
   // out of breath? Then they talk about that first, and only the calm one of the third flight still has something to show you
-  const hello = !state.winded ? ['open', 'pride', 'copy'] : f.n === FLIGHTS ? ['open', 'ran', 'pride', 'copy'] : ['open', 'ran', 'slow'];
+  const hello = state.begun ? ['pride'] : !state.winded ? ['open', 'pride', 'copy'] : f.n === FLIGHTS ? ['open', 'ran', 'pride', 'copy'] : ['open', 'ran', 'slow'];
   const loudness = (k) => (k.startsWith(`${staff}/`) ? crew : m).clips[k.slice(k.indexOf('/') + 1)]?.up;
   const ready = async (k) => {
     if (cabin.clips.has(k)) return;
@@ -67,14 +68,15 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
 
   const d = (state.director = new Director({
     lines: feel ? { ...f.lines, ...crewLines(state.tongue) } : f.lines,
-    plan: f.plan,
+    plan: state.begun ? f.plan.slice(2) : f.plan, // the first two lines are about the breaths that you have just taken together
+    jolt: f.jolt,
     seconds: (clip) => (clip.startsWith(`${staff}/`) ? crew.clips[clip.slice(staff.length + 1)] : m.clips[clip])?.dur ?? 2.4,
     belly: feel?.belly,
     short: state.short,
     winded: state.winded,
     soon: wet(),
     hello,
-    fear: $('s-calm').checked ? Math.min(f.fear, 58) : state.short ? START_FEAR : f.fear,
+    fear: state.begun || $('s-calm').checked ? Math.min(f.fear, 58) : state.short ? START_FEAR : f.fear,
     listen: !feel && $('s-listen').checked,
     long: state.long && !state.short ? 320 : 0, // five minutes of breathing, and a little small talk before it
     talks: navigator.onLine !== false,
@@ -111,23 +113,26 @@ function say(clip, meta) {
   const { text, en, crew } = live || L[line];
   $('slept').hidden = true; // "Are we there?" Nobody is asleep any more
   if (line === 'found') count('belly-found');
+  if (line === 'quiet') notice(state.director); // you say nothing, so they look over to you
   const buffer = live ? live.buffer : state.cabin.clips.get(crew ? clip : `${state.tonight.tape}/${clip}`);
   if (buffer) state.cabin.speak(buffer);
+  else if (live) view.mumble = now() + meta.seconds; // the lips move, and the engine is louder. You read what it was
   if (live && live === state.director.memory) state.recalled = live; // you may answer that later, when they ask you something
+  if (live && live === state.director.saw) { count('noticed'); state.talk.push({ quiet: true, you: { text: '' }, them: live, keep: true }); }
   if (live ? live === state.reply : HEARD_BACK.has(line)) { // only what was really said aloud
     state.answered = live || L[line];
     const last = state.talk.at(-1);
     if (last && !last.them) last.them = state.answered;
     later(lower, (meta.seconds + 1.2) * 1000); // they have seen your photo
   }
-  const drowsy = clip.endsWith('.hush') || L[line]?.feel === 'hush' || (live && live === state.reply?.callback);
+  const drowsy = clip.endsWith('.hush') || L[line]?.feel === 'hush' || Boolean(live?.drowsy);
   view.mute = !!crew; // the crew speaks, not the face you see
   if (crew) { caption(text, en, tag(TONGUES[state.tongue || 'en'].lang), false); $('caption').classList.add('crew'); view.lookTo = [0.1, -0.6]; return; }
-  if (state.director?.open && line !== 'hm') onCard(text, en, tag(state.tonight.lang)); // while they only wait, the question stays where it is
+  if (state.director?.open && line !== 'hm') onCard(text, en, tag(state.tonight.lang), live?.by && writtenBy(live.by)); // while they only wait, the question stays where it is
   // small print: what is being written for you at this moment, and then who wrote it. The last whisper of the night has none.
   // With only three breaths it is the same sentence every time, and the small print counts them
   const { reply, short, spoken } = state.director;
-  const byline = short && L[line]?.moods ? `${NTH[spoken.length - 1]} breath` : live ? (live === reply?.callback || !live.by ? '' : writtenBy(live.by)) : line === 'hm' && reply?.writing && !reply.line && !reply.ready ? words('writing') || 'Four models are writing, just for you' : '';
+  const byline = short && L[line]?.moods ? `${NTH[spoken.length - 1]} breath` : live ? (!live.by ? '' : `${writtenBy(live.by)}${buffer ? '' : `. ${words('unvoiced') || 'This time the voice did not come through.'}`}`) : line === 'hm' && reply?.writing && !reply.line && !reply.ready ? words('writing') || 'Four models are writing, just for you' : '';
   caption(text, en, tag(state.tonight.lang), drowsy, byline);
   // small acting: where they look, and the ease that goes through a face with a good sigh
   const helping = state.n === 3 && line !== 'tale4';
@@ -207,17 +212,19 @@ function hint(kind) {
   const settle = () => { if (water || !state.director?.presses) h.hidden = true; else { h.classList.add('small'); armrest(); } };
   const known = water ? 11000 : 16000; // by then you have done it a few times
   const hold = touch ? '<b>Hold the screen</b>' : 'Hold <kbd>space</kbd>';
-  const how = `${touch ? 'how_touch' : 'how_space'} copies_${they}`;
+  const copies = water ? '' : ` copies_${they}`; // on a phone the ticket has just said it, they will say it themselves, and their words need the room
+  const how = `${touch ? 'how_touch' : 'how_space'}${copies}`;
   // on a phone one thought to a line. On a laptop only the last sentence stays in one piece, or "you." is left alone in a row
   const lines = (s) => (water ? `<span>${s.replace(/<br>/g, '').replace(/([,.।]) /g, '$1</span> <span>')}</span>` : s.replace(/([.।]) ([^.।<>]+[.।])$/, '$1 <span class="whole">$2</span>'));
-  const teach = (keys, english) => put(both(keys, english, lines), { tide: !water, gone: state.director?.pressed && known });
+  const teach = (keys, english) => put(both(keys, english, lines), { tide: !water, gone: state.director?.knows && known });
   const full = water ? 'until the water reaches the line' : 'until the bar is full'; // nobody can count to four and listen to a story
   if (kind === 'how' && state.short) teach(how, `${hold} and breathe in ${full}, then <b>let go</b>. <br>Three slow ones. Listen to what they do to ${they === 'he' ? 'his' : 'her'} voice.`);
-  else if (kind === 'how' && state.winded) teach(`${touch ? 'worked_touch' : 'worked_space'} copies_${they}`, `${hold} to breathe in, <b>let go</b> to breathe out. <br>The ${water ? 'water' : 'bar'} starts fast and slows down with you. ${cap(they)} copies you.`);
-  else if (kind === 'how') teach(how, `${hold} and breathe in ${full}. <br><b>Let go</b> and breathe out until it is empty. ${cap(they)} copies you.`);
+  else if (kind === 'how' && state.winded) teach(`${touch ? 'worked_touch' : 'worked_space'}${copies}`, `${hold} to breathe in, <b>let go</b> to breathe out. <br>The ${water ? 'water' : 'bar'} starts fast and slows down with you.${water ? '' : ` ${cap(they)} copies you.`}`);
+  else if (kind === 'how') teach(how, `${hold} and breathe in ${full}. <br><b>Let go</b> and breathe out until it is empty.${water ? '' : ` ${cap(they)} copies you.`}`);
   if (kind === 'pulse' && !state.feel) { h.classList.remove('small'); h.classList.add('pulse'); h.hidden = false; }
   if (kind === 'awake') put(words('awake') || `Only resting. Go down with ${they === 'he' ? 'his' : 'her'} hand and ${they} may still fall asleep. We land when five minutes are up.`, { tide: !water, gone: 16000 });
-  if (kind === 'pressed') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, known); }
+  if (kind === 'known') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, known); }
+  if (kind === 'keep') teach(touch ? 'keep_touch' : 'how_space', `<b>Keep ${touch ? 'your thumb' : 'the space bar'} down.</b> The ${water ? 'water' : 'bar'} only rises while you hold. <br>When it ${water ? 'reaches the line' : 'is full'}, <b>let go</b>.`);
   if (kind === 'follow') put(both('follow', `A little slower. Breathe with ${they === 'he' ? 'his' : 'her'} hand: up is in, down is out.`), { tide: !water, gone: 15000 });
   if (kind === 'listen') put(state.feel ? 'I lost your breath for a moment. Just listen until I find it again.' : both('listen', 'Just listen, and breathe along with the hands.'), { gone: 6000 });
   if (kind === 'belly') put(both('lying', 'Lie down, or lean back. In a moment the crew will tell you where to put the phone.'), { gone: 12000 });
@@ -258,13 +265,24 @@ function onStage(name) {
 
 let holding = false;
 const flying = () => state.screen === 'flight' && !state.held && state.director;
-function down() {
+let began = 0, taps = 0; // when this breath in began, and how many in a row were over at once
+function down(at = now()) {
   if (!flying() || holding || state.feel) return;
   if (state.director.open && $('said').value.trim()) { $('ask').onsubmit(new Event('submit')); if (!flying()) return; } // whoever has written something and breathes on has said it
   if (!state.director.pressed && !state.short) count('pressed'); // somebody breathes with them and does not only watch
-  holding = true; state.cabin.wake(); state.director.press(now());
+  holding = true; began = at; state.cabin.wake(); state.director.press(at);
 }
-function up() { if (!holding) return; holding = false; if (flying()) state.director.release(now()); }
+function up() {
+  if (!holding) return;
+  holding = false;
+  if (!flying()) return;
+  const d = state.director, t = now();
+  d.release(t);
+  const quick = d.winded ? 0.4 : 0.7; // out of breath, even a real one is short
+  if (!d.knows && t - began > quick * 2) { d.knows = true; hint('known'); } // now they have done what stands there. Before that it does not go away
+  taps = t - began < quick ? taps + 1 : 0;
+  if (taps === 2 && !d.knows && !d.open) hint('keep'); // they tap, or they swipe, and nothing happens
+}
 
 const TYPING = 'input, textarea, button, summary, a, label';
 /** Whoever breathes on gets the picture back: the question becomes small again, unless something is written there. */
@@ -303,25 +321,36 @@ addEventListener('pointerdown', (e) => {
   if (blind) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 addEventListener('click', (e) => { if (blind) { blind = false; e.preventDefault(); e.stopPropagation(); } }, true);
-let resting; // a finger lying on the question
+let resting = 0, restedAt = 0; // a finger lying on the question
 let breathed = false;
+let slow = null, made = -999; // the button under that finger, and when this page has pressed one for it
 let finger = null, second = 0; // the one that breathes, and when another one came down
 addEventListener('pointerdown', (e) => {
   clearTimeout(resting); // two fingers on the question left one of two clocks running, and that was a breath nobody held
+  resting = 0;
   if (holding) { second = e.timeStamp; return; } // one more finger, or the ball of the thumb, starts nothing
   finger = e.pointerId;
   breathed = false;
   if (!flying() || e.target.closest('input, header, dialog, a, #b-hold')) return;
   if (!e.target.closest('form')) { e.preventDefault(); fold(); down(); return; }
-  // on a phone the question lies on top of the thumb pad: a tap answers it, a longer press is a breath. Slow fingers get more time on a button
-  if (e.pointerType === 'touch') resting = setTimeout(() => { breathed = true; down(); }, e.target.closest('button') ? 500 : 300); // half a second is also where a phone stops calling it a tap
+  // on a phone the question lies on top of the thumb pad: a tap answers it, a longer press is a breath, and that one began when the finger came down. Slow fingers get more time on a button
+  if (e.pointerType !== 'touch') return;
+  slow = e.target.closest('button');
+  restedAt = now();
+  resting = setTimeout(() => { resting = 0; breathed = true; down(restedAt); }, slow ? 1000 : 300);
 });
 for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, (e) => {
   if (holding && k !== 'blur' && e.pointerId !== finger && e.timeStamp - second < 600) return; // it only touched, and the thumb is still down
-  clearTimeout(resting); up(); if (breathed && flying()) fold(); // only now, because nothing may vanish under a finger
+  if (k === 'pointerup' && resting && slow && now() - restedAt > 0.4 && slow.contains(document.elementFromPoint(e.clientX, e.clientY))) tapFor(slow);
+  clearTimeout(resting); resting = 0; up(); if (breathed && flying()) fold(); // only now, because nothing may vanish under a finger
 });
+/** After half a second a phone no longer calls it a tap, and tells nobody. Many fingers are slower than that. */
+function tapFor(b) {
+  const waits = setTimeout(() => { made = performance.now(); b.click(); }, 80);
+  b.addEventListener('click', () => clearTimeout(waits), { once: true });
+}
 addEventListener('blur', () => { clearTimeout(leaning); leaning = 0; }); // another window took the space bar away
-$('ask').addEventListener('click', (e) => { if (breathed) { breathed = false; e.preventDefault(); e.stopPropagation(); } }, true);
+$('ask').addEventListener('click', (e) => { if (breathed || (e.isTrusted && performance.now() - made < 400)) { breathed = false; e.preventDefault(); e.stopPropagation(); } }, true);
 addEventListener('contextmenu', (e) => { if (flying()) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { up(); if (flying()) state.cabin.ctx.suspend(); return; } // the story waits for you, so the cabin does too
@@ -347,7 +376,14 @@ $('b-words').onclick = (e) => { state.words = !state.words; document.body.classL
 document.addEventListener('screen', () => { if (state.screen === 'flight' && !history.state?.air) history.pushState({ air: true }, ''); });
 addEventListener('popstate', () => { if (state.held) $('help').close(); else if (state.screen !== 'ticket') toGate(state.n, soFar()); });
 
-const toGate = (n = state.n, line = null) => { clearCabin(); show('ticket'); choose(state.who, n); if (line) { put($('t-goal'), 'so_far', ...line); $('t-goal').classList.add('told'); } };
+const toGate = (n = state.n, line = null) => {
+  const early = state.screen === 'flight' && !line; // whoever gets up after a moment may like somebody else better, so on a phone the four faces come first
+  clearCabin();
+  show('ticket');
+  choose(state.who, n);
+  document.body.classList.toggle('others', early);
+  if (line) { put($('t-goal'), 'so_far', ...line); $('t-goal').classList.add('told'); }
+};
 /** Whoever leaves in the middle reads on the ticket what their breaths have done so far. */
 function soFar() {
   const d = state.director, breaths = d?.breath.cycles.length;
@@ -358,13 +394,14 @@ function soFar() {
 }
 $('b-leave').onclick = () => toGate(state.n, soFar());
 $('b-other').onclick = () => { clearCabin(); show('ticket'); choose(somebodyNew(state.who) || CAST_IDS[(CAST_IDS.indexOf(state.who) + 1) % CAST_IDS.length]); };
-const takeSeat = ({ short = false, winded = false } = {}) => { stayAwake(true); state.long = !short && $('s-long').checked; Object.assign(state, { short, winded, lying: false }); board(); };
+const takeSeat = ({ short = false, winded = false } = {}) => { stayAwake(true); state.long = !short && $('s-long').checked; Object.assign(state, { short, winded, begun: false, lying: false }); board(); };
 $('b-board').onclick = () => takeSeat();
 $('b-three').onclick = () => takeSeat({ short: true });
 $('b-worked').onclick = () => takeSeat({ winded: true });
 const nextFlight = async (long) => {
   stayAwake(true); // here and not later, because some phones only allow it during a tap
   state.long = long;
+  state.begun = state.short && state.next.n === 1 && state.next.who === state.who; // after three breaths with somebody the story simply goes on
   state.short = state.winded = false; // by now you have your breath back
   const cabin = new Cabin();
   const awake = cabin.wake(); // at once, while the tap still counts for the browser
@@ -378,7 +415,7 @@ $('b-belly').onclick = async (e) => {
   b.disabled = true;
   stayAwake(true);
   state.long = $('s-long').checked;
-  state.short = state.winded = false;
+  state.short = state.winded = state.begun = false;
   const cabin = new Cabin();
   const awake = cabin.wake();
   const feel = await feelBelly(felt);
@@ -400,7 +437,7 @@ $('ask').onsubmit = (e) => { e.preventDefault(); const w = $('said').value.trim(
 for (const k of ['input', 'pointermove', 'focusin']) $('ask').addEventListener(k, (e) => { if (e.pointerType !== 'touch') state.director?.touch(now()); }); // the question waits while you are busy with it. A thumb that breathes on the card is not, and no thumb lies quite still
 let wrote = -99; // when the last letter came
 $('said').addEventListener('input', () => { wrote = now(); });
-$('b-ways').onclick = () => { $('ask').classList.remove('brief'); state.director?.touch(now()); };
+$('b-ways').onclick = moreWays;
 $('b-notes').onclick = () => $('notes').showModal();
 for (const b of ['b-log', 'b-log2']) $(b).onclick = () => openLogbook($('logbook'));
 $('logbook').addEventListener('wiped', () => toGate(1));
@@ -422,7 +459,7 @@ let tide = 0; // 0 to 1: how far along a slow breath you are, at the pace that i
 let tapped = false;
 /** It is full when it is time to let go, and empty when it is time for the next one. A phone also taps your thumb, for closed eyes. */
 function moveTide(b, dt, byHand) {
-  const rising = b.phase === 'in';
+  const rising = b.phase === 'in' || (resting && now() - restedAt > 0.3); // also while nobody knows yet whether this is a breath or a slow tap
   tide = clamp(tide + (rising ? dt / b.guide.in : -dt / b.guide.out));
   if (!rising) tapped = false;
   else if (tide === 1 && !tapped) { tapped = true; if (byHand && !still) navigator.vibrate?.(18); }
@@ -493,6 +530,7 @@ let openEyes = 0;
 let phase = 'rest';
 let phaseAt = 0;
 let sighed = 0; // the breath out that has already softened their face
+let yawns = 0, yawnAt = -99; // how often tonight, and when the last one began
 let busy = 0.02; // seconds between frames, on average
 const params = new URLSearchParams(location.search);
 const LIGHT = params.has('light'); // for filming: the light stays on
@@ -540,6 +578,13 @@ function frame() {
     const heavy = d.stage === 'breathing' ? 0.42 * clamp(1 - view.fear / 0.3 - view.jolt) * clamp((view.way - 0.4) * 2) : 0; // first they stop being afraid, and then they get tired
     const lids = asleep ? 1 : d.stage === 'resting' ? 0.75 : t < view.droopUntil ? Math.max(view.droop, heavy) : heavy;
     view.sleep = ease(view.sleep, lids, lids > view.sleep ? 0.9 : 2 + view.jolt * 4);
+    // tired: every breath out shuts their eyes a little longer, and what they say opens them once more
+    const tired = d.stage === 'breathing' ? clamp(1.25 - view.fear / 0.42 - view.jolt) * clamp((view.way - 0.28) * 2.4) : 0;
+    const late = clamp((view.way - 0.55) * 3); // the last third of the flight
+    const shut = tired * (state.cabin.talking || d.talking(t) ? mix(0.2, 0.45, late) : b.phase === 'in' ? mix(0.4, 0.8, late) : 1);
+    view.lids = ease(view.lids, shut, shut > view.lids ? 1.7 : 2.6);
+    if (b.phase === 'in' && t - yawnAt > 24 && yawns < 2 && tired > 0.3 && !d.talking(t) && !d.open) { yawns++; yawnAt = b.since; } // everybody yawns on a breath in, and so will you
+    view.yawn = d.stage === 'breathing' ? Math.sin(clamp((t - yawnAt - 0.3) / 2.3) * Math.PI) ** 0.7 : 0;
     view.dawn = ease(view.dawn, d.stage === 'landed' ? 1 : 0, 0.8);
     view.way = ease(view.way, d.way(t), asleep ? 0.6 : 1.4);
     state.cabin.settle(view.fear);
@@ -560,7 +605,8 @@ function frame() {
   }
 
   if (state.screen === 'ticket') view.fear = ease(view.fear, state.nerves ?? 0.9, 3);
-  view.talk = ease(view.talk, view.mute || state.held ? 0 : state.cabin?.mouth() || 0, 22);
+  const lips = t < view.mumble ? 0.3 + 0.3 * Math.sin(t * 17) * Math.sin(t * 5.3) : state.cabin?.mouth() || 0;
+  view.talk = ease(view.talk, view.mute || state.held ? 0 : lips, 22);
   view.shake = ease(view.shake, still ? 0 : clamp(view.fear * 0.55 - 0.12) + (state.screen === 'ticket' ? 0.05 : 0), 1.3);
   view.flash *= Math.exp(-dt * 3.4);
   view.ease *= Math.exp(-dt * 0.55);

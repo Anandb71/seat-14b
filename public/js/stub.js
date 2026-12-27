@@ -1,7 +1,7 @@
 // The two things you keep: a chart of the flight, and a stub you can save as a picture.
 import { Pen } from './ink.js';
 import { drawScene } from './scene.js';
-import { km } from './log.js';
+import { km, pairs } from './log.js';
 import { sheet } from './paper.js';
 
 // the hands of the other scripts, see style.css. A browser only fetches the ones whose letters are in the picture
@@ -9,6 +9,7 @@ const SCRIPTS = ['Kavivanar', 'Chilanka', 'Farsan', '"Baloo Paaji"', '"Baloo Bha
 const HAND = `Kalam, ${SCRIPTS.join(', ')}`;
 
 const BLUE = '#2f5673';
+const PALE = '#7f9bab'; // the same, a while ago
 const RED = '#b63a26';
 
 /** Your pace and their fear, on the same clock. */
@@ -55,8 +56,12 @@ function drawChart(c, w, h, sum, name, note, theirs) {
   c.font = theirs ? `14px ${HAND}` : '700 12px "B612 Mono", monospace';
   c.textBaseline = 'alphabetic';
   c.fillStyle = RED;
-  c.fillText(theirs?.fear || `${name}'s fear (story)`, L, 14);
+  const fears = theirs?.fear || `${name}'s fear (story)`;
+  c.fillText(fears, L, 14);
+  const mine = theirs?.you || (sum.curve?.length > 40 ? 'your breath' : note);
+  const under = c.measureText(fears).width + c.measureText(mine).width + 14 > R - L ? 31 : 14; // on a narrow phone there is no room for both in one row
 
+  let before = '';
   const good = sum.cycles.filter((x) => x.total > 1.2 && x.total < 20);
   if (sum.curve?.length > 40) { // with the phone on your belly this is not a count but your breath itself
     const deep = sum.curve.map(([, h]) => Math.abs(h)).sort((a, b) => a - b)[Math.floor(sum.curve.length * 0.92)] || 1;
@@ -65,16 +70,19 @@ function drawChart(c, w, h, sum, name, note, theirs) {
     pen.line(wave, 2.3, { color: BLUE, taper: 0.1, raw: true, amp: 0.3 });
     c.fillStyle = BLUE;
     c.textAlign = 'right';
-    c.fillText(theirs?.you || 'your breath', R, 14);
+    c.fillText(mine, R, under);
     c.textAlign = 'left';
   } else if (good.length >= 3) {
     const line = good.map((x) => [X(x.at - x.total / 2), P(60 / x.total)]);
+    const then = pairs(sum.was?.beats).filter(([t, pace]) => pace < 50 && t - 30 / pace < end).map(([t, pace]) => [X(t - 30 / pace), P(pace)]); // how it went last time, behind tonight
+    if (then.length > 2) dashes(pen, then, PALE);
     pen.line(line, 2.6, { color: BLUE, taper: 0.1 });
     for (const [x, y] of line) pen.dot(x, y, 4.6, BLUE);
     c.fillStyle = BLUE;
     c.textAlign = 'right';
-    c.fillText(theirs?.you || note, R, 14);
+    c.fillText(mine, R, under);
     c.textAlign = 'left';
+    if (then.length > 2) before = theirs?.last || 'last time';
   }
   c.fillStyle = '#6d6150';
   c.font = `${theirs ? 12.5 : 11}px "B612 Mono", ${HAND}, monospace`;
@@ -82,6 +90,33 @@ function drawChart(c, w, h, sum, name, note, theirs) {
   c.textAlign = 'right';
   c.fillText(`${sum.seconds} s`, R, h - 7);
   c.textAlign = 'left';
+  if (!before) return;
+  const wide = c.measureText(before).width; // in the middle, where there is room on every phone
+  c.fillStyle = '#54707f'; // a little darker than its line, because it has to be read
+  c.fillText(before, (L + R - wide) / 2 + 15, h - 7);
+  dashes(pen, [[(L + R - wide) / 2 - 15, h - 11], [(L + R - wide) / 2 + 9, h - 11]], PALE);
+}
+
+/** A line of short strokes along some points. */
+function dashes(pen, points, color, dash = 6, gap = 5) {
+  let left = dash, on = true, stroke = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    let [x0, y0] = points[i - 1];
+    const [x1, y1] = points[i];
+    let far = Math.hypot(x1 - x0, y1 - y0);
+    while (far > left) {
+      const k = left / far;
+      [x0, y0] = [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k];
+      if (on) pen.line([...stroke, [x0, y0]], 2.2, { color, raw: true, amp: 0.2, taper: 0.1 });
+      stroke = [[x0, y0]];
+      far -= left;
+      on = !on;
+      left = on ? dash : gap;
+    }
+    left -= far;
+    stroke.push([x1, y1]);
+  }
+  if (on && stroke.length > 1) pen.line(stroke, 2.2, { color, raw: true, amp: 0.2, taper: 0.1 });
 }
 
 const wrap = (c, text, x, y, max, lh, most = 3) => {
@@ -135,7 +170,7 @@ export function facts(sum) {
 }
 
 /** The stub as a picture, 1080 by 1350, drawn from scratch. */
-export async function stubImage({ id, who, sum, title, quote, answer, english, print, caption }) {
+export async function stubImage({ id, who, sum, title, quote, quiet, answer, english, print, caption }) {
   const sample = `${title} ${quote || ''} ${answer || ''}`;
   await Promise.all(['700 66px "B612 Mono"', '22px "B612 Mono"', '700 40px Kalam', '32px Kalam', ...SCRIPTS.map((x) => `32px ${x}`)].map((f) => document.fonts.load(f, sample)));
   const cv = document.createElement('canvas');
@@ -186,9 +221,9 @@ export async function stubImage({ id, who, sum, title, quote, answer, english, p
   drawChart(c, (W - 84) / 1.62, 132, sum, who.name.split(' ')[0], 'your pace, from your presses');
   c.restore();
   y += 226;
-  if (quote || print) {
+  if (quote || print || quiet) {
     c.fillStyle = '#17130f';
-    fit(c, print ? 'You held up a photo.' : `You: ${quote}`, 44, y, W - 88, 32);
+    fit(c, print ? 'You held up a photo.' : quiet ? 'You said nothing.' : `You: ${quote}`, 44, y, W - 88, 32);
     if (answer) fit(c, `${who.name.split(' ')[0]}: ${answer}`, 44, y + 40, W - 88, 32);
     c.fillStyle = '#6d6150';
     if (answer && english && english !== answer && y < H - 120) fit(c, english, 44, y + 69, W - 88, 22); // so that whoever gets the picture gets the joke

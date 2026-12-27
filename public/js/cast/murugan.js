@@ -14,6 +14,7 @@ export default {
   persona:
     'Murugan, 61, from Madurai. Drove a government bus for thirty four years. First flight ever, going to Delhi to meet his granddaughter Meenu, who is three and thinks he lives inside the phone. Proud, warm, dry humour. Compares everything to his bus. Speaks everyday spoken Tamil, not written Tamil.',
   voice: { speaker: 'aravind_ta_ads', pitch: -0.15 },
+  names: ['Murugan', 'Meenu', 'Madurai', 'appaada'], // of their story, for the ear of Saaras
 
   // said on any flight
   always: {
@@ -60,7 +61,8 @@ export default {
       to: ['DEL','Delhi'],
       fear: 90,
       note: 'Murugan drove a bus for thirty four years. Tonight he has no steering wheel and no brake. Breathe slowly and he will copy you.',
-      plan: ['like', 'relief', 'job', 'ask', 'answer', 'story1', 'ask2', 'answer2', 'story2', 'bump', 'story3', 'last'],
+      plan: ['like', 'job', 'ask', 'answer', 'relief', 'story1', 'ask2', 'answer2', 'story2', 'bump', 'story3', 'last'],
+      jolt: 'ask', // the plane shakes just before this line, because that is what it is about
       lines: {
         open: { feel: 'fear', text: 'ஐயோ... அது என்ன சத்தம்?', en: 'Aiyo... what was that sound?' },
         pride: { feel: 'shaky', text: 'எனக்கு பயமில்ல. கைப்பிடிய செக் பண்றேன்.', en: 'I am not scared. I am checking the armrest.' },

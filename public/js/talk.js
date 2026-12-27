@@ -7,13 +7,13 @@ import { Mic, toBase64 } from './mic.js';
 import { develop } from './print.js';
 import { even, lift } from './sound.js';
 import { drawPhoto, pastWith } from './ticket.js';
-import { put, tag, word, words as theirs, whole } from './tongue.js';
+import { pageLang, put, tag, word, words as theirs, whole } from './tongue.js';
 import { $, cap, now, pause, post, show, state, view } from './state.js';
 
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
 
-const question = () => state.tonight.lines[state.director.question];
-const ROUND = { ask: 1, ask2: 2, did: 3 }; // how the server calls them
+const question = () => (state.director.question === 'memory' ? state.director.memory : state.tonight.lines[state.director.question]);
+const ROUND = { ask: 1, ask2: 2, did: 3, memory: 4 }; // how the server calls them
 
 export function ask(open) {
   $('ask').hidden = !open;
@@ -27,7 +27,7 @@ export function ask(open) {
   const q = question();
   onCard(q.text, q.en, tag(who.lang));
   $('live').textContent = `${who.name} asks: ${q.en || q.text} You can answer, or just keep breathing.`;
-  $('slips').replaceChildren(...{ ask: who.replies, ask2: who.replies2, did: who.repliesDid }[asked].map((r) => {
+  $('slips').replaceChildren(...({ ask: who.replies, ask2: who.replies2, did: who.repliesDid }[asked] || []).map((r) => { // how your race went only you can say
     const b = document.createElement('button');
     b.type = 'button';
     b.lang = tag(who.lang);
@@ -40,23 +40,34 @@ export function ask(open) {
       state.said = { ...r, round: 1 };
       state.talk.push({ you: r, keep: true, round: 1 });
       count('answered');
-      bubble(r.text, tag(who.lang));
+      bubble(mine(r).text, mine(r).lang);
       state.director.answer({ line: r.id }, now());
     };
     return b;
   }));
   const reach = navigator.onLine !== false; // in airplane mode nobody can write a new answer, but the borrowed lines are recorded
   $('ask').classList.toggle('brief', reach); // first only what they ask, and two ways to answer
+  $('ask').classList.toggle('slim', reach && state.director.round === 2 && !state.director.first); // whoever has said nothing so far gets a smaller one, so that the story stays in sight
+  $('ask').classList.remove('sorry');
   for (const k of ['left', 'top']) $('ask').style.setProperty(`--${k}`, $('caption').style[k]); // where the bubble was
   put($('ask-how'), reach ? 'ask_how' : 'offline', reach ? 'Say what comes to mind, or just breathe' : 'No network up here. Pick a line, or just breathe');
   put($('ask-or'), 'borrow', 'Or pick one of these');
-  $('ask-or').hidden = document.querySelector('#ask .own').hidden = !reach;
+  document.querySelector('#ask .own').hidden = !reach;
+  $('ask-or').hidden = !reach || !$('slips').firstChild;
   $('said').value = '';
   labels();
-  $('b-mic').hidden = !reach || !Mic.ok();
+  $('b-mic').hidden = !reach || state.deaf || !Mic.ok();
   $('b-photo').hidden = !reach;
+  // the first question has recorded answers, and one of them stands where your thumb is anyway. The photo comes with the next one
+  const ready = recorded && reach && who.replies[1];
+  $('b-quick').hidden = !ready;
+  $('ask').classList.toggle('ready', Boolean(ready));
+  if (ready) { say($('b-quick'), `\u201c${mine(ready).text}\u201d`, mine(ready).lang); $('b-quick').onclick = () => $('slips').children[1].click(); }
   if (state.feel && reach) handsFree(state.director);
 }
+
+/** What you say yourself, in the language you are reading. */
+const mine = (r) => (state.tongue || !r.en ? { text: r.text, lang: tag(state.tonight.lang) } : { text: r.en, lang: 'en' });
 
 const say = (el, words, lang = 'en') => { el.textContent = words; el.lang = lang; };
 
@@ -66,7 +77,7 @@ function labels() {
   const lang = tongue ? tag(TONGUES[tongue].lang) : 'en';
   $('said').placeholder = theirs('type') || 'or type it';
   say(document.querySelector('#ask .own button'), theirs('say') || 'Say it', lang);
-  put($('b-ways'), 'ways', 'or type, or pick an answer');
+  if ($('slips').firstChild) put($('b-ways'), 'ways', state.director?.question === 'ask' ? 'or answer something else' : 'or type, or pick an answer'); else put($('b-ways'), 'type', 'or type it');
   const [speak, more] = [document.createElement('b'), document.createElement('span')];
   say(speak, theirs('speak') || 'Speak', lang);
   word(more, 'any', 'English or any Indian language');
@@ -84,12 +95,14 @@ async function handsFree(d) {
   } catch {} // some browsers do not answer that question, and then you simply go on breathing
 }
 
-/** What they say while the question is still open is written on the same card, and the question moves into the small print. */
-export function onCard(text, en, lang) {
+/** What they say while the question is still open is written on the same card, and the question moves into the small print. by: who wrote that line just now. */
+export function onCard(text, en, lang, by = '') {
   const q = question();
   $('ask-q').lang = lang;
   $('ask-q').replaceChildren(text, ...(en ? [small(en)] : []));
-  if (text !== q.text) say($('ask-how'), state.tongue ? q.text : `${cap(state.tonight.they)} asked: ${q.en || q.text}`, state.tongue ? lang : 'en');
+  $('ask-how').classList.toggle('asked', text !== q.text);
+  if (by) say($('ask-how'), by, pageLang());
+  else if (text !== q.text) say($('ask-how'), state.tongue ? q.text : `${cap(state.tonight.they)} asked: ${q.en || q.text}`, state.tongue ? lang : 'en');
 }
 
 /** Your own words, for a moment, next to your own hand. */
@@ -111,8 +124,11 @@ async function perform(line, as) {
   const mood = as === 'later' ? 'hush' : 'warm';
   for (let c = 0; c < buffer.numberOfChannels; c++) even(buffer.getChannelData(c), buffer.sampleRate, LEVEL[mood]);
   buffer.up = lift(buffer.getChannelData(0), buffer.sampleRate, EAR[mood]);
-  return { text: line.text, en: line.en, sig: line.sig, buffer, seconds: buffer.duration };
+  return { text: line.text, en: line.en, sig: line.sig, buffer, seconds: buffer.duration, ...(as === 'later' && { drowsy: true }) };
 }
+
+/** Seconds that a line stays when nobody says it aloud. */
+const toRead = (text) => Math.min(5, 1.6 + text.length * 0.055);
 
 const bare = (t) => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 const plainly = (e) => (e instanceof TypeError ? 'The network did not answer' : String(e.message || e));
@@ -151,14 +167,14 @@ export async function tell(words, lang, en, seen, heavy = false) {
   const reply = (state.reply = { fallback: 'what', ready: false, writing: !heavy && (!doubtful || state.winded) });
   const { calls } = state; // of this flight, also when an answer comes after the next one has left
   const round = ROUND[d.question];
-  const talk = { you: { text: words, en, ...seen }, keep: false, round }; // on the stub only once somebody has read it with care
+  const talk = { you: { text: words, en, ...seen }, keep: false, round, ...(round === 4 && { asked: d.memory.en || d.memory.text }) }; // on the stub only once somebody has read it with care
   state.talk.push(talk);
-  if (state.talk.length === 1) count('answered');
+  if (state.talk.filter((x) => !x.quiet).length === 1) count('answered');
   if (!seen) bubble(words, lang);
   d.answer(reply, now());
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(round === 2 && (!state.winded || state.said?.round === 3) && { first: state.said?.text }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(((round === 2 && !state.winded) || state.said?.round > 2) && { first: state.said?.text }), ...(d.wondered && round < 4 && { wondered: true }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }) });
     const j = await r.json();
     if (r.ok) clearTimeout(unheard);
     if (j.mood === 'distress') return stopEverything(); // even if they have just left the seat
@@ -168,10 +184,11 @@ export async function tell(words, lang, en, seen, heavy = false) {
     if (!j.ours) calls.push({ what: 'Sarvam Prism listened for how you are and how it lands on them', ms: j.ms?.prism ? j.ms.prism - (j.ms.english || 0) : performance.now() - t0, note: j });
     if (j.ms?.read) calls.push({ what: 'Sarvam 105B read them too, only to see whether you are all right', ms: j.ms.read });
     if (j.ms?.written) calls.push({ what: `Sarvam 105B, GLM, DeepSeek and Gemma wrote ${j.tries > 1 ? `${j.tries} answers` : 'an answer'} at the same time`, ms: j.ms.written });
-    if (j.ms?.checked) calls.push({ what: `Prism read them before anybody heard one, and together with Clef it picked ${j.by ? `the one by ${j.by}` : 'none of them'}`, ms: j.ms.checked, note: { picked: j.answer?.text, en: j.answer?.en } });
+    if (j.honest) calls.push({ what: 'Prism noticed that you asked whether this is real. Nobody makes that answer up, so it was the one that we wrote', ms: j.ms.checked });
+    else if (j.ms?.checked) calls.push(picked(j));
     if (j.gentle) state.care = true; // it sounded heavy, but nobody was sure. The story goes on without jokes about it, and the card has a number to call
     // only plain, calm words are kept for the boarding pass and for the next flight
-    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { state.said = { text: words, en, round, ...seen }; talk.keep = true; }
+    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else state.said = { text: words, en, round, ...seen }; talk.keep = true; } // "are you real?" is nothing that they have to remember
     if (j.mood !== 'ok') {
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());
@@ -183,14 +200,20 @@ export async function tell(words, lang, en, seen, heavy = false) {
     d.soothed(j.feel?.soothing ?? 0, now());
     if (j.resting) calls.push({ what: 'So many people have flown today that the live voice is resting, so this answer was a recorded one', ms: 0 });
     if (!j.answer) { reply.line = reply.fallback; return; } // the small print stays until they speak. If it went at once, it would look like something had broken
-    progress(theirs('picked', { a: whole(j.by) }) || `Prism and Clef picked the one by ${whole(j.by)}. Now for ${state.tonight.they === 'he' ? 'his' : 'her'} voice`);
+    progress(!j.by ? '' : theirs('picked', { a: whole(j.by) }) || `Prism and Clef picked the one by ${whole(j.by)}. Now for ${state.tonight.they === 'he' ? 'his' : 'her'} voice`);
     const t1 = performance.now();
     if (j.later) perform(j.later, 'later').then((l) => {
       reply.callback = l;
       calls.push({ what: 'Sarvam text to speech whispered the line for falling asleep', ms: performance.now() - t1 });
     }).catch(() => {});
-    Object.assign(reply, await perform(j.answer, 'answer'), { by: j.by, ready: true });
-    calls.push({ what: 'Sarvam text to speech performed that line', ms: performance.now() - t1 });
+    reply.words = { text: j.answer.text, en: j.answer.en, by: j.by, seconds: toRead(j.answer.text) }; // a good answer is not lost because of a voice
+    try {
+      Object.assign(reply, await perform(j.answer, 'answer'), { by: j.by, ready: true });
+      calls.push({ what: 'Sarvam text to speech performed that line', ms: performance.now() - t1 });
+    } catch (e) {
+      Object.assign(reply, reply.words, { ready: true });
+      calls.push({ what: 'The voice did not come this time, so you could only read that line', ms: performance.now() - t1, note: plainly(e) });
+    }
   } catch (e) {
     if (doubtful) { clearTimeout(unheard); return stopEverything(); }
     if (d !== state.director) return;
@@ -200,11 +223,47 @@ export async function tell(words, lang, en, seen, heavy = false) {
   }
 }
 
+/** Who picked the line, for the flight recorder. In English nobody has to look for words that do not exist. */
+const picked = (j) => ({ what: `Prism read them before anybody heard one${/^en/.test(state.tonight.lang) || !(j.tries > 1) ? '' : ', DeepSeek and Sarvam 105B looked for wrong words'}, and together with Clef it picked ${j.by ? `the one by ${j.by}` : 'none of them'}`, ms: j.ms.checked, note: { picked: j.answer?.text, en: j.answer?.en } });
+
+/**
+ * You said nothing, and that is fine. But they have watched how you breathe. How many seconds a breath of yours took at first
+ * and takes now, the day and the hour go to the same writers and the same readers as an answer. None of your words, because there are none.
+ */
+export async function notice(d) {
+  const mine = d.breath.cycles.filter((c) => c.byHand && !c.answered && c.total < 15);
+  const [first, last] = [mine[0], mine.at(-1)];
+  if (mine.length < 2 || state.feel || !d.talks || !d.withYou() || last.kind === 'rushed' || (!d.winded && last.total < 4.5)) return; // what the phone feels on your belly never leaves the page
+  const at = new Date();
+  const { calls } = state;
+  const t0 = performance.now();
+  try {
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, breaths: [...[Math.min(first.total, last.total), last.total].map(Math.round), at.getHours(), at.getDay()], ...(d.worked && { worked: true }) });
+    const j = await r.json();
+    if (d !== state.director || !j.answer || d.reply) return; // you have said something after all
+    calls.push({ what: `You said nothing, so Sarvam 105B, GLM, DeepSeek and Gemma wrote ${j.tries > 1 ? `${j.tries} lines` : 'a line'} about how you breathe`, ms: j.ms.written }, picked(j));
+    const t1 = performance.now();
+    const line = { ...(await perform(j.answer, 'answer')), by: j.by };
+    calls.push({ what: 'Sarvam text to speech performed that line', ms: performance.now() - t1 });
+    d.noticed = line; // for their next breath out
+    if (j.later) line.callback = await perform(j.later, 'later');
+  } catch (e) { // then the story simply goes on
+    if (d === state.director) calls.push({ what: 'No live line about your breathing this time', ms: performance.now() - t0, note: plainly(e) });
+  }
+}
+
 /** The question waits while you look for a photo or talk. Whoever breathes on in front of a prompt or a picker is not busy with it any more. */
 function keepOpen(d, talking = () => false) {
   const from = d.presses;
   const id = setInterval(() => { if (d === state.director && d.open && (talking() || d.presses < from + 2)) d.touch(now()); else clearInterval(id); }, 500);
   return id;
+}
+
+/** All the ways to answer. They take longer to read than a question, so it waits. */
+export function moreWays() {
+  $('ask').classList.remove('brief', 'slim');
+  const reading = keepOpen(state.director);
+  setTimeout(() => clearInterval(reading), 12_000);
 }
 
 /** While you look for a photo the question waits. */
@@ -255,6 +314,9 @@ export async function showPhoto(file) {
   }
 }
 
+/** Of a photo they remember what you have written under it, and not every button on the treadmill. */
+const inShort = (said, title) => (/^\([^)]*\) /.test(said) && title ? `${said.slice(0, said.indexOf(')') + 2)}${title}` : said).slice(0, 240);
+
 /** On a later flight, ask for one line about what you said last time. If you told them two things, the server picks the one that was still ahead of you. It has about a minute to arrive. */
 export async function recall(d, f) {
   const last = pastWith(f.id).filter((x) => x.said).at(-1);
@@ -264,20 +326,26 @@ export async function recall(d, f) {
   const { calls } = state;
   d.recalling = true;
   try {
-    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said: said.slice(0, 240), ...(last.also && { also: [last.also[0].slice(0, 240), last.also[1]] }), ...(last.winded && { worked: true }), again: [last.n, last.round, ...howLongAgo(last.at)] });
+    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said: inShort(said, last.title), ...(last.also && { also: [inShort(last.also[0], last.title), last.also[1]] }), ...(last.asked && { asked: last.asked }), ...(last.winded && { worked: true }), again: [last.n, last.round, ...howLongAgo(last.at)] });
     const j = await r.json();
     if (d !== state.director) return;
     if (j.mood === 'distress') { forget(said); return stopEverything(); }
     if (!r.ok) throw new Error(j.error);
     if (!j.answer) { calls.push({ what: 'Your last answer was read again, but the line about it was not good enough to say', ms: performance.now() - t0, note: j }); return; }
-    d.memory = { ...(await perform(j.answer, 'answer')), by: j.by };
+    d.memory = { ...(await perform(j.answer, 'answer')), by: j.by, asks: j.asks };
     calls.push({ what: `Remembering your last flight: Prism, ${j.by || 'the writers'} and the voice`, ms: performance.now() - t0, note: j });
   } catch (e) { // the recorded line covers for it
     if (d === state.director) calls.push({ what: 'They could not remember it live this time, so a recorded line was used', ms: performance.now() - t0, note: plainly(e) });
   } finally { d.recalling = false; }
 }
 
-const sorry = (key, english) => { $('live').textContent = word($('ask-how'), key, english); $('ask').classList.remove('brief'); };
+/** Something went wrong, and there are other ways to answer. Where a phone hides the small print, it shows this. */
+function sorry(key, english) {
+  $('live').textContent = word($('ask-how'), key, english);
+  $('ask').classList.remove('brief', 'slim');
+  $('ask').classList.add('sorry');
+  if (key === 'no_mic') $('b-mic').hidden = state.deaf = true; // no button for something that does not work
+}
 
 export async function speakUp() {
   const b = $('b-mic');
@@ -289,7 +357,7 @@ export async function speakUp() {
     word(b, 'wait', 'One moment');
     d.touch(now());
     waiting = keepOpen(d, () => mic.rec); // the question stays open while you talk, but not for a prompt that nobody answers
-    const blob = await mic.listen({ onOpen: () => { b.classList.add('on'); $('live').textContent = word(b, 'listening', 'Listening'); } });
+    const blob = await mic.listen({ pause: state.winded ? 1900 : 1500, onOpen: () => { b.classList.add('on'); $('live').textContent = word(b, 'listening', 'Listening'); } });
     word(b, 'wait', 'One moment');
     if (state.director !== d || !d.open) return;
     if (!blob) { sorry('nothing', 'I heard nothing. Speak again, or type it'); return; }

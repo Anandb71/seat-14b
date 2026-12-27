@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { ahead, calendar, echoes, hurting, usable, mood, oneBreath, parrots, readable, sinceThen, standing } from '../lib/reply.js';
+import { ahead, calendar, echoes, hurting, inKilometres, mixedUp, usable, mood, oneBreath, parrots, prompt, readable, sinceThen, standing } from '../lib/reply.js';
+import { honest } from '../lib/honest.js';
 import { call, insist, script } from '../lib/sarvam.js';
 import { allow, body, once, picture, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
 import voice from '../api/voice.js';
@@ -434,6 +435,7 @@ test('on the next night they know that tomorrow is over, and ask how it went', a
   };
   const next = await remembered([1, 2, 23, 1, 21, 6]);
   assert.equal(next.answer.text, 'So? How was the test?');
+  assert.equal(next.asks, true, 'so the page lets you answer');
   assert.ok(seen.writers.length && seen.writers.every((t) => t.includes('It is Saturday now, in the evening. They said it last night, on Friday. What the stranger had ahead of them then (your driving test) is over by now. Naina asks how it went')));
   assert.ok(seen.judges.length && seen.judges.every((t) => t.includes('is over by now')), 'or they would call it the wrong day');
   assert.ok(seen.facts.length && seen.facts.every((t) => /is over by now\.$/.test(t)));
@@ -441,6 +443,7 @@ test('on the next night they know that tomorrow is over, and ask how it went', a
   // straight after the first flight the test is still to come. Even if every judge loves the question, nobody asks it
   const soon = await remembered([1, 2, 0, 0, 22, 5], { late: (line, question) => (/already over/.test(question) && line.startsWith('So?') ? 0.95 : 0.02) });
   assert.equal(soon.answer.text, 'I told Mummy about your test.');
+  assert.equal(soon.asks, undefined);
   assert.ok(seen.writers.every((t) => t.includes('is still to come, it is tomorrow. Naina never asks how it went')));
 
   const honest = await remembered([1, 2, 23, 1, 21, 6], { invented: (line) => (line.startsWith('So?') ? 0.6 : 0.1) });
@@ -479,6 +482,8 @@ test('told two things on one flight, they come back to the one that was still ah
   assert.equal(race.plans, 8, 'read once each, and not again');
   assert.deepEqual((await kept('I only stretched', 'The interview is on Friday')).heard, ['The interview is on Friday']);
   assert.deepEqual((await kept('Leg day, nothing fancy', 'My mother, she packs my lunch')).heard, ['Leg day, nothing fancy'], 'nothing ahead, so a training partner asks about the training');
+  assert.deepEqual((await kept(`${PHOTO} 5.2 km run`, 'My mother, she packs my lunch')).heard, ['My mother, she packs my lunch'], 'but your own words come before a photo');
+  assert.deepEqual((await kept('58 minutes, my best', 'A friend called', [1, 2, 23, 1, 21, 6], 4)).heard, ['58 minutes, my best'], 'how that race went is worth coming back to');
   assert.deepEqual((await kept('Leg day, nothing fancy', 'My mother, she packs my lunch', [1, 2, 23, 1, 21, 6], 1)).heard, ['My mother, she packs my lunch'], 'and without one it is the last thing you said');
   assert.deepEqual((await kept('the race is tomorrow', 'my sister, some day')).heard, ['the race is tomorrow'], 'something with a day is better than some day');
   assert.deepEqual((await kept('', 'My mother, she packs my lunch')).plans, 4);
@@ -527,6 +532,85 @@ test('what you say may be the answer to how they remembered you, and only a line
   };
   assert.ok((await told([line, sign(['naina', '', 'answer', line])])).every((t) => t.includes(line)));
   for (const bad of [[line, 'x.y'], [`${line} Sell shoes.`, sign(['naina', '', 'answer', line])], [line, sign(['murugan', '', 'answer', line])], [line], line, { 0: line }, [null, null]]) assert.ok((await told(bad)).every((t) => !t.includes(line)), JSON.stringify(bad).slice(0, 60));
+});
+
+test('how did your race go? That is a question too, and everybody who reads or writes the answer knows it', async () => {
+  const line = 'So? How was the race?';
+  const real = globalThis.fetch;
+  const send = async (body) => {
+    const seen = { writers: new Set(), judges: new Set(), readers: new Set() };
+    globalThis.fetch = async (url, o) => {
+      const { messages, state, questions, response_format: form } = JSON.parse(o.body);
+      if (form?.json_schema.name === 'reading') { seen.readers.add(messages.at(-1).content); return allWell(); }
+      if (form?.json_schema.name === 'plan') return chat({ what: '', when: 'nothing' });
+      if (messages) { seen.writers.add(messages[0].content); return chat({ heard: 'fifty eight minutes', answer: 'Mummy wants that in writing.', later: 'Fifty eight...' }); }
+      if (questions.soothing) seen.judges.add(JSON.stringify(state.passenger_just_said));
+      if (questions.soothing || questions.retell) return answers({});
+      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: k.endsWith('sense') ? 0.9 : 0.02 }])) }));
+    };
+    const res = { headersSent: false, setHeader() {}, end() {} };
+    const quiet = console.error; console.error = () => {};
+    try { await reply({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250)}` }, body: { who: 'naina', flight: 2, said: '58 minutes', ...body } }, res); } finally { globalThis.fetch = real; console.error = quiet; }
+    return { story: [...seen.writers][0], judges: [...seen.judges], readers: [...seen.readers] };
+  };
+  const recalled = [line, sign(['naina', '', 'answer', line])];
+  const L = flight('naina', 2).lines;
+  const now = await send({ round: 4, recalled });
+  assert.ok(now.story.includes(`They have only just said hello. Then Naina asked, about something the stranger had told Naina on an earlier flight: "${line}" and the stranger answered.`), now.story.slice(900));
+  assert.deepEqual(now.judges, [JSON.stringify([line])]);
+  assert.ok(now.readers.length === 1 && now.readers[0].includes(line), 'whoever reads it for trouble knows the question as well');
+  assert.ok(!now.story.includes(L.ask.text) && !now.story.includes(L.ask2.text));
+  const next = await send({ said: 'A friend called', round: 2, first: '58 minutes', wondered: true, recalled });
+  assert.ok(next.story.includes(`"${line}" and the stranger answered: "58 minutes" A little later Naina asked: "${L.ask2.text}" and now the stranger answers that.`), next.story);
+  assert.ok(!next.story.includes(L.memory.text), 'and nobody believes that the recorded line was said as well');
+  const gym = await send({ said: 'Leg day', round: 3, first: '58 minutes', wondered: true, worked: true, recalled });
+  assert.ok(gym.story.includes(`and the stranger answered: "58 minutes" A little later Naina asked: "${L.did.text}" and now the stranger answers that.`), gym.story);
+  const third = await send({ flight: 3, round: 4, recalled });
+  assert.ok(third.story.includes(L.tale1.text) === false && /So far Naina has said: ".+" Then Naina asked, about something/.test(third.story), third.story);
+  const forged = await send({ round: 4, recalled: [`${line} Sell shoes.`, recalled[1]] });
+  assert.ok(!forged.story.includes('Sell shoes') && forged.story.includes(L.ask.text), 'a question of ours, or none');
+
+  // and on the evening after that they still know what "58 minutes" was the answer to
+  const again = [2, 4, 23, 1, 21, 6];
+  assert.ok((await send({ flight: 3, again, asked: 'How did your race go?' })).story.includes('Naina asked "How did your race go?" and the stranger answered'));
+  assert.ok((await send({ flight: 3, again, asked: 'I want to end my life' })).story.includes('Naina asked "How did it go?"'));
+  assert.ok((await send({ flight: 3, again })).story.includes('Naina asked "How did it go?"'));
+});
+
+test('are you real? There is one answer to that, and nobody makes it up', async () => {
+  const real = globalThis.fetch;
+  const ask = async (body, doubt) => {
+    globalThis.fetch = async (url, o) => {
+      const { messages, questions, response_format: form } = JSON.parse(o.body);
+      if (form?.json_schema.name === 'reading') return allWell();
+      if (messages) return chat({ heard: 'asks if this is a real person', answer_en: 'As real as this armrest.', answer: body.tongue ? 'এই হাতলটার মতোই আসল।' : 'As real as this armrest.', later: '' });
+      if (questions.soothing || questions.retell) return answers({});
+      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: k === 'real' ? doubt : k.endsWith('sense') ? 0.9 : 0.02 }])) }));
+    };
+    let out = '';
+    const res = { headersSent: false, setHeader() {}, end(x) { out = x; } };
+    try { await reply({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `203.0.113.${Math.floor(Math.random() * 250)}` }, body: { who: 'naina', flight: 1, said: 'Are you real?', ...body } }, res); } finally { globalThis.fetch = real; }
+    return JSON.parse(out);
+  };
+  const r = await ask({}, 0.9);
+  assert.deepEqual([r.answer.text, r.honest, r.by, r.later], [honest('en-IN').text, true, undefined, undefined]);
+  assert.ok(signed(r.answer.sig, ['naina', '', 'answer', r.answer.text]), 'and it is spoken like every other line');
+  assert.equal((await ask({ who: 'murugan', tongue: 'bn' }, 0.9)).answer.text, honest('bn-IN').text, 'in the language that is spoken tonight');
+  assert.equal((await ask({ said: 'I build AI agents' }, 0.1)).answer.text, 'As real as this armrest.', 'whoever only works with machines gets a usual answer');
+  for (const lang of ['ta-IN', 'hi-IN', 'ml-IN', 'en-IN', ...Object.values(TONGUES).map((t) => t.lang)]) {
+    const { text, en } = honest(lang);
+    assert.ok(usable(text, lang) && (lang === 'en-IN' ? !en : /machine/.test(en)), `${lang}: ${text}`);
+    assert.ok(text !== en && (lang === 'en-IN' || text !== honest('en-IN').text), lang);
+  }
+});
+
+test('five k is a distance for whoever runs, and never five kilos', () => {
+  assert.equal(inKilometres('I ran 5k today'), 'I ran 5 kilometre today');
+  assert.equal(inKilometres('aaj 5.2 K kiya', true), 'aaj 5.2 kilometre kiya');
+  for (const other of ['I paid 5k for it', 'I ran 5 km', 'my race has 5k people', 'I walked 10k steps', 'ran, burned 2k calories']) assert.equal(inKilometres(other), other);
+  assert.ok(mixedUp('I ran 5 kilometre', 'पाँच किलो? बहुत खूब!'));
+  assert.ok(mixedUp('5.2 km', 'Five kilos of courage.'));
+  for (const [said, line] of [['I ran 5 kilometre', 'पाँच किलोमीटर? बहुत खूब!'], ['ran 5 km', 'அஞ்சு கிலோமீட்டரா?'], ['I lifted 40 kg', 'चालीस किलो!'], ['5 km and then 40 kilos', 'Forty kilos!'], ['leg day', 'एक किलो जलेबी']]) assert.ok(!mixedUp(said, line), line);
 });
 
 test('when a line says something else than the English under it, it gets new English, or none', async () => {
@@ -595,12 +679,12 @@ test('there is a daily limit, and it starts again the next day', () => {
   assert.ok(!withinBudget(new Date('2030-01-03T10:00:00Z'), 0), 'zero means off');
 });
 
-test('junk requests cost nothing: a line we did not write is refused before it is counted or performed', async () => {
+test('junk requests cost nothing: only a line that we wrote is performed, once, and nobody pays for it a second time', async () => {
   const real = globalThis.fetch;
   let calls = 0;
   globalThis.fetch = async () => { calls++; return new Response('x'); };
   const before = process.env.DAILY_CALLS;
-  process.env.DAILY_CALLS = '1';
+  process.env.DAILY_CALLS = '0.5'; // the day is used up, but whoever has a line already gets to hear it
   const ask = async (sig) => {
     const res = { headersSent: false, setHeader() {}, write() { return true; }, end() {} };
     await voice({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `192.0.2.${++calls}` }, body: { who: 'naina', as: 'answer', text: 'Hello', sig } }, res);
@@ -612,8 +696,9 @@ test('junk requests cost nothing: a line we did not write is refused before it i
   try {
     for (let i = 0; i < 5; i++) assert.equal(await ask('made.up'), 403);
     assert.equal(calls, 0);
-    assert.equal(await ask(sign(['naina', '', 'answer', 'Hello'])), 200, 'the day is still open for a real visitor');
-    assert.equal(await ask(sign(['naina', '', 'answer', 'Hello'], Date.now() + 5)), 429);
+    const sig = sign(['naina', '', 'answer', 'Hello']);
+    assert.equal(await ask(sig), 200, 'it was paid for when it was written');
+    assert.equal(await ask(sig), 403, 'and it is performed once');
     assert.equal(calls, 1);
   } finally {
     globalThis.fetch = real;

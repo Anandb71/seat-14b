@@ -14,6 +14,7 @@ export default {
   persona:
     'Naina, 22, final year student from Vadodara. First flight, and tomorrow at nine her first job interview in Bengaluru. She is more afraid of the interview than the plane. Talks fast, jokes when nervous, everyday Indian English of a college student. Her mother packed theplas for the interviewer.',
   voice: { speaker: 'sanchita_en_social' },
+  names: ['Naina', 'thepla', 'theplas', 'Vadodara', 'Bengaluru'], // of their story, for the ear of Saaras
 
   // said on any flight
   always: {
@@ -60,7 +61,8 @@ export default {
       to: ['BLR','Bengaluru'],
       fear: 90,
       note: 'Naina has a job interview at nine tomorrow and has never been on a plane. Breathe slowly and she will copy you.',
-      plan: ['like', 'relief', 'job', 'ask', 'answer', 'story1', 'ask2', 'answer2', 'story2', 'bump', 'story3', 'last'],
+      plan: ['like', 'job', 'ask', 'answer', 'relief', 'story1', 'ask2', 'answer2', 'story2', 'bump', 'story3', 'last'],
+      jolt: 'ask', // the plane shakes just before this line, because that is what it is about
       lines: {
         open: { feel: 'fear', text: 'Sorry... what was that sound?', en: '' },
         pride: { feel: 'shaky', text: 'I am fine. Totally fine. Are you fine?', en: '' },

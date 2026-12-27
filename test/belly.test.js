@@ -19,7 +19,7 @@ function lieDown({ who = 'murugan', n = 1, tips = 2, own = () => [3.4, 4.6], lat
   const rnd = dice(seed);
   let d;
   const belly = new Belly({ in: (t) => d.press(t), out: (t) => d.release(t) });
-  d = new Director({ lines, plan: f.plan, fear: f.fear, belly, long, seconds: () => 2, on: { say: (clip, m) => log.push({ t: d.t, clip, line: m.line, phase: d.breath.phase, way }), hint: (h) => log.push({ t: d.t, hint: h }), stage: (s) => log.push({ t: d.t, stage: s }), ask: (o) => { if (o && reply) d.answer({ ...reply }, d.t); } } });
+  d = new Director({ lines, plan: f.plan, jolt: f.jolt, fear: f.fear, belly, long, seconds: () => 2, on: { say: (clip, m) => log.push({ t: d.t, clip, line: m.line, phase: d.breath.phase, way }), hint: (h) => log.push({ t: d.t, hint: h }), stage: (s) => log.push({ t: d.t, stage: s }), ask: (o) => { if (o && reply) d.answer({ ...reply }, d.t); } } });
   d.begin(0);
   let full = 0;
   let way = 'out';

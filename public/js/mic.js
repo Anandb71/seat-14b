@@ -1,11 +1,12 @@
-// Records one short thing you say. Stops by itself after a second of quiet, or when time is up.
+// Records one short thing you say. Stops by itself when you have been quiet for a moment, or when time is up.
 import { phoneIsFor } from './sound.js';
 
 export class Mic {
   static ok() { return !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder); }
 
-  /** Resolves with a blob, or null when nothing was said or the recording was cancelled. */
-  async listen({ most = 10, onOpen, onLevel } = {}) {
+  /** Resolves with a blob, or null when nothing was said or the recording was cancelled. pause: ms of quiet after which you are done.
+   *  With one second the second sentence of many answers was cut off, and somebody who is out of breath needs more. */
+  async listen({ most = 12, pause = 1500, onOpen, onLevel } = {}) {
     phoneIsFor('play-and-record');
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { phoneIsFor('playback'); throw e; }
@@ -36,7 +37,7 @@ export class Mic {
       if (now - started < 350) floor = Math.max(2, Math.min(10, floor * 0.6 + rms * 0.4));
       if (rms > floor * 2.1 + 1.5) { spoke += dt; quiet = 0; } else quiet += dt;
       onLevel?.(Math.min(1, rms / 40));
-      if ((spoke > 250 && quiet > 1000) || now - started > most * 1000 || (spoke < 250 && now - started > 6000)) this.stop();
+      if ((spoke > 250 && quiet > pause) || now - started > most * 1000 || (spoke < 250 && now - started > 6000)) this.stop();
     }, 60);
     return new Promise((ok) => {
       rec.onstop = () => {

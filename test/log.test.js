@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, boardingCall, clearLog, forget, googleCall, howLongAgo, km, markLast, minutes, nextEvening, nights, paceWords, readLog, tonight } = await import('../public/js/log.js');
+const { addFlight, beats, boardingCall, calmAfter, clearLog, comparable, forget, googleCall, howLongAgo, km, markLast, minutes, nextEvening, nights, paceWords, readLog, tonight, workout } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -80,9 +80,40 @@ test('the drawings of your last thirty photos are kept, and when there is no roo
 });
 
 test('a change of pace too small to feel is not reported as one', () => {
-  assert.equal(paceWords(7.48, 7.52), 'a steady 7.5');
-  assert.equal(paceWords(12.2, 7.4), '12.2 to 7.4');
+  assert.equal(paceWords(7.48, 7.32), 'a steady 7');
+  assert.equal(paceWords(12.2, 7.4), '12 to 7', 'nobody knows a tenth of a breath from a thumb');
   assert.equal(paceWords(null, 7.4), '');
+});
+
+test('how soon your breath was slow again: from then on it stayed slow, and one quicker breath does not undo it', () => {
+  const at = (...paces) => { let t = 5; return paces.flatMap((p) => [(t += Math.round(60 / p)), p]); };
+  assert.equal(calmAfter(at(26, 24, 20, 16, 13, 12, 11, 9, 8)), 5 + 2 + 3 + 3 + 4 + 5 + 5);
+  assert.equal(calmAfter(at(26, 24, 12, 13.5, 11, 9, 8)), 5 + 2 + 3 + 5, 'a little quicker once');
+  assert.equal(calmAfter(at(26, 24, 12, 19, 11, 9)), 5 + 2 + 3 + 5 + 3 + 5, 'much quicker, so it only counts after that');
+  assert.equal(calmAfter(at(26, 24, 20, 16, 13, 15)), null, 'it never got there');
+  assert.equal(calmAfter(at(13, 11, 9, 8, 7, 7)), null, 'whoever comes in calm has nothing to get over');
+  for (const odd of [undefined, null, 'x', [], [1, 'x', 2], [3]]) assert.equal(calmAfter(odd), null);
+  assert.deepEqual(beats([{ at: 12.4, total: 2.5 }, { at: 20.6, total: 8 }]), [12, 24, 21, 7.5]);
+});
+
+test('last time is the last flight whose numbers can stand next to these', () => {
+  const run = { at: 1, start: 28, end: 9, winded: true, who: 'iqbal' };
+  const bed = { at: 2, start: 14, end: 7, who: 'iqbal' };
+  const log = [run, bed, { at: 3, short: true, start: 9, end: 9 }, { at: 4, alone: true, start: null, end: null }, { at: 5, listened: true, start: 9, end: 9 }];
+  assert.equal(comparable(log, true), run);
+  assert.equal(comparable(log, false), bed);
+  assert.equal(comparable(log), bed);
+  assert.equal(comparable([], true), undefined);
+});
+
+test('on the ticket stands what you did, and nothing else that you have told anybody', () => {
+  assert.equal(workout({ said: 'leg day!', round: 3 }), 'leg day');
+  assert.equal(workout({ said: 'my mother is waiting', round: 2, also: ['ran 5 km', 3] }), 'ran 5 km');
+  assert.equal(workout({ said: '(shows a photo on their phone) A treadmill display.', round: 3, title: '5.2 km run' }), '5.2 km run');
+  assert.equal(workout({ said: 'Leg day. I can hardly climb the stairs to my own flat.', round: 3 }), 'Leg day');
+  assert.equal(workout({ said: 'my mother is waiting', round: 2 }), '');
+  assert.equal(workout({ said: 'I had a very long day at work and then I ran for a while', round: 3 }), '', 'too long for a ticket');
+  for (const odd of [{}, { said: 7, round: 3 }, { also: 'x' }, { said: '(photo)', round: 3 }]) assert.equal(workout(odd), '');
 });
 
 test('the calendar entry ends with the twelfth flight, in lines a calendar can read', () => {

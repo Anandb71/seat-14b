@@ -20,6 +20,8 @@ export const state = {
   long: false,
   short: false, // only three breaths
   winded: false, // you come from a workout
+  begun: false, // you took three breaths with them first, so nobody has to explain anything again
+  deaf: false, // there is no microphone here, or this page may not use it
   sound: true,
   words: true,
   calls: [], // what the flight recorder shows
@@ -32,7 +34,7 @@ export const state = {
   sum: null,
 };
 
-export const view = { fear: 0.9, breath: 0, theirs: 0, mine: 0, sleep: 0, talk: 0, blink: 0, flash: 0, dawn: 0, look: [0.4, 0], lookTo: [0.4, 0], shake: 0.25, sign: true, t: 0, way: 0, ease: 0, grin: 0, jolt: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, night: 0, lightUntil: 0, asleep: false };
+export const view = { fear: 0.9, breath: 0, theirs: 0, mine: 0, sleep: 0, talk: 0, blink: 0, flash: 0, dawn: 0, look: [0.4, 0], lookTo: [0.4, 0], shake: 0.25, sign: true, t: 0, way: 0, ease: 0, grin: 0, jolt: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, lids: 0, yawn: 0, mumble: 0, night: 0, lightUntil: 0, asleep: false };
 
 // The clock of the flight, in seconds. It is the real one, so breaths are timed right even when the picture
 // cannot keep up, minus the time you were away: a hidden tab or a closed laptop is not a long breath.

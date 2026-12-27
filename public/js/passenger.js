@@ -33,7 +33,7 @@ const both = (fn) => { fn(-1); fn(1); };
 
 export function drawPassenger(pen, L, s) {
   const c = pen.ctx;
-  const { fear, look = [0.3, 0], breath = 0, sleep = 0, talk = 0, t = 0, blink = 0 } = s;
+  const { fear, look = [0.3, 0], breath = 0, sleep = 0, lids = 0, yawn = 0, talk = 0, t = 0, blink = 0 } = s;
   const calm = 1 - fear;
   const up = breath * 15 + fear * 11;
   const { skin } = L;
@@ -185,7 +185,7 @@ export function drawPassenger(pen, L, s) {
   if (L.bindi) pen.dot(fx + 2, fy - 62, 7, L.bindi);
 
   // ------------------------------------------------ eyes
-  const open = clamp(mix(0.5, 1.28, fear ** 1.4) * (1 - sleep) * (1 - blink), 0, 1.25); // eyes are the first thing that relaxes
+  const open = clamp(mix(0.5, 1.28, fear ** 1.4) * (1 - Math.max(sleep, lids, yawn)) * (1 - blink), 0, 1.25); // eyes are the first thing that relaxes
   both((k) => {
     const ex = fx + (k < 0 ? -49 : 53) * L.w;
     const ey = fy - 12;
@@ -211,7 +211,7 @@ export function drawPassenger(pen, L, s) {
     }
     if (L.old) pen.line([[ex - 18, ey + 27], [ex, ey + 32], [ex + 18, ey + 27]], 2, { amp: 0.6 });
     if (L.old && calm > 0.4) for (let i = -1; i < 2; i++) pen.line([[ex + k * 40, ey + 4 + i * 8], [ex + k * 54, ey + i * 13]], 1.8 * calm, { amp: 0.4 });
-    const by = ey - 38 - fear * 15 + sleep * 5;
+    const by = ey - 38 - fear * 15 + sleep * 5 - yawn * 9;
     const inner = -k * 26;
     pen.line([[ex + inner, by - fear * 15 + calm * 3], [ex + inner * 0.1, by - 7], [ex - inner * 1.15, by + 7 + fear * 5]], L.brow, { color: L.hairInk, taper: 0.55 });
     if (L.old && L.brow > 8) pen.line([[ex + inner * 0.9, by - fear * 15 + calm * 3 + 5], [ex, by - 2], [ex - inner, by + 10 + fear * 5]], L.brow * 0.5, { color: L.hairInk });
@@ -223,10 +223,11 @@ export function drawPassenger(pen, L, s) {
   pen.line([[fx + 6, fy + 55], [fx + 6 - 15 * ns, fy + 58], [fx + 6 - 25 * ns, fy + 46], [fx + 6 - 18 * ns, fy + 37]], 3.2);
 
   // ------------------------------------------------ mouth
-  const mo = clamp(talk * 0.95 + fear * 0.26 * (1 - sleep) + sleep * 0.2);
-  const mw = (mix(34, 27, fear) + talk * 5) * (L.lashes ? 0.92 : 1);
-  const my = fy + (L.moustache || L.beard ? 102 : 96);
-  const sm = calm * 9 * (1 - sleep * 0.6) - fear * 7;
+  const mo = Math.max(clamp(talk * 0.95 + fear * 0.26 * (1 - sleep) + sleep * 0.2), yawn * 1.45);
+  const mw = (mix(34, 27, fear) + talk * 5 - yawn * 5) * (L.lashes ? 0.92 : 1);
+  const smile = calm * 9 * (1 - sleep * 0.6) - fear * 7;
+  const my = fy + (L.moustache ? 102 + Math.max(0, smile) * 0.9 : L.beard ? 102 : 96);
+  const sm = smile * (L.moustache ? 1.5 : 1); // under a moustache nobody sees a small one
   if (L.beard) pen.wash([[fx - 44, my - 12], [fx + 4, my - 16], [fx + 52, my - 12], [fx + 46, my + 22 + mo * 22], [fx + 4, my + 32 + mo * 26], [fx - 38, my + 22 + mo * 22]], L.hairColor);
   if (mo > 0.1) {
     const m = [[fx - mw + 4, my - sm * 0.4], [fx + 4, my - 5], [fx + mw + 4, my - sm * 0.4], [fx + mw * 0.6, my + 9 + mo * 25], [fx + 4, my + 13 + mo * 31], [fx - mw * 0.6, my + 9 + mo * 25]];
@@ -246,7 +247,7 @@ export function drawPassenger(pen, L, s) {
   if (!L.beard) pen.line([[fx - 14, my + 40 + mo * 12], [fx + 5, my + 45 + mo * 12], [fx + 22, my + 40 + mo * 12]], 2.2);
 
   if (L.moustache || L.beard) {
-    const lift = talk * 3 - sm * 0.2;
+    const lift = talk * 3 + (L.moustache ? Math.max(0, sm) * 1.9 : -sm * 0.2) + yawn * 4; // a smile lifts it
     const q = L.beard ? 0.82 : 1;
     const mu = [[5, 62], [36, 66], [66, 86 - lift], [76, 104 - lift], [44, 102], [6, 93], [-34, 102], [-66, 104 - lift], [-56, 86 - lift], [-26, 66]].map(([x, y]) => [fx + 5 + (x - 5) * q, fy + (L.beard ? 64 + (y - 62) * 0.72 : y)]);
     pen.wash(mu, L.hairColor);

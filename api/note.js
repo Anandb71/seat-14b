@@ -9,7 +9,7 @@ import { CAST } from '../public/js/cast.js';
 
 const names = Object.values(CAST).map((p) => ({ word: p.name }));
 
-export default route({ name: 'note', perMinute: 8, max: 1_300_000 }, async ({ audio, worked }, res) => {
+export default route({ name: 'note', perMinute: 30, max: 1_300_000 }, async ({ audio, worked }, res) => {
   const { buf, type } = recording(audio);
   if (buf.length < 800) return json(res, 200, { text: '' });
   spend();

@@ -7,7 +7,7 @@ import { hurting } from '../lib/reply.js';
 import { maybeTrouble } from '../public/js/care.js';
 import { CAST } from '../public/js/cast.js';
 
-export default route({ name: 'look', perMinute: 6, max: 500_000 }, async ({ who, photo }, res) => {
+export default route({ name: 'look', perMinute: 30, max: 500_000 }, async ({ who, photo }, res) => {
   if (!Object.hasOwn(CAST, who)) throw new SarvamError(400, 'Nobody by that name is on this flight');
   const jpeg = picture(photo);
   spend();

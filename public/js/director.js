@@ -19,6 +19,7 @@ const STILL_FAST = 5; // seconds for a breath. Quicker than that, and the story 
 const FIRST_MINUTE = 60; // seconds after a workout, until somebody who is as fast as before hears about it
 const PANTING = 3.4; // seconds. Two breaths in a row that are shorter, and somebody is out of breath, whatever they pressed on the ticket
 const STILL = 8; // seconds without a finger moving while a question is open. That is an answer too
+const ROUGH = 78; // no bump makes anybody more frightened than this
 const THUMB = 2; // seconds. You have just let go of the screen and are about to tap an answer, so nobody says yet that silence is fine
 
 export const RUNGS = ['hush', 'plain', 'shaky'];
@@ -38,7 +39,8 @@ export class Director {
   /**
    * @param {object} o
    * @param {object} o.lines   tonight's lines, from flight() in cast.js
-   * @param {string[]} o.plan  one entry per breath out: line names, plus 'answer', 'answer2' and 'last'
+   * @param {string[]} o.plan  one entry per breath out: line names, plus 'answer', 'answer2' and 'last'.
+   * @param {string} [o.jolt]  the plane also shakes on the breath in before this line
    * @param {(clip:string)=>number} o.seconds  how long a clip lasts
    * @param {object} o.on      say(clip, meta), hint(name), ask(open), bump(), stage(name)
    * @param {number} [o.fear]
@@ -52,9 +54,10 @@ export class Director {
    * @param {boolean} [o.soon]    say at once how it works, because half of the screen would be empty without it
    * @param {object} [o.belly]    the phone lies on your belly and feels you breathe: { still(), begin(), learn(asked) }, see belly.js
    */
-  constructor({ lines, plan, seconds, on, fear = START_FEAR, listen = false, long = 0, short = false, talks = true, belly = null, winded = false, did = false, soon = false, hello = ['open', 'pride', 'copy'] }) {
+  constructor({ lines, plan, jolt = null, seconds, on, fear = START_FEAR, listen = false, long = 0, short = false, talks = true, belly = null, winded = false, did = false, soon = false, hello = ['open', 'pride', 'copy'] }) {
     this.lines = lines;
     this.plan = short ? Array(SHORT_MOST).fill(plan.find((l) => lines[l]?.moods)) : plan.map((l) => (did && l === 'ask' ? 'did' : l));
+    this.jolts = new Set([jolt, 'bump'].filter(Boolean)); // before which lines it still has to shake
     this.short = short;
     this.winded = winded; // also when nobody said so, but the first two breaths did
     this.worked = winded; // only when you said so
@@ -93,7 +96,11 @@ export class Director {
     this.presses = 0;
     this.reply = null;
     this.round = 1; // they ask you something twice
-    this.question = did ? 'did' : 'ask'; // which one is open, or was the last one
+    this.turns = 0; // how often they have done so
+    this.noticed = null; // a line about how you breathe, written while you said nothing
+    this.saw = null; // the same one, once they have said it
+    this.wondered = false; // one of the two was about something you had told them on an earlier flight
+    this.question = did ? 'did' : 'ask'; // which one is open, or was the last one: 'ask', 'ask2', 'did', or 'memory' when they wonder how something went
     this.first = null; // your first answer, once the second question is on its way
     this.hummed = false; // they have said "hmm" while they waited for your second answer
     this.talks = talks;
@@ -245,7 +252,7 @@ export class Director {
   /** Somebody who begins out of breath is met where they are, whichever button it was. */
   pant() {
     const two = this.breath.cycles;
-    if (this.winded || this.belly || two.length !== 2 || !two.every((c) => c.byHand && c.total > 1 && c.total < (this.short ? 4 : PANTING))) return;
+    if (this.winded || this.belly || two.length !== 2 || !two.every((c) => c.byHand && c.in > 0.4 && c.total > 1 && c.total < (this.short ? 4 : PANTING))) return;
     this.winded = true;
     this.descent = new Descent();
     this.descent.add(two[0].total);
@@ -255,6 +262,7 @@ export class Director {
   descend(cycle) {
     this.pant();
     if (!this.winded) return cycle;
+    if (cycle.answered) { cycle.kind = 'calm'; return cycle; } // the next ones are not measured by a pause
     cycle.kind = this.descent.add(cycle.total);
     this.breath.guide = this.descent.guide;
     this.floor = 50 * (1 - this.descent.down);
@@ -283,6 +291,14 @@ export class Director {
     return clamp(this.worth(alone || this.stuck() ? 'middling' : 'calm', alone), 0, Math.max(0, this.fear - this.floor)) * done;
   }
 
+  /** The plane drops a little, and the next line is about it. Never so far that all your breaths were for nothing. */
+  jolt(line, t) {
+    this.jolts.delete(line);
+    if (line === 'bump' && this.fear > ROUGH) { this.step++; return; } // already frightened enough, so nothing happens and nobody talks about it
+    this.feel(clamp(ROUGH - this.fear, 0, (line === 'bump' ? 16 : 8) * this.scale), t);
+    this.on.bump?.();
+  }
+
   /** A breath is complete. This is where fear moves. */
   finish(cycle, t) {
     let { kind } = this.descend(cycle);
@@ -298,11 +314,7 @@ export class Director {
     if (this.short) return;
     if (this.step >= this.plan.length) this.maybeSleep(t, kind);
     else if (this.plan[this.step] === 'last' && this.fear >= SLEEPY && this.extra >= (alone ? 0 : this.helped ? 4 : 2)) this.rest(t);
-    else if (this.plan[this.step] === 'bump' && !this.bumped) {
-      this.bumped = true;
-      if (this.fear <= 52) { this.feel(16 * this.scale, t); this.on.bump?.(); }
-      else this.step++; // already frightened enough, skip the bump
-    }
+    else if (this.jolts.has(this.plan[this.step])) this.jolt(this.plan[this.step], t);
   }
 
   release(t) {
@@ -317,7 +329,12 @@ export class Director {
     if (this.talking(t)) return; // still finishing the last sentence, so this breath out is quiet
     if (this.warm() && (this.queue.length || (t - this.saidAt < UNHURRIED && !(this.breath.cycles.at(-1)?.total > 5)))) return; // the breaths are quick, the story is not
     if (this.quick >= 2 && !this.open && this.slowDown(t)) return;
-    if (this.plan[this.step] === 'memory' && this.recalling && !this.memory && this.waited++ < 2) { // it is still on its way, so tell another bit first
+    const { noticed } = this;
+    if (noticed) { // it is about this moment. Whoever has answered after all gets the answer
+      this.noticed = null;
+      if (!this.reply && !this.quick) { this.saw = noticed; this.queue.push({ at: t + 0.3, clip: 'live', live: noticed }); return; }
+    }
+    if (this.plan[this.step] === 'memory' && this.recalling && !this.memory && this.plan[this.step + 1] !== 'ask2' && this.waited++ < 2) { // it is still on its way, so tell another bit first
       const [m, next] = this.plan.slice(this.step, this.step + 2);
       this.plan.splice(this.step, 2, next, m);
     }
@@ -333,7 +350,7 @@ export class Director {
     if (beat === 'answer' || beat === 'answer2') {
       const a = this.reply;
       if (!a && this.open && (this.busy(t) || t - this.askedAt < (beat === 'answer' ? PATIENCE - 1 : PATIENCE))) return; // it has only just opened, or you are typing
-      if (a && !a.line && !a.ready && t - a.sentAt < 6) return; // the words are on their way, breathe once more
+      if (a && !a.line && !a.ready && !this.overdue(a, t)) return; // the words are on their way, breathe once more
       if (!a && beat === 'answer') this.leaving = this.open ? 2 : 0; // silence is fine, they say, and the question stays for one more breath out
       if (a || beat === 'answer') { this.sayAnswer(t, !a && this.open && this.withYou() ? THUMB : 0.3); return; }
       if (this.open && !this.hummed && this.withYou()) {
@@ -342,21 +359,44 @@ export class Director {
       } else this.close();
       beat = this.plan[++this.step]; // nothing to say this time, so the story simply goes on
     }
+    if (this.jolts.has(beat)) { this.jolt(beat, t); beat = this.plan[this.step]; if (!beat) return; } // there was no whole breath before this one. But nobody says "again!" when nothing has happened
     this.step++;
-    if (beat === 'ask2') { this.first = this.reply; this.reply = null; this.round = 2; this.question = beat; }
+    const asks = /^(ask2?|did)$/.test(beat) || (beat === 'memory' && Boolean(this.memory) && this.wonders());
+    if (asks) {
+      if (this.turns++) { this.first = this.reply; this.reply = null; this.round = 2; }
+      this.question = beat;
+    }
     if (beat === 'last') {
-      const live = this.reply?.callback || this.first?.callback; // your own words come back, the last ones first
+      const live = this.reply?.callback || this.first?.callback || (this.reply || this.first ? null : this.saw?.callback); // your own words come back, the last ones first. Or how you breathed
       const later = [this.reply, this.first].map((r) => `later${(r?.line || '').replace(/^./, (c) => c.toUpperCase())}`).find((l) => this.lines[l]);
       if (live) this.queue.push({ at: t + 0.35, clip: 'live', live, fallback: 'callback' });
       else this.queue.push({ at: t + 0.35, clip: later || 'callback' });
-    } else if (beat === 'memory' && this.memory) this.queue.push({ at: t + 0.3, clip: 'live', live: this.memory, fallback: 'memory' });
-    else this.queue.push({ at: t + 0.3, clip: beat, ask: beat === this.question });
+    } else if (beat === 'memory' && this.memory) this.queue.push({ at: t + 0.3, clip: 'live', live: this.memory, fallback: 'memory', ask: asks });
+    else this.queue.push({ at: t + 0.3, clip: beat, ask: asks });
+  }
+
+  /** "How did your race go?" is a real question, so you can answer it, and it takes the place of another one tonight. After a workout that is never the one about today. */
+  wonders() {
+    if (!this.memory.asks || !this.talks || !this.withYou()) return false;
+    const i = this.plan.findIndex((l, k) => k >= this.step && (l === 'ask2' || (l === 'ask' && !this.plan.includes('did'))));
+    if (i < 0) return false;
+    this.plan.splice(i, 2);
+    const other = this.plan.indexOf('answer', this.step);
+    if (other > 0) this.plan[other] = 'answer2'; // the one after this is the second one now
+    this.plan.splice(this.step, 0, this.turns ? 'answer2' : 'answer');
+    return (this.wondered = true);
+  }
+
+  /** Nobody waits for ever: six seconds until somebody has found the words, and a few more for the voice. */
+  overdue(a, t) {
+    return t - a.sentAt > (a.words ? 10 : 6);
   }
 
   sayAnswer(t, wait = 0.3) {
     const a = this.reply;
     this.step++;
     this.quietSince = t;
+    if (a?.words && !a.ready && !a.line) Object.assign(a, a.words, { ready: true }); // the words are there and the voice is not, so you read them
     this.queue.push({ at: t + wait, clip: a ? a.line || 'live' : 'quiet', live: a?.ready ? a : null, fallback: a?.fallback });
   }
 
@@ -368,7 +408,7 @@ export class Director {
   /** You answered, and now you wait with your hands still. Nobody should have to breathe in first to hear a reply. */
   waiting(t) {
     const a = this.reply;
-    return a && /^answer/.test(this.plan[this.step]) && this.breath.phase !== 'in' && !this.queue.length && !this.talking(t) && t - a.sentAt > 1.2 && (a.line || a.ready || t - a.sentAt > 6);
+    return a && /^answer/.test(this.plan[this.step]) && this.breath.phase !== 'in' && !this.queue.length && !this.talking(t) && t - a.sentAt > 1.2 && (a.line || a.ready || this.overdue(a, t));
   }
 
   /** Your heart is still racing. The story goes on all the same, but not with every quick breath. */
@@ -430,13 +470,13 @@ export class Director {
    * An answer to the first or the second question.
    * tapped: { line: 'kind' | 'funny' | 'honest' }
    * typed or spoken: { fallback } first. Later the same object gets either line, for a recorded answer,
-   * or ready, seconds and callback, for one that was written and performed just now
+   * or words, as soon as somebody has written them, and then ready, seconds and callback, once they have been performed
    */
   answer(reply, t) {
     this.reply = reply;
     reply.sentAt = t;
     this.close();
-    if (t - this.breath.since > 9) this.breath.forget();
+    if (t - this.breath.since > 9) this.breath.forget(); else this.breath.answer();
     this.quietSince = t;
     this.queue = this.queue.filter((q) => q.clip !== 'quiet');
     if (!/^answer/.test(this.plan[this.step])) this.plan.splice(this.step, 0, 'answer'); // they had stopped waiting, and here you are after all

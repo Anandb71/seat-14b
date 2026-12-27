@@ -69,7 +69,7 @@
     </div>
     <p class="fine" id="t-gently" hidden></p>
     <p class="fine" id="t-fine">Bumpy, but nothing bad happens. Voices, ears and answers by Sarvam AI. This is practice, not medical care. Breathe softly and never force it. Dizzy? Stop, and breathe the way you normally do. Need a real person? Tele MANAS is free: <a href="tel:14416">14416</a>.</p>
-    <p class="fine links"><button id="b-notes" class="link">More about this</button><button id="b-log" class="link" hidden>Your logbook</button><button id="b-pack" class="link" hidden>Pack for airplane mode</button></p>
+    <p class="fine links"><button id="b-notes" class="link">More about this</button><button id="b-log" class="link" data-w="log" hidden>Your logbook</button><button id="b-pack" class="link" hidden>Pack for airplane mode</button></p>
   </section>
 
   <section id="flight" hidden aria-label="The flight">
@@ -87,6 +87,7 @@
       <input type="file" id="photo" accept="image/*" hidden>
       <div class="else">
         <button type="button" id="b-photo"><canvas width="1" height="1" aria-hidden="true"></canvas><b>Show a photo</b><span>your dinner, or your run</span></button>
+        <button type="button" id="b-quick" hidden></button>
         <button type="button" id="b-ways">or type, or tap an answer</button>
       </div>
       <div class="own">
@@ -101,9 +102,10 @@
 
   <section id="landed" class="paper" hidden aria-labelledby="l-title">
    <div class="scroll">
-    <p class="tiny">Boarding pass, passenger copy</p>
+    <p class="tiny" data-w="stub">Boarding pass, passenger copy</p>
     <h2 id="l-title" class="hand" tabindex="-1"></h2>
     <p id="l-pace"></p>
+    <p id="l-next" class="hand"></p>
     <canvas id="chart" height="170" aria-hidden="true"></canvas>
     <div id="l-talk" class="hand"></div>
     <p id="l-live" hidden></p>
@@ -116,7 +118,6 @@
     </div>
     <fieldset id="felt"><legend class="tiny">And you? Since take off you feel</legend></fieldset>
     <p id="l-felt" role="status" hidden></p>
-    <p id="l-next" class="hand"></p>
     <div id="l-nights"></div>
     <div class="acts main">
       <p id="l-cal" role="status" hidden></p>
@@ -137,9 +138,9 @@
         <button type="submit" data-w="keep">Keep it</button>
       </div>
     </form>
-    <div id="kept" hidden><p><span data-w="kept">Kept:</span> <q id="k-text" class="hand"></q> <button id="b-log2" class="link">Open your logbook</button></p><p id="k-care" data-w="person">If that was more than a hard day, Tele MANAS is free and somebody answers at any hour: <a href="tel:14416">14416</a>.</p></div>
+    <div id="kept" hidden><p><span data-w="kept">Kept:</span> <q id="k-text" class="hand"></q> <button id="b-log2" class="link" data-w="log">Your logbook</button></p><p id="k-care" data-w="person">If that was more than a hard day, Tele MANAS is free and somebody answers at any hour: <a href="tel:14416">14416</a>.</p></div>
     <dl id="l-facts"></dl>
-    <details id="recorder"><summary>Flight recorder</summary><ol></ol></details>
+    <details id="recorder"><summary data-w="recorder">Flight recorder</summary><ol></ol></details>
     <p class="fine"><span id="l-how"></span> <span data-w="fiction">The passenger is fictional and the voice is AI generated.</span> <span data-w="person">Need a real person? Tele MANAS: <a href="tel:14416">14416</a>.</span> Something annoyed you? <a href="https://github.com/Anandb71/seat-14b/issues/new?template=flight.md" target="_blank" rel="noopener">Tell us on GitHub</a>, please.</p>
    </div>
   </section>
@@ -171,7 +172,7 @@
   <p>Each of them speaks their own language. Pick another one under the big button and all four speak it. A language model wrote those lines and a second one corrected them. Nobody who grew up with the language has read them yet, so if something sounds wrong to you, please <a href="https://github.com/Anandb71/seat-14b/issues/new?template=flight.md" target="_blank" rel="noopener">tell us</a>.</p>
   <p id="a-belly">On a phone you can lie down and put it on your belly. It feels you breathe by the way it tips, so there is nothing to press. This is new, and nobody has told us yet how it does on a real belly. What it feels never leaves this page.</p>
   <p>Please do not use this while driving, in water, or when you have to stay alert. If you are pregnant, or have a heart, lung or seizure condition, ask your doctor before starting any breathing practice.</p>
-  <p>Your logbook, with what you last told each passenger, stays in this browser. What you type or say to a passenger is sent to Sarvam to be understood, and what you last told them is sent again on the next flight so that they can remember it. If you lie down and have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first. If you show a photo, a small copy without the place and time it was taken is sent to Sarvam to be looked at once. We do not keep it. What stays in your logbook is an ink drawing of it and one sentence about what is on it. Please do not show papers or people who would not like that. If you speak a line for the logbook, that recording is sent to be written down. If you type it, it stays here. Tearing up the logbook deletes it from here. We count how many flights take off, get past the third breath, get half way, get an answer and land, in how many somebody breathes along or only watches, how many of them are the short one, after a workout, in another language than their own or with a phone on a belly, whether the phone could feel a breath, how often somebody comes back on another night, and how often each scribble is picked. Never who it was.</p>
+  <p>Your logbook, with what you last told each passenger, stays in this browser. What you type or say to a passenger is sent to Sarvam to be understood, and what you last told them is sent again on the next flight so that they can remember it. If you say nothing, they may say something about how you breathe. For that we send how many seconds your first and your latest breath took, the hour and the day, and whether you came from a workout. If you lie down and have allowed the microphone before, it listens for a few seconds after a question, and you hear a soft note first. If you show a photo, a small copy without the place and time it was taken is sent to Sarvam to be looked at once. We do not keep it. What stays in your logbook is an ink drawing of it and one sentence about what is on it. Please do not show papers or people who would not like that. If you speak a line for the logbook, that recording is sent to be written down. If you type it, it stays here. Tearing up the logbook deletes it from here. We count how many flights take off, get past the third breath, get half way, get an answer, hear a line about their breathing and land, in how many somebody breathes along or only watches, how many of them are the short one, after a workout, in another language than their own or with a phone on a belly, whether the phone could feel a breath, how often somebody comes back on another night, and how often each scribble is picked. Never who it was.</p>
   <p>The app looks for signs of real distress in what you type or say, and stops the story if it notices any. It can miss things, so please do not rely on it.</p>
   </div>
   <form method="dialog"><button class="go">Back to the gate</button></form>
@@ -179,7 +180,7 @@
 
 <dialog id="logbook" class="paper" aria-label="Your logbook">
   <div class="inside" tabindex="0"></div>
-  <form method="dialog"><button class="go">Close</button></form>
+  <form method="dialog"><button class="go" data-w="shut">Close</button></form>
 </dialog>
 
 <p id="live" class="vh" aria-live="polite"></p>

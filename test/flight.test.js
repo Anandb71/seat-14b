@@ -12,7 +12,7 @@ function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk
   const f = flight(who, n);
   const d = new Director({
     lines: f.lines,
-    plan: f.plan,
+    plan: f.plan, jolt: f.jolt,
     seconds,
     listen,
     fear: fear ?? f.fear,
@@ -81,6 +81,35 @@ test('someone who breathes well on their first flight hears all three performanc
     const moods = d.summary().spoken.map((x) => x.mood);
     assert.deepEqual([...new Set(moods)], ['shaky', 'plain', 'hush'], `${who} ${line}: ${moods}`);
   }
+});
+
+test('an answer that was written is never lost: a slow voice gets a few seconds more, and without one you read it', () => {
+  const words = { text: 'Potholes? My bus knows them all.', by: 'Gemma 4', seconds: 3 };
+  const land = (late) => {
+    const said = [];
+    let asked = 0;
+    const { d } = fly({
+      pilot: rhythm(3.5, 4.5),
+      onAsk: (d, t) => { if (asked++) return; const r = { fallback: 'honest', ready: false }; said.push([t, r]); d.answer(r, t); },
+      onTime: (d, t) => { const [[at, r] = []] = said; if (!r) return; if (t > at + 5.5) r.words ??= words; if (t > at + late && !r.ready) Object.assign(r, words, { ready: true, buffer: 'his voice' }); },
+    });
+    return { d, r: said[0][1], at: said[0][0] };
+  };
+  for (const [late, voice] of [[8, true], [99, false]]) {
+    const { d, r } = land(late);
+    assert.equal(d.stage, 'landed');
+    assert.equal(r.text, words.text);
+    assert.equal(Boolean(r.buffer), voice, voice ? 'the voice came after eight seconds, and it was worth waiting for' : 'no voice at all');
+  }
+});
+
+test('whoever answers in the middle of a breath gets the credit for it, but it is not part of their pace', () => {
+  const { d } = fly({ pilot: rhythm(2.6, 3.2), onAsk: (d, t) => d.answer({ line: 'kind' }, t) });
+  const s = d.summary();
+  assert.ok(d.breath.cycles.some((c) => c.answered), 'they did answer during a breath');
+  assert.ok(s.cycles.length < d.breath.cycles.length && s.cycles.every((c) => c.total < 7), 'and the pause is no slow breath');
+  const run = fly({ winded: true, did: true, hello: ['open', 'ran', 'slow'], pilot: (t) => t > 5 && (t - 5) % 2.9 < 1.3, onAsk: (d, t) => d.answer({ line: 'kind' }, t) });
+  assert.ok(run.d.descent.now < 4, `after a workout the water does not slow down because somebody was typing: ${run.d.descent.now}`);
 });
 
 test('a tapped answer is answered on the very next breath out', () => {
@@ -205,6 +234,37 @@ test('on later flights they remember what you said, live if it is ready and reco
   assert.equal(slow.spoken.filter((s) => s.clip === 'live').length, 1, 'a slow one is waited for while they tell something else');
   const b = fly({ ...base, onAsk: (d, t) => d.answer({ line: 'funny' }, t) });
   assert.ok(b.spoken.some((s) => s.line === 'memory'));
+});
+
+test('when they ask how your race went you can answer, and it is one of the two questions of that night', () => {
+  const race = { text: 'How did your race go?', en: '', seconds: 2, asks: true };
+  for (const who of CAST_IDS) for (const n of [2, 3]) for (const did of [false, true]) {
+    const name = `${who} ${n}${did ? ' after a workout' : ''}`;
+    const today = did ? 'did' : n === 2 ? 'ask2' : 'ask';
+    const expected = n === 2 ? ['memory', today] : [today, 'memory'];
+    const asked = [];
+    const o = { who, n, ...(did && { winded: true, did, hello: ['open', 'ran', 'slow'] }), pilot: rhythm(3.5, 4.5) };
+    const heard = [];
+    const { d, spoken } = fly({ ...o, onTime: (d) => { d.memory = race; }, onAsk: (d, t) => { asked.push([d.question, d.round]); d.answer({ id: `to ${d.question}`, fallback: 'hm', ready: true, seconds: 2, callback: { id: `later ${d.question}`, seconds: 2 } }, t); } });
+    assert.deepEqual(asked, [[expected[0], 1], [expected[1], 2]], name);
+    assert.equal(spoken.filter((s) => s.line === 'live').length, 4, `${name}: the question, two answers and the last words`);
+    assert.equal(d.reply.id, `to ${expected[1]}`);
+    assert.equal(d.first.id, `to ${expected[0]}`);
+    assert.ok(d.wondered && d.stage === 'landed');
+    const usual = fly({ ...o, onAsk: (d, t) => d.answer({ fallback: 'hm', ready: true, seconds: 2 }, t) });
+    assert.ok(Math.abs(d.summary().seconds - usual.d.summary().seconds) < 10, `${name} takes ${d.summary().seconds} s instead of ${usual.d.summary().seconds}`);
+
+    const silent = fly({ ...o, pilot: (t) => t > 9 && (t - 9) % 8 < 3.5, onTime: (d) => { d.memory = race; } });
+    assert.equal(silent.log.filter((l) => l.event === 'ask' && l.open).length, 2, name);
+    assert.equal(silent.spoken.filter((s) => s.line === 'quiet').length, 1, `${name}: silence is fine, and that is said once`);
+
+    // a line that is no question needs no answer, and whoever only listens is not asked
+    const told = [];
+    fly({ ...o, onTime: (d) => { d.memory = { ...race, text: 'I told Mummy about your race.', asks: undefined }; }, onAsk: (d, t) => { told.push(d.question); d.answer({ fallback: 'hm', ready: true, seconds: 2 }, t); } });
+    assert.deepEqual(told, [did ? 'did' : 'ask', 'ask2'], name);
+    const listens = fly({ ...o, pilot: null, listen: true, onTime: (d) => { d.memory = race; } });
+    assert.ok(!listens.d.wondered && listens.spoken.some((s) => s.line === 'live'));
+  }
 });
 
 test('the voice comes down one step at a time, but a fright takes it straight up', () => {

@@ -2,10 +2,10 @@
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { readLog, tonight } from './log.js';
+import { calmAfter, comparable, paceWords, readLog, tonight, workout } from './log.js';
 import { ALL, arc, arcWords, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
-import { dress, fetchWords, nameOf, pageLang, put, speak, tag, usual, theirs, word, words, yours } from './tongue.js';
+import { dress, fetchWords, nameOf, news, pageLang, pair, phone, put, speak, tag, usual, theirs, word, words, yours } from './tongue.js';
 import { $, cap, state, still } from './state.js';
 
 /** Your flights with somebody. Three breaths at the gate are not a flight. */
@@ -113,8 +113,13 @@ export async function tonguePicker(first, n) {
     choose(state.who, state.n);
     if (!here) $('t-speaks').textContent = $('live').textContent = 'That language needs a network the first time. Try again when there is one.';
   };
-  // their own language is no dub. So whoever picks it gets everybody else in their own language again, too
-  list.onchange = () => { const { value } = list.querySelector(':checked'); change(TONGUES[value].lang === CAST[state.who].lang ? '' : value, true); };
+  // The page comes in the language you tap. Only their own one is no dub: on an English phone that first brings everybody back into their own
+  // language with the page in English, and a second tap puts the page into it as well
+  list.onclick = ({ target: { value } }) => {
+    if (!value || value === state.tongue) return;
+    const own = TONGUES[value].lang === CAST[state.who].lang;
+    change(own && state.tongue && !phone() ? '' : value, true);
+  };
   document.addEventListener('screen', () => { if (state.screen === 'ticket' && wish[0] !== state.tongue) change(...wish); }); // it came while they were in the air
   const usually = usual();
   translate();
@@ -128,17 +133,35 @@ let settled = false; // the row of languages only slides when somebody can see w
 /** Right under the button, because nobody should be surprised by it: what you are going to hear. */
 const speaks = (f) => `Sound on. ${cap(f.they)} speaks ${f.langName} in a Sarvam AI voice${f.lang === 'en-IN' ? '' : ', with English on screen'}. Or pick another:`;
 
+/** What nobody expects from a breathing exercise. [theirs, english] */
+export const knows = ({ they }) => [words(`knows_${they}`), `${cap(they)} asks you something, and tomorrow ${they} still knows what you said.`];
+
 /** The small line further down: what this is for the first time, and where the twelve nights end every time after. */
-function welcome(f) {
+function welcome() {
   const log = readLog();
-  const last = pastWith(f.id).at(-1);
   const end = arc(log).last;
-  const theirs = log.length ? words('arc', { a: 1, b: 1 }) && [last && words('last_time', { a: words(`${f.id}.${last.asleep ? 'asleep' : 'resting'}`) }), arcWords(log, Date.now(), { words, lang: pageLang() })].filter(Boolean).join(' ') : words('twelve', { a: shortDay(end, pageLang()) });
+  const theirs = log.length ? words('arc', { a: 1, b: 1 }) && arcWords(log, Date.now(), { words, lang: pageLang() }) : words('twelve', { a: shortDay(end, pageLang()) });
   if (theirs) return theirs;
   const year = [11, 0].includes(new Date().getMonth()) ? 'New Year ' : '';
   if (!log.length) return `Twelve nights, after the gym or before bed, until ${longDay(end).replace(/^.*, /, '')}: a ${year}resolution you can finish.`;
-  const news = last ? `Last time ${f.name} ${last.asleep ? 'fell asleep' : 'only pretended to sleep'}.` : log.some((x) => x.who === f.id) ? `So far you took a few breaths with ${f.name}.` : `You have not met ${f.name} yet.`;
-  return `${news} ${end ? `One a night, and the twelfth lands on ${longDay(end)}.` : arcWords(log)}`;
+  return end ? `One a night, and the twelfth lands on ${longDay(end)}.` : arcWords(log);
+}
+
+/** Whoever comes back reads first how it went last time: what you did, and how soon your breath was slow again. */
+function lastTime(f) {
+  const log = readLog();
+  const last = comparable(log);
+  if (!last) {
+    const then = pastWith(f.id).at(-1);
+    return then ? [words('last_time', { a: words(`${f.id}.${then.asleep ? 'asleep' : 'resting'}`) }), `Last time ${f.name} ${then.asleep ? 'fell asleep' : 'only pretended to sleep'}.`] : null;
+  }
+  const what = last.winded ? workout(last) : '';
+  const calm = calmAfter(last.beats);
+  const [a, b] = [last.start, last.end].map(Math.round);
+  return [
+    words('last_pace') && [words('last_pace', { a: what ? `${what}, ${a}` : a, b }), calm && words('under', { a: calm }), words('today')].filter(Boolean).join(' '),
+    `Last time${what ? `: ${what}. You` : ' you'} ${a === b ? `kept a steady ${b} breaths a minute` : `came down from ${a} breaths a minute to ${b}`}${calm ? `, and after ${calm} seconds you were below twelve` : ''}. And today?`,
+  ];
 }
 
 /** Which of the twelve this is. Two in one evening are two flights, but still one night. */
@@ -176,11 +199,16 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   $('t-route').textContent = `${f.from[1]} to ${f.to[1]}`;
   $('t-name').textContent = `${nameOf(id)}, ${f.age}`;
   $('t-name').lang = pageLang();
-  $('t-goal').classList.remove('told');
-  put($('t-goal'), `${id}.goal`, `Can you get ${f.they === 'he' ? 'him' : 'her'} to sleep before you land?`);
-  put($('t-line'), `${id}.note${n}`, f.note, {}, yours); // the buttons come right after that, so that a phone shows all three of them at once
-  put($('t-story'), `${id}.note${n}`, f.note, {}, theirs);
-  $('t-calm').textContent = welcome(f);
+  const goal = `Can you get ${f.they === 'he' ? 'him' : 'her'} to sleep before you land?`;
+  const before = lastTime(f);
+  const on = n > 1 && readLog().length > 0; // the story goes on, so the ticket begins with what is new
+  $('t-goal').classList.toggle('told', on);
+  if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else put($('t-goal'), `${id}.goal`, goal);
+  const [theyDo, english] = knows(f);
+  if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && `${yours(note)} ${note === f.note ? english : theyDo}`); // the buttons come right after that, so that a phone shows all three of them at once
+  const story = on ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
+  put($('t-story'), `${id}.note${n}`, f.note, {}, story);
+  $('t-calm').textContent = welcome();
   $('t-calm').lang = pageLang();
   place(f);
   $('t-n').replaceChildren(...Array.from({ length: FLIGHTS }, (_, i) => {

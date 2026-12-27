@@ -4,49 +4,64 @@ import { clearLog, count, km, minutes, nights, paceWords, readLog } from './log.
 import { FELT } from './felt.js';
 import { nightsBlock } from './nights.js';
 import { polaroid } from './print.js';
+import { nameOf, pageLang, word, words } from './tongue.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; };
-const day = (at) => new Date(at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+const say = (tag, key, english, props = {}) => { const n = el(tag, props); word(n, key, english); return n; };
+const day = (at) => new Date(at).toLocaleDateString(pageLang() === 'en-IN' ? undefined : `${pageLang()}-u-nu-latn`, { weekday: 'short', day: 'numeric', month: 'short' });
+const text = (x) => (typeof x === 'string' ? x : '');
+
+/** What you told them that evening. A photo has its picture next to it. */
+const told = (f) => [Array.isArray(f.also) ? f.also[0] : '', f.said].map(text).filter((x) => x && !x.startsWith('('));
 
 function row(f) {
   const known = Object.hasOwn(CAST, f.who);
   const t = known ? flight(f.who, Math.min(FLIGHTS, Math.max(1, Math.trunc(f.n) || 1))) : null;
   const pace = paceWords(f.start, f.end);
+  const ours = Boolean(words('log'));
+  const mood = FELT[f.felt] && (ours ? words(`felt_${f.felt}`) : `you felt ${FELT[f.felt].word}`);
   if (f.short) return el('li', {},
     el('div', { className: 'when' }, el('b', { textContent: day(f.at) })),
-    el('div', { className: 'what' }, el('p', { textContent: `${known ? CAST[f.who].name : 'Somebody'}, only a few breaths` }), FELT[f.felt] ? el('small', { textContent: `you felt ${FELT[f.felt].word}` }) : null),
+    el('div', { className: 'what' }, el('p', { textContent: `${known ? nameOf(f.who) : 'Somebody'}, ${ours ? words('three') : 'only a few breaths'}` }), mood ? el('small', { textContent: mood }) : null),
   );
-  const facts = [`${km(f.seconds)} km`, f.alone ? 'you only watched' : f.listened ? 'listened' : pace && `pace ${pace}`, f.belly && 'phone on your belly', f.winded && 'after a workout', FELT[f.felt] && `you felt ${FELT[f.felt].word}`].filter(Boolean);
+  const facts = ours
+    ? [`${km(f.seconds)} km`, pace && !f.alone && !f.listened && [...new Set([f.start, f.end].map(Math.round))].join(' → '), mood]
+    : [`${km(f.seconds)} km`, f.alone ? 'you only watched' : f.listened ? 'listened' : pace && `pace ${pace}`, f.belly && 'phone on your belly', f.winded && 'after a workout', mood];
   return el('li', {},
     el('div', { className: 'when' }, el('b', { textContent: day(f.at) }), el('span', { textContent: t ? `${t.from[0]} to ${t.to[0]}` : '' })),
     el('div', { className: 'what' },
-      el('p', { textContent: known ? `${CAST[f.who].name}${f.asleep ? ', asleep on landing' : ', only resting'}` : 'A flight' }),
+      el('p', { textContent: !known ? 'A flight' : ours ? words(`${f.who}.${f.asleep ? 'asleep' : 'resting'}`) : `${CAST[f.who].name}${f.asleep ? ', asleep on landing' : ', only resting'}` }),
+      ...told(f).map((x) => el('p', { className: 'hand', textContent: `${words('you') || 'You'}: ${x}` })),
       f.note ? el('p', { className: 'hand', textContent: f.note }) : null,
-      el('small', { textContent: facts.join(', ') })),
-    /^data:image\/jpeg;base64,/.test(f.print) ? polaroid(f.print, typeof f.title === 'string' ? f.title : '') : null,
+      el('small', { textContent: facts.filter(Boolean).join(', ') })),
+    /^data:image\/jpeg;base64,/.test(f.print) ? polaroid(f.print, text(f.title)) : null,
   );
 }
 
 function sum(log) {
-  const told = log.filter((f) => FELT[f.felt]);
-  const looser = told.filter((f) => FELT[f.felt].looser).length;
-  return `${count(nights(log), 'night', 'nights')}, ${count(minutes(log), 'minute', 'minutes')} of breathing.${told.length ? ` You felt calmer after ${looser} of the ${told.length} you marked.` : ''}`;
+  if (words('log')) return `${words('flown')}: ${nights(log)}. ${words('minutes', { a: minutes(log) })}.`;
+  const marked = log.filter((f) => FELT[f.felt]);
+  const looser = marked.filter((f) => FELT[f.felt].looser).length;
+  return `${count(nights(log), 'night', 'nights')}, ${count(minutes(log), 'minute', 'minutes')} of breathing.${marked.length ? ` You felt calmer after ${looser} of the ${marked.length} you marked.` : ''}`;
 }
 
 export function openLogbook(dialog) {
   const log = readLog();
-  const wipe = el('button', { type: 'button', className: 'link', textContent: 'Tear up the logbook' });
+  const wipe = say('button', 'tear', 'Tear up the logbook', { type: 'button', className: 'link' });
   wipe.onclick = () => {
     if (wipe.dataset.sure) { clearLog(); dialog.close(); dialog.dispatchEvent(new Event('wiped')); return; }
     wipe.dataset.sure = 1;
-    wipe.textContent = 'Really? Press again to tear it up';
+    word(wipe, 'tear_sure', 'Really? Press again to tear it up');
   };
-  dialog.querySelector('.inside').replaceChildren(
-    el('h2', { className: 'hand', textContent: 'Your logbook' }),
+  const fine = say('span', 'log_fine', 'This is kept in your browser. Of a photo that is the drawing and one sentence about what is on it, never the photo. Your last answers to each passenger are sent out again on your next flight, so that they can remember them. The lines you write here are not.');
+  const inside = dialog.querySelector('.inside');
+  inside.lang = pageLang();
+  inside.replaceChildren(
+    say('h2', 'log', 'Your logbook', { className: 'hand' }),
     el('p', { textContent: log.length ? sum(log) : 'Nothing here yet. Your first flight will be the first line.' }),
-    nightsBlock(log),
+    nightsBlock(log, undefined, { words, name: nameOf, lang: pageLang() }),
     log.length ? el('ol', { className: 'log' }, ...log.slice().reverse().map(row)) : '',
-    el('p', { className: 'fine' }, 'This is kept in your browser. Of a photo that is the drawing and one sentence about what is on it, never the photo. Your last answer to each passenger is sent out again on your next flight, so that they can remember it. The lines you write here are not. ', log.length ? wipe : ''),
+    el('p', { className: 'fine' }, fine, ' ', log.length ? wipe : ''),
   );
   dialog.showModal();
 }

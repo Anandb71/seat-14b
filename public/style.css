@@ -214,6 +214,17 @@ body.nowords #caption { opacity: 0; }
 
 #b-ways { display: none; }
 .else { display: flex; gap: 8px; margin: 0 0 8px; }
+/* an answer that is ready, where the thumb is anyway. In the long list it stands with the others */
+#b-quick { flex: 1.7 1 0; min-height: 44px; padding: 3px 9px 2px; font: 16px/1.15 var(--hand); color: var(--ink); background: #fffaf0; border: 2px solid var(--ink); border-radius: 7px 5px 8px 6px; cursor: pointer; text-wrap: balance; }
+#b-quick:hover { background: var(--paper2); }
+#ask:not(.brief) #b-quick, #ask.brief.ready #b-photo { display: none; }
+#ask.sorry #ask-how { display: block; color: var(--red); font: 16px/1.25 var(--hand); letter-spacing: 0; text-transform: none; } /* that did not work, and here is what does */
+/* the second question for somebody who said nothing to the first one: one row, and the story goes on above it */
+#ask.brief.slim { display: grid; grid-template-columns: 34% 1fr; column-gap: 6px; }
+#ask.brief.slim :is(#ask-q, #ask-how, #b-mic[hidden] ~ .else) { grid-column: 1 / -1; }
+#ask.brief.slim :is(#b-photo, #b-mic span, #ask-how:not(.asked)) { display: none; }
+#ask.brief.slim :is(#b-mic, .else) { margin: 6px 0 0; }
+#ask.brief.slim #b-mic { align-items: center; min-height: 44px; padding: 4px; font-size: 16px; }
 #b-photo { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 2px 10px 2px 2px; text-align: left; font: 15.5px/1.15 var(--hand); color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 7px 5px 8px 6px; cursor: pointer; }
 #b-photo:hover { background: var(--paper2); }
 #b-photo:disabled { cursor: default; }
@@ -237,7 +248,7 @@ body.nowords #caption { opacity: 0; }
 #l-live { margin: 5px 0 0; font-size: 12px; color: #4e4537; }
 #l-care { margin: 9px 0 0; padding: 8px 11px; font-size: 13px; background: #fffaf0; border: 2px solid #a9997c; border-radius: 6px 8px 5px 7px; }
 #l-talk b { font: 700 11px var(--print); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; color: #6d6150; }
-#l-next { margin: 9px 0 0; font-size: 17.5px; line-height: 1.32; color: var(--red); }
+#l-next { margin: 0 0 9px; font-size: 17.5px; line-height: 1.32; color: var(--red); }
 #l-facts { display: flex; gap: 26px; margin: 14px 0 0; }
 /* twelve nights: where you have been, and who is still waiting */
 .nights { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: center; margin: 12px 0 0; }
@@ -337,6 +348,9 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #ticket { padding: 20px 20px 18px; display: flex; flex-direction: column; }
   #ticket > * { min-width: 0; }
   #ticket > :is(#t-goal, #t-line, .slide) { order: -1; } /* first the language, then the button. Nobody stays for eight seconds of one they do not understand */
+  .others #cast { order: -1; margin: 0 0 9px; }
+  .others #t-line { display: none; } /* they have read it, and the faces need the room */
+  .others #cast em { display: none; }
   .slide { overflow-x: auto; scrollbar-width: none; margin: 0 -13px 9px; padding: 0 13px; }
   .slide::-webkit-scrollbar { display: none; }
   #s-tongue { flex-wrap: nowrap; justify-content: flex-start; width: max-content; gap: 6px; margin: 0; }
@@ -377,13 +391,20 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #ask.brief #b-mic { margin: 4px 0; }
   #ask.brief .else { margin: 0; }
   #ask.brief :is(#b-photo span, #b-ways small) { display: none; } /* one line each */
-  #ask.brief .else button { flex: 1 1 0; min-height: 44px; }
+  #ask.brief .else button:not(#b-quick) { flex: 1 1 0; min-height: 44px; }
+  /* somebody who reads large letters still has to see the question when all the answers are open */
+  #ask:not(.brief) :is(#b-mic span, #b-photo span) { display: none; }
+  body:not(.reads-english) #ask:not(.brief) small { display: none; }
+  #ask:not(.brief) .own { flex-wrap: wrap; }
+  #ask:not(.brief) .own input { flex: 1 1 100%; }
+  #ask:not(.brief) .own button { flex: 1; min-height: 44px; }
   #print { right: 8px; bottom: auto; top: 64px; } /* beside their head, so that both hands stay free */
   #print img { height: 88px; }
   #print figcaption { min-height: 18px; font-size: 14px; }
   #mine { right: 16px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 62px); max-width: 78vw; font-size: 18px; }
   #hint { font-size: 18px; left: 50%; translate: -50% 0; text-align: center; }
   #hint .theirs + small { display: none; } /* there is only room for one language, and it is the one they picked */
+  #flight:has(#hint.wet:not([hidden]) .theirs) #c-en { display: none; } /* and while it stands there, so does what they say */
 }
 /* wide screens: the question starts as small as on a phone */
 @media (min-aspect-ratio: 23/20) {

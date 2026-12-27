@@ -14,6 +14,7 @@ export default {
   persona:
     'Leela teacher, 66, retired physics teacher from Thrissur. Knows exactly how a plane stays up and is frightened anyway. The pilot of this flight is her old student, who got thirty eight marks in physics and sent her the ticket. Sharp, funny, strict, secretly very proud of him. Speaks everyday spoken Malayalam without a strong local dialect. Talks like a teacher.',
   voice: { speaker: 'shilpa_hi_narration', pitch: -0.2 },
+  names: ['Leela', 'Thrissur', 'Kochi', 'Bernoulli'], // of their story, for the ear of Saaras
 
   // said on any flight
   always: {
@@ -60,7 +61,8 @@ export default {
       to: ['BOM','Mumbai'],
       fear: 90,
       note: 'Leela teacher taught physics for thirty one years. She knows how planes fly. She also knows who is flying this one. Breathe slowly and she will copy you.',
-      plan: ['like', 'relief', 'job', 'story1', 'ask', 'answer', 'story2', 'ask2', 'answer2', 'bump', 'story3', 'last'],
+      plan: ['like', 'job', 'story1', 'ask', 'answer', 'relief', 'story2', 'ask2', 'answer2', 'bump', 'story3', 'last'],
+      jolt: 'ask', // the plane shakes just before this line, because that is what it is about
       lines: {
         open: { feel: 'fear', text: 'അയ്യോ... അതെന്താ ഒരു ശബ്ദം?', en: 'Ayyo... what was that sound?' },
         pride: { feel: 'shaky', text: 'പേടിയൊന്നുമില്ല. ആംറെസ്റ്റിന് ഉറപ്പുണ്ടോന്ന് നോക്കിയതാ.', en: 'I am not scared. I was only checking that the armrest is firm.' },
