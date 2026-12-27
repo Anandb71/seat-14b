@@ -335,7 +335,7 @@ function hold(d) {
   state.cabin.ctx.suspend();
   if (d.reply && !d.reply.line) d.reply.line = 'hm'; // if you fly on, they nod. Nobody makes a joke about it
   if (!state.talk.at(-1)?.them) state.talk.pop();
-  $('caption').hidden = $('hint').hidden = $('mine').hidden = true;
+  $('caption').hidden = $('hint').hidden = $('mine').hidden = $('slept').hidden = true;
 }
 
 /** You are all right after all. They are still sitting there, and the question, if there was one, is still open. */

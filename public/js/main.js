@@ -42,7 +42,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   ask(false);
   show('flight');
   const f = state.tonight; // only now, because until this moment a language could still arrive
-  $('caption').hidden = $('hint').hidden = $('mine').hidden = true;
+  $('caption').hidden = $('hint').hidden = $('mine').hidden = $('slept').hidden = true;
 
   // the first lines are decoded now, the rest during the small talk. On a slow line the captions start without the voice
   let m = { clips: {} };
@@ -107,6 +107,7 @@ function say(clip, meta) {
   const L = state.director.lines;
   const { line, live } = meta;
   const { text, en, crew } = live || L[line];
+  $('slept').hidden = true; // "Are we there?" Nobody is asleep any more
   if (line === 'found') count('belly-found');
   const buffer = live ? live.buffer : state.cabin.clips.get(crew ? clip : `${state.tonight.tape}/${clip}`);
   if (buffer) state.cabin.speak(buffer);
