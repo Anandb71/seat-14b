@@ -209,7 +209,7 @@ function whatNext(who, name, debut, said) {
   const news = other ? `That was ${name}'s last flight for now. ${CAST[other].name} is at the gate${pastWith(other).length ? ' again' : `, and ${CAST[other].they} has never flown`}.`
     : open ? NEXT[open](name, who) : `${name} will keep your seat. Any night you like.`;
   const kept = said && open > 1 && !other;
-  const plan = kept && state.said.round === 5; // you have told them when your next workout is
+  const plan = state.next.plan = kept && state.said.round === 5; // you have told them when your next workout is
   pair($('l-next'), [words(mine, { a: other && nameOf(other) }), kept && (plan ? words(`asks_${who.they}`, { a: nameOf(who.id) }) : words('remembers'))].filter(Boolean).join(' '), `${news}${plan ? ` ${cap(who.they)} will ask how it went.` : kept ? ` ${cap(who.they)} will remember what you said.` : ''}`);
   put($('b-again'), other ? 'sit' : 'again', other ? `Sit next to ${CAST[other].name}` : open ? `Take flight ${open} now` : 'Fly again now', { a: other && nameOf(other) });
   buttons();
@@ -346,10 +346,11 @@ export function landingButtons() {
     const left = last ? Math.max(1, Math.round((last - Date.now()) / 864e5)) : ALL; // from tomorrow until the day the card names. Who has heard it all may hear it all again
     const tomorrow = nextEvening(Date.now(), Boolean(state.sum?.worked));
     const link = home();
-    const { who } = state.next;
+    const { who, plan } = state.next;
     const { name, they } = CAST[who];
     const knew = pastWith(who).some((f) => f.said);
-    const entry = words('call') ? [words('call', { a: nameOf(who) }), words('call_why')] : [`Seat 14B. ${name} has kept your seat.`, knew ? `${cap(they)} still knows what you told ${they === 'he' ? 'him' : 'her'}. Two slow minutes.` : 'Two slow minutes next to somebody who is afraid of flying.'];
+    // the reminder comes back to the plan as well, because that is what helped in the studies, see the README
+    const entry = words('call') ? [words('call', { a: nameOf(who) }), (plan && words(`asks_${they}`, { a: nameOf(who) })) || words('call_why')] : [`Seat 14B. ${name} ${plan ? 'will ask how it went' : 'has kept your seat'}.`, knew ? `${cap(they)} still knows what you told ${they === 'he' ? 'him' : 'her'}. Two slow minutes.` : 'Two slow minutes next to somebody who is afraid of flying.'];
     download(new Blob([boardingCall(left, tomorrow, link, entry)], { type: 'text/calendar' }), 'seat-14b.ics');
     const time = tomorrow.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: !words('cal') }); // 10:00 pm, or 22:00 in the other ten, whose words for the time of day no browser gets right
     const [when, ics] = [document.createElement('span'), document.createElement('span')];
