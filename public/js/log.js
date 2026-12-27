@@ -44,11 +44,11 @@ export function markLast(more) {
 
 /** Some words should not be repeated to anybody on another flight. */
 export function forget(said) {
-  return save(readLog().map((f) => { if (f.said !== said) return f; const { print, title, also, ...rest } = f; return { ...rest, said: null }; }));
+  return save(readLog().map((f) => { if (f.said !== said) return f; const { print, title, also, plan, ...rest } = f; return { ...rest, said: null, ...(f.tapped && { plan }) }; }));
 }
 
-/** For somebody who wants to see the next evening now, see /?tomorrow in main.js: every flight was a day earlier. */
-export const dayBack = () => save(readLog().map((f) => ({ ...f, at: f.at - 864e5, moved: true, ...(f.plan && { plan: { ...f.plan, at: f.plan.at - 864e5 } }) })));
+/** For somebody who wants to see the next evening now, see /?tomorrow in main.js: every flight was a day earlier. moved: how many days. */
+export const dayBack = () => save(readLog().map((f) => ({ ...f, at: f.at - 864e5, moved: Number(f.moved || 0) + 1, ...(f.plan && { plan: { ...f.plan, at: f.plan.at - 864e5 } }) })));
 
 export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);
 
@@ -72,14 +72,36 @@ export function theDay({ days, time, either } = {}, now = Date.now()) {
   const d = evening(now);
   d.setDate(d.getDate() + days);
   d.setHours(...(h ? [+h, +m] : [12, 0]), 0, 0); // without an hour it is a whole day, and noon stands for it
+  if (d <= now && !days && new Date(now).getHours() < 5) d.setDate(d.getDate() + 1); // "today at six", said at one in the morning
   if (d <= now && either && d.getHours() < 12) { d.setHours(d.getHours() + 12); either = false; } // tonight at nine
   if (d <= now) return null;
-  return { at: +d, ...(h && { hour: true, ...(either && { either: true }) }) };
+  return { at: +d, ...(h && { hour: true, ...(either && (d.getHours() < 12 || d - 432e5 > now) && { either: true }) }) };
 }
 /** Six in the evening instead of six in the morning, or the other way round. */
 export const otherHalf = (plan) => ({ ...plan, at: plan.at + (new Date(plan.at).getHours() < 12 ? 432e5 : -432e5) });
+/** What your clock says. For a flight that /?tomorrow has moved it is at least nine in the evening, because that is what the ticket says. */
+const clockFor = (f, now) => (f.moved ? Math.max(now, evening(now).setHours(21, 0, 0, 0)) : now);
+/** Is that workout still ahead of you? It takes an hour, and without an hour you have time for it until seven in the evening, as on the server. */
+export const ahead = (f, now = Date.now()) => Boolean(f?.plan) && f.plan.at + (f.plan.hour ? 1 : 7) * 36e5 > clockFor(f, now);
 /** Do they ask again when you go, although you do not come from a workout? You had told them about one, and it is not ahead of you any more. */
-export const askAgain = (f, now = Date.now()) => f?.round === 5 && Boolean(f.said) && !(f.plan?.at > now);
+export const askAgain = (f, now = Date.now()) => Boolean(f?.tapped || (f?.round === 5 && f.said)) && !ahead(f, now);
+
+/** What they come back to: the workout that was since you last told them something, or else the last thing you told them. past: your flights with them. */
+export function lastTold(past, now = Date.now()) {
+  const told = past.filter((f) => f.said || (f.tapped && f.plan));
+  const last = told.at(-1);
+  return told.filter((f) => f.plan && ahead(f, last.at) && !ahead(f, now)).at(-1) || last;
+}
+
+/** The same as the server wants to know it. ago: see howLongAgo. days: how many after that evening the workout was going to be, hour: and when, if you named one that is no riddle. over: it is behind you.
+ *  After /?tomorrow the whole evening is a day later, so the Monday that you spoke of is still a Monday. */
+export function backThen(f, now = Date.now()) {
+  const later = Number(f.moved || 0) * 864e5, noon = (t) => new Date(t).setHours(12, 0, 0, 0);
+  return {
+    ago: howLongAgo(f.at + later, clockFor(f, now) + later),
+    ...(f.plan && { plan: { ...f.plan, at: f.plan.at + later }, days: Math.round((noon(f.plan.at) - noon(evening(f.at))) / 864e5), ...(f.plan.hour && !f.plan.either && { hour: new Date(f.plan.at).getHours() }), over: !ahead(f, now) }),
+  };
+}
 
 /** Nights flown, in local time. Missing a night costs nothing, so this only ever goes up. */
 export function nights(log, now = Date.now(), days = Infinity) {
@@ -165,7 +187,7 @@ export function nextEvening(now = Date.now(), trained = false) {
 export const googleCall = (left, when, link = `${location.origin}/`, [call, why] = [CALL, WHY]) => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: call, details: `${why} ${link}`, dates: `${wall(when)}/${wall(new Date(when.getTime() + 3e5))}`, recur: `RRULE:FREQ=DAILY;COUNT=${left}` })}`;
 
 /** One entry as a file. early: how long before it your phone says something, or nothing when it is a whole day. */
-const entry = (id, times, link, [title, why], early) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', 'BEGIN:VEVENT', `UID:${id}@seat14b`, `SEQUENCE:${Math.floor(Date.now() / 60000)}`, `DTSTAMP:${z(new Date())}`, ...times, `SUMMARY:${plain(title)}`, `DESCRIPTION:${plain(why)} ${link}`, `URL:${link}`, ...(early ? ['BEGIN:VALARM', `TRIGGER:${early}`, 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM'] : []), 'END:VEVENT', 'END:VCALENDAR'].map((l) => `${fold(l)}\r\n`).join('');
+const entry = (id, times, link, [title, why], early) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Seat 14B//EN', 'BEGIN:VEVENT', `UID:${id}@seat14b`, `SEQUENCE:${Math.floor(Date.now() / 60000)}`, `DTSTAMP:${z(new Date())}`, ...times, `SUMMARY:${plain(title)}`, `DESCRIPTION:${`${plain(why)} ${link}`.trim()}`, `URL:${link}`, ...(early ? ['BEGIN:VALARM', `TRIGGER:${early}`, 'ACTION:DISPLAY', 'DESCRIPTION:Boarding', 'END:VALARM'] : []), 'END:VEVENT', 'END:VCALENDAR'].map((l) => `${fold(l)}\r\n`).join('');
 
 /** A repeating calendar entry for the flights that are left, so they are in your own calendar and not in our database. */
 export const boardingCall = (left, when, link = `${location.origin}/`, words = [CALL, WHY]) => // whoever is next is waiting there, also when you have missed a night
@@ -173,7 +195,7 @@ export const boardingCall = (left, when, link = `${location.origin}/`, words = [
 
 /** Your next workout, once: an hour of it, or the whole day when you named no hour. */
 const span = ({ at, hour }) => (hour ? [at, at + 36e5].map((t) => wall(new Date(t))) : [at, at + 864e5].map((t) => wall(new Date(t)).slice(0, 8)));
-export const googleWorkout = (plan, link, [title, why]) => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: title, details: `${why} ${link}`, dates: span(plan).join('/') })}`;
+export const googleWorkout = (plan, link, [title, why]) => `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: title, details: `${why} ${link}`.trim(), dates: span(plan).join('/') })}`;
 export function workoutEntry(plan, link, words) {
   const [from, to] = span(plan), day = plan.hour ? ':' : ';VALUE=DATE:';
   return entry(`workout-${from.slice(0, 8)}`, [`DTSTART${day}${from}`, `DTEND${day}${to}`], link, words, plan.hour && '-PT30M');

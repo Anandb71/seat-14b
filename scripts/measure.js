@@ -340,7 +340,7 @@ async function memory() {
   const days = [];
   for (const [asked, said, right] of PLANNED) { const { when } = await patient(() => ahead(said, asked, { hours: 0, nights: 0, hour: 22, day: 3 })); days.push({ said, right, when: when || 'nothing' }); await nap(700); }
   const slots = [];
-  for (const [said, right] of BOOKED) { const b = await patient(() => booked(said, { hour: 19, day: 0 })); slots.push({ said, right, got: b ? [b.days, b.time, b.either && 'or'].filter((x) => x !== undefined).join(' ') : '' }); await nap(1500); }
+  for (const [said, right] of BOOKED) { const b = await patient(() => booked(said, { hour: 19, day: 0 })); slots.push({ said, right, got: b && !b.none ? [b.days, b.time, b.either && 'or'].filter((x) => x !== undefined).join(' ') : '' }); await nap(1500); }
   const missed = slots.filter((x) => x.got !== x.right);
   const entry = (x) => { const [days, time, or] = x.split(' '); return !days ? 'no entry' : `${days === '0' ? 'today' : days === '1' ? 'tomorrow' : `in ${days} days`}${time ? ` at ${time}${or ? ' or twelve hours later' : ''}` : ', without an hour'}`; };
   console.log(slots.length - missed.length, 'of', slots.length, 'entries right', missed);

@@ -12,7 +12,7 @@ import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
-import { askAgain, dayBack } from './log.js';
+import { askAgain, dayBack, lastTold } from './log.js';
 import { drawWay } from './way.js';
 import { both, pageLang, put, tag, word, words, whole } from './tongue.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
@@ -82,7 +82,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
     long: state.long && !state.short ? 320 : 0, // five minutes of breathing, and a little small talk before it
     talks: navigator.onLine !== false,
     did: state.winded && navigator.onLine !== false, // the answers to that one are all written live
-    goes: (state.winded || askAgain(pastWith(f.id).at(-1))) && navigator.onLine !== false, // also when you did not go
+    goes: (state.winded || askAgain(lastTold(pastWith(f.id)))) && navigator.onLine !== false, // also when you did not go
     on: { say, hint, ask, bump, stage: onStage },
   }));
   later(() => cabin.bump(0.7), 700);

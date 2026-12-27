@@ -14,7 +14,7 @@ const FILES = [
 const LATER = /^\/(js\/cast\/tongues\/\w+\.js|voice\/\w+\.\w+\.json|fonts\/(atma|farsan|baloo-paaji|baloo-bhaina|akaya-telivigala|akaya-kanadaka)\.woff2)$/;
 
 // changes with every file on the list, see scripts/stamp.js. A new stamp is how a browser learns that there is a new version
-const STAMP = 'c4da380ca2';
+const STAMP = '43147dd15b';
 const SHELL = `seat14b.shell.${STAMP}`;
 
 // All files of one version or none. Half an old app and half a new one is no app

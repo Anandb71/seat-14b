@@ -2,12 +2,12 @@
 import { inTrouble, maybeTrouble } from './care.js';
 import { EAR, LEVEL, TONGUES } from './cast.js';
 import { count } from './count.js';
-import { forget, howLongAgo, theDay } from './log.js';
+import { backThen, forget, howLongAgo, lastTold, theDay } from './log.js';
 import { Mic, toBase64 } from './mic.js';
 import { develop } from './print.js';
 import { even, lift } from './sound.js';
 import { drawPhoto, pastWith } from './ticket.js';
-import { pageLang, put, tag, word, words as theirs, whole } from './tongue.js';
+import { onThatDay, pageLang, put, tag, word, words as theirs, whole } from './tongue.js';
 import { $, cap, now, pause, post, show, state, view } from './state.js';
 
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
@@ -184,12 +184,12 @@ export async function tell(words, lang, en, seen, heavy = false) {
     if (!j.ours) calls.push({ what: 'Sarvam Prism listened for how you are and how it lands on them', ms: j.ms?.prism ? j.ms.prism - (j.ms.english || 0) : performance.now() - t0, note: j });
     if (j.ms?.read) calls.push({ what: 'Sarvam 105B read them too, only to see whether you are all right', ms: j.ms.read });
     if (j.ms?.written) calls.push({ what: `Sarvam 105B, GLM, DeepSeek and Gemma wrote ${j.tries > 1 ? `${j.tries} answers` : 'an answer'} at the same time`, ms: j.ms.written });
-    if (j.plan) calls.push({ what: 'The same four read the day and the hour of your next workout in it, and voted. That is for your calendar', ms: j.ms.booked });
+    if (j.plan && !j.plan.none) calls.push({ what: 'The same four read the day and the hour of your next workout in it, and voted. That is for your calendar', ms: j.ms.booked });
     if (j.honest) calls.push({ what: 'Prism noticed that you asked whether this is real. Nobody makes that answer up, so it was the one that we wrote', ms: j.ms.checked });
     else if (j.ms?.checked) calls.push(picked(j));
     if (j.gentle) state.care = true; // it sounded heavy, but nobody was sure. The story goes on without jokes about it, and the card has a number to call
     // only plain, calm words are kept for the boarding pass and for the next flight
-    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined }; talk.keep = true; } // "are you real?" is nothing that they have to remember
+    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, none: j.plan?.none }; talk.keep = true; } // "are you real?" is nothing that they have to remember
     if (j.mood !== 'ok') {
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());
@@ -320,17 +320,20 @@ const inShort = (said, title) => (/^\([^)]*\) /.test(said) && title ? `${said.sl
 
 /** On a later flight, ask for one line about what you said last time. If you told them two things, the server picks the one that was still ahead of you. It has about a minute to arrive. */
 export async function recall(d, f) {
-  const last = pastWith(f.id).filter((x) => x.said).at(-1);
-  const said = last?.said;
-  if (f.n === 1 || !said) return;
+  const last = lastTold(pastWith(f.id));
+  if (f.n === 1 || !last) return;
+  const { ago, plan, ...due } = backThen(last);
+  const date = last.tapped && plan && (due.over || !last.said) && [theirs('workout'), onThatDay(plan)]; // tapped on the card. It is a sentence only now, and until that day they come back to what you said
+  const said = date ? (date[0] ? date.join(': ') : `My next workout is on ${date[1]}`) : inShort(last.said, last.title);
+  const round = date ? 5 : last.round;
   const t0 = performance.now();
   const { calls } = state;
   d.recalling = true;
   try {
-    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said: inShort(said, last.title), ...(last.also && { also: [inShort(last.also[0], !said.startsWith('(') && last.title), last.also[1]] }), ...(last.asked && { asked: last.asked }), ...(last.winded && { worked: true }), ...(state.winded && { panting: true }), ...(last.plan?.hour && last.plan.at < Date.now() && { over: true }), again: [last.n, last.round, ...howLongAgo(last.at)] });
+    const r = await post('/api/reply', { who: f.id, flight: f.n, tongue: state.tongue, said, ...(!date && last.also && { also: [inShort(last.also[0], !last.said.startsWith('(') && last.title), last.also[1]] }), ...(last.asked && { asked: last.asked }), ...(last.winded && { worked: true }), ...(state.winded && { panting: true }), ...(round === 5 && due), again: [last.n, round, ...ago] });
     const j = await r.json();
     if (d !== state.director) return;
-    if (j.mood === 'distress') { forget(said); return stopEverything(); }
+    if (j.mood === 'distress') { if (last.said) forget(last.said); return stopEverything(); }
     if (!r.ok) throw new Error(j.error);
     if (!j.answer) { calls.push({ what: 'Your last answer was read again, but the line about it was not good enough to say', ms: performance.now() - t0, note: j }); return; }
     d.memory = { ...(await perform(j.answer, 'answer')), by: j.by, asks: j.asks };

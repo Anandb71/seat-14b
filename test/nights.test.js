@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL, arc, arcWords, dayInShort, longDay, shortDay, twelve, unflown } from '../public/js/nights.js';
+import { ALL, arc, arcWords, dayInShort, longDay, shortDay, tomorrow, twelve, unflown, weekDay } from '../public/js/nights.js';
 import { nights, tonight } from '../public/js/log.js';
 import { CAST_IDS, FLIGHTS } from '../public/js/cast.js';
 
@@ -63,4 +63,12 @@ test('when all twelve are flown nobody counts any more', () => {
 
 test('a strange logbook does not break the map', () => {
   assert.equal(arc([{ at: 1, who: 'nobody', n: 7, seconds: 1 }, { at: 2, who: 'naina', seconds: 1 }, { at: 3, who: 'naina', n: '2', seconds: 1 }]).flown, 1);
+});
+
+test('the card can name tomorrow and the days after it in every language on board', () => {
+  const monday = new Date(2026, 11, 28);
+  assert.equal(tomorrow(monday), 'Tomorrow');
+  assert.equal(weekDay(monday), 'Mon');
+  assert.equal(tomorrow(monday, 'pa-IN'), '\u0a38\u0a4b\u0a2e\u0a35\u0a3e\u0a30', 'Chrome would write it in English');
+  for (const lang of ['hi', 'bn', 'mr', 'gu', 'pa', 'or', 'te', 'kn', 'ta', 'ml'].map((l) => `${l}-IN`)) for (const word of [tomorrow(monday, lang), weekDay(monday, lang)]) assert.doesNotMatch(word, /[a-z]|^M\d/i, `${lang}: ${word}`);
 });

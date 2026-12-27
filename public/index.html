@@ -108,8 +108,11 @@
     <p id="l-pace"></p>
     <p id="l-next" class="hand"></p>
     <div id="l-plan" hidden>
-      <p><span class="tiny" data-w="workout">Your next workout</span> <b id="p-when"></b> <button type="button" id="p-other" class="link"></button></p>
-      <p><a id="p-google" class="tear" target="_blank" rel="noopener" data-w="google">Put it into Google Calendar</a> <button type="button" id="p-file" class="link" title="workout.ics">.ics</button></p>
+      <p><span class="tiny" id="p-label" data-w="workout">Your next workout</span> <b id="p-when" role="status"></b> <button type="button" id="p-other" class="link"></button></p>
+      <p id="p-ask" class="hand"></p>
+      <div id="p-days" class="pick" role="group" aria-labelledby="p-label"></div>
+      <div id="p-hours" class="pick" role="group" aria-labelledby="p-label"></div>
+      <p id="p-take"><a id="p-google" class="tear" target="_blank" rel="noopener" data-w="google">Put it into Google Calendar</a> <button type="button" id="p-file" class="link" title="workout.ics">.ics</button></p>
     </div>
     <canvas id="chart" height="170" aria-hidden="true"></canvas>
     <div id="l-talk" class="hand"></div>
@@ -171,7 +174,7 @@
   <div class="scroll" tabindex="0">
   <p>You sit in 14B. The person in 14A is frightened and copies the way you breathe. Slow down and their voice slowly comes down with you. Every breath out moves the little plane on, and with a bit of luck they are asleep when it lands.</p>
   <p>Breathe softly, about four seconds in and four or five out. There is no prize for going slower than that, and nobody is asked to hold their breath.</p>
-  <p>Straight from the gym or a run? Take the seat with "I just worked out". You may start as fast as you need. The passenger is out of breath too, only from sitting, and every breath can be a little longer than the one before. Before you land they ask when you go again. Say a day, and an hour if you know it, and the card has it ready for your calendar. The next time they ask how it went.</p>
+  <p>Straight from the gym or a run? Take the seat with "I just worked out". You may start as fast as you need. The passenger is out of breath too, only from sitting, and every breath can be a little longer than the one before. Before you land they ask when you go again. Say a day, and an hour if you know it, and the card has it ready for your calendar. The next time they ask how it went. If you only came to breathe, nobody asks aloud. The card does, and one tap is enough.</p>
   <p>When they ask you something, say it, type it or show a photo: the treadmill, your dinner, your desk. It turns into a drawing, they look at it and say what they think, and on the next flight they still remember it.</p>
   <p>No time tonight? Take only three breaths. The passenger says one sentence three times, and your breath does the rest. It counts as a night in your logbook, but it is not one of the twelve flights.</p>
   <p>Each of them speaks their own language. Pick another one under the big button and all four speak it. A language model wrote those lines and a second one corrected them. Nobody who grew up with the language has read them yet, so if something sounds wrong to you, please <a href="https://github.com/Anandb71/seat-14b/issues/new?template=flight.md" target="_blank" rel="noopener">tell us</a>.</p>

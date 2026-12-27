@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { ahead, booked, calendar, echoes, hurting, inKilometres, mixedUp, usable, mood, oneBreath, parrots, prompt, readable, sinceThen, standing, wrongDay } from '../lib/reply.js';
+import { ahead, booked, calendar, echoes, hurting, inKilometres, mixedUp, usable, mood, oneBreath, parrots, prompt, readable, sinceThen, standing, wrongDay, wrongHour } from '../lib/reply.js';
 import { honest } from '../lib/honest.js';
 import { call, insist, script } from '../lib/sarvam.js';
 import { allow, body, once, picture, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
@@ -399,6 +399,7 @@ test('the calendar is counted here and not by a language model', () => {
   assert.deepEqual(standing('Sunday', saturday), { is: 'ahead', day: 'Sunday', left: 1 });
   assert.deepEqual(standing('tomorrow', saturday), { is: 'over', day: 'Saturday', left: 0 });
   assert.deepEqual(standing('tomorrow', tuesday), { is: 'over', day: 'Saturday', left: -3 });
+  assert.deepEqual([standing('tomorrow', morning, true), standing('tomorrow', saturday, false), standing('tomorrow', friday, true), standing('tomorrow', tuesday, false)].map((x) => x.is), ['over', 'today', 'ahead', 'over'], 'on the day itself whoever knows the hour decides, and on no other');
   assert.equal(sinceThen(saturday), 'It is Saturday now, in the evening. They said it last night, on Friday.');
   assert.equal(sinceThen(friday), 'It is Friday now, late in the evening. They said it a little while ago.');
   assert.equal(sinceThen({ hours: 384, nights: 16, hour: 9, day: 0 }), 'It is Sunday now, in the morning. They said it 16 days ago, on another Friday.');
@@ -414,17 +415,21 @@ test('the calendar is counted here and not by a language model', () => {
 
 test('four readers vote on the day, and if they do not agree nobody knows it', async () => {
   const real = globalThis.fetch;
+  let known; // from your calendar
   const vote = async (...whens) => {
     let i = 0;
     globalThis.fetch = async (url, o) => { const { response_format: form } = JSON.parse(o.body); assert.equal(form.json_schema.name, 'plan'); const when = whens[i++]; return when ? chat({ what: 'your match', when }) : new Response('no', { status: 400 }); };
     const quiet = console.error; console.error = () => {};
-    try { return await ahead('We have a match on Sunday', 'Who is waiting for you there?', { hours: 0, nights: 0, hour: 22, day: 5 }); } finally { globalThis.fetch = real; console.error = quiet; }
+    try { return await ahead('We have a match on Sunday', 'Who is waiting for you there?', { hours: 0, nights: 0, hour: 22, day: 5 }, known); } finally { globalThis.fetch = real; console.error = quiet; }
   };
   assert.deepEqual(await vote('Sunday', 'Sunday', 'tomorrow', 'Sunday'), { what: 'your match', when: 'Sunday' });
   assert.equal((await vote('Sunday', 'Sunday', 'tomorrow', 'tomorrow')).when, 'unknown');
   assert.equal((await vote('Sunday', 'nothing', 'tomorrow', 'later')).when, '', 'perhaps nothing was ahead at all, so nobody asks');
   assert.equal((await vote('Sunday', null, null, null)).when, 'Sunday', 'one reader is enough when the others are away');
   assert.equal((await vote('any day', 'any day', 'any day', 'any day')).when, '', 'and nonsense is no vote');
+  assert.deepEqual(await vote('Saturday', 'tomorrow', 'tomorrow', 'Saturday'), { what: 'your match', when: 'Saturday' }, 'on a Friday that is one and the same day');
+  for (const [days, when] of [[0, 'today'], [1, 'tomorrow'], [4, 'Tuesday'], [7, 'Friday']]) { known = days; assert.deepEqual(await vote('nothing', 'later', 'Sunday', 'unknown'), { what: 'your match', when }, 'what is in the calendar needs no vote'); }
+  assert.deepEqual(await vote(null, null, null, null), { what: 'your next workout', when: 'Friday' });
 });
 
 test('on the next night they know that tomorrow is over, and ask how it went', async () => {
@@ -472,6 +477,8 @@ test('on the next night they know that tomorrow is over, and ask how it went', a
   const [now, then, before] = [{ day: 'Sunday', left: 0 }, { day: 'Saturday', left: -1 }, { day: 'Friday', left: -2 }];
   for (const [line, at, said] of [['How was Saturday morning?', now], ['So how was leg day yesterday?', now], ['How was it last night?', now], ['How was the race today?', then], ['How did it go this morning?', then], ['How was yesterday?', before], ['And today?', before]]) assert.ok(wrongDay(line, at, said), line);
   for (const [line, at, said] of [['How was Sunday?', now], ['How did it go?', now], ['How was the race this morning?', now], ['You told me yesterday. How was it?', now], ['So how was yesterday?', then], ['Saturday or Sunday?', now, 'the final is on Saturday or Sunday'], ['How was Saturday?', {}], ['How was yesterday?', undefined], ['Today or tomorrow?', { day: 'Monday', left: 1 }]]) assert.ok(!wrongDay(line, at, said), line);
+  for (const [line, hour] of [["How did this morning's workout go?", 20], ['So, how was this evening?', 6], ['Good morning!', 19]]) assert.ok(wrongHour(line, hour, 'My next workout is on Monday'), line);
+  for (const [line, hour, said] of [["How did this morning's workout go?", 6], ['How was this evening?', 18], ['How did it go?', 20], ['How was the morning run?', 18, 'at six, my morning run in the evening'], ['How was this morning?', undefined]]) assert.ok(!wrongHour(line, hour, said), line);
 
   const honest = await remembered([1, 2, 23, 1, 21, 6], { invented: (line) => (line.startsWith('So?') ? 0.6 : 0.1) });
   assert.equal(honest.answer.text, 'I told Mummy about your test.', 'nobody thanks you for something you never did');
@@ -590,7 +597,9 @@ test('when you go again is read by four, and only what most of them say goes int
   assert.equal(await read(six, six, ['Friday'], ['Friday']), null, 'a tie is no answer');
   assert.deepEqual(await read(['Tuesday'], ['day after tomorrow'], ['Tuesday'], ['day after tomorrow']), { days: 2 }, 'on a Sunday that is the same day');
   assert.deepEqual(await read(six), { days: 1, time: '06:00', either: true }, 'one reader is enough when the others are away');
-  for (const none of ['later', 'unknown', 'nothing', 'January', 'someday']) assert.equal(await read(...Array(4).fill([none, '06:00'])), null, none);
+  for (const none of ['later', 'unknown', 'January', 'someday']) assert.equal(await read(...Array(4).fill([none, '06:00'])), null, none);
+  assert.deepEqual(await read(...Array(4).fill(['nothing'])), { none: true }, 'they will not go, so the card does not ask again');
+  assert.equal(await read(['nothing'], ['nothing'], ['later'], ['later']), null);
   assert.deepEqual(await read(...Array(4).fill(['tomorrow', 'six'])), { days: 1 });
 });
 
@@ -624,6 +633,10 @@ test('the day of your next workout comes with the answer, and only when they had
   const over = await send({ flight: 2, again, over: true });
   assert.ok(over.facts.length && over.facts.every((f) => /is over by now, it was earlier today, on Monday/.test(f)), over.facts[0]);
   assert.ok((await send({ flight: 2, again: [1, 2, 14, 1, 11, 1], over: true })).facts.every((f) => /nobody knows/.test(f)), 'only of a workout');
+  const eight = await send({ flight: 2, again: [1, 5, 22, 1, 19, 1], days: 1, hour: 20, over: false });
+  assert.ok(eight.facts.length && eight.facts.every((f) => /is today, in the evening, and nobody knows if it has happened yet/.test(f)), 'half past seven, and it begins at eight');
+  const two = await send({ flight: 2, again: [1, 5, 24, 1, 21, 1], days: 2, over: false });
+  assert.ok(two.facts.length && two.facts.every((f) => /is still to come, it is tomorrow/.test(f)), 'the calendar knows the day, whatever the four have read');
 });
 
 test('how did your race go? That is a question too, and everybody who reads or writes the answer knows it', async () => {

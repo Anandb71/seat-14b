@@ -3,10 +3,10 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, beats, boardingCall, calmAfter, comparable, count as many, googleCall, googleWorkout, km, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, readLog, workoutEntry } from './log.js';
+import { addFlight, ahead, beats, boardingCall, calmAfter, comparable, count as many, googleCall, googleWorkout, km, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, readLog, theDay, workoutEntry } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
-import { ALL, arc, nightsBlock, unflown } from './nights.js';
+import { ALL, arc, nightsBlock, tomorrow, unflown, weekDay } from './nights.js';
 import { Mic, toBase64 } from './mic.js';
 import { fetchVoices, knows, nextFlight, pastWith, somebodyNew } from './ticket.js';
 import { polaroid } from './print.js';
@@ -209,9 +209,9 @@ function whatNext(who, name, debut, said) {
   const news = other ? `That was ${name}'s last flight for now. ${CAST[other].name} is at the gate${pastWith(other).length ? ' again' : `, and ${CAST[other].they} has never flown`}.`
     : open ? NEXT[open](name, who) : `${name} will keep your seat. Any night you like.`;
   const kept = said && open > 1 && !other;
-  const plan = state.next.plan = kept && state.said.round === 5; // you have told them when your next workout is
+  const plan = state.next.plan = kept && Boolean(state.said.plan); // you have told them when your next workout is
   pair($('l-next'), [words(mine, { a: other && nameOf(other) }), kept && (plan ? words(`asks_${who.they}`, { a: nameOf(who.id) }) : words('remembers'))].filter(Boolean).join(' '), `${news}${plan ? ` ${cap(who.they)} will ask how it went.` : kept ? ` ${cap(who.they)} will remember what you said.` : ''}`);
-  nextWorkout(state.said?.plan, plan && name, who.they);
+  nextWorkout(name, who.they, () => whatNext(who, name, debut, state.said?.text));
   put($('b-again'), other ? 'sit' : 'again', other ? `Sit next to ${CAST[other].name}` : open ? `Take flight ${open} now` : 'Fly again now', { a: other && nameOf(other) });
   buttons();
   $('b-other').hidden = !!other;
@@ -223,20 +223,56 @@ function whatNext(who, name, debut, said) {
   $('b-cal').classList.toggle('go', !late && !debut);
 }
 
-/** You have told them when you go again. The day and the hour were read out of one sentence, so you see both, and nothing is saved before
- *  you do it yourself. asks: who wants to know how it went. */
-function nextWorkout(plan, asks, they) {
-  $('l-plan').hidden = !plan;
-  if (!plan) return;
-  $('p-when').textContent = onThatDay(plan);
-  $('p-when').lang = pageLang();
-  const other = plan.either && otherHalf(plan); // "at six" can be both
+const HOURS = [6, 7, 18, 19, 20]; // when people go before work, and after it
+
+/** Does nobody know yet when you go again? Then nobody has asked, or nobody could read a day in what you said. Not when you said that there will be no
+ *  workout, not when the evening was a hard one, and not when a workout is still ahead of you. */
+const unasked = () => !state.care && !state.said?.none && !readLog().some((f) => ahead(f));
+
+/** Your next workout. The day and the hour were read out of one sentence, so you see both, and nothing is saved before you do it yourself.
+ *  When nobody has asked you, the card does, in their words. A tap on it is an answer like any other. again: draws the card's end once more. */
+function nextWorkout(name, they, again) {
+  const { said } = state, { plan, tapped } = said || {};
+  const asks = state.next.plan && name; // they want to know how it went
+  const open = !plan && unasked();
+  $('l-plan').hidden = !plan && !open;
+  if (!plan && !open) return;
+  const lang = pageLang();
+  const take = (next) => {
+    const theirs = plan && !tapped; // you said the day, and only the hour changes. Else the card has asked, and what you said tonight stays as it is
+    if (theirs) Object.assign(said, { plan: next, pick: said.pick || !plan.hour });
+    else state.said = { text: onThatDay(next), round: 5, plan: next, tapped: true };
+    markLast({ plan: next, ...(!theirs && { tapped: true }) });
+    again();
+  };
+  const row = (box, list, mine, label) => {
+    const had = $(box).contains(document.activeElement);
+    $(box).replaceChildren(...list.map((x, i) => {
+      const b = document.createElement('button');
+      Object.assign(b, { type: 'button', lang, textContent: label(x.at, i), onclick: () => take(x) });
+      b.setAttribute('aria-pressed', mine(x));
+      return b;
+    }));
+    if (had) $(box).querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+  };
+  const day = (x) => new Date(x.at).toDateString();
+  const q = state.tonight.lines.next;
+  $('p-ask').textContent = plan ? '' : state.tongue ? q.text : q.en || q.text;
+  $('p-ask').lang = state.tongue ? lang : 'en';
+  const sameHour = (x) => (plan?.hour ? { at: new Date(x.at).setHours(new Date(plan.at).getHours(), 0, 0, 0), hour: true } : x);
+  row('p-days', open || tapped ? [1, 2, 3, 4, 5].map((days) => theDay({ days })).filter(Boolean).map(sameHour) : [], (x) => Boolean(plan) && day(x) === day(plan), (at, i) => (i ? weekDay : tomorrow)(new Date(at), lang));
+  row('p-hours', plan && (tapped || said.pick || !plan.hour) ? HOURS.map((h) => ({ at: new Date(plan.at).setHours(h, 0, 0, 0), hour: true })) : [], (x) => Boolean(plan.hour) && x.at === plan.at, (at) => clock(at).replace(/:00(?= )/, ''));
+  $('p-when').textContent = plan ? onThatDay(plan) : '';
+  $('p-when').lang = lang;
+  const other = plan?.either && otherHalf(plan); // "at six" can be both
   $('p-other').hidden = !other;
   if (other) $('p-other').textContent = `${clock(other.at)}?`;
-  $('p-other').onclick = () => { state.said.plan = other; markLast({ plan: other }); nextWorkout(other, asks, they); };
-  const quote = `\u201c${state.said.text}\u201d`;
+  $('p-other').onclick = () => take(other);
+  $('p-take').hidden = !plan;
+  if (!plan) return;
+  const quote = tapped ? '' : `\u201c${said.text}\u201d`;
   const theirs = words('workout');
-  const entry = theirs ? [theirs, [quote, asks && words(`asks_${they}`, { a: nameOf(state.tonight.id) })].filter(Boolean).join(' ')] : [`Workout.${asks ? ` ${asks} will ask how it went.` : ''}`, `You said: ${quote}`];
+  const entry = theirs ? [theirs, [quote, asks && words(`asks_${they}`, { a: nameOf(state.tonight.id) })].filter(Boolean).join(' ')] : [`Workout.${asks ? ` ${asks} will ask how it went.` : ''}`, quote ? `You said: ${quote}` : 'Two slow minutes afterwards:'];
   $('p-google').href = googleWorkout(plan, home(), entry);
   $('p-google').onclick = () => count('booked');
   $('p-file').onclick = () => { count('booked'); download(new Blob([workoutEntry(plan, home(), entry)], { type: 'text/calendar' }), 'workout.ics'); };

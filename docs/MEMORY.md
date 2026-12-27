@@ -45,11 +45,17 @@ Two more gaps showed up the same evening. The judge that throws out lines which 
 
 ## What goes into your calendar?
 
-Say "Friday evening at seven", and the card after the flight has it ready: Friday 1 Jan, 7:00 pm. The four that read what is ahead of you read this as well, and only what most of them say counts. "At six" can be both, so the card takes the morning and has the evening next to it. Without an hour it is a whole day, and without a day there is no entry. You see it before anything is saved.
+Say "Friday evening at seven", and the card after the flight has it ready: Friday 1 Jan, 7:00 pm. The four that read what is ahead of you read this as well, and only what most of them say counts. "At six" can be both, so the card takes the morning and has the evening next to it. Without an hour it is a whole day, and the card has a few hours to tap. Without a day, "on the first of January" for example, it has the next five days to tap. You see it before anything is saved.
 
 40 answers in eleven languages, given on a Sunday at seven in the evening (BOOKED in [visitors.js](../scripts/visitors.js)), on 2026-12-27. **40 of 40** were read the way they were meant.
 
 The first two tries were 39 and 38 of 40. "In three days" was lost, and "two days from now" was a tie, because half of the readers wrote Tuesday and half wrote the day after tomorrow. On a Sunday that is one day, so now it is one vote. The sentences were known by then, so Qwen, which is none of the four, wrote 52 new ones for days and hours that a script had picked. 33 came back as they were picked. In the other 19 the sentence itself names another day or hour, or none, or uses a word that does not exist. We found no clear one that was read wrongly, but a language model checked that and not a person who speaks all eleven.
+
+After a workout they ask this aloud. On any other evening nobody does, so the card asks, in the passenger's own words, with five days and then five hours to tap. It stays quiet when a workout is still ahead of you, when you have said that there will be none, and when the evening was a hard one. What you tap is a date and nothing else, so everything you said that evening stays in the logbook next to it.
+
+They come back to a workout once it is over, also when you have flown and talked in between. This part your own browser counts, because it has the date: how many days later it was going to be, morning or evening, and whether it is behind you. That is an hour after it began, or seven in the evening when you named no hour. The language models only write. We gave 21 made up logbooks to them, in ten languages. In 14 the workout was over, and every time there was a question about it with the right day and the right part of the day ("How did this evening's six o'clock workout with your daughter go?"). Half an hour before one began nobody asked how it went ("Your workout is this evening, na? All the best!").
+
+Two language models that had not written this code went looking for its mistakes on the evening before it went online. They found that a tap wiped out your first answer, that a flight in between made everybody forget the workout, and that somebody asked at half past seven how it had gone at eight. All of that is repaired, and each has a test now.
 
 ## And if you told them two things?
 
