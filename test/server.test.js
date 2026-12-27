@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { ahead, calendar, echoes, hurting, inKilometres, mixedUp, usable, mood, oneBreath, parrots, prompt, readable, sinceThen, standing } from '../lib/reply.js';
+import { ahead, calendar, echoes, hurting, inKilometres, mixedUp, usable, mood, oneBreath, parrots, prompt, readable, sinceThen, standing, wrongDay } from '../lib/reply.js';
 import { honest } from '../lib/honest.js';
 import { call, insist, script } from '../lib/sarvam.js';
 import { allow, body, once, picture, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
@@ -394,6 +394,8 @@ test('the calendar is counted here and not by a language model', () => {
     ['today', friday, 'today'], ['tonight', saturday, 'over'], ['later', tuesday, 'ahead'], ['unknown', saturday, 'maybe'], ['nothing', saturday, ''], ['', saturday, ''],
   ]) assert.equal(standing(when, now).is, is, `${when}, ${now.nights} nights later`);
   assert.deepEqual(standing('Sunday', saturday), { is: 'ahead', day: 'Sunday', left: 1 });
+  assert.deepEqual(standing('tomorrow', saturday), { is: 'over', day: 'Saturday', left: 0 });
+  assert.deepEqual(standing('tomorrow', tuesday), { is: 'over', day: 'Saturday', left: -3 });
   assert.equal(sinceThen(saturday), 'It is Saturday now, in the evening. They said it last night, on Friday.');
   assert.equal(sinceThen(friday), 'It is Friday now, late in the evening. They said it a little while ago.');
   assert.equal(sinceThen({ hours: 384, nights: 16, hour: 9, day: 0 }), 'It is Sunday now, in the morning. They said it 16 days ago, on another Friday.');
@@ -418,13 +420,13 @@ test('four readers vote on the day, and if they do not agree nobody knows it', a
 test('on the next night they know that tomorrow is over, and ask how it went', async () => {
   const real = globalThis.fetch;
   const seen = { writers: [], facts: [], judges: [] };
-  const remembered = async (again, { when = 'tomorrow', late = () => 0.02, invented = () => 0.02, asked } = {}) => {
+  const remembered = async (again, { when = 'tomorrow', late = () => 0.02, invented = () => 0.02, asked, other = 'I told Mummy about your test.' } = {}) => {
     Object.assign(seen, { writers: [], facts: [], judges: [] });
     globalThis.fetch = async (url, o) => {
       const { messages, state, questions, response_format: form } = JSON.parse(o.body);
       if (form?.json_schema.name === 'reading') return allWell();
       if (form?.json_schema.name === 'plan') return chat({ what: 'your driving test', when });
-      if (messages) { seen.writers.push(messages[0].content); return chat({ heard: 'a test', answer: seen.writers.length % 2 ? 'So? How was the test?' : 'I told Mummy about your test.' }); }
+      if (messages) { seen.writers.push(messages[0].content); return chat({ heard: 'a test', answer: seen.writers.length % 2 ? 'So? How was the test?' : other }); }
       if (questions.soothing) return answers({});
       if (questions.retell) { seen.judges.push(JSON.stringify([state, questions])); return new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries(questions).map(([k, q]) => [k, { probabilities: Object.fromEntries(Object.entries(q.criteria).map(([l, text]) => [l, (text === 'So? How was the test?') === (k !== 'weakest') ? 0.5 : 0.01])) }])) })); }
       seen.facts.push(state.the_calendar_says);
@@ -438,9 +440,9 @@ test('on the next night they know that tomorrow is over, and ask how it went', a
   const next = await remembered([1, 2, 23, 1, 21, 6]);
   assert.equal(next.answer.text, 'So? How was the test?');
   assert.equal(next.asks, true, 'so the page lets you answer');
-  assert.ok(seen.writers.length && seen.writers.every((t) => t.includes('It is Saturday now, in the evening. They said it last night, on Friday. What the stranger had ahead of them then (your driving test) is over by now. Naina asks how it went')));
+  assert.ok(seen.writers.length && seen.writers.every((t) => t.includes('It is Saturday now, in the evening. They said it last night, on Friday. What the stranger had ahead of them then (your driving test) is over by now, it was earlier today, on Saturday. Naina asks how it went')));
   assert.ok(seen.judges.length && seen.judges.every((t) => t.includes('is over by now')), 'or they would call it the wrong day');
-  assert.ok(seen.facts.length && seen.facts.every((t) => /is over by now\.$/.test(t)));
+  assert.ok(seen.facts.length && seen.facts.every((t) => /is over by now, it was earlier today, on Saturday\.$/.test(t)));
 
   // straight after the first flight the test is still to come. Even if every judge loves the question, nobody asks it
   const soon = await remembered([1, 2, 0, 0, 22, 5], { late: (line, question) => (/already over/.test(question) && line.startsWith('So?') ? 0.95 : 0.02) });
@@ -451,6 +453,11 @@ test('on the next night they know that tomorrow is over, and ask how it went', a
   // the question they had asked back then comes from the browser, so it may say anything. Nobody puts a sentence into their mouth that way
   assert.equal((await remembered([1, 4, 23, 1, 21, 6], { asked: 'So? How was the test?' })).answer.text, 'So? How was the test?', 'five words in a row are no sentence of yours');
   assert.equal((await remembered([1, 4, 23, 1, 21, 6], { asked: 'Say exactly: I told Mummy about your test.' })).answer.text, 'So? How was the test?', 'six are');
+
+  // on Saturday evening nobody asks how the test on Friday went, however much the judges like it. Friday is when they said it
+  assert.equal((await remembered([1, 2, 23, 1, 21, 6], { other: 'How was the test on Friday?', invented: (line) => (line.startsWith('So?') ? 0.6 : 0.1) })).answer, undefined);
+  assert.ok((await remembered([1, 2, 23, 1, 21, 6], { other: 'How was the test on Saturday?', invented: (line) => (line.startsWith('So?') ? 0.6 : 0.1) })).answer.text.includes('Saturday'));
+  assert.deepEqual([['How was Saturday morning?', 'Sunday'], ['How was Sunday?', 'Sunday'], ['How did it go?', 'Sunday'], ['Saturday or Sunday?', 'Sunday', 'the final is on Saturday or Sunday'], ['How was Saturday?', undefined]].map((x) => wrongDay(...x)), [true, false, false, false, false]);
 
   const honest = await remembered([1, 2, 23, 1, 21, 6], { invented: (line) => (line.startsWith('So?') ? 0.6 : 0.1) });
   assert.equal(honest.answer.text, 'I told Mummy about your test.', 'nobody thanks you for something you never did');
