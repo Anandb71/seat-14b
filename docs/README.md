@@ -17,3 +17,20 @@ Every page has the method, the misses and what not to trust. Most of them run ag
 | Can a phone on a belly feel a breath? | On 13 public recordings of sleeping and resting people it noticed 930 of 947 turns between in and out | [BELLY.md](BELLY.md) |
 
 And how to record your own passengers: [STUDIO.md](STUDIO.md). What happens to what you say: [PRIVACY.md](PRIVACY.md).
+
+## How the parts fit together
+
+The recordings follow your breath, without any server. Only what you say, type or show goes to Sarvam. How long each step takes is in the picture in the [README](../README.md#how-a-live-answer-is-made).
+
+```mermaid
+flowchart TB
+  you([You breathe]) --> story[Which take fits<br>your breath?]
+  story --> voice([You hear them settle])
+  say([You say, type<br>or show something]) --> hear[Saaras, Mayura,<br>Gemma: what is it?]
+  hear --> care[Prism, Sarvam 105B:<br>are you all right?]
+  hear --> write[Four writers,<br>five answers]
+  write --> pick[Prism, Clef: is it fit<br>to say, which is best?]
+  pick --> tts[Sarvam TTS]
+  tts -->|on your next breath out| voice
+  care -->|no| help([The story stops,<br>the helpline opens])
+```

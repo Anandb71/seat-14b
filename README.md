@@ -36,7 +36,9 @@ Eight products. The flight recorder on the landing card shows which of them work
 | **Dictate** | Writes down one spoken line for your logbook, without the ums | [note.js](api/note.js) |
 | **Document AI** | Proofreads the screen. Every line in ten languages is photographed the way the app shows it and read back, because a letter that a font cannot draw would go unnoticed | [proofread.js](scripts/proofread.js) |
 
-![Four moments of one flight. Iqbal chacha is not scared, he is inspecting the chair. You tell him you have two samosas and one is his. Half asleep he mumbles about samosas. Then he sleeps.](docs/settling.jpg)
+![Four moments of one flight. Iqbal chacha is not scared, he is inspecting the chair. You tell him that you have two samosas and one is his, and four models are writing. Half asleep he mumbles: samosa, with tea would be nice. Then he sleeps, and the screen says: He is asleep. That was you.](docs/settling.jpg)
+
+One flight on the live site. He hears that one of the two samosas is his and says: "A stranger who shares samosas is not a stranger!" Then he wishes for tea, and sleeps.
 
 ## Why
 
@@ -73,22 +75,13 @@ There is no circle and no score while you fly. A small map shows how far your br
 
 ## How a live answer is made
 
-```mermaid
-flowchart TB
-  you([You breathe]) --> story[Which take fits<br>your breath?]
-  story --> voice([You hear them settle])
-  say([You say, type<br>or show something]) --> hear[Saaras, Mayura,<br>Gemma: what is it?]
-  hear --> care[Prism, Sarvam 105B:<br>are you all right?]
-  hear --> write[Four writers,<br>five answers]
-  write --> pick[Prism, Clef: is it fit<br>to say, which is best?]
-  pick --> tts[Sarvam TTS]
-  tts -->|on your next breath out| voice
-  care -->|no| help([The story stops,<br>the helpline opens])
-```
+<img src="docs/answer.png" width="760" alt="What happens while he says Mm. A visitor says in Tamil: this is better than the potholes where I come from, brother. Saaras v4 writes it down in 1.6 seconds. Then Prism asks 18 things about it at once and Sarvam 105B reads between the lines, 0.2 seconds each. If somebody is not all right the story stops here and the helpline opens. At the same time Sarvam 105B, GLM twice, DeepSeek and Gemma write five answers in 0.8 seconds. Prism and Clef throw out what is wrong or cold and vote for the best in 0.3 seconds. Sarvam's latest TTS model performs it in 1.6 seconds. He waits for the visitor's breath out, and 6.3 seconds after the last word he says: Then my route was a pothole garden.">
 
-<img src="docs/recorder.png" width="440" alt="The Flight recorder of one flight. Which recordings were picked. Saaras heard a Tamil sentence in 1.8 seconds. Prism and Sarvam 105B checked it. Four models wrote five answers in 2.0 seconds, Prism and Clef picked one: Then my Madurai road has taught me well. The voice took 1.4 seconds.">
+He nods first. While he does, two models find out whether you are all right, and four write an answer. It is ready in under five seconds, and then it waits for your breath out. Every flight writes this down for you, in the Flight recorder at the end of the landing card. This is the same answer:
 
-The Flight recorder of one flight on the live site. The visitor says in Tamil: do not be afraid, brother, this is much better than the potholes where I come from. A script flew it, like the ones in the film, so the breaths are prepared and the visitor's voice is synthetic. The calls and their times are real.
+<img src="docs/recorder.png" width="440" alt="The Flight recorder of that flight. Which recordings were picked. Saaras heard the Tamil sentence in 1676 milliseconds. Prism took 173 and Sarvam 105B 174. Four models wrote five answers in 759, Prism and Clef picked the one by DeepSeek in 302. The voice took 1618.">
+
+A script flew it on the live site, like the flights in the film. So the breaths are prepared and the visitor's voice is synthetic, but the calls and their times are real. The same thing as a flow chart, with everything that is not in this picture: [docs](docs/README.md#how-the-parts-fit-together).
 
 ## What I measured
 

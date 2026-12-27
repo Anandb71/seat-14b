@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Director, moodFor, START_FEAR } from '../public/js/director.js';
 import { CAST_IDS, FLIGHTS, clipList, flight } from '../public/js/cast.js';
 import { Descent } from '../public/js/breath.js';
@@ -382,6 +383,16 @@ test('three slow breaths are enough to bring one sentence from shaking to a whis
     assert.ok(s.seconds <= 36, `${who} ${n} took ${s.seconds}s`);
     assert.ok(!spoken.some((x) => ['wake', 'pride', 'ask'].includes(x.line)));
   }
+});
+
+test('three breaths are three, no matter when you begin, with recordings as long as they really are', () => {
+  const needed = [];
+  for (const who of CAST_IDS) {
+    const { clips } = JSON.parse(readFileSync(new URL(`../public/voice/${who}.json`, import.meta.url), 'utf8'));
+    for (let from = 0.5; from < 9; from += 0.1) needed.push(fly({ who, short: true, fear: START_FEAR, seconds: (clip) => clips[clip]?.seconds ?? 2.2, pilot: rhythm(4, 5, from) }).d.summary().spoken.length);
+  }
+  assert.ok(needed.length > 300);
+  assert.deepEqual([...new Set(needed)], [3], 'it used to be four or five for whoever began while they were still talking');
 });
 
 test('ordinary breaths need one more, and rushed ones do not get a whisper', () => {
