@@ -7,7 +7,7 @@ import { address, rings, start } from '../lib/ring.js';
 import planRoute from '../api/plan.js';
 import ringRoute from '../api/ring.js';
 import { LENGTHS, MOVES, PARTS, PLACES, allowed, long, plain, sound } from '../public/js/moves.js';
-import { samples } from '../public/js/line.js';
+import { ownWords, samples } from '../public/js/line.js';
 import { TONGUES } from '../public/js/cast.js';
 import { inTrouble } from '../public/js/care.js';
 
@@ -179,6 +179,12 @@ test('his voice comes as bare numbers or as a small sound file, and both sound t
   const want = [0, 0.5, -1, 32767 / 32768];
   assert.deepEqual([...samples(raw.toString('base64'))], want.map(Math.fround));
   assert.deepEqual([...samples(Buffer.concat([head, raw]).toString('base64'))], want.map(Math.fround));
+});
+
+test('a command to hang up that is read out as text is not something he says', () => {
+  assert.equal(ownWords('Good. Go, go!'), 'Good. Go, go!');
+  assert.equal(ownWords('বাঃ, খুব ভালো। যান, তাড়াতাড়ি বেরোন! \n\n<call:end_interaction{end_message:টাটা!}'), 'বাঃ, খুব ভালো। যান, তাড়াতাড়ি বেরোন!');
+  assert.equal(ownWords('<call:end_interaction{end_message:Bye!}'), '');
 });
 
 test('what the agents were told is in the repo, and it is what the code expects', () => {

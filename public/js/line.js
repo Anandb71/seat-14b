@@ -17,6 +17,10 @@ export function samples(text) {
   return Float32Array.from({ length: v.byteLength / 2 }, (_, i) => v.getInt16(i * 2, true) / 32768);
 }
 
+/** About once in eighty calls the agent reads out its command to hang up instead of giving it: "Go, go! <call:end_interaction{end_message:Goodbye!}". This is what comes before that, and "" when nothing does. */
+export const ownWords = (text) => text.split(/\s*<call:/)[0].trim();
+const LETTERS = 17; // a second. Between 10 and 17 in his eleven languages
+
 export class Line {
   static ok = () => Boolean(navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode && window.WebSocket);
 
@@ -64,7 +68,7 @@ export class Line {
     this.watch = setInterval(() => {
       const t = performance.now();
       if (this.talking()) this.heardAt = t;
-      if (t - this.began > MOST * 1000) this.end('done');
+      if (t - this.began > MOST * 1000 || (this.until && this.sound.currentTime > this.free + 1)) this.end('done');
       else if (t - this.heardAt > DEAD * (this.spoke ? 2 : 1) * 1000) this.end(this.spoke ? 'done' : 'lost');
     }, 500);
   }
@@ -72,26 +76,42 @@ export class Line {
   hear(m) {
     if (m.type === 'server.system.ping') this.send({ type: 'client.system.pong', event_id: m.event_id });
     if (m.type === 'server.media.audio_chunk' && m.audio_base64 && (m.sample_rate ?? DOWN) === DOWN) this.play(samples(m.audio_base64)); // while nobody speaks the line sends silence, and that has another rate
-    if (m.type === 'server.event.user_interrupt') { this.hush(); this.next = ''; } // you were faster, so they never said it
-    if (m.type === 'server.event.transcription' && m.content) { if (m.role === 'user') this.on.said?.('you', String(m.content)); else this.next = String(m.content); }
-    if (m.type === 'server.action.interaction_end') { this.live = false; setTimeout(() => this.end('done'), Math.max(0, this.free - this.sound.currentTime) * 1000 + 300); } // the last word is still on its way to your ear
+    if (m.type === 'server.event.user_interrupt') { this.hush(); this.next = ''; this.until = 0; } // you were faster, so they never said it
+    if (m.type === 'server.event.transcription' && m.content) {
+      const text = String(m.content);
+      if (m.role === 'user') this.on.said?.('you', text);
+      else {
+        this.next = ownWords(text);
+        this.until = 0;
+        this.slip = this.next.length < text.trim().length && this.next.length / LETTERS;
+        if (this.slip === 0) this.stop(); // nothing but the command
+      }
+    }
+    if (m.type === 'server.action.interaction_end') this.bye();
   }
 
+  /** They have hung up, but their last word is still on its way to your ear. */
+  bye() { this.live = false; setTimeout(() => this.end('done'), Math.max(0, this.free - this.sound.currentTime) * 1000 + 300); }
+  /** The same, and whatever still comes nobody should hear. */
+  stop() { this.gone = true; this.bye(); }
+
   play(x) {
-    if (!x.length || this.closed) return;
+    if (!x.length || this.closed || this.gone) return;
+    const loud = x.some((v) => Math.abs(v) > 0.015), now = this.sound.currentTime, at = this.free > now ? this.free : now + AHEAD;
+    this.pause = loud ? 0 : (this.pause || 0) + 1;
+    if (this.until && at > this.until && this.pause > 1) { this.stop(); return; } // the first pause after their own words. The rest is the command
     const piece = this.sound.createBuffer(1, x.length, DOWN);
     piece.copyToChannel(x, 0);
     const node = this.sound.createBufferSource();
     node.buffer = piece;
     node.connect(this.out);
-    const now = this.sound.currentTime, at = this.free > now ? this.free : now + AHEAD;
     node.start(at);
     this.free = at + piece.duration;
     this.playing.add(node);
     node.onended = () => this.playing.delete(node);
-    if (!x.some((v) => Math.abs(v) > 0.015)) return; // a breath between two words
+    if (!loud) return; // a breath between two words
     if (!this.spoke) { this.spoke = true; this.on.up?.(); }
-    if (this.next) { this.on.said?.('them', this.next); this.next = ''; }
+    if (this.next) { this.on.said?.('them', this.next); this.next = ''; if (this.slip) this.until = at + this.slip; }
   }
 
   /** You have begun to talk, so they stop in the middle of the word, like everybody with manners. */
