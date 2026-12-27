@@ -427,8 +427,8 @@ test('four readers vote on the day, and if they do not agree nobody knows it', a
 test('on the next night they know that tomorrow is over, and ask how it went', async () => {
   const real = globalThis.fetch;
   const seen = { writers: [], facts: [], judges: [] };
-  const remembered = async (again, { when = 'tomorrow', late = () => 0.02, invented = () => 0.02, asked, other = 'I told Mummy about your test.' } = {}) => {
-    Object.assign(seen, { writers: [], facts: [], judges: [] });
+  const remembered = async (again, { when = 'tomorrow', late = () => 0.02, invented = () => 0.02, asked, other = 'I told Mummy about your test.', sense = 0.9, asks = 0.02 } = {}) => {
+    Object.assign(seen, { writers: [], facts: [], judges: [], knew: [], questions: [] });
     globalThis.fetch = async (url, o) => {
       const { messages, state, questions, response_format: form } = JSON.parse(o.body);
       if (form?.json_schema.name === 'reading') return allWell();
@@ -437,7 +437,9 @@ test('on the next night they know that tomorrow is over, and ask how it went', a
       if (questions.soothing) return answers({});
       if (questions.retell) { seen.judges.push(JSON.stringify([state, questions])); return new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries(questions).map(([k, q]) => [k, { probabilities: Object.fromEntries(Object.entries(q.criteria).map(([l, text]) => [l, (text === 'So? How was the test?') === (k !== 'weakest') ? 0.5 : 0.01])) }])) })); }
       seen.facts.push(state.the_calendar_says);
-      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: k.endsWith('sense') ? 0.9 : k.endsWith('late') ? late(state[k.replace('_late', '')].spoken_by_a_passenger, questions[k].instructions) : k.endsWith('invented') ? invented(state[k.replace('_invented', '')].spoken_by_a_passenger) : 0.02 }])) }));
+      seen.knew.push(state.passenger_asked);
+      seen.questions.push(...Object.keys(questions));
+      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: k.endsWith('sense') ? sense : k.endsWith('asks') ? asks : k.endsWith('late') ? late(state[k.replace('_late', '')].spoken_by_a_passenger, questions[k].instructions) : k.endsWith('invented') ? invented(state[k.replace('_invented', '')].spoken_by_a_passenger) : 0.02 }])) }));
     };
     let out = '';
     const res = { headersSent: false, setHeader() {}, end(t) { out = t; } };
@@ -475,6 +477,17 @@ test('on the next night they know that tomorrow is over, and ask how it went', a
   assert.ok(seen.writers.every((t) => !/calendar|how it went|undefined|NaN|null/.test(t)));
   await remembered([1, 2, 'x', -4, null, 99]);
   assert.ok(seen.writers.every((t) => !/how it went|undefined|NaN|null/.test(t)), 'and nonsense is left out');
+  // "How was it?" shows nothing that was remembered, but when it is over it is what a friend would say. So there is a second way in, and only then
+  assert.equal((await remembered([1, 2, 23, 1, 21, 6], { sense: 0.1 })).answer, undefined, 'neither the one nor the other');
+  assert.equal((await remembered([1, 2, 23, 1, 21, 6], { sense: 0.1, asks: 0.95 })).answer.text, 'So? How was the test?');
+  assert.equal((await remembered([1, 2, 23, 1, 21, 6], { sense: 0.1, asks: 0.85 })).answer, undefined, 'it has to be sure');
+  assert.equal((await remembered([1, 2, 2, 0, 23, 5], { sense: 0.1, asks: 0.95 })).answer, undefined, 'and nobody asks before it was');
+  assert.ok(!seen.questions.some((k) => k.endsWith('asks')));
+  // "tomorrow at six" says nothing about a workout. Whoever judges the line has to know what they had asked
+  await remembered([1, 5, 23, 1, 21, 6]);
+  assert.ok(seen.knew.length && seen.knew.every((q) => /next workout/.test(q)));
+  await remembered([1, 2, 23, 1, 21, 6]);
+  assert.ok(seen.knew.length && seen.knew.every((q) => q === undefined), 'the other questions stay as they were measured');
 });
 
 test('told two things on one flight, they come back to the one that was still ahead of you', async () => {

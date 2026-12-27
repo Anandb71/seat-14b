@@ -41,6 +41,8 @@ Since 27 December this is the second question of every flight after a workout. T
 
 The first evening with this question found a gap. Somebody who says "In the new year. Promise." on 27 December was asked on the 28th: "New year's come. Promise kept?" The writers knew the day of the week and not the date. Now they know it, and until the first of January nobody asks about it.
 
+Two more gaps showed up the same evening. The judge that throws out lines which make no sense had never seen the question, and "How was the six o'clock workout?" makes little sense to somebody who has only read "tomorrow at six". So the best lines were lost, and in 2 of 12 evenings nothing was left and the passenger fell back to a recorded line. Now the judge knows what was asked, and a line may also stay because it clearly asks how that very thing went. And "in two days" was "some time later" to half of the readers, in every language we tried. One example taught them.
+
 ## And if you told them two things?
 
 On every flight they ask twice, and after a workout both questions are about that: what you did today, and when the next one is. Until the morning of 27 December only the last answer was kept. So somebody who said "leg day, and on Sunday I run my first 10k" and after that that their mother is waiting for them was asked about their mother, and the race was gone. Now both are read, and they come back to the one that was still ahead of you. When neither was, they ask about the training, and without a workout about the last thing you said. Five pairs of answers, each on two different evenings, on the morning of 27 December: ten of ten times it was the right one.

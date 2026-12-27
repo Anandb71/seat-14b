@@ -83,7 +83,7 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   const sport = worked === true && asks !== 1; // they have asked about the workout, or are going to
   const clear = inKilometres(words, worked === true);
   const wonder = asks === earlier ? 'now' : wondered === true && earlier ? 'before' : '';
-  const write = () => (again ? remember(who, n, clear, then ? askedBy(who, ...then) : undefined, dub, ago, plan, panting === true && then?.[1] === 5) : answer(who, n, clear, before, dub, earlier, sport, wonder, asks));
+  const write = () => (again ? remember(who, n, clear, then ? askedBy(who, ...then) : undefined, dub, ago, plan, { next: then?.[1] === 5, back: panting === true && then?.[1] === 5 }) : answer(who, n, clear, before, dub, earlier, sport, wonder, asks));
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
   const ours = borrowed(who, words, dub);
