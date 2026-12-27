@@ -165,10 +165,12 @@ body.nowords #caption { opacity: 0; }
 #slept { position: fixed; z-index: 4; left: 60%; bottom: 1.4vh; width: max-content; max-width: 92vw; margin: 0; translate: -50% 0; font-size: clamp(28px, min(3.2vw, 5.6vh), 56px); line-height: 1.12; text-align: center; text-wrap: balance; color: var(--paper); text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), 0 -2px 0 var(--ink), -2px 0 0 var(--ink), 0 4px 0 var(--ink); pointer-events: none; animation: write .9s steps(12); }
 #slept span { display: inline-block; }
 #slept:is(:lang(en), :lang(hi), :lang(mr)) { font-weight: 700; } /* the other hands have no bold */
+@media (min-aspect-ratio: 37/20) { #slept { left: auto; right: 27.8%; max-width: 70vw; translate: none; } } /* in a low window it ends in front of your own hand */
 /* bottom left, so that it never hides the two hands it talks about */
 #hint { position: fixed; width: max-content; left: 22px; bottom: max(22px, env(safe-area-inset-bottom)); z-index: 4; padding: 12px 20px; background: var(--ink); color: var(--paper); font-size: 20px; line-height: 1.3; border-radius: 8px 12px 9px 13px; max-width: calc(100vw - 32px); pointer-events: none; }
 #hint p { margin: 0; text-wrap: balance; }
 #hint b { font-weight: 400; }
+#hint .whole { display: inline-block; }
 #h-tide { display: block; height: 8px; margin: 9px 0 2px; background: rgba(247, 238, 219, .22); border-radius: 3px 5px 4px 6px; overflow: hidden; }
 #h-tide b { display: block; height: 100%; background: var(--paper); transform: scaleX(0); transform-origin: 0 50%; }
 #h-tide.full b { background: #ffb59f; } /* now let go */
@@ -350,7 +352,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #t-line .theirs { font-size: .95em; line-height: 1.28; }
   :is(#t-line, #t-goal, #b-board, .or, #help .after) .theirs + small { display: none; } /* they have picked it, so they can read it, and the button should be on the first screen */
   #caption { left: 20px !important; right: 20px; top: calc(min(56vh, 100vw * .957) + 14px) !important; max-width: none; }
-  #pad { display: block; position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: calc(100dvh - min(56dvh, 100vw * .957)); }
+  #pad { display: block; position: fixed; left: 0; right: 0; bottom: 0; width: 100%; height: calc(100vh - min(56vh, 100vw * .957)); height: calc(100dvh - min(56dvh, 100vw * .957)); }
   #controls button { padding: 9px 8px; }
   #c-line { font-size: 26px; }
   #ask { left: 14px; right: 14px; top: auto; bottom: 10px; width: auto; padding: 12px 14px 9px; }
@@ -400,6 +402,20 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #hint.small:not(.tank) #h-tide { flex: 1; height: 14px; margin: 0; }
   #hint.small:not(.tank) #h-go { display: block; min-width: 76px; white-space: nowrap; font-weight: 700; visibility: hidden; }
   #hint.small:not(.tank) .full + #h-go { visibility: visible; } /* the word of the phone, in the same moment */
+}
+/* an ordinary browser window on a laptop is only 590 to 730 px high, and the open question cannot be scrolled */
+@media (min-aspect-ratio: 23/20) and (min-height: 561px) and (max-height: 740px) {
+  #ask:not(.brief) { top: 64px; padding: 10px 16px 7px; }
+  #ask:not(.brief) :is(#b-photo span, :is(#ask-how, #ask-or, .person) .theirs + small) { display: none; }
+  #ask:not(.brief) #b-mic { margin: 5px 0; padding: 9px; }
+  #ask:not(.brief) :is(.own, .else) { margin-bottom: 6px; }
+  #ask:not(.brief) .own input { padding: 7px 12px; }
+  #ask:not(.brief) #slips { gap: 4px; margin-top: 3px; }
+  #ask:not(.brief) #slips button { padding: 3px 10px; line-height: 1.2; }
+}
+@media (min-aspect-ratio: 23/20) and (min-height: 561px) and (max-height: 640px) {
+  #ask:not(.brief) #b-mic span { display: none; }
+  #hint.small:not(.tank, [hidden]) { background: var(--ink); box-shadow: 0 0 0 6px var(--ink); border-radius: 3px; } /* so low that it lies on the fingertips */
 }
 /* wide screens: the ticket lies next to them. When it is longer than the screen the page scrolls */
 @media (min-aspect-ratio: 23/20) {
@@ -455,6 +471,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #c-line:is(:lang(ta), :lang(ml)) { font-size: 21px; line-height: 1.25; }
   #ask.brief #ask-q:is(:lang(ta), :lang(ml)) { font-size: 20px; }
   #hint .theirs:is(:lang(ta), :lang(ml)) { font-size: 16px; line-height: 1.25; }
+  #slept { bottom: auto; top: calc(min(56vh, 100vw * .957) + 20px); } /* here there is more room above the route than below it */
 }
 @media (max-aspect-ratio: 23/20) and (max-height: 720px) {
   #slept { bottom: auto; top: calc(min(56vh, 100vw * .957) + 20px); font-size: 32px; } /* here there is more room above the route than below it */
@@ -485,6 +502,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #caption { max-width: 44vw; }
   #c-line { font-size: 21px; }
   #c-en { font-size: 15px; }
+  .reads-english :is(#c-en, #ask-q small) { font-size: 16px; } /* or there is no room left for the photo you hold up */
   #hint { font-size: 16px; }
   #ask.brief { width: min(46vw, 380px); grid-template-columns: 27% 1fr; }
   #ask.brief #ask-how, #ask.brief #ask-how .theirs { font-size: 14px; line-height: 1.2; }
@@ -526,4 +544,4 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   .link, summary { padding: 12px 0; }
   :is(.fine, .person, #l-care, #kept) a { display: inline-block; padding: 9px 5px; margin: -9px -5px; }
 }
-@media (prefers-reduced-motion: reduce) { #caption.shake, #hint.pulse kbd, #hint.wet #h-text, #b-mic.on, #n-mic.on, #print, #print figcaption { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #caption.shake, #slept, #hint.pulse kbd, #hint.wet #h-text, #b-mic.on, #n-mic.on, #print, #print figcaption { animation: none; } }

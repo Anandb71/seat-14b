@@ -13,7 +13,7 @@ import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
 import { drawWay } from './way.js';
-import { both, pageLang, put, tag, word, words } from './tongue.js';
+import { both, pageLang, put, tag, word, words, whole } from './tongue.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
 
 const stage = new Stage($('cabin'));
@@ -103,7 +103,7 @@ function noBelly() {
 const NTH = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
 const HEARD_BACK = new Set(['kind', 'funny', 'honest', 'rude', 'alarm', 'what', 'here']);
 /** Three of the four writers have another name than the house they work in. */
-const writtenBy = (a) => (/^Sarvam/.test(a) ? words('by', { a }) || `Written just now by ${a}` : words('by_on', { a }) || `Written just now by ${a}, on Sarvam`);
+const writtenBy = (name, a = whole(name)) => (/^Sarvam/.test(a) ? words('by', { a }) || `Written just now by ${a}` : words('by_on', { a }) || `Written just now by ${a}, on Sarvam`);
 
 function say(clip, meta) {
   const L = state.director.lines;
@@ -183,7 +183,7 @@ const wet = () => touches() && $('pad').clientHeight > 0;
 /** The bar lies on the armrest under your hand and theirs, where you look anyway. */
 function armrest() {
   const [[x, y], [end]] = [stage.at(850, 922), stage.at(1330, 922)];
-  for (const [k, v] of [['x', x], ['y', y], ['w', end - x]]) $('hint').style.setProperty(`--${k}`, `${Math.round(v)}px`);
+  for (const [k, v] of [['x', x], ['y', Math.min(y, innerHeight - 36)], ['w', end - x]]) $('hint').style.setProperty(`--${k}`, `${Math.round(v)}px`);
   word($('h-go'), 'let_go', 'let go');
 }
 
@@ -208,7 +208,8 @@ function hint(kind) {
   const known = water ? 11000 : 16000; // by then you have done it a few times
   const hold = touch ? '<b>Hold the screen</b>' : 'Hold <kbd>space</kbd>';
   const how = `${touch ? 'how_touch' : 'how_space'} copies_${they}`;
-  const lines = (s) => (water ? `<span>${s.replace(/<br>/g, '').replace(/([,.।]) /g, '$1</span> <span>')}</span>` : s); // one thought to a line
+  // on a phone one thought to a line. On a laptop only the last sentence stays in one piece, or "you." is left alone in a row
+  const lines = (s) => (water ? `<span>${s.replace(/<br>/g, '').replace(/([,.।]) /g, '$1</span> <span>')}</span>` : s.replace(/([.।]) ([^.।<>]+[.।])$/, '$1 <span class="whole">$2</span>'));
   const teach = (keys, english) => put(both(keys, english, lines), { tide: !water, gone: state.director?.pressed && known });
   const full = water ? 'until the water reaches the line' : 'until the bar is full'; // nobody can count to four and listen to a story
   if (kind === 'how' && state.short) teach(how, `${hold} and breathe in ${full}, then <b>let go</b>. <br>Three slow ones. Listen to what they do to ${they === 'he' ? 'his' : 'her'} voice.`);
@@ -235,6 +236,7 @@ function bump() {
 /** The ticket asked you something, and this is the answer. */
 function slept() {
   if (state.director?.stage !== 'asleep') return;
+  if (!$('caption').hidden && $('pad').clientHeight) { later(slept, 300); return; } // their last whisper first: with the screen upright both stand in the same place
   const { they } = state.tonight;
   const line = word($('slept'), `${state.who}.slept`, `${cap(they)} is asleep. That was you.`);
   $('slept').innerHTML = `<span>${line.replace(/([.।]) /, '$1</span> <span>')}</span>`; // when there is no room for both, each sentence gets a row
@@ -256,7 +258,12 @@ function onStage(name) {
 
 let holding = false;
 const flying = () => state.screen === 'flight' && !state.held && state.director;
-function down() { if (!flying() || holding || state.feel) return; holding = true; state.cabin.wake(); state.director.press(now()); }
+function down() {
+  if (!flying() || holding || state.feel) return;
+  if (state.director.open && $('said').value.trim()) { $('ask').onsubmit(new Event('submit')); if (!flying()) return; } // whoever has written something and breathes on has said it
+  if (!state.director.pressed && !state.short) count('pressed'); // somebody breathes with them and does not only watch
+  holding = true; state.cabin.wake(); state.director.press(now());
+}
 function up() { if (!holding) return; holding = false; if (flying()) state.director.release(now()); }
 
 const TYPING = 'input, textarea, button, summary, a, label';
@@ -277,7 +284,7 @@ addEventListener('keydown', (e) => {
   const words = on === $('said') && on.value.trim();
   if (!words || e.repeat) e.preventDefault();
   if (e.repeat || leaning) return;
-  if (on && (words || on.matches('button'))) leaning = setTimeout(() => { leaning = 0; if (words) on.value = on.value.trimEnd(); fold(); down(); }, 350);
+  if (on && (words || on.matches('button'))) leaning = setTimeout(() => { leaning = 0; if (words) on.value = on.value.trimEnd(); fold(); down(); }, words ? 700 : 350); // slow typists rest on the space bar
   else { fold(); down(); }
 });
 addEventListener('keyup', (e) => {
@@ -298,14 +305,21 @@ addEventListener('pointerdown', (e) => {
 addEventListener('click', (e) => { if (blind) { blind = false; e.preventDefault(); e.stopPropagation(); } }, true);
 let resting; // a finger lying on the question
 let breathed = false;
+let finger = null, second = 0; // the one that breathes, and when another one came down
 addEventListener('pointerdown', (e) => {
+  clearTimeout(resting); // two fingers on the question left one of two clocks running, and that was a breath nobody held
+  if (holding) { second = e.timeStamp; return; } // one more finger, or the ball of the thumb, starts nothing
+  finger = e.pointerId;
   breathed = false;
   if (!flying() || e.target.closest('input, header, dialog, a, #b-hold')) return;
   if (!e.target.closest('form')) { e.preventDefault(); fold(); down(); return; }
   // on a phone the question lies on top of the thumb pad: a tap answers it, a longer press is a breath. Slow fingers get more time on a button
   if (e.pointerType === 'touch') resting = setTimeout(() => { breathed = true; down(); }, e.target.closest('button') ? 500 : 300); // half a second is also where a phone stops calling it a tap
 });
-for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, () => { clearTimeout(resting); up(); if (breathed && flying()) fold(); }); // only now, because nothing may vanish under a finger
+for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, (e) => {
+  if (holding && k !== 'blur' && e.pointerId !== finger && e.timeStamp - second < 600) return; // it only touched, and the thumb is still down
+  clearTimeout(resting); up(); if (breathed && flying()) fold(); // only now, because nothing may vanish under a finger
+});
 addEventListener('blur', () => { clearTimeout(leaning); leaning = 0; }); // another window took the space bar away
 $('ask').addEventListener('click', (e) => { if (breathed) { breathed = false; e.preventDefault(); e.stopPropagation(); } }, true);
 addEventListener('contextmenu', (e) => { if (flying()) e.preventDefault(); });
@@ -384,6 +398,8 @@ $('photo').onchange = (e) => { const [file] = e.target.files; e.target.value = '
 $('photo').addEventListener('cancel', () => clearInterval(state.picking));
 $('ask').onsubmit = (e) => { e.preventDefault(); const w = $('said').value.trim(); if (w) { document.activeElement?.blur(); tell(w); } };
 for (const k of ['input', 'pointermove', 'focusin']) $('ask').addEventListener(k, () => state.director?.touch(now())); // the question waits while you are busy with it
+let wrote = -99; // when the last letter came
+$('said').addEventListener('input', () => { wrote = now(); });
 $('b-ways').onclick = () => { $('ask').classList.remove('brief'); state.director?.touch(now()); };
 $('b-notes').onclick = () => $('notes').showModal();
 for (const b of ['b-log', 'b-log2']) $(b).onclick = () => openLogbook($('logbook'));
@@ -502,6 +518,7 @@ function frame() {
   if (state.held) { view.fear = ease(view.fear, 0.1, 3); view.lookTo = [0.3, 0]; } // behind the help card nobody is afraid
   if (d && state.screen !== 'ticket' && !state.held) {
     state.feel?.feed(t);
+    if (d.open && t - wrote < 60 && document.activeElement === $('said') && $('said').value.trim()) d.touch(t); // half a sentence stands there, so wait for the rest, but not for somebody who has put the phone away
     if (state.screen === 'flight') d.tick(t, dt);
     if (state.director !== d) return;
     const b = d.breath;

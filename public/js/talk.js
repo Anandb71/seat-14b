@@ -7,7 +7,7 @@ import { Mic, toBase64 } from './mic.js';
 import { develop } from './print.js';
 import { even, lift } from './sound.js';
 import { drawPhoto, pastWith } from './ticket.js';
-import { put, tag, word, words as theirs } from './tongue.js';
+import { put, tag, word, words as theirs, whole } from './tongue.js';
 import { $, cap, now, pause, post, show, state, view } from './state.js';
 
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
@@ -183,7 +183,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
     d.soothed(j.feel?.soothing ?? 0, now());
     if (j.resting) calls.push({ what: 'So many people have flown today that the live voice is resting, so this answer was a recorded one', ms: 0 });
     if (!j.answer) { reply.line = reply.fallback; return; } // the small print stays until they speak. If it went at once, it would look like something had broken
-    progress(theirs('picked', { a: j.by }) || `Prism and Clef picked the one by ${j.by}. Now for ${state.tonight.they === 'he' ? 'his' : 'her'} voice`);
+    progress(theirs('picked', { a: whole(j.by) }) || `Prism and Clef picked the one by ${whole(j.by)}. Now for ${state.tonight.they === 'he' ? 'his' : 'her'} voice`);
     const t1 = performance.now();
     if (j.later) perform(j.later, 'later').then((l) => {
       reply.callback = l;
@@ -200,12 +200,19 @@ export async function tell(words, lang, en, seen, heavy = false) {
   }
 }
 
+/** The question waits while you look for a photo or talk. Whoever breathes on in front of a prompt or a picker is not busy with it any more. */
+function keepOpen(d, talking = () => false) {
+  const from = d.presses;
+  const id = setInterval(() => { if (d === state.director && d.open && (talking() || d.presses < from + 2)) d.touch(now()); else clearInterval(id); }, 500);
+  return id;
+}
+
 /** While you look for a photo the question waits. */
 export function pickPhoto() {
   const d = state.director;
   if (!d?.open) return;
   clearInterval(state.picking);
-  state.picking = setInterval(() => { if (d === state.director && d.open) d.touch(now()); else clearInterval(state.picking); }, 500);
+  state.picking = keepOpen(d);
   $('photo').click();
 }
 
@@ -281,7 +288,7 @@ export async function speakUp() {
   try {
     word(b, 'wait', 'One moment');
     d.touch(now());
-    waiting = setInterval(() => d.touch(now()), 500); // the question stays open while you talk
+    waiting = keepOpen(d, () => mic.rec); // the question stays open while you talk, but not for a prompt that nobody answers
     const blob = await mic.listen({ onOpen: () => { b.classList.add('on'); $('live').textContent = word(b, 'listening', 'Listening'); } });
     word(b, 'wait', 'One moment');
     if (state.director !== d || !d.open) return;

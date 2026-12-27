@@ -6,6 +6,9 @@ import { state } from './state.js';
 const KEY = 'seat14b.tongue';
 const has = (t) => Object.hasOwn(TONGUES, t);
 
+/** The name of a model stays on one line. */
+export const whole = (name = '') => name.replace(/ /g, '\u00a0');
+
 /** For the lang attribute. Sarvam calls Odia od, the rest of the world calls it or. */
 export const tag = (lang) => lang.replace(/^od/, 'or');
 

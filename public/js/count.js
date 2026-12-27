@@ -1,9 +1,9 @@
-// Counts flights, not people. When somebody takes off, has taken three breaths, is half way there, is asked something,
-// answers, lands, picks a scribble or comes back on another night, a tiny file is fetched, and the host knows how often it
-// was asked for. That is how we learn where people stop, and whether it does them any good. No cookies, no ids, and nothing
+// Counts flights, not people. When somebody takes off, breathes along for the first time, has taken three breaths, is half way
+// there, is asked something, answers, lands, has only watched until then, picks a scribble or comes back on another night, a
+// tiny file is fetched, and the host knows how often it was asked for. That is how we learn where people stop, and whether it does them any good. No cookies, no ids, and nothing
 // about you or what you said.
 export const COUNTED = [
-  'takeoff', 'breathing', 'halfway', 'asked', 'answered', 'landed', 'another-night',
+  'takeoff', 'pressed', 'breathing', 'halfway', 'asked', 'answered', 'landed', 'watched', 'another-night',
   'three', 'landed-three', // only three breaths
   'takeoff-worked', 'landed-worked', // straight from a workout
   'dubbed', // in another language than their own

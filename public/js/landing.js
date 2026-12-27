@@ -73,7 +73,7 @@ export function land() {
   const held = state.talk.filter((x) => x.keep && x.you.small).at(-1)?.you;
   const before = said && state.talk.filter((x) => x.keep && x.you.text !== said).at(-1); // they ask twice, and your race may have been the first answer
   const log = addFlight({ at: Date.now(), belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, also: before ? [before.you.text, before.round] : undefined, print: held?.small, title: held?.title });
-  if (!sum.alone) count(sum.belly ? 'landed-belly' : sum.worked ? 'landed-worked' : 'landed');
+  count(sum.alone ? 'watched' : sum.belly ? 'landed-belly' : sum.worked ? 'landed-worked' : 'landed');
   secondNight(log);
 
   later(() => {

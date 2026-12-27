@@ -184,7 +184,9 @@ export function frameFor(w, h) {
     const k = Math.max(w / WORLD.w, h / WORLD.h);
     const wide = w / k;
     const x = clamp(WORLD.faceX + 70 - wide / 2, 0, WORLD.w - wide);
-    return { k, x, y: (WORLD.h - h / k) * 0.62, bottom: h };
+    // a low window on a laptop shows less of the ceiling, down to a finger above the hair, so that the bar has its place under the hands
+    const y = Math.max((WORLD.h - h / k) * 0.62, Math.min(195, 902 - (h - 36) / k));
+    return { k, x, y, bottom: h };
   }
   const wide = Math.min(1000, 880 + Math.max(0, (w / h - 0.5) * 500));
   const k = w / wide;
