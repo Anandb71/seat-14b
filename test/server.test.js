@@ -399,6 +399,13 @@ test('the calendar is counted here and not by a language model', () => {
   assert.equal(sinceThen(saturday), 'It is Saturday now, in the evening. They said it last night, on Friday.');
   assert.equal(sinceThen(friday), 'It is Friday now, late in the evening. They said it a little while ago.');
   assert.equal(sinceThen({ hours: 384, nights: 16, hour: 9, day: 0 }), 'It is Sunday now, in the morning. They said it 16 days ago, on another Friday.');
+  // the date is not sent, it follows from the weekday. In the new year means after the first of January, and nobody asks about it before
+  const at = (iso, day, nights = 1) => calendar({ hours: nights * 24, nights, hour: 21, day }, Date.parse(iso));
+  assert.equal(sinceThen(at('2026-12-28T21:00:00+05:30', 1)), 'It is Monday, 28 December, now, in the evening. They said it last night, on Sunday.');
+  assert.equal(at('2026-12-28T02:00:00+05:30', 0).date, '27 December', 'at two in the morning it is still that evening');
+  assert.equal(at('2026-12-29T09:00:00+05:30', 1).date, '28 December', 'and in California it is still the day before');
+  assert.equal(at('2026-12-28T21:00:00+05:30', 4).date, undefined, 'a clock that is days away has no date');
+  assert.deepEqual([at('2026-12-31T21:00:00+05:30', 4, 4), at('2027-01-02T21:00:00+05:30', 6, 6), at('2027-01-02T21:00:00+05:30', 6, 1)].map((t) => standing('January', t).is), ['ahead', 'maybe', 'ahead']);
   for (const odd of [undefined, {}, { ...friday, day: 7 }, { ...friday, hour: 24 }, { ...friday, hours: NaN }, { ...friday, nights: 1.5 }]) assert.equal(calendar(odd), null);
 });
 
@@ -440,7 +447,7 @@ test('on the next night they know that tomorrow is over, and ask how it went', a
   const next = await remembered([1, 2, 23, 1, 21, 6]);
   assert.equal(next.answer.text, 'So? How was the test?');
   assert.equal(next.asks, true, 'so the page lets you answer');
-  assert.ok(seen.writers.length && seen.writers.every((t) => t.includes('It is Saturday now, in the evening. They said it last night, on Friday. What the stranger had ahead of them then (your driving test) is over by now, it was earlier today, on Saturday. Naina asks how it went')));
+  assert.ok(seen.writers.length && seen.writers.every((t) => /It is Saturday(, \d+ [A-Z][a-z]+,)? now, in the evening\. They said it last night, on Friday\. What the stranger had ahead of them then \(your driving test\) is over by now, it was earlier today, on Saturday\. Naina asks how it went/.test(t)));
   assert.ok(seen.judges.length && seen.judges.every((t) => t.includes('is over by now')), 'or they would call it the wrong day');
   assert.ok(seen.facts.length && seen.facts.every((t) => /is over by now, it was earlier today, on Saturday\.$/.test(t)));
 

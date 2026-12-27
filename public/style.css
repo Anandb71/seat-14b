@@ -94,6 +94,7 @@ button { color: inherit; }
 #t-goal .theirs:is(:lang(hi), :lang(mr)) { font-weight: 700; } /* the other hands have no bold */
 #ticket .go { width: 100%; }
 #ticket .small { margin: 9px 0 0; font-size: 15.5px; text-align: center; text-wrap: balance; color: #4e4537; }
+#ticket #t-moved { margin: 0 0 10px; }
 /* two more ways to begin. Whoever comes from the gym should not have to look for theirs. A phone has a third one further down */
 .or { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .or:has(> [hidden]:only-child) { display: none; }
@@ -347,7 +348,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #landed .scroll { max-height: none; overflow: visible; }
   #ticket { padding: 20px 20px 18px; display: flex; flex-direction: column; }
   #ticket > * { min-width: 0; }
-  #ticket > :is(#t-goal, #t-line, .slide) { order: -1; } /* first the language, then the button. Nobody stays for eight seconds of one they do not understand */
+  #ticket > :is(#t-moved, #t-goal, #t-line, .slide) { order: -1; } /* first the language, then the button. Nobody stays for eight seconds of one they do not understand */
   .others #cast { order: -1; margin: 0 0 9px; }
   .others #t-line { display: none; } /* they have read it, and the faces need the room */
   .others #cast em { display: none; }

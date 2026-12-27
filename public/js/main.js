@@ -12,6 +12,7 @@ import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
+import { dayBack } from './log.js';
 import { drawWay } from './way.js';
 import { both, pageLang, put, tag, word, words, whole } from './tongue.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
@@ -659,6 +660,12 @@ function paint(t) {
 const BELLY = true; // false hides the button for lying down, and what the help says about it
 if (BELLY && canTilt()) $('b-belly').hidden = $('t-belly').hidden = false;
 $('a-belly').hidden = !BELLY;
+if (params.has('tomorrow')) { // for people who want to see now what they say on the next evening. Once, and not again when the page is loaded anew
+  $('t-moved').textContent = dayBack().length ? 'It is tomorrow evening now.' : 'There is nothing to remember yet. Fly once, and then open this link again.';
+  $('t-moved').hidden = false;
+  params.delete('tomorrow');
+  history.replaceState(null, '', `${location.pathname}${String(params) && `?${params}`}`);
+}
 const wanted = params.get('with');
 const nth = Math.trunc(Number(params.get('flight')));
 const spoken = (navigator.language || '').slice(0, 2);

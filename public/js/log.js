@@ -47,6 +47,9 @@ export function forget(said) {
   return save(readLog().map((f) => { if (f.said !== said) return f; const { print, title, also, ...rest } = f; return { ...rest, said: null }; }));
 }
 
+/** For somebody who wants to see the next evening now, see /?tomorrow in main.js: every flight was a day earlier. */
+export const dayBack = () => save(readLog().map((f) => ({ ...f, at: f.at - 864e5, moved: true })));
+
 export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);
 
 // a flight where nobody breathed along is a nice story, but it is not practice

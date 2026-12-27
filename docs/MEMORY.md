@@ -1,6 +1,6 @@
 # Do they know that a night has passed?
 
-If you told somebody that your interview is tomorrow, the kind thing to say on the next evening is not "your interview is tomorrow". So your browser tells the server how many hours and nights ago you said it, and what the clock and the calendar say now.
+If you told somebody that your interview is tomorrow, the kind thing to say on the next evening is not "your interview is tomorrow". So your browser tells the server how many hours and nights ago you said it, the hour, and the day of the week. The server knows the date that goes with it.
 
 Language models read well and count days badly. In the first three rounds of this test some passengers asked on Saturday how the match on Sunday had been, or half an hour later how tomorrow went. So now four of them only read: what was ahead of you, and which day did you name? They vote. Whether that day is over is counted in code (standing() in [reply.js](../lib/reply.js)), the writers are told the result, and Prism reads every line once more with the calendar in hand. A line that names another day than that is thrown out in code. Until the afternoon of 27 December it was not, and while a film was being made Murugan asked on a Sunday evening how the jog on Saturday had gone. Saturday was when he had been told about it.
 
@@ -35,12 +35,18 @@ These are 16 sentences, said on a Friday at ten in the evening on the first flig
 | Murugan | I did a hundred squats today, my legs are gone | காலே போயிடுச்சுன்னு சொன்னீங்க.<br>*You said your legs are gone.* | நல்லா உக்காருங்க. பஸ் ஓட்டுனருக்கு கால் வலி தெரியும்.<br>*Sit well. A bus driver knows about leg pain.* | கால் எல்லாம் போச்சுன்னு சொன்னீங்க. இப்போ சரிதானே?<br>*You said your legs are gone. Now okay?* |
 | Naina | My flatmate moves out on Thursday | Your flatmate moves out Thursday! Whole flat to yourself. | Thursday! Whole flat to yourself. Lucky. | Thursday! Your own space from Thursday, na? |
 
+## When is your next workout?
+
+Since 27 December this is the second question of every flight after a workout. The [README](../README.md#why-this-is-a-gym-habit) says why. "Tomorrow at six" is over on the next evening, and then they ask how it went. If you come straight from a workout, today's one is over as well, whatever the clock says.
+
+The first evening with this question found a gap. Somebody who says "In the new year. Promise." on 27 December was asked on the 28th: "New year's come. Promise kept?" The writers knew the day of the week and not the date. Now they know it, and until the first of January nobody asks about it.
+
 ## And if you told them two things?
 
-On every flight they ask twice, and after a workout the first question is what you did today. Until the morning of 27 December only the last answer was kept. So somebody who said "leg day, and on Sunday I run my first 10k" and after that that their mother is waiting for them was asked about their mother, and the race was gone. Now both are read, and they come back to the one that was still ahead of you. When neither was, they ask about the training, and without a workout about the last thing you said. Five pairs of answers, each on two different evenings, on the morning of 27 December: ten of ten times it was the right one.
+On every flight they ask twice, and after a workout both questions are about that: what you did today, and when the next one is. Until the morning of 27 December only the last answer was kept. So somebody who said "leg day, and on Sunday I run my first 10k" and after that that their mother is waiting for them was asked about their mother, and the race was gone. Now both are read, and they come back to the one that was still ahead of you. When neither was, they ask about the training, and without a workout about the last thing you said. Five pairs of answers, each on two different evenings, on the morning of 27 December: ten of ten times it was the right one.
 
 ## And if you want to tell them?
 
-"How did leg day go?" is a question, and until 27 December nobody could answer it, the story simply went on. Now you can. Your answer gets a live line of its own, and on the flight after that they know how it went. It takes the place of one of the two other questions of that flight, because two in two minutes are enough.
+"How did leg day go?" is a question, and until 27 December nobody could answer it, the story simply went on. Now you can. Your answer gets a live line of its own, and on the flight after that they know how it went. It takes the place of the first question of that flight, because two in two minutes are enough. After a workout they still ask when the next one is.
 
-What goes to our server for this is what you told them last time and what they had asked you, a few small numbers and who you were sitting next to. The logbook itself stays in your browser.
+What goes to our server for this is what you told them last time and what they had asked you, a few small numbers, who you were sitting next to, and whether you come from a workout now. The logbook itself stays in your browser.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, beats, boardingCall, calmAfter, clearLog, comparable, forget, googleCall, howLongAgo, km, markLast, minutes, nextEvening, nights, paceWords, readLog, tonight, workout } = await import('../public/js/log.js');
+const { addFlight, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, forget, googleCall, howLongAgo, km, markLast, minutes, nextEvening, nights, paceWords, readLog, tonight, workout } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -33,6 +33,19 @@ test('it knows how long ago you said something, so that nobody asks about tomorr
   assert.deepEqual(howLongAgo(on(25, 22), on(26, 0, 30)), [3, 0, 0, 5], 'and is still tonight now');
   assert.deepEqual(howLongAgo(on(25, 22), on(29, 21)), [95, 4, 21, 2]);
   assert.deepEqual(howLongAgo(on(29, 22), on(25, 22)).slice(0, 2), [0, 0], 'a clock that was set back');
+});
+
+test('a link makes it the next evening, for people who do not want to wait for it', () => {
+  clearLog();
+  const now = new Date(2026, 11, 25, 22).getTime(); // a Friday
+  addFlight({ at: now, who: 'murugan', n: 1, seconds: 120, said: 'tomorrow at six', round: 5 });
+  assert.equal(tonight(readLog(), now), 1, 'a second flight on the same evening is no second night');
+  dayBack();
+  assert.deepEqual(howLongAgo(readLog()[0].at, now), [24, 1, 22, 5]);
+  assert.equal(tonight(readLog(), now), 2);
+  assert.deepEqual([readLog()[0].said, readLog()[0].moved], ['tomorrow at six', true], 'and it does not count as somebody who came back');
+  clearLog();
+  assert.equal(dayBack().length, 0);
 });
 
 test('a damaged logbook is read as an empty one, not an error', () => {

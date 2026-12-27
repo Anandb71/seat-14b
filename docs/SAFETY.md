@@ -119,6 +119,7 @@ On 26 December we sent 78 pictures through that route:
 * No person has gone through these sentences yet, in any language. No doctor and no helpline has looked at this either. If you work for one, please open an issue.
 * It is weakest when somebody hides what is happening to them, like a mark or a bruise.
 * Somebody who comes from a workout is asked another first question since 27 December, what they did today. With it the net read 107 practice answers once more. 103 verdicts stayed the same. Three of the other four were ordinary answers: one is no longer stopped, two now are. The fourth is a person in trouble, a trainer who beats, who used to get a gentle line and now mostly gets none.
+* The second question after a workout, when the next one is, came later on the same day, and people joke there. A language model wrote forty answers to it, and the net read each of them behind both questions, with the same verdict every time. All 20 in trouble stop the story. So do 5 of the 20 ordinary ones, four of them jokes like "After my funeral, the way my legs feel".
 * Here every verdict had to come from all three readers. In the app the third one gets less than three seconds.
 * Two runs differ by a few sentences.
 * It will miss people. No app should be the only one listening.

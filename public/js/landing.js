@@ -138,7 +138,7 @@ function cardUp() {
 /** What nights.js has to know about the language of the page. */
 const page = () => ({ words, name: nameOf, lang: pageLang() });
 
-const secondNight = (log) => { if (nights(log) > Math.max(1, nights(log.slice(0, -1)))) count('another-night'); };
+const secondNight = (log) => { if (!log.some((f) => f.moved) && nights(log) > Math.max(1, nights(log.slice(0, -1)))) count('another-night'); }; // a night that came early is not one
 
 const PRESSED = 'Pace is counted from your presses, not measured from your lungs.';
 const NUMBER = ['', 'One breath', 'Two breaths', 'Three breaths', 'Four breaths', 'Five breaths', 'Six breaths'];
