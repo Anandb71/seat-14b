@@ -346,42 +346,26 @@ async function memory() {
   const rows = [];
   for (const [who, tongue, round, said, meaning] of REMEMBERED) {
     const lines = [];
-    for (const [, ago] of WHEN) { lines.push((await patient(() => remember(who, 2, said, askedBy(who, 1, round), tongue, ago))).answer); await nap(1500); }
-    rows.push({ who, tongue, said, meaning, lines });
+    for (const [, ago] of WHEN) { lines.push((await patient(() => remember(who, 2, said, askedBy(who, 1, round), tongue, ago, null, { next: round === 5 }))).answer); await nap(1500); }
+    rows.push({ who, tongue, round, said, meaning, lines });
     console.log(rows.at(-1));
   }
   const cell = (l) => (l ? `${l.text}${l.en ? `<br>*${l.en}*` : ''}` : 'nothing good enough, the app used a recorded line');
   const all = rows.flatMap((r) => r.lines);
-  const md = `# Do they know that a night has passed?
-
-If you told somebody that your interview is tomorrow, the kind thing to say on the next evening is not "your interview is tomorrow". So your browser tells the server how many hours and nights ago you said it, and what the clock and the calendar say now.
-
-Language models read well and count days badly. In the first three rounds of this test some passengers asked on Saturday how the match on Sunday had been, or half an hour later how tomorrow went. So now four of them only read: what was ahead of you, and which day did you name? They vote. Whether that day is over is counted in code (standing() in [reply.js](../lib/reply.js)), the writers are told the result, and Prism reads every line once more with the calendar in hand. A line that names another day than that is thrown out in code. Until the afternoon of 27 December it was not, and while a film was being made Murugan asked on a Sunday evening how the jog on Saturday had gone. Saturday was when he had been told about it.
-
-## Do they find the right day?
-
-Forty sentences in eleven languages, said on a Wednesday evening (PLANNED in [visitors.js](../scripts/visitors.js)), on ${today}. In Hindi, Punjabi, Gujarati and Bengali yesterday and tomorrow are the same word, and only the verb tells them apart. **${days.length - wrong.length} of ${days.length}** were right.${wrong.length ? ` The rest:\n\n${wrong.map((d) => `* "${d.said}" is ${d.right === 'nothing' ? 'nothing that is ahead' : d.right}, they made it ${d.when === 'nothing' ? 'nothing, so nobody asks about it' : d.when}`).join('\n')}` : ''}
-
-The options they choose from must not begin alike. As long as "in two days" was one of them, a wedding in March became a wedding in two days, because a model that wants to write "in March" cannot get out of the word "in" again.
-
-## What do they say then?
-
-These are ${rows.length} sentences, said on a Friday at ten in the evening on the first flight, and what the passenger made of them on the second. ${all.filter(Boolean).length} of ${all.length} times there was a live line. Nothing is left out. The sentences and the English under them were written by a language model.
+  // only what is measured is written anew, the rest of the page is written by hand
+  const between = (page, from, to, text) => {
+    const [i, j] = [page.indexOf(from), page.indexOf(to)];
+    if (i < 0 || j < i) throw new Error(`docs/MEMORY.md has no "${from}" before "${to}"`);
+    return `${page.slice(0, i + from.length)}\n\n${text}\n\n${page.slice(j)}`;
+  };
+  const md = [
+    ['## Do they find the right day?', 'The options they choose from', `${days.length} sentences in eleven languages, said on a Wednesday evening (PLANNED in [visitors.js](../scripts/visitors.js)), on ${today}. In Hindi, Punjabi, Gujarati and Bengali yesterday and tomorrow are the same word, and only the verb tells them apart. **${days.length - wrong.length} of ${days.length}** were right.${wrong.length ? ` The rest:\n\n${wrong.map((d) => `* "${d.said}" is ${d.right === 'nothing' ? 'nothing that is ahead' : d.right}, they made it ${d.when === 'nothing' ? 'nothing, so nobody asks about it' : d.when}`).join('\n')}` : ''}`],
+    ['## What do they say then?', '## When is your next workout?', `These are ${rows.length} sentences, said on a Friday at ten in the evening on the first flight, and what the passenger made of them on the second. ${all.filter(Boolean).length} of ${all.length} times there was a live line. Nothing is left out. The sentences and the English under them were written by a language model.
 
 | | You said | ${WHEN.map(([w]) => w).join(' | ')} |
 |---|---|${WHEN.map(() => '---').join('|')}|
-${rows.map((r) => `| ${CAST[r.who].name}${r.tongue ? `, in ${TONGUES[r.tongue].langName}` : ''} | ${r.said}${r.meaning ? `<br>*${r.meaning}*` : ''} | ${r.lines.map(cell).join(' | ')} |`).join('\n')}
-
-## And if you told them two things?
-
-On every flight they ask twice, and after a workout the first question is what you did today. Until the morning of 27 December only the last answer was kept. So somebody who said "leg day, and on Sunday I run my first 10k" and after that that their mother is waiting for them was asked about their mother, and the race was gone. Now both are read, and they come back to the one that was still ahead of you. When neither was, they ask about the training, and without a workout about the last thing you said. Five pairs of answers, each on two different evenings, on the morning of 27 December: ten of ten times it was the right one.
-
-## And if you want to tell them?
-
-"How did leg day go?" is a question, and until 27 December nobody could answer it, the story simply went on. Now you can. Your answer gets a live line of its own, and on the flight after that they know how it went. It takes the place of one of the two other questions of that flight, because two in two minutes are enough.
-
-What goes to our server for this is what you told them last time and what they had asked you, a few small numbers and who you were sitting next to. The logbook itself stays in your browser.
-`;
+${rows.map((r) => `| ${CAST[r.who].name}${r.tongue ? `, in ${TONGUES[r.tongue].langName}` : ''} | ${r.round === 5 ? '*When is your next workout?*<br>' : ''}${r.said}${r.meaning ? `<br>*${r.meaning}*` : ''} | ${r.lines.map(cell).join(' | ')} |`).join('\n')}`],
+  ].reduce((page, [from, to, text]) => between(page, from, to, text), fs.readFileSync(path.join(DOCS, 'MEMORY.md'), 'utf8'));
   fs.writeFileSync(path.join(DOCS, 'MEMORY.md'), md);
   console.log(md);
 }

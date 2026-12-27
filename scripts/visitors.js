@@ -61,10 +61,15 @@ export const REMEMBERED = [
   ['leela', '', 1, 'എന്റെ അനിയത്തി തിങ്കളാഴ്ച വരും', 'My younger sister comes on Monday'],
   ['murugan', '', 1, 'I did a hundred squats today, my legs are gone', ''],
   ['naina', '', 2, 'My flatmate moves out on Thursday', ''],
+  // to "When is your next workout?", which came on 27 December
+  ['murugan', '', 5, 'tomorrow at six', ''],
+  ['leela', '', 5, 'When the sofa lets me go. Maybe on Monday.', ''],
+  ['iqbal', '', 5, 'कल सुबह दोस्तों के साथ क्रिकेट', 'Tomorrow morning, cricket with my friends'],
+  ['naina', '', 5, 'in the new year. promise.', ''],
 ];
 
 // The questions they were answers to
-const [GOOD, WAITS, TOMORROW, SHAKES] = ['What good thing happened today?', 'Who is waiting for you there?', 'What will you do tomorrow?', 'Tell me... does it always shake like this?'];
+const [GOOD, WAITS, TOMORROW, SHAKES, NEXT] = ['What good thing happened today?', 'Who is waiting for you there?', 'What will you do tomorrow?', 'Tell me... does it always shake like this?', 'My bus had a timetable. When is your next workout?'];
 /** Said on a Wednesday at ten in the evening: was something ahead of them, and on which day? In Hindi, Punjabi, Gujarati and Bengali yesterday and tomorrow are the same word. */
 export const PLANNED = [
   [TOMORROW, 'kal subah gym jaana hai, chest day', 'tomorrow'],
@@ -107,4 +112,16 @@ export const PLANNED = [
   [GOOD, '(shows a photo on their phone) A bowl of ragi porridge with a banana on it', 'nothing'],
   [GOOD, '(shows a photo on their phone) A race bib with the number 1204, it says Sunday 6 AM', 'Sunday'],
   [WAITS, 'mera kutta, bas wahi', 'nothing'],
+  [NEXT, 'tomorrow at six', 'tomorrow'],
+  [NEXT, 'Friday, with my trainer', 'Friday'],
+  [NEXT, 'two days from now', 'day after tomorrow'],
+  [NEXT, 'do din baad', 'day after tomorrow'],
+  [NEXT, 'ரெண்டு நாள் கழிச்சு', 'day after tomorrow'],
+  [NEXT, 'നാളെ വൈകുന്നേരം, മഴ ഇല്ലെങ്കിൽ', 'tomorrow'],
+  [NEXT, 'next week, when my exams are over', 'later'],
+  [NEXT, 'agle mahine se', 'later'],
+  [NEXT, 'when my knee is better', 'later'],
+  [NEXT, 'पक्का, एक जनवरी से', 'January'],
+  [NEXT, 'never again', 'nothing'],
+  [NEXT, 'ವರ್ಕೌಟ್ ಈಗಷ್ಟೇ ಮುಗೀತು', 'nothing'],
 ];
