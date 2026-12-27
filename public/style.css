@@ -161,6 +161,7 @@ body.nowords #caption { opacity: 0; }
 #b-hold { position: fixed; z-index: 4; left: 50%; white-space: nowrap; translate: -50% 0; bottom: max(20px, env(safe-area-inset-bottom)); font: 13px/1 var(--print); padding: 13px 16px; min-height: 44px; background: var(--paper); border: 2px solid var(--ink); border-radius: 5px 7px 6px 8px; cursor: pointer; }
 /* the ticket asked something, and this is the answer */
 #slept { position: fixed; z-index: 4; left: 60%; bottom: 1.4vh; width: max-content; max-width: 92vw; margin: 0; translate: -50% 0; font-size: clamp(28px, min(3.2vw, 5.6vh), 56px); line-height: 1.12; text-align: center; text-wrap: balance; color: var(--paper); text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), 0 -2px 0 var(--ink), -2px 0 0 var(--ink), 0 4px 0 var(--ink); pointer-events: none; animation: write .9s steps(12); }
+#slept span { display: inline-block; }
 #slept:is(:lang(en), :lang(hi), :lang(mr)) { font-weight: 700; } /* the other hands have no bold */
 /* bottom left, so that it never hides the two hands it talks about */
 #hint { position: fixed; width: max-content; left: 22px; bottom: max(22px, env(safe-area-inset-bottom)); z-index: 4; padding: 12px 20px; background: var(--ink); color: var(--paper); font-size: 20px; line-height: 1.3; border-radius: 8px 12px 9px 13px; max-width: calc(100vw - 32px); pointer-events: none; }
@@ -220,7 +221,7 @@ body.nowords #caption { opacity: 0; }
 /* on the ground */
 #landed { position: fixed; right: max(4vw, 24px); top: 50%; translate: 0 -50%; width: min(520px, calc(100vw - 28px)); padding: 24px 28px 20px; rotate: -.6deg; max-height: calc(100dvh - 28px); }
 #landed .scroll { max-height: calc(100dvh - 78px); overflow: auto; margin: 0 -14px 0 -8px; padding: 0 14px 0 8px; scrollbar-width: thin; scrollbar-color: #a9997c transparent; }
-#l-title { margin: 3px 0 8px; font-size: 27px; line-height: 1.22; font-weight: 700; }
+#l-title { margin: 3px 0 8px; font-size: 27px; line-height: 1.22; font-weight: 700; color: var(--red); } /* the hand that asked on the ticket */
 #chart { display: block; width: 100%; height: 138px; }
 #l-pace { margin: 0 0 7px; font-size: 13.5px; text-wrap: balance; }
 #l-talk { margin: 11px 0 0; font-size: 18px; line-height: 1.36; padding-top: 10px; border-top: 2px dashed #a9997c; }
@@ -347,7 +348,8 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #slips { gap: 5px; }
   #b-mic { min-height: 48px; }
   #slept { left: 50%; bottom: 11vh; font-size: 38px; color: var(--red); text-shadow: none; }
-  #slept:is(:lang(ta), :lang(ml)) { font-size: 30px; }
+  #slept:is(:lang(ta), :lang(ml)) { font-size: min(30px, 7.3vw); }
+  #slept:lang(or) { font-size: min(38px, 9vw); }
   #t-goal .theirs { font-size: .9em; }
   #t-goal .theirs:is(:lang(ta), :lang(ml)) { font-size: .76em; line-height: 1.2; }
   /* while you breathe the question stays up there, and the lower part still belongs to your thumb */
@@ -387,7 +389,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #hint.small:not(.tank, [hidden]) { left: var(--x); top: var(--y); bottom: auto; width: var(--w); display: flex; align-items: center; gap: 12px; padding: 0; background: none; font: 20px/1 var(--hand); }
   #hint.small:not(.tank) kbd { padding: 3px 10px; font-size: 13px; }
   #hint.small:not(.tank) #h-tide { flex: 1; height: 14px; margin: 0; }
-  #hint.small:not(.tank) #h-go { display: block; width: 76px; font-weight: 700; visibility: hidden; }
+  #hint.small:not(.tank) #h-go { display: block; min-width: 76px; white-space: nowrap; font-weight: 700; visibility: hidden; }
   #hint.small:not(.tank) .full + #h-go { visibility: visible; } /* the word of the phone, in the same moment */
 }
 /* wide screens: the ticket lies next to them. When it is longer than the screen the page scrolls */

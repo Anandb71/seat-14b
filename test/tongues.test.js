@@ -66,7 +66,7 @@ test('every dub is complete, in its own letters, short enough for one breath, an
       }
     }
     for (const l of Object.values(crewLines(tongue))) { fair(l.text, `crew.${tongue} ${l.clip}`); assert.ok(l.en && l.clip.startsWith(`crew.${tongue}/`)); }
-    for (const id of CAST_IDS) for (const k of ['asleep', 'resting', 'goal', 'note1', 'note2', 'note3']) fair(onPage(tongue, `${id}.${k}`), `${tongue} page ${id}.${k}`);
+    for (const id of CAST_IDS) for (const k of ['asleep', 'slept', 'resting', 'goal', 'note1', 'note2', 'note3']) fair(onPage(tongue, `${id}.${k}`), `${tongue} page ${id}.${k}`);
     for (const k of ON_PAGE) {
       const t = onPage(tongue, k);
       assert.ok(new RegExp(`\\p{Script=${LETTERS[tongue]}}`, 'u').test(t), `${tongue} page ${k} is missing: ${t}`);

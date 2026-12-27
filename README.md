@@ -1,13 +1,13 @@
 # Seat 14B
 
-**The passenger next to you has never flown before. Breathe slowly and they will copy you.**
+**The passenger next to you has never flown before. Breathe slowly and they will copy you. Can you get them to sleep before you land?**
 
 A New Year resolution you can finish: two minutes of slow breathing a night, straight from the gym or before bed, for twelve nights. Made for people who never keep a breathing habit.
 
 ### [Take your seat: seat-14b.vercel.app](https://seat-14b.vercel.app)
 
 **[Watch the film: under two minutes, sound on](https://seat-14b.vercel.app/film/)**
-*Filmed in the running app on 26 December. The breaths were prepared and the visitor's voice is synthetic too. What he heard, what he answered and what he remembered the next night was live.*
+*Filmed in the running app on 27 December. The breaths were prepared, the visitor's voice is synthetic too, and the next night came early. What he heard, what he answered and what he remembered was live.*
 
 <img src="docs/three-ways.webp" width="440" alt="Murugan says the same sentence three times: I drove a bus, where is the brake in this? First frightened, with rain at the window and scratchy lines. Then a little better. Then nearly asleep, under a calm sky.">
 

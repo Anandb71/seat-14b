@@ -233,7 +233,9 @@ function bump() {
 function slept() {
   if (state.director?.stage !== 'asleep') return;
   const { they } = state.tonight;
-  $('live').textContent = word($('slept'), `${state.who}.slept`, `${cap(they)} is asleep. That was you.`);
+  const line = word($('slept'), `${state.who}.slept`, `${cap(they)} is asleep. That was you.`);
+  $('slept').innerHTML = `<span>${line.replace(/([.।]) /, '$1</span> <span>')}</span>`; // when there is no room for both, each sentence gets a row
+  $('live').textContent = line;
   $('slept').hidden = false;
 }
 
