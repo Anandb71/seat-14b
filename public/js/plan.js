@@ -110,9 +110,14 @@ export function openPlan(changed = () => {}) {
     ];
   }
 
+  /** Does it go on below the edge? Then it fades out there, so that nobody takes the third exercise for the last one. */
+  const goesOn = () => inside.classList.toggle('more', inside.scrollHeight - inside.clientHeight - inside.scrollTop > 8);
+  inside.onscroll = goesOn;
+
   function draw(more) {
     inside.lang = pageLang();
     inside.replaceChildren(el('h2', { className: 'hand', textContent: say('plan') }), ...[busy ? waiting() : entry?.plan.list && !editing ? written() : questions()].flat(), ...(more ? [el('p', { className: 'hand', role: 'status', textContent: more })] : []));
+    goesOn();
   }
 
   function tickOff(id) {
@@ -164,4 +169,5 @@ export function openPlan(changed = () => {}) {
 
   draw();
   if (!dialog.open) dialog.showModal();
+  goesOn();
 }

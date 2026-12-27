@@ -55,6 +55,7 @@ export function castPicker(first) {
 function translate() {
   const { tongue } = state;
   dress();
+  $('t-film').href = tongue && tongue !== 'en' ? `/film/?speak=${tongue}` : '/film/'; // it was dubbed into all of them
   CAST_IDS.forEach((id) => {
     word(document.querySelector(`#cast input[value="${id}"] ~ span`), `${id}.name`, CAST[id].name);
     const { lang, langNative } = TONGUES[tongue] || CAST[id];

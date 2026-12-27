@@ -4,7 +4,7 @@
 
 ### [Take your seat: seat-14b.vercel.app](https://seat-14b.vercel.app)
 
-No login, nothing to install, everything is switched on. Laptop or phone, sound on. **[Or watch the film first](https://seat-14b.vercel.app/film/)**, under three minutes.
+No login, nothing to install, everything is switched on. Laptop or phone, sound on. **[Or watch the film first](https://seat-14b.vercel.app/film/)**, under three minutes, in eleven languages.
 
 | | What happens | See it now |
 |---|---|---|
@@ -48,7 +48,7 @@ The workout has an app, a plan and a playlist. The evening you skip has nothing.
 
 The two minutes after a workout are the best moment to ask, because your phone is in your hand and you are sitting down anyway. The breathing is there so that you want to come back: in a study of 93 mental health apps, the ones built around breathing exercises had a median of 0.0 percent of their users left on day thirty [2]. A stranger who falls asleep on your breath, and has one more thing to tell you tomorrow, is my answer to that.
 
-## Ten Sarvam products, one job each
+## Eleven Sarvam products, one job each
 
 The app uses no other AI service.
 
@@ -56,6 +56,7 @@ The app uses no other AI service.
 |---|---|---|---|
 | **Cowork** | An agent writes your plan from our 28 beginner moves. We check every number before you see it, and nothing that is hard on what hurts gets in | [the agent](agents/flight-plan.md), [cowork.js](lib/cowork.js), [moves.js](public/js/moves.js) | [get a plan](https://seat-14b.vercel.app/?plan) |
 | **Voice Agents** | Murugan rings you before the workout. He knows when it is, what is on your plan and how the last one went, you can interrupt him, and he follows you into eleven languages | [the agent](agents/murugan-rings.md), [line.js](public/js/line.js), [ring.js](api/ring.js) | [let it ring](https://seat-14b.vercel.app/?call) |
+| **Content Studio** | Dubs the film into ten languages in one job, with a narrator for everything that is only written on the screen | [dub.js](scripts/dub.js) | [the film in Hindi](https://seat-14b.vercel.app/film/?speak=hi) |
 | **Sarvam's latest TTS model** | Performs the story, 4,928 recordings in eleven languages, and speaks every live answer. The lines that carry the story exist three ways, shaky, plain and hushed | [record.js](scripts/record.js), [voice.js](api/voice.js) | every flight |
 | **Saaras v4** | Hears you. It also listened back to every recorded take, and those with wrong words lost | [hear.js](api/hear.js) | *Say it* on a flight |
 | **Prism** | Eighteen narrow questions about every answer of yours: kind, rude, in trouble, or only out of breath? Then it checks every line that was written for you | [reply.js](lib/reply.js) | Flight recorder |
@@ -77,7 +78,8 @@ There is one rule: **once you start breathing, the story only comes on your brea
 
 * **It runs from the ticket to the next evening.** A program flies whole flights in a real browser, takes the seat, breathes, answers, lands, gets the calendar entry and comes back to be asked about it. 215 smaller tests run on GitHub after every push.
 * **Comparing beats marking.** Asked about one line at a time, Prism could not tell good answers from dull ones. Side by side it could. That took the average answer from 4.1 to 7.0 out of ten, on forty made up visitors, scored blind by a language model. Tell Naina to start her own company. Before: "Your own company. I will try that." After: "Thepla Exports. Mummy is already CEO." [WRITERS.md](docs/WRITERS.md)
-* **They know that a night has passed.** In forty sentences like "my interview is tomorrow", in eleven languages, the right day was found 39 times. [MEMORY.md](docs/MEMORY.md)
+* **He follows you on the phone.** In 21 real calls, two in almost every language, 40 of 42 answers came in the language of the visitor, 0.9 to 1.4 seconds after their last word. [PHONE.md](docs/PHONE.md)
+* **They know that a night has passed.** In 52 sentences like "my interview is tomorrow", in eleven languages, the right day was found 51 times. And 40 of 40 answers like "Friday evening at seven" went into the calendar the way they were meant. [MEMORY.md](docs/MEMORY.md)
 * **It notices trouble, and it misses some.** In 436 sentences written for this test by language models it stopped at 189 of the 218 where somebody is in trouble, and at 14 of the 218 ordinary ones. [SAFETY.md](docs/SAFETY.md)
 
 The method, the misses and what not to trust: [docs](docs/README.md).
@@ -87,7 +89,7 @@ The method, the misses and what not to trust: [docs](docs/README.md).
 * It is a few days old. Nobody can say yet how many people stay for all twelve nights, or whether anybody goes to the gym more often.
 * It is practice, not treatment. In 12 trials together breathing exercises lowered stress, a small to medium effect [3], and not every trial finds one [4]. It counts how long you hold and let go. It does not measure your lungs or your fitness.
 * The plan is for beginners, from a fixed list, and nobody with a licence has looked at it.
-* On the phone a short answer can be taken for another language. Then Murugan says that he does not know it, and asks again.
+* On the phone a short answer can be taken for another language. Then Murugan says that the line is bad, and asks again.
 * Nobody who grew up with the ten dubbed languages has checked them. Models read every line and Saaras listened to every recording. If your grandmother would never say it like that, please [tell us](https://github.com/Anandb71/seat-14b/issues).
 * On a phone you can also put it on your belly and it feels you breathe. That has not been tried on enough real bellies to promise anything. [BELLY.md](docs/BELLY.md)
 

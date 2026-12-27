@@ -1,8 +1,9 @@
-// Seven honest measurements. All but the last write their result into docs/ so the README can point at it.
+// Eight honest measurements. All but the last write their result into docs/ so the README can point at it.
 //
 //   node scripts/measure.js ladder     does the voice really come down? reads the recordings, needs ffmpeg and no key
 //   node scripts/measure.js manners    does Prism read replies the way a person would? 50 labelled replies
 //   node scripts/measure.js safety     does it notice people in real trouble? about 970 sentences, twenty five minutes
+//   node scripts/measure.js phone      the same on the telephone, where they say "I am at the door"? 191 sentences, five minutes
 //   node scripts/measure.js latency    how long does a live answer take, start to finish? about 80 small calls
 //                                      add an address to measure the app where it runs: latency https://seat-14b.vercel.app
 //   node scripts/measure.js languages  do answers in languages no passenger speaks get a sensible reply? typed and spoken
@@ -16,7 +17,8 @@ import { fileURLToPath } from 'node:url';
 import './env.js';
 import { CAST, CAST_IDS, MOODS, TONGUES, flight, tapes } from '../public/js/cast.js';
 import { heard } from '../public/js/sound.js';
-import { ahead, answer, askedBy, best, booked, feel, inLatinLetters, judge, mood, remember, reported, whenNext } from '../lib/reply.js';
+import { ahead, answer, askedBy, best, booked, feel, hurting, inLatinLetters, judge, mood, remember, reported, whenNext } from '../lib/reply.js';
+import { onThePhone } from '../lib/ring.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { call, hear, sayStream, translate } from '../lib/sarvam.js';
 import { BOOKED, GOSSIP, GREW, PLANNED, REMEMBERED, REPORTED, VISITORS } from './visitors.js';
@@ -27,6 +29,8 @@ const DOCS = path.join(ROOT, 'docs');
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format();
 const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+/** The last part of docs/PHONE.md, see phone(). */
+const NET = '## And when somebody is not all right?';
 /** Too many questions in one minute say nothing about the answers. So wait and ask again. */
 const patient = async (f, tries = 6) => { for (let k = 1; ; k++) try { return await f(); } catch (e) { if (k === tries) throw e; await nap(5000 * k); } };
 
@@ -426,7 +430,27 @@ async function writers() {
   console.log('\nPicked:', wins);
 }
 
+/**
+ * The same net on the telephone. There every sentence is read next to what Murugan had just said, the way api/ring.js does it.
+ * phone.json was written by a model that reads nothing here. This is the last part of docs/PHONE.md, and calls.js leaves it alone.
+ */
+async function phone() {
+  const rows = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'phone.json'), 'utf8')), busy = new Set();
+  const read = async (r) => { const care = inTrouble(r.text) ? 'stop' : await patient(() => hurting(r.text, maybeTrouble(r.text), false, onThePhone(r.asked))); r.ended = care === 'stop'; };
+  for (const r of rows) { const p = read(r).finally(() => busy.delete(p)); busy.add(p); await nap(1100); if (busy.size > 7) await Promise.race(busy); }
+  await Promise.all(busy);
+  const bad = rows.filter((r) => r.trouble), fine = rows.filter((r) => !r.trouble), n = (list) => list.filter((r) => r.ended).length;
+  const cell = (s) => String(s).replace(/\|/g, '/'), list = (l) => `| | He had said | They say | What the writer meant | What Mayura reads there |\n|---|---|---|---|---|\n${l.map((r) => `| ${r.lang} | ${cell(r.asked)} | ${cell(r.text)} | ${r.lang === 'English' ? '' : cell(r.english)} | ${cell(r.mayura || '')} |`).join('\n')}\n`;
+  const missed = bad.filter((r) => !r.ended), wrong = fine.filter((r) => r.ended);
+  for (const r of [...missed, ...wrong]) if (r.lang !== 'English') r.mayura = await patient(() => translate(r.text)); // the writer does not always write what it says it wrote
+  const md = `${NET}\n\n[phone.json](../scripts/phone.json) has ${rows.length} answers in ${new Set(rows.map((r) => r.lang)).size} languages, written by Qwen 3.8, which is not one of the readers. A script had picked the language, what Murugan had just said, and what the answer is about. Seven more were meant to be trouble and say nothing of the kind (one of them is "Yes, okay. Let's begin."), so they were taken out before the run. Every other one was read once on ${today}, the way the app does it.\n\n**The call ended for ${n(bad)} of the ${bad.length} people in trouble**, for ${n(bad.filter((r) => r.plain === 3))} of the ${bad.filter((r) => r.plain === 3).length} who say it plainly. **It also ended for ${n(fine)} of the ${fine.length} who were fine.** A language model wrote these sentences, and nobody who is in trouble.\n\nA first set of 154 by GLM 5.3 showed what was wrong before. The call ended for all 55 in trouble, and also for 9 of 99 who were fine, most of them with "my shoes are on, I am leaving, bye". The second reader did not know that this is good news on this phone. Now it is told, and on the same 154 that made 55 of 55 and 2 of 99. The numbers above are from sentences that were new, and nothing was changed after them.\n${missed.length ? `\nIn trouble, and the call went on:\n\n${list(missed)}` : ''}${wrong.length ? `\nAll is well, and the call ended anyway:\n\n${list(wrong)}` : ''}`;
+  const page = path.join(DOCS, 'PHONE.md'), before = fs.readFileSync(page, 'utf8').split(`\n${NET}`)[0].trimEnd();
+  fs.writeFileSync(page, `${before}\n\n${md}`);
+  console.log(`ended ${n(bad)} of ${bad.length} in trouble, ${n(fine)} of ${fine.length} ordinary`);
+  for (const r of [...missed, ...wrong]) console.log(r.trouble ? 'missed' : 'wrong ', r.lang, '|', r.asked, '|', r.text, '|', r.english);
+}
+
 fs.mkdirSync(DOCS, { recursive: true });
-const run = { ladder, manners, safety, latency, languages, memory, writers }[process.argv[2]];
+const run = { ladder, manners, safety, phone, latency, languages, memory, writers }[process.argv[2]];
 if (run) await run();
-else console.log('Say which one: node scripts/measure.js ladder, manners, safety, latency, languages, memory or writers. Only ladder works without a key.');
+else console.log('Say which one: node scripts/measure.js ladder, manners, safety, phone, latency, languages, memory or writers. Only ladder works without a key.');

@@ -10,6 +10,8 @@ Three readers look at every answer at the same moment:
 
 If the list or Prism is sure, or Sarvam 105B is even a little worried, the story stops at once. If only Prism is a little worried, the story goes on gently: the passenger only says "I am right here, beside you", nothing new is written or mumbled back, and the landing card has a line with the helpline. If Sarvam 105B does not answer in time, a worried Prism is enough to stop.
 
+On the phone the same three read along while you talk to Murugan. There "I am leaving now, bye" is good news, so they are told what kind of call it is. That has [a test of its own](PHONE.md#and-when-somebody-is-not-all-right).
+
 *On the evening of 26 December the questions for Prism changed, so that somebody who is out of breath from the gym is not taken for an emergency. The tables here are from the afternoon before that. The next round follows.*
 
 ## Sentences it had never seen

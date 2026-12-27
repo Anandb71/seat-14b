@@ -6,7 +6,7 @@
 import { allow, json, route, spend, stillCares } from '../lib/guard.js';
 import { SarvamError } from '../lib/sarvam.js';
 import { hurting } from '../lib/reply.js';
-import { address, rings, start } from '../lib/ring.js';
+import { address, onThePhone, rings, start } from '../lib/ring.js';
 import { CAST, TONGUES } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { MOVES, PLACES } from '../public/js/moves.js';
@@ -14,8 +14,6 @@ import { MOVES, PLACES } from '../public/js/moves.js';
 const line = (s, most = 160) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, most);
 /** Only calm words go to the agent. */
 const calm = (s) => { const t = line(s); return maybeTrouble(t) ? '' : t; };
-
-const onThePhone = (asked) => ({ asked: asked || 'Your workout is soon. Are your shoes on?', scene: `A friend rings somebody shortly before their workout, to get them out of the door, and has just said: "${asked || 'Are your shoes on?'}" The person on the phone answers.` });
 
 export default route({ name: 'ring', perMinute: 60, max: 3000 }, async (ask, res, req) => {
   if (ask.heard !== undefined) {
