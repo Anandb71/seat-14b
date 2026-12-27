@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { ahead, booked, calendar, echoes, hurting, inKilometres, mixedUp, usable, mood, oneBreath, parrots, prompt, readable, sinceThen, standing, wrongDay, wrongHour } from '../lib/reply.js';
+import { ahead, booked, calendar, echoes, hurting, inKilometres, mixedUp, usable, mood, oneBreath, parrots, prompt, readable, reported, sinceThen, standing, wrongDay, wrongHour } from '../lib/reply.js';
 import { honest } from '../lib/honest.js';
 import { call, insist, script } from '../lib/sarvam.js';
 import { allow, body, once, picture, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
 import voice from '../api/voice.js';
 import reply from '../api/reply.js';
+import nextOne from '../api/next.js';
 import lookAt from '../api/look.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { PHOTO, look } from '../lib/look.js';
@@ -601,6 +602,76 @@ test('when you go again is read by four, and only what most of them say goes int
   assert.deepEqual(await read(...Array(4).fill(['nothing'])), { none: true }, 'they will not go, so the card does not ask again');
   assert.equal(await read(['nothing'], ['nothing'], ['later'], ['later']), null);
   assert.deepEqual(await read(...Array(4).fill(['tomorrow', 'six'])), { days: 1 });
+});
+
+test('whether you were there is read by four, and nobody guesses', async () => {
+  const real = globalThis.fetch;
+  const read = async (...votes) => {
+    let i = 0;
+    globalThis.fetch = async (url, o) => { const { response_format: form, messages } = JSON.parse(o.body); assert.equal(form.json_schema.name, 'report'); assert.match(messages.at(-1).content, /^Question: So\? Leg day\?\nAnswer: /); const s = votes[i++]; return s ? chat({ went: s[0], when: s[1] || 'unknown', time: s[2] || '', half: s[3] || 'not said' }) : new Response('no', { status: 500 }); };
+    const quiet = console.error; console.error = () => {};
+    try { return await reported('the sofa won', 'So? Leg day?', { hour: 21, day: 0 }); } finally { globalThis.fetch = real; console.error = quiet; }
+  };
+  assert.deepEqual(await read(['no'], ['no'], ['yes'], ['no']), { went: false });
+  assert.deepEqual(await read(['yes'], ['yes'], ['no'], ['no']), {}, 'a tie is no answer');
+  assert.deepEqual(await read(['not said'], ['not said'], ['yes'], ['not said']), {});
+  assert.deepEqual(await read(...Array(4).fill(['no', 'Tuesday', '19:00', 'after noon'])), { went: false, next: { days: 2, time: '19:00' } }, 'and some say in the same breath when they go instead');
+  assert.deepEqual(await read(...Array(4).fill(['no', 'today', '21:30', 'after noon'])), { next: { days: 0, time: '21:30' } }, 'not yet is no no');
+  assert.deepEqual(await read(...Array(4).fill(['yes', 'nothing'])), { went: true });
+});
+
+test('went or not comes with the answer to how it was, and only when that was about a workout', async () => {
+  const real = globalThis.fetch;
+  const send = async (body, mark = {}) => {
+    let out = '', seen = 0;
+    globalThis.fetch = async (url, o) => {
+      const { messages, questions, response_format: form } = JSON.parse(o.body);
+      if (form?.json_schema.name === 'reading') return allWell();
+      if (form?.json_schema.name === 'report') { seen++; return chat({ went: 'no', when: 'Tuesday', time: '19:00', half: 'after noon' }); }
+      if (messages) return chat({ heard: 'the sofa won', answer: 'Mine wins every Sunday.', later: 'The sofa can wait.' });
+      if (questions.soothing) return answers(mark);
+      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: k.endsWith('sense') ? 0.9 : 0.02 }])) }));
+    };
+    const res = { headersSent: false, setHeader() {}, end(t) { out = t; } };
+    const quiet = console.error; console.error = () => {};
+    try { await reply({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250)}` }, body: { who: 'naina', flight: 2, said: 'The sofa won. Tuesday at seven in the evening', ...body } }, res); } finally { globalThis.fetch = real; console.error = quiet; }
+    return { ...JSON.parse(out), seen };
+  };
+  const r = await send({ round: 4, now: [21, 0] });
+  assert.deepEqual([r.went, r.plan, r.answer.text], [false, { days: 2, time: '19:00' }, 'Mine wins every Sunday.']);
+  for (const other of [{ round: 4 }, { round: 4, now: [21, 9] }, { round: 1, now: [21, 0] }, { round: 2, now: [21, 0] }]) { const x = await send(other); assert.deepEqual([x.went, x.plan, x.seen], [undefined, undefined, 0], JSON.stringify(other)); }
+  assert.equal((await send({ round: 4, now: [21, 0] }, { rude: 0.99 })).went, undefined);
+});
+
+test('the question for the next workout can grow out of your answer, and never out of a worry', async () => {
+  const real = globalThis.fetch;
+  const send = async (body, { line = 'The sofa won! And when does it lose, which day?', sense = 0.95, ...mark } = {}) => {
+    let out = '', written = '', calls = 0;
+    globalThis.fetch = async (url, o) => {
+      calls++;
+      const { messages, questions, response_format: form } = JSON.parse(o.body);
+      if (form?.json_schema.name === 'reading') return allWell();
+      if (form?.json_schema.name === 'one_line') { written = messages.map((m) => m.content).join('\n'); return chat({ heard: 'the sofa won', answer: line, answer_en: line }); }
+      if (questions.soothing) return answers(mark);
+      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: k.endsWith('sense') ? sense : 0.02 }])) }));
+    };
+    const res = { headersSent: false, setHeader() {}, end(t) { out = t; } };
+    const quiet = console.error; console.error = () => {};
+    try { await nextOne({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250)}` }, body: { who: 'naina', flight: 2, said: 'the sofa won', round: 4, ...body } }, res); } finally { globalThis.fetch = real; console.error = quiet; }
+    return { ...JSON.parse(out), written, calls };
+  };
+  const how = 'So? How was leg day?';
+  const r = await send({ recalled: [how, sign(['naina', '', 'answer', how])] });
+  assert.equal(r.answer.text, 'The sofa won! And when does it lose, which day?');
+  assert.ok(signed(r.answer.sig, ['naina', '', 'answer', r.answer.text]), 'so that the voice may say it');
+  assert.ok(r.written.includes(how) && r.written.includes('the sofa won') && r.written.includes(flight('naina', 2).lines.next.text), 'the writers know what was asked, what was said, and which question would be the old one');
+  assert.ok(!(await send({ recalled: ['Sell shoes.', 'x.y'] })).written.includes('Sell shoes'), 'nobody else puts words into their mouth');
+  assert.equal((await send({}, { sense: 0.7 })).answer, undefined, 'half a question is none');
+  assert.equal((await send({}, { line: 'My sofa wins too.' })).answer, undefined);
+  assert.equal((await send({}, { rude: 0.99 })).answer, undefined);
+  assert.deepEqual([(await send({ said: 'I want to end my life' })).mood, (await send({ said: 'I want to end my life' })).calls], ['distress', 0]);
+  const worried = await send({ said: 'I had a panic attack at the gym' });
+  assert.deepEqual([worried.answer, worried.calls], [undefined, 0]);
 });
 
 test('the day of your next workout comes with the answer, and only when they had asked for it', async () => {

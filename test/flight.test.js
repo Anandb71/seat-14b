@@ -555,6 +555,40 @@ test('who had a workout ahead and did not come from one is asked how it went, an
   }
 });
 
+test('both questions come in one go and early, and after that there is only the story and your breath', () => {
+  const race = { text: 'How was leg day?', en: '', seconds: 2, asks: true };
+  for (const who of CAST_IDS) for (const o of [{ n: 1 }, { n: 1, gate: true }, { n: 2, gate: true }, { n: 3, gate: true }, { n: 1, winded: true, did: true }, { n: 2, winded: true, did: true }, { n: 3, winded: true, did: true }]) {
+    const at = [];
+    const { d } = fly({ who, goes: true, pilot: rhythm(3.5, 4.5, 6), ...o, onTime: (d) => { if (o.gate) d.memory = race; }, onAsk: (d, t) => { at.push([d.question, t]); d.answer({ fallback: 'hm', ready: true, seconds: 2 }, t); } });
+    const name = `${who} ${JSON.stringify(o)} ${at.map(([q, t]) => `${q} ${Math.round(t)}`)}`;
+    assert.deepEqual(at.map(([q]) => q), [o.gate ? 'memory' : o.did ? 'did' : 'ask', 'next'], name);
+    assert.ok(at[0][1] < 46 && at[1][1] - at[0][1] < 28, name);
+    assert.ok(d.t - at[1][1] > 45 && d.summary().passengerAsleep, name);
+  }
+});
+
+test('who says at once when the next workout is, is not asked for it any more, and the story goes on without a hole', () => {
+  const race = { text: "How was the six o'clock workout?", en: '', seconds: 2, asks: true };
+  for (const who of CAST_IDS) for (const n of [2, 3]) {
+    const asked = [];
+    const { spoken, d } = fly({ who, n, goes: true, pilot: rhythm(3.5, 4.5), onTime: (d) => { d.memory = race; }, onAsk: (d, t) => { asked.push(d.question); d.answer({ fallback: 'hm', ready: true, seconds: 2 }, t); d.told = true; } });
+    assert.deepEqual(asked, ['memory'], `${who} ${n}`);
+    assert.ok(d.stage === 'landed' && d.summary().passengerAsleep && !spoken.some((x) => x.line === 'next'));
+    for (let i = 1; i < spoken.length; i++) if (spoken[i].stage === 'breathing') assert.ok(spoken[i].t - spoken[i - 1].t < 26, `${who} ${n}: ${Math.round(spoken[i].t - spoken[i - 1].t)} s without a word before ${spoken[i].line}`);
+  }
+});
+
+test('the question for the next workout is the one that follows from your answer, when it is there in time', () => {
+  const race = { text: 'How was leg day?', en: '', seconds: 2, asks: true }, sofa = { text: 'And when does the sofa lose?', en: '', seconds: 2 };
+  for (const who of CAST_IDS) for (const late of [false, true]) {
+    const said = [];
+    const { d, spoken } = fly({ who, n: 2, goes: true, pilot: rhythm(3.5, 4.5), onTime: (d) => { d.memory = race; if (late && d.question === 'next') d.following = sofa; }, onAsk: (d, t) => { said.push(d.question === 'next' ? d.nextLine?.text || 'recorded' : d.question); d.answer({ fallback: 'hm', ready: true, seconds: 2 }, t); if (!late) d.following = sofa; } });
+    assert.deepEqual(said, ['memory', late ? 'recorded' : sofa.text], who);
+    assert.equal(spoken.filter((x) => x.line === 'next').length, late ? 1 : 0);
+    assert.ok(d.summary().passengerAsleep);
+  }
+});
+
 test('somebody new has heard about your workout at the gate and asks how it went, and without that line it is their usual first flight', () => {
   const leg = { text: 'Murugan told me about your leg day. How did it go?', en: '', seconds: 3, asks: true };
   for (const who of CAST_IDS) for (const more of [{}, { begun: true, fear: 60 }, { winded: true, did: true, hello: ['open', 'ran', 'slow'] }]) {

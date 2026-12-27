@@ -3,7 +3,7 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, askingCall, beats, boardingCall, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, km, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, planned, readLog, theDay, upcoming, workoutEntry } from './log.js';
+import { addFlight, askingCall, beats, boardingCall, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, km, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, nightsBlock, tomorrow, unflown, weekDay } from './nights.js';
@@ -12,6 +12,7 @@ import { fetchVoices, knows, nextFlight, pastWith, somebodyNew } from './ticket.
 import { polaroid } from './print.js';
 import { rehearse, stopEverything } from './talk.js';
 import { clock, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
+import { boxes } from './went.js';
 import { $, cap, later, post, show, state, still, view } from './state.js';
 
 const firstName = (f = state.tonight) => f.name.split(' ')[0];
@@ -88,7 +89,7 @@ export function land() {
   const before = said && state.talk.filter((x) => x.keep && !x.honest && !x.quiet && x.you.text !== said).at(-1); // they ask twice, and your race may have been the first answer
   Object.assign(sum, { was: sum.paceStart ? comparable(readLog(), sum.worked) : undefined, beats: beats(sum.cycles) });
   sum.calm = Math.round(sum.paceEnd) < 12 ? calmAfter(sum.beats) : null;
-  const log = addFlight({ at: Date.now(), beats: sum.paceStart && !sum.listened ? sum.beats : undefined, belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, plan: state.said?.plan, also: before ? [before.you.text, before.round] : undefined, asked: state.talk.find((x) => x.keep && x.asked)?.asked, back: state.recalled?.back || 0, print: held?.small, title: held?.title });
+  const log = addFlight({ at: Date.now(), beats: sum.paceStart && !sum.listened ? sum.beats : undefined, belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, plan: state.said?.plan, also: before ? [before.you.text, before.round] : undefined, asked: state.talk.find((x) => x.keep && x.asked)?.asked, back: state.recalled?.back || 0, went: state.went, print: held?.small, title: held?.title });
   count(sum.alone ? 'watched' : sum.belly ? 'landed-belly' : sum.worked ? 'landed-worked' : 'landed');
   secondNight(log);
 
@@ -216,6 +217,7 @@ function whatNext(who, name, debut, said) {
   state.next.workout = told && told.plan;
   pair($('l-next'), [words(mine, { a: other && nameOf(other) }), kept && !asks && words('remembers')].filter(Boolean).join(' '), `${news}${kept && !asks ? ` ${cap(who.they)} will remember what you said.` : ''}`);
   nextWorkout(told, asks, other && name, () => whatNext(who, name, debut, state.said?.text));
+  boxes($('l-went'), { worked: state.sum?.worked, change: () => {} });
   put($('b-again'), other ? 'sit' : 'again', other ? `Sit next to ${CAST[other].name}` : open ? `Take flight ${open} now` : 'Fly again now', { a: other && nameOf(other) });
   buttons();
   $('b-other').hidden = !!other;
@@ -225,6 +227,10 @@ function whatNext(who, name, debut, said) {
   $('b-night').hidden = !late;
   $('b-again').classList.toggle('go', !late && debut);
   $('b-cal').classList.toggle('go', !late && !debut);
+  if (!pretending()) return; // nothing of a made up evening is kept, so there is nothing to be reminded of
+  put($('b-again'), 'own', 'Begin your own');
+  $('b-again').classList.add('go');
+  for (const id of ['b-cal', 'b-night', 'b-other', 'p-take']) $(id).hidden = true;
 }
 
 const HOURS = [6, 7, 18, 19, 20]; // when people go before work, and after it

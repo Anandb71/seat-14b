@@ -95,6 +95,7 @@ button { color: inherit; }
 #ticket .go { width: 100%; }
 #ticket .small { margin: 9px 0 0; font-size: 15.5px; text-align: center; text-wrap: balance; color: #4e4537; }
 #ticket #t-moved { margin: 0 0 10px; }
+#t-moved + #b-own:not([hidden]) { display: block; margin: -8px auto 10px; }
 /* two more ways to begin. Whoever comes from the gym should not have to look for theirs. A phone has a third one further down */
 .or { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .or:has(> [hidden]:only-child) { display: none; }
@@ -276,6 +277,19 @@ body.nowords #caption { opacity: 0; }
 }
 @media (max-width: 380px) { #l-plan .tear + #p-file.link { display: none; } } /* no room for a second way into the same calendar */
 .pick button:hover { background: var(--paper2); }
+/* your workouts: a tick, a cross, a question mark, or an empty box for the one that is still ahead */
+.went { display: flex; flex-wrap: wrap; gap: 2px 13px; margin: 0 0 11px; padding: 0; list-style: none; font: 12px/1.2 var(--print); }
+.went[hidden] { display: none; }
+.mark { display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; font: inherit; color: inherit; background: none; border: 0; }
+button.mark { cursor: pointer; }
+button.mark:hover svg { background: var(--paper2); }
+.mark svg { width: 25px; height: 25px; overflow: visible; fill: none; stroke: #85755a; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; border-radius: 5px; }
+.mark .sign { stroke: #2f5673; stroke-width: 2.9; }
+.workouts { margin: 0 0 14px; }
+.workouts h3 { margin: 0 0 3px; }
+.workouts .went { flex-direction: column; gap: 0; margin: 0; }
+.workouts li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+.workouts .hand { font-size: 16.5px; }
 .pick button[aria-pressed=true] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
 #l-plan b { font-size: 15px; }
 #l-plan .link { padding: 6px 2px; font-size: 13px; }
@@ -379,7 +393,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #landed .scroll { max-height: none; overflow: visible; }
   #ticket { padding: 20px 20px 18px; display: flex; flex-direction: column; }
   #ticket > * { min-width: 0; }
-  #ticket > :is(#t-moved, #t-goal, #t-line, .slide) { order: -1; } /* first the language, then the button. Nobody stays for eight seconds of one they do not understand */
+  #ticket > :is(#t-moved, #b-own, #t-goal, #t-went, #t-line, .slide) { order: -1; } /* first the language, then the button. Nobody stays for eight seconds of one they do not understand */
   .others #cast { order: -1; margin: 0 0 9px; }
   .others #t-line { display: none; } /* they have read it, and the faces need the room */
   .others #cast em { display: none; }
@@ -495,6 +509,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
 }
 /* short phones: the question matters more than the space around it */
 @media (max-aspect-ratio: 23/20) and (max-height: 720px) {
+  #ticket:has(> #t-went:not([hidden])) { margin-top: min(calc(100vw * .44), 30vh); } /* one row more, and still all the ways to begin on the first screen */
   #caption { padding: 9px 16px; }
   #c-line { font-size: 22px; }
   #c-en { font-size: 15.5px; }

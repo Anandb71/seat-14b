@@ -5,7 +5,8 @@
 // answer wondered says that they had asked it.
 // worked: you come straight from a workout. heavy: it was a photo, and whoever looked at it was a little worried.
 // tongue is the language everybody speaks tonight, or nothing when each speaks their own.
-// now: [hour, day] by your clock and your calendar, only with round 5. Then plan in the answer says when that workout is: { days, time, either }, see booked() in lib/reply.js
+// now: [hour, day] by your clock and your calendar, with round 5, and with round 4 when they had asked about a workout. Then plan in the answer says when your next
+// one is: { days, time, either }, see booked() in lib/reply.js. And went says whether you were at the last one, see reported() there. It is missing when nobody can tell.
 // POST { who, flight, tongue, said, also, asked, panting, days, hour, over, again: [flight, round, hours, nights, hour, day] }: said is what you told them back then, that many
 // hours and nights ago. hour and day are what your clock and your calendar say now. The answer is them remembering it.
 // also is [text, round] of the other thing you told them on that flight. They ask about the one that was still ahead of you.
@@ -19,7 +20,7 @@ import { route, json, sign, signed, spend, stillCares } from '../lib/guard.js';
 import { SarvamError, busy } from '../lib/sarvam.js';
 import { CAST, FLIGHTS, TONGUES, flight as seat } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { answer, askedBy, best, booked, borrowed, inKilometres, judge, notice, remember, sight, worthAsking } from '../lib/reply.js';
+import { answer, askedBy, best, booked, borrowed, inKilometres, judge, notice, remember, reported, sight, worthAsking } from '../lib/reply.js';
 import { honest } from '../lib/honest.js';
 
 const clock = () => { const t = performance.now(); return () => Math.round(performance.now() - t); };
@@ -90,8 +91,10 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   const wonder = asks === earlier ? 'now' : wondered === true && earlier ? 'before' : '';
   const write = () => (again ? remember(who, n, clear, then ? askedBy(teller || who, ...then) : undefined, dub, ago, plan, then?.[1] === 5 ? { next: true, back: panting === true, days: due, hour: Number.isInteger(oclock) && oclock >= 0 && oclock < 24 ? oclock : undefined, over: typeof over === 'boolean' ? over : undefined, teller } : {}) : answer(who, n, clear, before, dub, earlier, sport, wonder, asks));
   const [thisHour, thisDay] = Array.isArray(now) ? now : [];
-  const slot = rich && asks === 5 && !again && Number.isInteger(thisHour) && thisHour >= 0 && thisHour < 24 && Number.isInteger(thisDay) && thisDay >= 0 && thisDay < 7
-    ? (async () => { const took = clock(); const it = await booked(clear, { hour: thisHour, day: thisDay }).catch(() => null); ms.booked = took(); return it; })() : null;
+  const sure = rich && !again && Number.isInteger(thisHour) && thisHour >= 0 && thisHour < 24 && Number.isInteger(thisDay) && thisDay >= 0 && thisDay < 7;
+  const at = { hour: thisHour, day: thisDay };
+  const reading = !sure ? null : asks === 5 ? async () => ({ next: await booked(clear, at) }) : which(round) === 4 ? () => reported(clear, earlier, at) : null;
+  const slot = reading && (async () => { const took = clock(); const it = await reading().catch(() => null); ms.booked = took(); return it; })();
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
   const ours = borrowed(who, words, dub);
@@ -126,6 +129,7 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   if (kept.by) out.by = kept.by; // whose line it was, for the flight recorder
   if (kept.asks) out.asks = true; // they want to know something, so there has to be a way to answer
   const when = slot && await Promise.race([slot, new Promise((ok) => setTimeout(ok, 400))]); // it began together with the writers, so it is mostly here long before them
-  if (when) out.plan = when;
+  if (when?.next) out.plan = when.next;
+  if (when?.went !== undefined) out.went = when.went;
   return json(res, 200, { ...out, ...written(who, dub, kept) });
 });

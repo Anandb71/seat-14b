@@ -95,7 +95,7 @@ const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats',
   'still_plain', 'slower', // the card once more
   'h_title', 'h_breathe', 'h_person', 'h_hurt', 'h_call', 'h_112', 'ok_back', // when somebody needs help
   'last_pace', 'under', 'under_last', 'today', 'unvoiced', 'knows_he', 'knows_she', 'log', 'tear', 'tear_sure', 'log_fine', 'shut', // coming back
-  'keep_touch', 'slow', 'stub', 'recorder',
+  'keep_touch', 'slow', 'stub', 'recorder', 'workouts', 'went_yes', 'went_no', 'went_open', 'went_ahead', 'sample', 'own', // your workouts, and the evening that is made up
 ]; // the card
 
 // what is filled in later: a number, a name, a date

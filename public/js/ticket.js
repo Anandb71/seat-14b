@@ -6,6 +6,7 @@ import { ahead, calmAfter, comparable, evening, knownTo, paces, readLog, tonight
 import { ALL, arc, arcWords, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { dress, fetchWords, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, word, words, yours } from './tongue.js';
+import { boxes } from './went.js';
 import { $, cap, state, still } from './state.js';
 
 /** Your flights with somebody. Three breaths at the gate are not a flight. */
@@ -219,6 +220,7 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && `${yours(note)} ${note === f.note ? english : theyDo}`); // the buttons come right after that, so that a phone shows all three of them at once
   const story = on && !due ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
   put($('t-story'), `${id}.note${n}`, f.note, {}, story);
+  boxes($('t-went'));
   const next = upcoming();
   $('t-calm').textContent = `${next ? `${words('workout') || 'Your next workout'}: ${onThatDay(next.plan)}. ` : ''}${welcome()}`;
   $('t-calm').lang = pageLang();

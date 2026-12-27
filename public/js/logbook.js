@@ -5,6 +5,7 @@ import { FELT } from './felt.js';
 import { dayInShort, nightsBlock } from './nights.js';
 import { polaroid } from './print.js';
 import { nameOf, onThatDay, pageLang, word, words } from './tongue.js';
+import { wentList } from './went.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; };
 const say = (tag, key, english, props = {}) => { const n = el(tag, props); word(n, key, english); return n; };
@@ -51,6 +52,12 @@ function sum(log) {
   return `${count(nights(log), 'night', 'nights')}, ${count(minutes(log), 'minute', 'minutes')} of breathing.${marked.length ? ` You felt calmer after ${looser} of the ${marked.length} you marked.` : ''}`;
 }
 
+/** The boxes at the top. One that you tick is drawn anew, and the rest of the page stays where it is. */
+function workoutsBlock() {
+  const block = wentList(() => { const i = [...block.querySelectorAll('button')].indexOf(document.activeElement), now = workoutsBlock(); block.replaceWith(now); now.querySelectorAll('button')[i]?.focus({ preventScroll: true }); });
+  return block;
+}
+
 export function openLogbook(dialog) {
   const log = readLog();
   const soon = recovery(log);
@@ -67,6 +74,7 @@ export function openLogbook(dialog) {
     say('h2', 'log', 'Your logbook', { className: 'hand' }),
     el('p', { textContent: log.length ? sum(log) : 'Nothing here yet. Your first flight will be the first line.' }),
     soon.length > 1 ? el('p', { className: 'soon', textContent: words('under', { a: soon.join(', ') }) || `After a workout your breath was below twelve a minute after ${soon.slice(0, -1).join(', ')} and then ${soon.at(-1)} seconds.` }) : '',
+    workoutsBlock(),
     nightsBlock(log, undefined, { words, name: nameOf, lang: pageLang() }),
     log.length ? el('ol', { className: 'log' }, ...log.slice().reverse().map(row)) : '',
     el('p', { className: 'fine' }, fine, ' ', log.length ? wipe : ''),

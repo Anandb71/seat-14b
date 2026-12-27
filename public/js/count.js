@@ -1,7 +1,9 @@
 // Counts flights, not people. When somebody takes off, breathes along for the first time, has taken three breaths, is half way
 // there, is asked something, answers, hears what comes back, says nothing and hears a line about it, keeps their hands still so that the story goes on by itself, lands, has only watched until then, picks a
-// scribble, takes the next workout into a calendar, listens to the question that waits for them or comes back on another night, a tiny file is fetched, and the host knows how often it was asked for. That is how
+// scribble, takes the next workout into a calendar, listens to the question that waits for them, opens the evening that is made up or comes back on another night, a tiny file is fetched, and the host knows how often it was asked for. That is how
 // we learn where people stop, and whether it does them any good. No cookies, no ids, and nothing about you or what you said.
+import { pretending } from './log.js';
+
 export const COUNTED = [
   'takeoff', 'pressed', 'breathing', 'halfway', 'asked', 'answered', 'heard', 'noticed', 'carried', 'landed', 'watched', 'another-night',
   'three', 'landed-three', // only three breaths
@@ -11,9 +13,10 @@ export const COUNTED = [
   'felt-tight', 'felt-same', 'felt-loose', 'felt-easy',
   'booked', // the next workout, into a calendar
   'rehearsed', // how they are going to ask about it
+  'sample', // the evening that is made up, see sample.js
 ];
 
 export function count(what) {
-  if (navigator.webdriver) return; // our own tests are not passengers
+  if (navigator.webdriver || pretending()) return; // our own tests are not passengers, and a made up evening is not an evening
   try { fetch(`/count/${what}.txt`, { cache: 'no-store', keepalive: true }).catch(() => {}); } catch {}
 }

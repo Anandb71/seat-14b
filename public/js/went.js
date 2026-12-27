@@ -1,0 +1,49 @@
+// Your workouts as a row of small boxes: done, skipped, still to come, and the ones nobody knows about. What you tell a passenger fills them in, and so does your finger.
+import { evening, tick, workouts } from './log.js';
+import { today, weekDay } from './nights.js';
+import { onThatDay, pageLang, words } from './tongue.js';
+
+const BOX = 'M3.6 5.4C8.5 4.4 15 4.7 20 5.2C20.7 10 20.5 15.6 19.9 20.4C14.7 21.2 9 21 4 20.4C3.2 15.4 3.1 10.2 3.6 5.4Z';
+const KINDS = { // the way it is drawn, and how a screen reader calls it
+  yes: ['M7 12.6C8.6 14.1 9.8 15.6 10.9 17.4C13.3 11.6 16.9 6.4 22.4 2', 'went_yes', 'done'],
+  no: ['M7.8 9.2C10.7 11.7 13.6 14.4 16.4 17M16.2 9C13.5 11.7 10.6 14.4 7.6 16.8', 'went_no', 'skipped'],
+  open: ['M9.3 10.4C9.7 7.6 14.8 7.7 14.7 10.6C14.6 12.6 12 12.8 11.9 15M11.9 17.6L12 17.9', 'went_open', 'nobody knows yet'],
+  ahead: ['', 'went_ahead', 'still to come'],
+};
+const kind = ({ went, ahead }) => (went === undefined ? (ahead ? 'ahead' : 'open') : went ? 'yes' : 'no');
+
+const svg = (tag, props, ...kids) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(props)) n.setAttribute(k, v); n.append(...kids); return n; };
+const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+/** One box. again: when you may tick it yourself, it draws everything once more. */
+function box(w, name, again) {
+  const is = kind(w), [sign, key, english] = KINDS[is];
+  const label = `${onThatDay(w)}: ${words(key) || english}`;
+  const drawn = [svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': true }, svg('path', { d: BOX }), svg('path', { d: sign, class: 'sign' })), el('span', { textContent: name })];
+  if (!again || !w.open || w.ahead) { const n = el('span', { className: 'mark', title: label }, ...drawn); n.append(el('span', { className: 'vh', textContent: `, ${words(key) || english}` })); return n; }
+  const b = el('button', { type: 'button', className: 'mark', title: label, onclick: () => { tick(w.at, w.went !== true); again(); } }, ...drawn);
+  b.setAttribute('aria-label', label);
+  return b;
+}
+
+const name = (w) => { const d = new Date(evening(w.at)); return (d.toDateString() === evening(Date.now()).toDateString() ? today : weekDay)(d, pageLang()); };
+
+/** The last few of them and the one that comes next, in one row. It is not there before there is something to look back on.
+ *  worked: you come straight from one. change: called when you have ticked one, and only then can they be ticked. */
+export function boxes(list, { worked = false, most = 6, change } = {}) {
+  const all = workouts(Date.now(), worked).slice(-most);
+  list.hidden = !all.some((w) => !w.ahead);
+  if (list.hidden) { list.replaceChildren(); return; }
+  const again = change && (() => { const i = [...list.querySelectorAll('button')].indexOf(document.activeElement); boxes(list, { worked, most, change }); list.querySelectorAll('button')[i]?.focus({ preventScroll: true }); change(); });
+  list.lang = pageLang();
+  list.setAttribute('aria-label', words('workouts') || 'Your workouts');
+  list.replaceChildren(...all.map((w) => el('li', {}, box(w, name(w), again))));
+}
+
+/** All of them, the last one first, with what you said about it. For the logbook. */
+export function wentList(again) {
+  const all = workouts().reverse();
+  if (!all.length) return '';
+  const row = (w) => el('li', {}, box(w, onThatDay(w), again), w.said ? el('span', { className: 'hand', textContent: `\u201c${w.said}\u201d` }) : '');
+  return el('section', { className: 'workouts' }, el('h3', { className: 'tiny', textContent: words('workouts') || 'Your workouts' }), el('ol', { className: 'went' }, ...all.slice(0, 40).map(row)));
+}

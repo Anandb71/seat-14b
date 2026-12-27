@@ -12,7 +12,8 @@ import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
-import { dayBack, knownTo, planned } from './log.js';
+import { ahead, dayBack, knownTo, planned, pretend, pretending } from './log.js';
+import { sample } from './sample.js';
 import { drawWay } from './way.js';
 import { both, put, tag, word, words, whole } from './tongue.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
@@ -36,7 +37,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   cabin.mute(!state.sound);
   cabin.start();
   cabin.chime();
-  Object.assign(state, { calls: [], said: null, talk: [], answered: null, recalled: null, reply: null, sum: null, care: false });
+  Object.assign(state, { calls: [], said: null, talk: [], answered: null, recalled: null, went: undefined, reply: null, sum: null, care: false });
   Object.assign(view, { way: 0, sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, lids: 0, yawn: 0, night: 0, lightUntil: 0, asleep: false });
   trail.length = tide = yawns = 0;
   yawnAt = -99;
@@ -70,7 +71,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   const known = !state.short && knownTo(f.id, f.n, Date.now(), state.winded);
   const d = (state.director = new Director({
     lines: feel ? { ...f.lines, ...crewLines(state.tongue) } : f.lines,
-    plan: atTheGate(state.begun ? f.plan.slice(2) : f.plan, f.n === 1 && known), // the first two lines are about the breaths that you have just taken together
+    plan: atTheGate(state.begun ? f.plan.slice(2) : f.plan, known && (f.n === 1 || (known.plan && !ahead(known, Date.now(), state.winded)))), // the first two lines are about the breaths that you have just taken together
     jolt: f.jolt,
     seconds: (clip) => (clip.startsWith(`${staff}/`) ? crew.clips[clip.slice(staff.length + 1)] : m.clips[clip])?.dur ?? 2.4,
     belly: feel?.belly,
@@ -436,7 +437,8 @@ $('b-belly').onclick = async (e) => {
   board(cabin, awake, feel);
 };
 $('b-hold').onclick = () => { state.lying = false; noBelly(); state.director?.letGo(now(), true); };
-$('b-again').onclick = () => nextFlight(state.short && $('s-long').checked); // the three breaths were only in between
+$('b-own').onclick = () => location.reload(); // the made up evening ends with the page
+$('b-again').onclick = () => (pretending() ? location.reload() : nextFlight(state.short && $('s-long').checked)); // the three breaths were only in between
 $('b-long').onclick = () => nextFlight(true);
 $('s-long').onchange = flightTime;
 $('b-mic').onclick = (e) => { if (e.detail) e.currentTarget.blur(); speakUp(); }; // the space bar goes back to breathing
@@ -668,9 +670,12 @@ function paint(t) {
 const BELLY = true; // false hides the button for lying down, and what the help says about it
 if (BELLY && canTilt()) $('b-belly').hidden = $('t-belly').hidden = false;
 $('a-belly').hidden = !BELLY;
-if (params.has('tomorrow')) { // for people who want to see now what they say on the next evening. Once, and not again when the page is loaded anew
-  $('t-moved').textContent = dayBack().length ? 'It is tomorrow evening now.' : 'There is nothing to remember yet. Fly once, and then open this link again.';
+if (params.has('tomorrow')) { // for people who want to see now what they say on the evening after a workout. Once, and not again when the page is loaded anew
+  const yours = dayBack().length > 0;
+  if (!yours) { count('sample'); pretend(sample()); $('t-moved').dataset.w = 'sample'; } // nothing to come back to yet, so they get a logbook that somebody has made up
+  $('t-moved').textContent = yours ? 'It is tomorrow evening now.' : 'This logbook is made up, so that you can see the evening after a workout. Nothing of it is kept.';
   $('t-moved').hidden = false;
+  $('b-own').hidden = yours;
   params.delete('tomorrow');
   history.replaceState(null, '', `${location.pathname}${String(params) && `?${params}`}`);
 }

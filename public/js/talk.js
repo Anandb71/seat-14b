@@ -12,7 +12,11 @@ import { $, cap, now, pause, post, show, state, view } from './state.js';
 
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
 
-const question = () => (state.director.question === 'memory' ? state.director.memory : state.tonight.lines[state.director.question]);
+/** What they have just asked. Two of the questions can be written tonight. */
+const question = () => {
+  const { question: q, memory, nextLine } = state.director;
+  return q === 'memory' ? memory : (q === 'next' && nextLine) || state.tonight.lines[q];
+};
 const ROUND = { ask: 1, ask2: 2, did: 3, memory: 4, next: 5 }; // how the server calls them
 
 export function ask(open) {
@@ -184,7 +188,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
   d.answer(reply, now());
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(((round === 2 && !state.winded) || state.said?.round > 2) && { first: state.said?.text }), ...(d.wondered && round !== 4 && { wondered: true }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }), ...(round === 5 && { now: howLongAgo(Date.now()).slice(2) }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(((round === 2 && !state.winded) || state.said?.round > 2) && { first: state.said?.text }), ...(d.wondered && round !== 4 && { wondered: true }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }), ...((round === 5 || (round === 4 && d.memory.back)) && { now: howLongAgo(Date.now()).slice(2) }) });
     const j = await r.json();
     if (r.ok) clearTimeout(unheard);
     if (j.mood === 'distress') return stopEverything(); // even if they have just left the seat
@@ -195,11 +199,12 @@ export async function tell(words, lang, en, seen, heavy = false) {
     if (j.ms?.read) calls.push({ what: 'Sarvam 105B read them too, only to see whether you are all right', ms: j.ms.read });
     if (j.ms?.written) calls.push({ what: `Sarvam 105B, GLM, DeepSeek and Gemma wrote ${j.tries > 1 ? `${j.tries} answers` : 'an answer'} at the same time`, ms: j.ms.written });
     if (j.plan && !j.plan.none) calls.push({ what: 'The same four read the day and the hour of your next workout in it, and voted. That is for your calendar', ms: j.ms.booked });
+    if (j.went !== undefined) calls.push({ what: `And whether you were at the last one. ${j.went ? 'You were' : 'You were not'}, as far as they can tell. That box can be ticked by hand, too`, ms: j.ms.booked });
     if (j.honest) calls.push({ what: 'Prism noticed that you asked whether this is real. Nobody makes that answer up, so it was the one that we wrote', ms: j.ms.checked });
     else if (j.ms?.checked) calls.push(picked(j));
     if (j.gentle) state.care = true; // it sounded heavy, but nobody was sure. The story goes on without jokes about it, and the card has a number to call
     // only plain, calm words are kept for the boarding pass and for the next flight
-    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, none: j.plan?.none }; talk.keep = true; } // "are you real?" is nothing that they have to remember
+    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else { state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, none: j.plan?.none }; if (round === 4) { state.went = j.went; d.told = Boolean(state.said.plan); } if (!seen) follow(d, words, round); } talk.keep = true; } // "are you real?" is nothing that they have to remember
     if (j.mood !== 'ok') {
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());
@@ -232,6 +237,23 @@ export async function tell(words, lang, en, seen, heavy = false) {
     reply.line = reply.fallback;
     calls.push({ what: 'No live answer this time, so a recorded one was used', ms: performance.now() - t0, note: plainly(e) });
   }
+}
+
+/** Before long they will ask when you work out next. Whoever has heard them ask it on another evening gets a new question, one that follows from what they have just said.
+ *  It has about half a minute. When it comes too late, or is not good enough, they ask it the way it was recorded. */
+async function follow(d, words, round) {
+  if (state.n < 2 || d.following || d.told || !d.plan.includes('next', d.step)) return;
+  const { calls } = state;
+  const t0 = performance.now();
+  try {
+    const r = await post('/api/next', { who: state.who, flight: state.n, tongue: state.tongue, said: words, round, ...(state.winded && { worked: true }), ...(round === 4 && state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }) });
+    const j = await r.json();
+    if (d !== state.director || !j.answer) return;
+    const line = { ...(await perform(j.answer, 'answer')), by: j.by };
+    if (d !== state.director || state.care) return;
+    d.following = line;
+    calls.push({ what: `Their next question, so that it follows from your answer: by ${j.by}, picked by Prism and Clef, and the voice`, ms: performance.now() - t0, note: { asks: j.answer.text, en: j.answer.en } });
+  } catch {} // there is a recorded one
 }
 
 /** Who picked the line, for the flight recorder. In English nobody has to look for words that do not exist. */
@@ -336,7 +358,7 @@ function comingBack({ id, n }, last, at, worked) {
   const { ago, plan, ...due } = backThen(last, at, worked);
   const date = plan && ((last.tapped && (due.over || !last.said)) || (from && last.round !== 5)) && [theirs('workout'), onThatDay(plan)]; // tapped on the card. It is a sentence only now, and until that day they come back to what you said
   const said = date ? (date[0] ? date.join(': ') : `My next workout is on ${date[1]}`) : inShort(last.said, last.title);
-  const round = date ? 5 : last.round;
+  const round = date || (plan && last.round === 4) ? 5 : last.round; // some name the next one when they are asked about the last one
   return { who: id, flight: n, tongue: state.tongue, said, ...(from && { from }), ...(!date && !from && last.also && { also: [inShort(last.also[0], !last.said.startsWith('(') && last.title), last.also[1]] }), ...(last.asked && { asked: last.asked }), ...(last.winded && { worked: true }), ...(round === 5 && due), again: [last.n, round, ...ago] };
 }
 

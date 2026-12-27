@@ -43,7 +43,8 @@ export const longDay = (date, lang = 'en-IN') => { const day = ours(lang, 0, dat
 /** Tue, as short as the language has it. */
 export const weekDay = (date, lang = 'en-IN') => ours(lang, 0, date.getDay()) || date.toLocaleDateString(lang, { weekday: 'short' });
 /** Tomorrow. Chrome says that it can write it in Punjabi, and then it writes it in English. */
-export const tomorrow = (date, lang = 'en-IN') => (ours(lang, 0, 0) ? weekDay(date, lang) : new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(1, 'day').replace(/^./, (c) => c.toUpperCase()));
+const near = (days) => (date, lang = 'en-IN') => (ours(lang, 0, 0) ? weekDay(date, lang) : new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(days, 'day').replace(/^./, (c) => c.toUpperCase()));
+export const [today, tomorrow] = [near(0), near(1)];
 /** Tue, 6 Jan, for the logbook. The two that Chrome does not know are written out. */
 export const dayInShort = (date, lang = 'en-IN') => (ours(lang, 0, 0) ? longDay(date, lang) : date.toLocaleDateString(lang === 'en-IN' ? undefined : lang, { weekday: 'short', day: 'numeric', month: 'short', numberingSystem: 'latn' }));
 

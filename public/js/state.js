@@ -29,6 +29,7 @@ export const state = {
   talk: [], // both exchanges, for the stub: { you, them, keep }
   answered: null, // the line you really heard back
   recalled: null, // the line with which they remembered you, once you have heard it
+  went: undefined, // were you at the workout they asked about? undefined: nobody can tell
   care: false, // something you said sounded heavy, but nobody was sure
   reply: null,
   sum: null,

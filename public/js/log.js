@@ -18,6 +18,7 @@ const DRAWINGS = 30; // about 20 kB each, and a browser gives us five million le
 function save(all) {
   let left = DRAWINGS;
   const log = all.slice(-400).reverse().map((f) => (f.print && --left < 0 ? { ...f, print: undefined } : f)).reverse();
+  if (made) return (spare = log);
   const keep = (l) => localStorage.setItem(KEY, JSON.stringify(l));
   try {
     try { keep(log); } catch { keep(log.map((f) => ({ ...f, print: undefined }))); } // full? Then the nights matter more than the drawings
@@ -26,8 +27,14 @@ function save(all) {
   return log;
 }
 
+/** A logbook that somebody has made up, for whoever wants to see that evening before they have one of their own. It is gone when the page is closed, and yours is not touched. */
+let made = false;
+export function pretend(log) { spare = log; made = true; }
+export const pretending = () => made;
+
 export function clearLog() {
   spare = null;
+  if (made) { made = false; return; } // then only that one is torn up
   try { localStorage.removeItem(KEY); } catch {}
 }
 
@@ -81,8 +88,8 @@ export function theDay({ days, time, either } = {}, now = Date.now()) {
 export const eveningAfter = ({ at, hour }) => Math.max(new Date(at).setHours(21, 0, 0, 0), hour ? at + 2 * 36e5 : 0);
 /** Six in the evening instead of six in the morning, or the other way round. sure: you have said so yourself now, and may still change your mind. */
 export const otherHalf = (plan) => ({ ...plan, at: plan.at + (new Date(plan.at).getHours() < 12 ? 432e5 : -432e5), sure: true });
-/** What your clock says. For a flight that /?tomorrow has moved it is at least nine in the evening, because that is what the ticket says. */
-const clockFor = (f, now) => (f.moved ? Math.max(now, evening(now).setHours(21, 0, 0, 0)) : now);
+/** What your clock says. For a flight that /?tomorrow has moved or made up it is at least nine in the evening, because that is what the ticket says. */
+const clockFor = (f, now) => (f.moved || made ? Math.max(now, evening(now).setHours(21, 0, 0, 0)) : now);
 /** Is that workout still ahead of you? It takes an hour, and without an hour you have time for it until seven in the evening, as on the server.
  *  worked: you come straight from one. Then today's is behind you, whatever the clock says. */
 export const ahead = (f, now = Date.now(), worked = false) => Boolean(f?.plan) && f.plan.at + (f.plan.hour ? 1 : 7) * 36e5 > clockFor(f, now)
@@ -96,6 +103,35 @@ const told = (f) => Boolean(f.said || (f.tapped && f.plan));
 /** Has somebody asked you how that workout went? back: on every flight the moment of the workout they came back to, or 0. A flight from before
  *  27 December 2026 does not have it. There it counts when you had told the same passenger something new by then. */
 const settled = (f, all) => all.some((g) => g.at > f.at && (Number.isFinite(g.back) ? g.back >= f.plan.at : g.who === f.who && told(g) && !ahead(f, g.at, g.winded)));
+
+/** Your workouts, one for each evening, the oldest first: { at, hour, went, ahead, open, said }. went is true when you came straight from it or told them so, false when you told
+ *  somebody that you had not gone, and undefined as long as nobody knows. A box you have ticked yourself counts more than anything they have understood. open: only you can tell.
+ *  said: your own words about it. worked: you come straight from one. */
+export function workouts(now = Date.now(), worked = false) {
+  const days = {};
+  const on = (at) => (days[evening(at).toDateString()] ??= { at });
+  for (const f of readLog()) {
+    if (Number.isFinite(f.plan?.at)) {
+      const d = Object.assign(on(f.plan.at), { at: f.plan.at, hour: f.plan.hour, ahead: ahead(f, now, worked), told: true });
+      if (typeof f.plan.went === 'boolean') d.sure = f.plan.went;
+    }
+    if (f.winded) Object.assign(on(f.at), { went: true, said: workout(f) || undefined });
+    if (f.back && typeof f.went === 'boolean') { const d = on(f.back); d.went ||= f.went; d.said = answered(f, 4) || d.said; }
+  }
+  return Object.values(days).map(({ sure, told: by, ...d }) => { const went = sure ?? d.went; return { ...d, went, ahead: Boolean(d.ahead) && went === undefined, open: Boolean(by) }; }).sort((x, y) => x.at - y.at);
+}
+
+/** You tick a box yourself, or take the tick away again. */
+export function tick(at, went) {
+  const day = evening(at).toDateString();
+  return save(readLog().map((f) => (Number.isFinite(f.plan?.at) && evening(f.plan.at).toDateString() === day ? { ...f, plan: { ...f.plan, went } } : f)));
+}
+
+/** What you answered to one of their questions, by its number, when it was words and is short enough to stand next to a box. */
+function answered(f, round) {
+  const [said] = [[f.said, f.round], Array.isArray(f.also) ? f.also : []].find(([, r]) => r === round) || [];
+  return typeof said === 'string' && !said.startsWith('(') && said.length < 60 ? said.trim() : '';
+}
 
 /** What tonight's passenger comes back to: the workout that is over and that nobody has asked you about yet, whoever you had told, because they all wait
  *  at the same gate. Or else the last thing you told them yourself. Who meets you for the first time has nothing else. worked: you come straight from one. */

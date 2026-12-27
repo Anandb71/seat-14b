@@ -27,7 +27,18 @@ const SECOND = /^(ask2|next)$/;
 const ASKS = /^(ask2?|did|next)$/;
 const TURN = /^(ask2?|did|next|memory|last)$/; // before these the last question is over
 /** Somebody has told them about your workout before they had met you. They bring it up once they have found their breath, and before they ask anything else. */
-export const atTheGate = (plan, heard) => { const i = Math.min(1, plan.indexOf('ask')); return heard && i >= 0 ? [...plan.slice(0, i), 'memory', ...plan.slice(i)] : plan; };
+export const atTheGate = (plan, heard) => { const rest = plan.filter((l) => l !== 'memory'), i = Math.min(1, rest.indexOf('ask')); return heard && i >= 0 ? [...rest.slice(0, i), 'memory', ...rest.slice(i)] : plan; };
+
+/** The two questions belong together: what they ask first, how good that felt, and when you go next. After that nobody wants to know anything any more, and there is only the story and your breath. */
+const inOneGo = (plan) => {
+  const did = plan.indexOf('did'), early = plan.indexOf('memory') === 1 ? 2 : 1;
+  if (plan[0] === 'first' && did > early) plan = [...plan.slice(0, early), 'did', 'answer', ...plan.slice(early, did), ...plan.slice(did + 2)]; // on a later evening whoever comes straight from the gym is asked about that at once
+  const from = plan.findIndex((l, i) => l === 'answer' && plan.includes('next', i)), next = plan.indexOf('next');
+  if (from < 0) return plan;
+  const talk = [...(plan.indexOf('relief') > from && plan.indexOf('relief') < next ? ['relief'] : []), ...plan.slice(next, next + 2)];
+  const rest = plan.filter((l, i) => i <= from || !(talk.includes(l) && (l === 'relief' || i === next || i === next + 1)));
+  return [...rest.slice(0, from + 1), ...talk, ...rest.slice(from + 1)];
+};
 // For the map in front of you, in seconds: the hello, one part of the story at a slow breath and straight from a workout, and from the last whisper to the ground
 const [HELLO, PART, QUICK, DOWN] = [10, 8, 9.5, 14];
 const THUMB = 2; // seconds. You have just let go of the screen and are about to tap an answer, so nobody says yet that silence is fine
@@ -67,7 +78,7 @@ export class Director {
    */
   constructor({ lines, plan, jolt = null, seconds, on, fear = START_FEAR, listen = false, long = 0, short = false, talks = true, belly = null, winded = false, did = false, goes = did, soon = false, hello = ['open', 'pride', 'copy'] }) {
     this.lines = lines;
-    this.plan = short ? Array(SHORT_MOST).fill(plan.find((l) => lines[l]?.moods)) : plan.map((l) => (did && l === 'ask' ? 'did' : goes && l === 'ask2' ? 'next' : l));
+    this.plan = short ? Array(SHORT_MOST).fill(plan.find((l) => lines[l]?.moods)) : inOneGo(plan.map((l) => (did && l === 'ask' ? 'did' : goes && l === 'ask2' ? 'next' : l)));
     this.jolts = new Set([jolt, 'bump'].filter(Boolean)); // before which lines it still has to shake
     this.short = short;
     this.winded = winded; // also when nobody said so, but the first two breaths did
@@ -119,6 +130,9 @@ export class Director {
     this.recalling = false; // a live line about your last flight is being written
     this.waited = 0;
     this.open = false; // the question is on the screen. The story does not stop for it
+    this.told = false; // you have said when you go again before they could ask
+    this.following = null; // when is your next workout, asked in words that follow from your first answer. It may come too late, and then they ask it as always
+    this.nextLine = null; // that line, once they have asked it
     this.leaving = false; // they have said that silence is fine, so the story goes on, and the question may go in a while
     this.touched = -9; // when somebody last typed, spoke or moved over it
     this.lap = false; // where your hands are since the last question
@@ -361,7 +375,7 @@ export class Director {
     let beat = this.plan[this.step];
     if (beat === 'memory' && !this.memory && !this.lines.memory) beat = this.plan[++this.step]; // on a first flight there is nothing to remember, only what was said at the gate, and that came too late
     if ((beat === 'relief' || beat === 'see') && !this.helped) beat = this.plan[++this.step]; // never claim it worked when it did not
-    if (SECOND.test(beat) && !(this.talks && (this.reply || this.withYou()))) beat = this.plan[(this.step += 2)]; // whoever only listens is asked once
+    if (SECOND.test(beat) && ((beat === 'next' && this.told) || !(this.talks && (this.reply || this.withYou())))) beat = this.plan[(this.step += 2)]; // whoever only listens is asked once, and nobody is asked what they have said already
     if (!beat) { this.after++; return; } // their last words are said, so from here you only breathe together
     if (beat === 'last' && this.fear >= SLEEPY) {
       this.extra++;
@@ -396,6 +410,7 @@ export class Director {
       if (live) this.queue.push({ at: t + 0.35, clip: 'live', live, fallback: 'callback' });
       else this.queue.push({ at: t + 0.35, clip: later || 'callback' });
     } else if (beat === 'memory' && this.memory) this.queue.push({ at: t + 0.3, clip: 'live', live: this.memory, fallback: 'memory', ask: asks });
+    else if (beat === 'next' && this.following) this.queue.push({ at: t + 0.3, clip: 'live', live: (this.nextLine = this.following), fallback: 'next', ask: asks });
     else this.queue.push({ at: t + 0.3, clip: beat, ask: asks });
   }
 
@@ -408,6 +423,7 @@ export class Director {
     const other = this.plan.indexOf('answer', this.step);
     if (other > 0) this.plan[other] = 'answer2'; // the one after this is the second one now
     this.plan.splice(this.step, 0, this.turns ? 'answer2' : 'answer');
+    this.plan = [...this.plan.slice(0, this.step), ...inOneGo(this.plan.slice(this.step))];
     return (this.wondered = true);
   }
 
