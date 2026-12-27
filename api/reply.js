@@ -12,6 +12,7 @@
 // asks in the answer: that line is a question.
 // asked is how they had put it, when one of the two was round 4. panting: you come straight from a workout now.
 // days, hour and over: what your calendar says about the workout, see backThen in log.js. Then nobody has to guess the day once more.
+// from: you had told somebody else about it, and who has only heard about it at the gate.
 // POST { who, flight, tongue, breaths: [first, last, hour, day], worked }: you said nothing when they asked, and that is fine. first and last are how many
 // seconds a breath of yours took at first and takes now. The answer is them noticing it.
 import { route, json, sign, signed, spend, stillCares } from '../lib/guard.js';
@@ -45,7 +46,7 @@ async function silence(who, n, dub, breaths, sport) {
   return { mood: 'ok', tries: tries.length, ms, ...(top.by && { by: top.by }), ...written(who, dub, top) };
 }
 
-export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, flight, tongue, said, also, asked, round, first, recalled, wondered, again, breaths, worked, heavy, panting, days, hour: oclock, over, now }, res) => {
+export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, flight, tongue, said, also, asked, round, first, recalled, wondered, again, breaths, worked, heavy, panting, days, hour: oclock, over, from, now }, res) => {
   if (!Object.hasOwn(CAST, who)) throw new SarvamError(400, 'Nobody by that name is on this flight');
   const number = (x) => Math.min(FLIGHTS, Math.max(1, Math.trunc(Number(x)) || 1));
   const n = number(flight);
@@ -73,27 +74,28 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   const ms = {};
   const once = (x) => (which(x) === 4 ? (calm(tidy(asked)) && tidy(asked)) || PLAIN : which(x));
   const then = Array.isArray(again) && [number(again[0]), once(again[1])]; // the flight and the question that this was an answer to
+  const teller = again && Object.hasOwn(CAST, from) && from !== who ? from : ''; // they have only heard about it, from the one you had told
   const [hours, nights, hour, day] = Array.isArray(again) ? again.slice(2, 6).map((x) => (Number.isFinite(x) ? Math.min(9999, Math.max(0, Math.round(x))) : NaN)) : [];
   const ago = { hours, nights, hour, day };
   const other = then && Array.isArray(also) ? tidy(also[0]) : '';
   const due = Number.isInteger(days) && days >= 0 && days <= 7 ? days : undefined; // from their own calendar, and only for the next workout
   let plan;
   if (rich && /\p{L}/u.test(other) && calm(other)) {
-    const told = [[other, also[1]], [words, again[1]]].map(([x, r]) => ({ said: x, round: which(r), asked: askedBy(who, then[0], once(r)), ...(which(r) === 5 && { days: due }) }));
+    const told = [[other, also[1]], [words, again[1]]].map(([x, r]) => ({ said: x, round: which(r), asked: askedBy(teller || who, then[0], once(r)), ...(which(r) === 5 && { days: due }) }));
     const it = await worthAsking(told, ago);
     [words, then[1], plan] = [it.said, once(it.round), it.plan];
   }
   const sport = worked === true && asks !== 1; // they have asked about the workout, or are going to
   const clear = inKilometres(words, worked === true);
   const wonder = asks === earlier ? 'now' : wondered === true && earlier ? 'before' : '';
-  const write = () => (again ? remember(who, n, clear, then ? askedBy(who, ...then) : undefined, dub, ago, plan, then?.[1] === 5 ? { next: true, back: panting === true, days: due, hour: Number.isInteger(oclock) && oclock >= 0 && oclock < 24 ? oclock : undefined, over: typeof over === 'boolean' ? over : undefined } : {}) : answer(who, n, clear, before, dub, earlier, sport, wonder, asks));
+  const write = () => (again ? remember(who, n, clear, then ? askedBy(teller || who, ...then) : undefined, dub, ago, plan, then?.[1] === 5 ? { next: true, back: panting === true, days: due, hour: Number.isInteger(oclock) && oclock >= 0 && oclock < 24 ? oclock : undefined, over: typeof over === 'boolean' ? over : undefined, teller } : {}) : answer(who, n, clear, before, dub, earlier, sport, wonder, asks));
   const [thisHour, thisDay] = Array.isArray(now) ? now : [];
   const slot = rich && asks === 5 && !again && Number.isInteger(thisHour) && thisHour >= 0 && thisHour < 24 && Number.isInteger(thisDay) && thisDay >= 0 && thisDay < 7
     ? (async () => { const took = clock(); const it = await booked(clear, { hour: thisHour, day: thisDay }).catch(() => null); ms.booked = took(); return it; })() : null;
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
   const ours = borrowed(who, words, dub);
-  const j = ours ? { mood: 'ok' } : await judge(who, then ? then[0] : n, words, then ? then[1] : asks, worked === true);
+  const j = ours ? { mood: 'ok' } : await judge(teller || who, then ? then[0] : n, words, then ? then[1] : asks, worked === true);
   const f = j.feel;
   if (!ours) ms.judged = took();
   if (j.english) ms.english = j.translated;

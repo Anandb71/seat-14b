@@ -1,18 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Director, moodFor, START_FEAR } from '../public/js/director.js';
+import { atTheGate, Director, moodFor, START_FEAR } from '../public/js/director.js';
 import { CAST_IDS, FLIGHTS, clipList, flight } from '../public/js/cast.js';
 import { Descent } from '../public/js/breath.js';
 
 /** Fly a whole flight in fake time. pilot(t, d, state) returns true while the user is holding. */
-function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime, winded, did, goes, soon, hello }) {
+function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime, winded, did, goes, soon, hello, gate, begun }) {
   const log = [];
   let ask = false;
   const f = flight(who, n);
   const d = new Director({
     lines: f.lines,
-    plan: f.plan, jolt: f.jolt,
+    plan: atTheGate(begun ? f.plan.slice(2) : f.plan, gate), jolt: f.jolt,
     seconds,
     listen,
     fear: fear ?? f.fear,
@@ -513,6 +513,30 @@ test('who had a workout ahead and did not come from one is asked how it went, an
     fly({ ...o, onAsk: (d, t) => { plain.push(d.question); d.answer({ fallback: 'hm', ready: true, seconds: 2 }, t); } });
     assert.deepEqual(plain, ['ask', 'next'], `${who} ${n}`);
   }
+});
+
+test('somebody new has heard about your workout at the gate and asks how it went, and without that line it is their usual first flight', () => {
+  const leg = { text: 'Murugan told me about your leg day. How did it go?', en: '', seconds: 3, asks: true };
+  for (const who of CAST_IDS) for (const more of [{}, { begun: true, fear: 60 }, { winded: true, did: true, hello: ['open', 'ran', 'slow'] }]) {
+    const name = `${who} ${JSON.stringify(more)}`;
+    const o = { who, n: 1, goes: true, gate: true, pilot: rhythm(3.5, 4.5), ...more };
+    const run = (memory, on = {}) => {
+      const asked = [];
+      const r = fly({ ...o, onTime: (d, t) => { d.memory = memory(d, t); }, onAsk: (d, t) => { asked.push(d.question); d.answer({ fallback: 'hm', ready: true, seconds: 2 }, t); }, ...on });
+      assert.ok(r.d.stage === 'landed' && r.spoken.every((x) => x.clip && x.clip !== 'memory' && x.line !== 'memory'), `${name}: nobody recorded that line for a first flight`);
+      return { asked, ...r };
+    };
+    const heard = run(() => leg);
+    assert.deepEqual(heard.asked, ['memory', 'next'], name);
+    assert.equal(heard.spoken.filter((x) => x.line === 'live').length, 3, `${name}: the question and two answers`);
+    const usual = o.did ? 'did' : 'ask';
+    assert.deepEqual(run(() => null).asked, [usual, 'next'], `${name}: it never came`);
+    assert.deepEqual(run((d, t) => { d.recalling = t < 45; return t < 45 ? null : leg; }).asked, [usual, 'next'], `${name}: it came too late`);
+    assert.deepEqual(run(() => ({ ...leg, asks: undefined })).asked, [usual, 'next'], `${name}: it was no question`);
+  }
+  const { plan } = flight('iqbal', 1);
+  assert.equal(atTheGate(plan, null), plan, 'nobody has said anything');
+  assert.deepEqual(atTheGate(['fear', 'last'], true), ['fear', 'last']);
 });
 
 test('who presses nothing for half a minute is shown how, and it still ends', () => {

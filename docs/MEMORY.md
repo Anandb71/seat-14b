@@ -57,6 +57,14 @@ They come back to a workout once it is over, also when you have flown and talked
 
 Two language models that had not written this code went looking for its mistakes on the evening before it went online. They found that a tap wiped out your first answer, that a flight in between made everybody forget the workout, and that somebody asked at half past seven how it had gone at eight. All of that is repaired, and each has a test now.
 
+## And when somebody new sits next to you?
+
+After three flights with Murugan somebody else takes the seat. Until the evening of 27 December they knew nothing about you, so the question he had promised on the card went to sleep with him. But they all wait at the same gate. Now the card says "Murugan tells him about your workout. He will ask how it went", and once the workout is over, the new one brings it up right after hello: "Murugan told me about your leg day. How did it go?" You can answer, and then you are asked when you go again, like everybody else.
+
+The workout is all he passes on. If you told him that your mother is in hospital, that stays between the two of you. And whoever has only just met you has to say where they know it from. A line without his name is not used, because a stranger who knows about your leg day would be strange indeed.
+
+We gave them 20 made up workouts, in all eleven languages and from every passenger to at least one other, on 2026-12-27. 20 of 20 named the right friend and the right workout. The first try was 7 of 10: "chacha" is part of Iqbal's name, and the check that keeps them from calling you uncle threw those lines away. When no line is good enough, or it comes too late, it is simply their usual first flight.
+
 ## And if you told them two things?
 
 On every flight they ask twice, and after a workout both questions are about that: what you did today, and when the next one is. Until the morning of 27 December only the last answer was kept. So somebody who said "leg day, and on Sunday I run my first 10k" and after that that their mother is waiting for them was asked about their mother, and the race was gone. Now both are read, and they come back to the one that was still ahead of you. When neither was, they ask about the training, and without a workout about the last thing you said. Five pairs of answers, each on two different evenings, on the morning of 27 December: ten of ten times it was the right one.

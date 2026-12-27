@@ -639,6 +639,42 @@ test('the day of your next workout comes with the answer, and only when they had
   assert.ok(two.facts.length && two.facts.every((f) => /is still to come, it is tomorrow/.test(f)), 'the calendar knows the day, whatever the four have read');
 });
 
+test('who has only heard about your workout at the gate says from whom, or says nothing', async () => {
+  const real = globalThis.fetch;
+  const send = async (body, ...lines) => {
+    const told = new Set(), asked = new Set();
+    let out = '', i = 0;
+    globalThis.fetch = async (url, o) => {
+      const { messages, questions, state, response_format: form } = JSON.parse(o.body);
+      if (form?.json_schema.name === 'reading') { asked.add(messages.at(-1).content); return allWell(); }
+      if (form?.json_schema.name === 'plan') return chat({ what: 'your leg day', when: 'tomorrow' });
+      if (messages) { told.add(messages.map((m) => m.content).join('\n')); return chat({ heard: 'leg day', ...lines[i++ % lines.length] }); }
+      if (questions.soothing) return answers({});
+      return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: k.endsWith('sense') ? 0.9 : 0.02 }])) }));
+    };
+    const res = { headersSent: false, setHeader() {}, end(t) { out = t; } };
+    const quiet = console.error; console.error = () => {};
+    try { await reply({ method: 'POST', headers: { origin: 'http://a', host: 'a', 'x-forwarded-for': `198.51.100.${Math.floor(Math.random() * 250)}` }, body: { who: 'iqbal', flight: 1, said: 'leg day, tomorrow at six', again: [3, 5, 24, 1, 21, 1], days: 1, hour: 18, over: true, from: 'murugan', ...body } }, res); } finally { globalThis.fetch = real; console.error = quiet; }
+    return { ...JSON.parse(out), told: [...told].join('\n'), read: [...asked].join('\n') };
+  };
+  const good = { answer: 'मुरुगन ने बताया, आपका लेग डे कैसा रहा?', answer_en: 'Murugan told me about your leg day. How did it go?' };
+  const r = await send({}, good);
+  assert.deepEqual([r.answer.text, r.asks], [good.answer, true]);
+  assert.match(r.told, /has only just met the stranger/);
+  assert.match(r.told, /But Murugan, a man who sat next to the stranger on the nights before, has talked about them at the gate/);
+  assert.match(r.told, /It begins with मुरुगन/, 'spelled as on the page');
+  assert.match(r.told, /this evening|in the evening/);
+  assert.ok(!r.told.includes('same stranger is in the next seat again'));
+  assert.ok(r.read.includes(flight('murugan', 3).lines.next.en), 'whoever reads what you said knows that it was his question');
+  assert.equal((await send({}, { answer: 'आपका लेग डे कैसा रहा?', answer_en: 'How did your leg day go?' })).answer, undefined, 'how would he know?');
+  // his name is Iqbal chacha. The stranger is still nobody's chacha
+  const to = { who: 'leela', from: 'iqbal', tongue: 'hi' };
+  const chacha = { answer: 'इक़बाल चाचा ने आपका लेग डे बताया, कैसा रहा?', answer_en: 'Iqbal chacha told me about your leg day. How did it go?' };
+  assert.equal((await send(to, chacha)).answer.text, chacha.answer);
+  assert.equal((await send(to, { ...chacha, answer: 'इक़बाल चाचा ने बताया। चाचा, लेग डे कैसा रहा?' })).answer, undefined);
+  for (const from of ['iqbal', 'constructor', 'somebody', 7, null, undefined]) assert.match((await send({ from }, good)).told, /same stranger is in the next seat again/, String(from));
+});
+
 test('how did your race go? That is a question too, and everybody who reads or writes the answer knows it', async () => {
   const line = 'So? How was the race?';
   const real = globalThis.fetch;

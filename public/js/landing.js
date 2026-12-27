@@ -209,9 +209,9 @@ function whatNext(who, name, debut, said) {
   const news = other ? `That was ${name}'s last flight for now. ${CAST[other].name} is at the gate${pastWith(other).length ? ' again' : `, and ${CAST[other].they} has never flown`}.`
     : open ? NEXT[open](name, who) : `${name} will keep your seat. Any night you like.`;
   const kept = said && open > 1 && !other;
-  const plan = state.next.plan = kept && Boolean(state.said.plan); // you have told them when your next workout is
-  pair($('l-next'), [words(mine, { a: other && nameOf(other) }), kept && (plan ? words(`asks_${who.they}`, { a: nameOf(who.id) }) : words('remembers'))].filter(Boolean).join(' '), `${news}${plan ? ` ${cap(who.they)} will ask how it went.` : kept ? ` ${cap(who.they)} will remember what you said.` : ''}`);
-  nextWorkout(name, who.they, () => whatNext(who, name, debut, state.said?.text));
+  const asks = state.said?.plan ? (kept ? who.id : other && !pastWith(other).length && other) : null; // who wants to know how your next workout went. Somebody new has heard of it at the gate
+  pair($('l-next'), [words(mine, { a: other && nameOf(other) }), asks ? words(`asks_${CAST[asks].they}`, { a: nameOf(asks) }) : kept && words('remembers')].filter(Boolean).join(' '), `${news}${asks ? `${other ? ` ${name} tells ${CAST[other].they === 'he' ? 'him' : 'her'} about your workout.` : ''} ${cap(CAST[asks].they)} will ask how it went.` : kept ? ` ${cap(who.they)} will remember what you said.` : ''}`);
+  nextWorkout(asks, () => whatNext(who, name, debut, state.said?.text));
   put($('b-again'), other ? 'sit' : 'again', other ? `Sit next to ${CAST[other].name}` : open ? `Take flight ${open} now` : 'Fly again now', { a: other && nameOf(other) });
   buttons();
   $('b-other').hidden = !!other;
@@ -230,10 +230,9 @@ const HOURS = [6, 7, 18, 19, 20]; // when people go before work, and after it
 const unasked = () => !state.care && !state.said?.none && !readLog().some((f) => ahead(f));
 
 /** Your next workout. The day and the hour were read out of one sentence, so you see both, and nothing is saved before you do it yourself.
- *  When nobody has asked you, the card does, in their words. A tap on it is an answer like any other. again: draws the card's end once more. */
-function nextWorkout(name, they, again) {
+ *  When nobody has asked you, the card does, in their words. A tap on it is an answer like any other. asks: who wants to know how it went. again: draws the card's end once more. */
+function nextWorkout(asks, again) {
   const { said } = state, { plan, tapped } = said || {};
-  const asks = state.next.plan && name; // they want to know how it went
   const open = !plan && unasked();
   $('l-plan').hidden = !plan && !open;
   if (!plan && !open) return;
@@ -272,7 +271,7 @@ function nextWorkout(name, they, again) {
   if (!plan) return;
   const quote = tapped ? '' : `\u201c${said.text}\u201d`;
   const theirs = words('workout');
-  const entry = theirs ? [theirs, [quote, asks && words(`asks_${they}`, { a: nameOf(state.tonight.id) })].filter(Boolean).join(' ')] : [`Workout.${asks ? ` ${asks} will ask how it went.` : ''}`, quote ? `You said: ${quote}` : 'Two slow minutes afterwards:'];
+  const entry = theirs ? [theirs, [quote, asks && words(`asks_${CAST[asks].they}`, { a: nameOf(asks) })].filter(Boolean).join(' ')] : [`Workout.${asks ? ` ${CAST[asks].name} will ask how it went.` : ''}`, quote ? `You said: ${quote}` : 'Two slow minutes afterwards:'];
   $('p-google').href = googleWorkout(plan, home(), entry);
   $('p-google').onclick = () => count('booked');
   $('p-file').onclick = () => { count('booked'); download(new Blob([workoutEntry(plan, home(), entry)], { type: 'text/calendar' }), 'workout.ics'); };

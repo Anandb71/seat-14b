@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, ahead, askAgain, backThen, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, forget, googleCall, googleWorkout, howLongAgo, km, lastTold, markLast, minutes, nextEvening, nights, otherHalf, paceWords, readLog, theDay, tonight, workout, workoutEntry } = await import('../public/js/log.js');
+const { addFlight, ahead, askAgain, backThen, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, forget, googleCall, googleWorkout, howLongAgo, km, knownTo, lastTold, markLast, minutes, nextEvening, nights, otherHalf, paceWords, readLog, theDay, tonight, workout, workoutEntry } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -84,6 +84,27 @@ test('they come back to the workout that was since then, also when you have flow
   const day = { at: at(27, 21), tapped: true, plan: { at: at(28, 12) } };
   assert.deepEqual([14, 19].map((h) => [ahead(day, at(28, h)), askAgain(day, at(28, h))]), [[true, false], [false, true]], 'without an hour you have time until seven in the evening');
   assert.equal(ahead({ at: at(27, 21), said: 'my knee hurts', round: 5 }, at(28, 9)), false);
+});
+
+test('somebody new has heard at the gate that you had a workout, and nothing else about you', () => {
+  clearLog();
+  const at = (d, h, m = 0) => +new Date(2026, 11, d, h, m);
+  const fly = (more) => { addFlight({ seconds: 120, ...more }); return readLog().at(-1); };
+  assert.equal(knownTo('iqbal', 1, at(28, 21)), null, 'your first flight of all');
+  const leg = fly({ at: at(27, 21), who: 'murugan', n: 3, said: 'leg day, tomorrow at six', round: 5, plan: { at: at(28, 18), hour: true } });
+  assert.deepEqual(knownTo('iqbal', 1, at(28, 21)), leg);
+  assert.equal(knownTo('iqbal', 1, at(28, 17)), null, 'it is still ahead of you, and whoever has only just met you does not bring that up');
+  assert.deepEqual(knownTo('murugan', 3, at(28, 21)), leg, 'and he remembers it himself');
+  fly({ at: at(28, 21), who: 'iqbal', n: 1, seconds: 20, short: true, said: null });
+  assert.deepEqual(knownTo('iqbal', 1, at(28, 22)), leg, 'three breaths were no flight');
+  fly({ at: at(28, 22), who: 'iqbal', n: 1, said: 'It went well', round: 4 });
+  assert.equal(knownTo('leela', 1, at(29, 21)), null, 'one of them has asked already');
+  assert.equal(knownTo('iqbal', 1, at(29, 21)), null, 'and nobody meets you for the first time twice');
+  fly({ at: at(29, 21), who: 'iqbal', n: 2, said: 'My mother is waiting', round: 1 });
+  assert.equal(knownTo('leela', 1, at(30, 21)), null, 'who is waiting for you is between you and him');
+  fly({ at: at(30, 21), who: 'iqbal', n: 3, said: 'My knee hurts', round: 1, tapped: true, plan: { at: at(31, 7), hour: true } });
+  assert.equal(knownTo('leela', 1, at(31, 21)).who, 'iqbal', 'a day that you only tapped counts as well');
+  clearLog();
 });
 
 test('a damaged logbook is read as an empty one, not an error', () => {

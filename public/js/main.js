@@ -3,7 +3,7 @@
 import { Pen, clamp, mix } from './ink.js';
 import { Stage, WORLD } from './scene.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, crewLines, tape } from './cast.js';
-import { Director, START_FEAR } from './director.js';
+import { atTheGate, Director, START_FEAR } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
 import { castPicker, choose, drawBelly, drawThree, drawWorked, fetchCrew, flightTime, pastWith, somebodyNew, tonguePicker, waiting } from './ticket.js';
@@ -12,7 +12,7 @@ import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
-import { askAgain, dayBack, lastTold } from './log.js';
+import { askAgain, dayBack, knownTo } from './log.js';
 import { drawWay } from './way.js';
 import { both, pageLang, put, tag, word, words, whole } from './tongue.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
@@ -67,9 +67,10 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   for (const c of clipList(f.tape, f.n)) ready(`${f.tape}/${c.file}`);
   if (feel) for (const c of clipList(staff)) ready(`${staff}/${c.file}`);
 
+  const known = !state.short && knownTo(f.id, f.n);
   const d = (state.director = new Director({
     lines: feel ? { ...f.lines, ...crewLines(state.tongue) } : f.lines,
-    plan: state.begun ? f.plan.slice(2) : f.plan, // the first two lines are about the breaths that you have just taken together
+    plan: atTheGate(state.begun ? f.plan.slice(2) : f.plan, f.n === 1 && known), // the first two lines are about the breaths that you have just taken together
     jolt: f.jolt,
     seconds: (clip) => (clip.startsWith(`${staff}/`) ? crew.clips[clip.slice(staff.length + 1)] : m.clips[clip])?.dur ?? 2.4,
     belly: feel?.belly,
@@ -82,14 +83,14 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
     long: state.long && !state.short ? 320 : 0, // five minutes of breathing, and a little small talk before it
     talks: navigator.onLine !== false,
     did: state.winded && navigator.onLine !== false, // the answers to that one are all written live
-    goes: (state.winded || askAgain(lastTold(pastWith(f.id)))) && navigator.onLine !== false, // also when you did not go
+    goes: (state.winded || askAgain(known)) && navigator.onLine !== false, // also when you did not go
     on: { say, hint, ask, bump, stage: onStage },
   }));
   later(() => cabin.bump(0.7), 700);
   view.flash = still ? 0 : 1;
   d.begin(now());
   if (state.begun && !wet()) hint('how'); // the bar shows you when to let go, also when nobody has to explain it again
-  if (!state.short) recall(d, f);
+  if (known) recall(d, f, known);
   $('b-hold').hidden = !feel;
   if (f.dubbed) count('dubbed');
   count(state.short ? 'three' : feel ? 'takeoff-belly' : state.winded ? 'takeoff-worked' : 'takeoff');

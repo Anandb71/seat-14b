@@ -22,6 +22,8 @@ const STILL = 8; // seconds without a finger moving while a question is open. Th
 const ROUGH = 78; // no bump makes anybody more frightened than this
 const SECOND = /^(ask2|next)$/;
 const ASKS = /^(ask2?|did|next)$/;
+/** Somebody has told them about your workout before they had met you. They bring it up once they have found their breath, and before they ask anything else. */
+export const atTheGate = (plan, heard) => { const i = Math.min(1, plan.indexOf('ask')); return heard && i >= 0 ? [...plan.slice(0, i), 'memory', ...plan.slice(i)] : plan; };
 const THUMB = 2; // seconds. You have just let go of the screen and are about to tap an answer, so nobody says yet that silence is fine
 
 export const RUNGS = ['hush', 'plain', 'shaky'];
@@ -338,12 +340,13 @@ export class Director {
       this.noticed = null;
       if (!this.reply && !this.quick && this.round === 1 && this.withYou()) { this.saw = noticed; this.queue.push({ at: t + 0.3, clip: 'live', live: noticed }); return; }
     }
-    if (this.plan[this.step] === 'memory' && this.recalling && !this.memory && !SECOND.test(this.plan[this.step + 1]) && this.waited++ < 2) { // it is still on its way, so tell another bit first
+    if (this.plan[this.step] === 'memory' && this.recalling && !this.memory && !ASKS.test(this.plan[this.step + 1]) && this.waited++ < 2) { // it is still on its way, so tell another bit first
       const [m, next] = this.plan.slice(this.step, this.step + 2);
       this.plan.splice(this.step, 2, next, m);
     }
     if ((this.plan[this.step] === 'did' || (this.goes && this.plan[this.step] === 'ask')) && this.memory?.asks && this.plan.includes('memory', this.step)) this.plan.splice(this.step, 0, ...this.plan.splice(this.plan.indexOf('memory', this.step), 1)); // how leg day went comes first, and then nobody has to ask what it was today
     let beat = this.plan[this.step];
+    if (beat === 'memory' && !this.memory && !this.lines.memory) beat = this.plan[++this.step]; // on a first flight there is nothing to remember, only what was said at the gate, and that came too late
     if ((beat === 'relief' || beat === 'see') && !this.helped) beat = this.plan[++this.step]; // never claim it worked when it did not
     if (SECOND.test(beat) && !(this.talks && (this.reply || this.withYou()))) beat = this.plan[(this.step += 2)]; // whoever only listens is asked once
     if (!beat) { this.after++; return; } // their last words are said, so from here you only breathe together

@@ -93,6 +93,15 @@ export function lastTold(past, now = Date.now()) {
   return told.filter((f) => f.plan && ahead(f, last.at) && !ahead(f, now)).at(-1) || last;
 }
 
+/** What tonight's passenger knows about you. On their first flight they have only just met you. All they can have heard by then is that you had a
+ *  workout, from whoever sat next to you before: they all wait at the same gate. */
+export function knownTo(id, n, now = Date.now()) {
+  const all = readLog().filter((f) => !f.short), past = all.filter((f) => f.who === id);
+  if (n > 1) return lastTold(past, now);
+  const f = past.length ? null : lastTold(all, now);
+  return f?.plan && !ahead(f, now) ? f : null;
+}
+
 /** The same as the server wants to know it. ago: see howLongAgo. days: how many after that evening the workout was going to be, hour: and when, if you named one that is no riddle. over: it is behind you.
  *  After /?tomorrow the whole evening is a day later, so the Monday that you spoke of is still a Monday. */
 export function backThen(f, now = Date.now()) {
