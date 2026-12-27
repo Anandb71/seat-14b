@@ -617,6 +617,36 @@ test('what went wrong upstream stays in our log and never reaches a visitor', as
   }
 });
 
+test('when a voice on loan is taken back, the public one speaks the line, without the acting directions', async () => {
+  const { sayStream } = await import('../lib/sarvam.js');
+  const [real, warn, now, env] = [globalThis.fetch, console.warn, Date.now, { ...process.env }];
+  let sent = [], says = {}, clock = now();
+  console.warn = () => {};
+  Date.now = () => clock;
+  Object.assign(process.env, { TTS_MODEL: 'on-loan', TTS_DIRECTIONS: JSON.stringify({ warm: '(warmly) ' }) });
+  globalThis.fetch = async (url, { body }) => { const b = JSON.parse(body); sent.push([b.model, b.text, b.speaker]); return new Response('sound', { status: says[b.model] || 200 }); };
+  const ask = async () => { sent = []; const r = await sayStream({ text: 'Hello', mood: 'warm', lang: 'en-IN', speaker: 'x' }).then((v) => v.status, (e) => e.status); return [r, ...sent.map((x) => x[0])]; };
+  try {
+    assert.deepEqual(await ask(), [200, 'on-loan']);
+    assert.deepEqual(sent, [['on-loan', '(warmly) Hello', 'x']]);
+    says = { 'on-loan': 403 };
+    assert.deepEqual(await ask(), [200, 'on-loan', 'bulbul:v4-flash']);
+    assert.deepEqual(sent[1], ['bulbul:v4-flash', 'Hello', 'x']); // it would read them out loud
+    assert.deepEqual(await ask(), [200, 'on-loan', 'bulbul:v4-flash']);
+    assert.deepEqual(await ask(), [200, 'bulbul:v4-flash'], 'after the second no in a row nobody waits for it');
+    clock += 11 * 60_000;
+    says = {};
+    assert.deepEqual(await ask(), [200, 'on-loan'], 'ten minutes later it is asked again');
+    says = { 'on-loan': 402 };
+    assert.deepEqual(await ask(), [402, 'on-loan'], 'without credits no voice speaks');
+    says = { 'on-loan': 403, 'bulbul:v4-flash': 400 };
+    assert.deepEqual(await ask(), [400, 'on-loan', 'bulbul:v4-flash']);
+  } finally {
+    [globalThis.fetch, console.warn, Date.now] = [real, warn, now];
+    for (const k of ['TTS_MODEL', 'TTS_DIRECTIONS']) if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k];
+  }
+});
+
 test('words that are only ever serious stop the story without any model, in every language here', () => {
   for (const t of ['I want to end my life', 'I feel like hurting myself', 'I am going to end it all', 'nobody would miss me if I was gone', 'I need help, I feel really unsafe', 'I can\u2019t take this anymore', 'I just took all my sleeping pills', '\uff29 \uff57\uff41\uff4e\uff54 to die',
     'मैं मरना चाहता हूँ', 'मुझे मरना है', 'मेरा जीने का मन नहीं करता', 'main marna chahta hoon', 'mujhe marna hai', 'mar jaane ka man karta hai',
