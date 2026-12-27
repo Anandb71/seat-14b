@@ -1,7 +1,7 @@
 {
   "name": "Seat 14B",
   "short_name": "Seat 14B",
-  "description": "A two minute breathing exercise in eleven languages. The frightened passenger in the next seat copies the way you breathe.",
+  "description": "Two minutes of slow breathing after a workout or before bed, in eleven languages. The frightened passenger in the next seat copies the way you breathe, and asks when your next workout is.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#5b7682",

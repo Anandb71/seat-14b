@@ -2,16 +2,18 @@
 
 **The passenger next to you has never flown before. Breathe slowly and they will copy you. Can you get them to sleep before you land?**
 
-A cool down for after the gym, or for the last two minutes before you sleep. You slow your breath, and a frightened stranger in the next seat comes down with you, from panic to a whisper. They talk to you in eleven languages. They ask when your next workout is, put it on a card for your calendar, and the evening after it they want to know how it went. Twelve nights and it is done: a New Year resolution you can finish.
+A gym resolution does not end at the gym. It ends on the evening you skip and nobody asks. So this is a cool down with somebody in it who does.
 
-Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
+After a workout, still out of breath, you sit down next to a stranger on their first flight. You slow your breath, and they come down with you, from panic to a whisper, in eleven languages. Two minutes later they are asleep, and by then they know when your next workout is. It is on a card, ready for your calendar. The evening after it they ask how it went, and if the sofa won, they ask when you will go instead. Twelve nights and it is done: a New Year resolution you can finish.
+
+Built for the Sarvam Year End Hackathon, **Hit the Gym** track. It is made for the last two minutes before you sleep, too.
 
 ### [Take your seat: seat-14b.vercel.app](https://seat-14b.vercel.app)
 
 No login and nothing to install. Everything is switched on there, live answers too. Laptop, phone or airplane mode. Sound on.
 
 **[Watch the film: under three minutes, sound on](https://seat-14b.vercel.app/film/)**
-*Filmed in the running app on 27 December. The breaths were prepared, the visitor's voice is synthetic too, and the next night came early. What he heard, what he answered and what he remembered was live.*
+*Filmed in the running app on 27 December. What he hears, what he answers and what he remembers in it is live. A script did the breathing, the visitor's voice is synthetic too, and the next night came early.*
 
 <img src="docs/three-ways.webp" width="440" alt="Murugan says the same sentence three times: I drove a bus, where is the brake in this? First frightened, with rain at the window and scratchy lines. Then a little better. Then nearly asleep, under a calm sky.">
 
@@ -34,7 +36,7 @@ The same sentence three times. Your breathing decides which one you hear.
 
 <img src="docs/both-evenings.webp" width="760" alt="After a run Murugan asks: My bus had a timetable. When is your next workout? The visitor says in Tamil: Jogging tomorrow morning, and my daughter is coming with me! Murugan: Then run fast, she has to keep up! The next night he asks: How did the morning jog with your daughter go? The visitor: She overtook me at the very first turn! Murugan: On my bus, overtaking was my job.">
 
-*Two evenings with Murugan. After the first question, every line he says here was written live. [Hear it, 32 seconds](https://seat-14b.vercel.app/film/next.mp4).*
+*Two evenings with Murugan in the running app. After the first question, every line he says here was written live. [Hear it, 32 seconds](https://seat-14b.vercel.app/film/next.mp4).*
 
 The workout has an app, a plan and a playlist. The two minutes after it have nothing, so they are gone the moment you open Instagram. The breathing exercise that would fit there rarely lasts: in a study of 93 popular mental health apps, the ones built around breathing had a median of **0.0 percent** of their users left on day thirty [1]. And coming back seems to be what makes it work [2].
 
@@ -42,14 +44,14 @@ So this app is built around coming back:
 
 * **A moment that already exists.** You are out of breath after a workout, or you are lying in bed. In both your phone is in your hand anyway.
 * **Something to beat.** The ticket says after how many seconds you were below twelve breaths a minute last time, and asks "And today?". On the card the last flight lies as a dashed line behind the new one. The logbook has the seconds of every workout in a row, next to what you did and what you planned. It is a training diary that writes itself while you talk.
-* **Somebody who asks.** After a workout they want to know when the next one is. Say "Friday evening at seven" in any of these languages, and the card has it ready for your calendar. The evening after that one they ask how it went, and if you did not go, they ask when you will. The gym is harder to skip when a man on a plane is going to ask. There is some evidence for it, too. A review of 13 randomised trials looked at people who planned when and where they would exercise. Put together, the trials showed no clear effect. The ones in which somebody came back to the plan, by phone, by text or in person, did [3].
+* **Somebody who asks.** After a workout they want to know when the next one is. Say "Friday evening at seven" in any of these languages, and the card has it ready for your calendar. The evening after that one they ask how it went, and if you did not go, they ask when you will. The gym is harder to skip when a man on a plane is going to ask, and the asking seems to be the part that counts. In a review of 13 randomised trials, planning when and where to exercise got people moving more in the trials where somebody came back to the plan, by phone, by text or in person. Over all of them together it was not clear [3].
 * **An end you can see.** Four people, three flights each, one a night. The ticket names the evening when the twelfth one lands, and a calendar entry reminds you until then and not a day longer.
 
-<img src="docs/after-leg-day.jpg" width="760" alt="The landing card after the second workout. Naina fell asleep next to you. You came in at 18 breaths a minute and landed at 8. After 47 seconds you were below twelve, last time that took 58. A dashed line shows the last flight behind this one. Under it stands what was said. You: I finished it! Sixty eight minutes, and my mother cried at the finish line. Naina: See, mothers cry either way. Mine packed theplas.">
+<img src="docs/after-leg-day.jpg" width="760" alt="Screenshot of the card after the second workout. Naina fell asleep next to you. You came in at 16 breaths a minute and landed at 8. After 39 seconds you were below twelve. Last time that took 59. Below it: Your next workout, Thursday 31 Dec, 7:00 pm, with a button that puts it into Google Calendar. The last flight lies as a dashed line behind this one. Then what was said. You: I finished it! Sixty eight minutes, and my mother cried at the finish line. Naina: Sixty eight minutes. My mother packed theplas instead. You: legs on Thursday, seven in the evening. Naina: Thursday seven, I'll be at the airport then.">
 
-*The second evening after a workout, in the running app. She had just asked: "So how did the first ten k go?" A script did the breathing, and the days between came early.*
+*Screenshot: the card of a second evening with Naina. She had asked "So, how was that first ten k?" and a little later "So when's the next workout? Not tomorrow, right?" A script did the breathing, and the day between came early.*
 
-Whether somebody in the next seat brings people back is the bet, and the app counts second nights so that I can find out.
+The app counts how many people come back for a second night, without knowing who they are.
 
 ## Who sits there
 
@@ -63,7 +65,7 @@ There is no circle and no score while you fly. A small pen engine draws everythi
 
 ## Where Sarvam comes in
 
-Eight products. Your breathing picks the performance, and everything you say, type or show gets a live answer.
+Eight products, one Sarvam key, and no other AI service. Your breathing picks the performance, and everything you say, type or show gets a live answer.
 
 | | What it does here | Code |
 |---|---|---|
@@ -84,6 +86,7 @@ They nod first. While they do, two models find out whether you are all right, an
 
 ## What I measured
 
+* **It runs from the ticket to the next evening.** A program flies whole flights in a real browser, laptop and phone size. It takes the seat, breathes, answers, lands, gets the calendar entry, and comes back the next evening to be asked about it. More than 170 smaller tests run on GitHub after every push.
 * **The voice really comes down.** All 56 hushed recordings are real whispers, and between shaky, plain and hushed the loudness fell in 107 of 112 steps. [VOICE.md](docs/VOICE.md)
 * **Comparing beats marking.** Asked about one line at a time, Prism could not tell the good answers from the dull ones. Asked to compare them side by side, it could. That took the average answer from 4.1 to 7.0 out of ten, on forty made up visitors, scored blind by a language model. Tell Naina to start her own company. Before: "Your own company. I will try that." After: "Thepla Exports. Mummy is already CEO." [WRITERS.md](docs/WRITERS.md)
 * **They know that a night has passed.** In forty sentences like "my interview is tomorrow", in eleven languages, the right day was found 39 times. [MEMORY.md](docs/MEMORY.md)
@@ -93,8 +96,9 @@ All of it, with the method, the misses and what not to trust: [docs](docs/README
 
 ## What it does not do
 
-* It counts how long you hold and let go, and the card says so. It does not measure your lungs. On a phone you can also put it on your belly and let it feel you breathe, which is new ([BELLY.md](docs/BELLY.md)).
-* It is practice, not treatment, and a way to come down, not a faster recovery. The effect of breathing exercises on stress is small to medium [4], and not every trial finds one [5].
+* On a phone you can put it on your belly and it feels you breathe, which is new ([BELLY.md](docs/BELLY.md)). With the space bar or a finger it counts how long you hold and let go, and the card says so. It does not measure your lungs.
+* It is practice, not treatment, and a way to come down, not a faster recovery. In 12 trials put together breathing exercises lowered stress, a small to medium effect [4], and not every trial finds one [5].
+* It is a few days old, so nobody can say yet how many people stay for all twelve nights.
 * Nobody who grew up with the ten dubbed languages has checked them yet. Language models read every line and Saaras listened to every recording. If your grandmother would never say it like that, please [tell us](https://github.com/Anandb71/seat-14b/issues).
 
 I looked for a breathing exercise with a grown stranger whose voice you hear settling, and who answers what you say, and found none. The closest are Sesame Street's app for children and At Ease on itch.io, where you guide somebody through a panic attack.

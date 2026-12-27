@@ -1,7 +1,7 @@
 {
   "name": "seat-14b",
   "version": "0.1.0",
-  "description": "A two minute breathing exercise. The frightened passenger in the next seat copies the way you breathe.",
+  "description": "Two minutes of slow breathing after a workout or before bed. The frightened passenger in the next seat copies the way you breathe, and asks when your next workout is.",
   "type": "module",
   "license": "MIT",
   "author": "Anand Biju",
