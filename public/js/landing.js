@@ -8,7 +8,7 @@ import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, dayName, nightsBlock, unflown } from './nights.js';
 import { Mic, toBase64 } from './mic.js';
-import { fetchVoices, knows, nextFlight, pastWith, somebodyNew } from './ticket.js';
+import { fetchVoices, knows, nextFlight, nextSteps, pastWith, somebodyNew } from './ticket.js';
 import { inShort, openPlan } from './plan.js';
 import { polaroid } from './print.js';
 import { rehearse, stopEverything } from './talk.js';
@@ -228,7 +228,7 @@ function whatNext(who, name, debut, said) {
   buttons();
   $('b-other').hidden = !!other;
   // late in the evening the best next step is sleep, and everything else can wait
-  const late = isLate(), todo = nextStep(told && told.plan);
+  const late = isLate(), todo = nextStep(told && told.plan) || (!told && unasked()); // as long as nobody knows when you go again, that comes first
   $('b-night').hidden = !late;
   $('b-again').classList.toggle('go', !late && !todo && (debut || Boolean(told)));
   $('b-cal').classList.toggle('go', !late && !debut && !told);
@@ -298,27 +298,35 @@ function nextWorkout(told, asks, from, again) {
   if (other) $('p-other').textContent = `${clock(other.at)}?`;
   $('p-other').onclick = () => take(other);
   $('p-take').hidden = !plan;
+  $('p-label').toggleAttribute('data-step', open); // when you go is the first half of the second step
+  if (open) $('p-label').dataset.step = 2;
+  $('l-plan').classList.toggle('open', open);
   $('p-who').hidden = !asks;
-  if (asks) { const { name, they } = CAST[asks]; word($('p-who').firstElementChild, `asks_${they}`, from ? `${from} tells ${name} about it, and ${they} will ask how it went.` : `${name} will ask how it went.`, { a: nameOf(asks) }); }
+  $('p-who').firstElementChild.textContent = asks && from && !words('cal') ? `${from} tells ${CAST[asks].name} about it.` : ''; // so that nobody wonders how she knows
   hearThem(asks, told);
-  $('b-eve').hidden = pretending() || navigator.onLine === false || !planned(); // all ticked already? Then that evening is not ahead of you any more
-  $('b-eve').onclick = () => { location.href = `${home()}${home().endsWith('/') ? '?' : '&'}evening`; }; // see thatEvening in log.js
-  $('p-list').hidden = !plan;
+  $('p-steps').hidden = !plan;
   if (!plan) return;
-  const step = isLate() ? '' : nextStep(plan); // the next thing to do is black, and the others wait
-  word($('b-list'), plan.list ? 'plan_mine' : 'plan_next', plan.list ? 'My workout plan' : 'Plan my next workout');
-  $('b-list').className = step === 'plan' ? 'go' : 'tear';
-  $('b-ring2').className = step === 'ring' ? 'go' : 'link';
+  const todo = nextStep(plan), step = isLate() ? '' : todo; // the next thing to do is black, and the others wait
+  const id = asks || state.who, rows = nextSteps({ id, they: CAST[id].they }, plan);
+  if (from) rows[2][1] = `That evening ${CAST[asks].name} asks how it went`;
+  for (const [i, k, what] of [[0, 'b-list', 'plan'], [1, 'b-ring2', 'ring'], [2, 'b-eve', 'asks']]) {
+    const [theirs, english, note, done] = rows[i] || [], b = $(k), [, name, end] = b.children;
+    b.hidden = !rows[i];
+    Object.assign(name, { textContent: theirs || english || '', lang });
+    Object.assign(end, { textContent: note || '', lang });
+    b.classList.toggle('done', Boolean(done));
+    b.classList.toggle('next', what === todo);
+    b.classList.toggle('go', what === step);
+  }
+  if (plan.list) $('b-list').children[1].append(Object.assign(document.createElement('small'), { textContent: inShort(plan.list) }));
+  $('b-eve').hidden = !asks || pretending() || navigator.onLine === false || !planned(); // all ticked already? Then that evening is not ahead of you any more
+  $('b-eve').onclick = () => { location.href = `${home()}${home().endsWith('/') ? '?' : '&'}evening`; }; // see thatEvening in log.js
   $('b-list').onclick = () => openPlan(again);
-  $('b-ring2').hidden = !caller();
-  if (caller()) word($('b-ring2'), 'ring', 'Let {a} ring me before it', { a: nameOf(caller()).split(' ')[0] });
   $('b-ring2').onclick = () => { state.offered = true; openRing(); $('ring').addEventListener('close', () => again(), { once: true }); }; // you may have let him ring by himself, and then nobody needs the calendar
-  $('p-list').lastElementChild.textContent = plan.list ? inShort(plan.list) : '';
-  $('p-list').lastElementChild.lang = lang;
   const quote = told.tapped || !told.said ? '' : `\u201c${told.said}\u201d`;
   const theirs = words('workout');
-  const todo = plan.list ? `${inShort(plan.list)}.` : '';
-  const entry = theirs ? [theirs, [todo, quote, asks && words(`asks_${CAST[asks].they}`, { a: nameOf(asks) })].filter(Boolean).join(' ')] : [`Workout.${asks ? ` ${CAST[asks].name} will ask how it went.` : ''}`, [todo, quote ? `You said: ${quote}` : 'Two slow minutes afterwards:'].filter(Boolean).join(' ')];
+  const listed = plan.list ? `${inShort(plan.list)}.` : '';
+  const entry = theirs ? [theirs, [listed, quote, asks && words(`asks_${CAST[asks].they}`, { a: nameOf(asks) })].filter(Boolean).join(' ')] : [`Workout.${asks ? ` ${CAST[asks].name} will ask how it went.` : ''}`, [listed, quote ? `You said: ${quote}` : 'Two slow minutes afterwards:'].filter(Boolean).join(' ')];
   $('p-google').href = googleWorkout(plan, home(), entry);
   const booked = (how) => { count('booked'); book(plan.at, how); setTimeout(again); }; // after the click has done what it is there for
   $('p-google').onclick = () => booked('google');

@@ -1,6 +1,10 @@
 # Seat 14B
 
-**A free web app for people who mean to go to the gym and then do not. It writes you a small workout, calls you before it, slows your breath down after it, and asks on the next evening how it went.**
+**You calm him down. He gets you to the gym.**
+
+A free web app for people who mean to go to the gym and then do not. It writes you a small workout, calls you before it, slows your breath down after it, and asks that evening how it went.
+
+[<img src="docs/first-page.webp" width="760" alt="The first page. On the left Murugan in seat 14A, with wide eyes, drops of sweat and rain at the window. On the right a paper ticket: You calm him down. He gets you to the gym. Breathe slowly and he will copy you. Can you get him to sleep before you land? Below it four numbered steps. 1, Take seat 14B, 2 minutes. 2, Plan my next workout. 3, Let Murugan ring me before it. 4, That evening he asks how it went, see it now.">](https://seat-14b.vercel.app)
 
 A workout has an app, a plan and a playlist. The evening you skip has nobody who asks. Here somebody does: the stranger next to you on a night flight, who is scared of flying and copies your breath until you are both calm.
 
@@ -26,10 +30,10 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 
 1. Do twenty squats and take *I just worked out*. Hold the space bar or the screen to breathe in, let go to breathe out. The water starts as fast as you do and slows down with you.
 2. He asks what you did today. Speak, type or hold up a photo, in English or any of the 22 Indian languages that Saaras knows. Try `leg day. the stairs won`.
-3. He asks when you go again. Say `tomorrow at six`. When he sleeps, the card has it, and the next thing to do is the dark button.
+3. He asks when you go again. Say `tomorrow at six`. When he sleeps, the card has it, and the next of the four steps is the dark button.
 4. That is *Plan my next workout*. Pick a place and a length, and an agent writes the plan, mostly in under ten seconds.
-5. Tap *Let Murugan ring me before it*, let it ring, and tell him that the sofa is winning. Then take *Try it* and close the page: in one minute he rings anyway.
-6. Tap *See that evening now*. He asks how it went. Say that you did not go. He takes it well, and then he asks when you will. Nothing of that evening is kept, and *Back to today* takes you back.
+5. Then *Let Murugan ring me before it*. Let it ring, and tell him that the sofa is winning. After that take *Try it* and close the page: in one minute he rings anyway.
+6. Then *That evening he asks how it went*. Say that you did not go. He takes it well, and he asks when you will. Nothing of that evening is kept, and *Back to today* takes you back.
 7. Open your plan again, tick everything, plan the one after it, and see what it remembers.
 
 **Then be difficult.** Say nothing at all. Ask whether he is real. Tell him that your knee hurts and look at the next plan. Lie down and put the phone on your belly, an [experiment](docs/BELLY.md): it feels you breathe. Interrupt him on the phone, and go on in Hindi in the middle of the call. Or let everybody speak [Bengali](https://seat-14b.vercel.app/?speak=bn), [Marathi](https://seat-14b.vercel.app/?speak=mr) or [Telugu](https://seat-14b.vercel.app/?speak=te).
@@ -49,6 +53,8 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 **Four people take turns in 14A.** Murugan drove a bus for thirty four years and wants to know where the brake is. Iqbal chacha makes kites in Lucknow. Leela teacher taught the pilot physics, and he got 38 marks. Naina has her first job interview at nine tomorrow. They speak Tamil, Hindi, Malayalam and English, or all of them any one of eleven languages, and so does the screen.
 
 ## Why somebody who asks
+
+**Could a chatbot not do that?** Somebody on the hackathon's Discord asked me this. For the plan, yes. But a chatbot waits until you write to it, and on the evening you skip you write to nobody. Murugan asks first. He rings before the workout, and that evening he wants to know how it went.
 
 <img src="docs/both-evenings.webp" width="760" alt="After a run Murugan asks: My bus had a timetable. When is your next workout? The visitor says in Tamil: Jogging at six tomorrow morning, and my daughter is coming with me! Murugan: Six? I only wake up for tea. Falling asleep he mumbles: Six o'clock, jogging. The card shows the next workout, Monday 28 Dec, 6:00 am, with a button that puts it into Google Calendar. The next night he asks: How was the jogging with your daughter? The visitor: She overtook me at the very first turn! Murugan: On my bus, overtaking was a court case.">
 

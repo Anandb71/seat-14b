@@ -6,7 +6,7 @@ import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, crewLines, tape } from './c
 import { atTheGate, Director, START_FEAR } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
-import { castPicker, choose, drawBelly, drawPlan, drawRing, drawThree, drawWorked, fetchCrew, flightTime, somebodyNew, tonguePicker, waiting } from './ticket.js';
+import { castPicker, choose, drawAsks, drawBelly, drawPlan, drawRing, drawThree, drawWorked, fetchCrew, flightTime, somebodyNew, tonguePicker, waiting } from './ticket.js';
 import { ask, backToIt, clearCabin, flyOn, lower, moreWays, notice, onCard, pickPhoto, recall, showPhoto, speakUp, stopEverything, tell } from './talk.js';
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
@@ -459,6 +459,7 @@ $('logbook').addEventListener('wiped', () => toGate(1));
 $('b-plan').onclick = () => openPlan();
 $('plan').addEventListener('close', () => { if (state.screen === 'ticket') choose(state.who, state.n, false); }); // there is a plan now, or it is done, and then the ticket says something else
 $('b-ring').onclick = () => openRing();
+$('b-asks').onclick = () => { const q = new URLSearchParams(location.search); q.set('evening', ''); location.search = q; }; // see below
 setInterval(() => { ringInTime(); tellBell(); }, 10_000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) tellBell(); });
 $('ring').addEventListener('close', () => { if (state.screen === 'ticket') choose(state.who, state.n, false); }); // you may have told him that you are going today
@@ -659,7 +660,8 @@ function frame() {
 function paint(t) {
   const d = state.director;
   lastDraw = t;
-  if (state.screen === 'ticket') { drawThree($('b-three').firstElementChild, still ? 7 : t); drawWorked($('b-worked').firstElementChild, still ? 7 : t); drawPlan($('b-plan').firstElementChild, still ? 3 : t); drawRing($('b-ring').firstElementChild, still ? 2 : t); }
+  if (state.screen === 'ticket') for (const [id, draw, at] of [['b-worked', drawWorked, 7], ['b-three', drawThree, 7], ['b-plan', drawPlan, 3], ['b-ring', drawRing, 2], ['b-asks', drawAsks, 0]]) draw($(id).firstElementChild, still ? at : t);
+  if (state.screen === 'landed' && !$('p-steps').hidden) for (const [id, draw, at] of [['b-list', drawPlan, 3], ['b-ring2', drawRing, 2], ['b-eve', drawAsks, 0]]) draw($(id).firstElementChild, still ? at : t);
   if (state.screen === 'ticket' && !$('b-belly').hidden) drawBelly($('b-belly').firstElementChild, still ? 2 : t);
   const fear = still ? Math.round(view.fear * 8) / 8 : view.fear; // with reduced motion no line crawls: the fear leaves the picture step by step
   const nerve = clamp(fear * 1.05 - 0.05);
@@ -682,18 +684,20 @@ if (BELLY && canTilt()) $('b-belly').hidden = $('t-belly').hidden = false;
 $('a-belly').hidden = !BELLY;
 /** A word in the address that is meant for this one time, and not again when the page is loaded anew. */
 const once = (k) => { const yes = params.has(k); params.delete(k); if (yes) history.replaceState(null, '', `${location.pathname}${String(params) && `?${params}`}`); return yes; };
+const MADE_UP = 'This logbook is made up, so that you can see the evening after a workout. Nothing of it is kept.';
 if (once('tomorrow')) { // for people who want to see now what they say on the evening after a workout
   const yours = dayBack().length > 0;
   if (!yours) { count('sample'); pretend(sample()); $('t-moved').dataset.w = 'sample'; } // nothing to come back to yet, so they get a logbook that somebody has made up
-  $('t-moved').textContent = yours ? 'It is tomorrow evening now.' : 'This logbook is made up, so that you can see the evening after a workout. Nothing of it is kept.';
+  $('t-moved').textContent = yours ? 'It is tomorrow evening now.' : MADE_UP;
   $('t-moved').hidden = false;
   $('b-own').hidden = yours;
 }
-if (once('evening') && planned()) { // from the card after a flight, to see it with your own workout
-  count('looked');
-  thatEvening();
-  Object.assign($('t-moved'), { hidden: false, textContent: 'It is that evening now, only to have a look. Nothing of it is kept.' }).dataset.w = 'is_evening';
-  Object.assign($('b-own'), { hidden: false, textContent: 'Back to today' }).dataset.w = 'back_today';
+if (once('evening')) { // the fourth step, or from the card after a flight. With your own workout, or as long as you have none with a logbook that somebody has made up
+  const yours = thatEvening();
+  count(yours ? 'looked' : 'sample');
+  if (!yours) pretend(sample());
+  Object.assign($('t-moved'), { hidden: false, textContent: yours ? 'It is that evening now, only to have a look. Nothing of it is kept.' : MADE_UP }).dataset.w = yours ? 'is_evening' : 'sample';
+  Object.assign($('b-own'), { hidden: false, textContent: yours ? 'Back to today' : 'Begin your own' }).dataset.w = yours ? 'back_today' : 'own';
 }
 const wanted = params.get('with');
 const nth = Math.trunc(Number(params.get('flight')));

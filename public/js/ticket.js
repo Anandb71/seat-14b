@@ -7,6 +7,7 @@ import { ALL, arc, arcWords, dayName, longDay, shortDay, twelve, unflown } from 
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { clock, dress, fetchWords, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, wants, word, words, yours } from './tongue.js';
 import { boxes } from './went.js';
+import { ringing } from './bell.js';
 import { caller } from './ring.js';
 import { $, cap, state, still } from './state.js';
 
@@ -137,11 +138,16 @@ let settled = false; // the row of languages only slides when somebody can see w
 /** Right under the button, because nobody should be surprised by it: what you are going to hear. */
 const speaks = (f) => `Sound on. ${cap(f.they)} speaks ${f.langName} in a Sarvam AI voice${f.lang === 'en-IN' ? '' : ', with English on screen'}. Or pick another:`;
 
-/** What nobody expects from a breathing exercise. [theirs, english]. named: nothing has been said about them yet, so it begins with their name and not with "he". Four of the languages leave that word out */
-export const knows = ({ id, they }, named) => {
-  const theirs = words(`${id}.knows`) || words(`knows_${they}`), who = nameOf(id);
-  return [named && theirs && !theirs.includes(who) ? theirs.replace(/^((वो|ते|त्या|উনি|એ|ਉਹ|ସେ) )?/, `${who} `) : theirs, `${named ? CAST[id].name : cap(they)} asks when your next workout is, and that evening how it went.`];
-};
+/** What nobody expects from a breathing exercise. [theirs, english] */
+export const knows = ({ id, they }) => [words(`${id}.knows`) || words(`knows_${they}`), `${cap(they)} asks when your next workout is, and that evening how it went.`];
+
+/** Why somebody who is afraid of flying has anything to do with your workout. It is the first thing that anybody reads here, one half of it on each line. */
+function deal(el, { id, they }) {
+  const [him, he] = they === 'he' ? ['him', 'He'] : ['her', 'She'];
+  pair(el, words(`${id}.deal`) || words(`deal_${they}`), `You calm ${him} down. ${he} gets you to the gym.`);
+  const big = el.querySelector('.theirs') || el;
+  big.replaceChildren(...big.textContent.split(/(?<=[,.]) /).flatMap((half) => [Object.assign(document.createElement('span'), { className: 'half', textContent: half }), ' ']));
+}
 
 /** Your workout is over, and whoever sits next to you tonight has heard of it. Then that is the first thing on the ticket. [theirs, english], or nothing */
 function wonders({ id, n }) {
@@ -225,17 +231,19 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   const before = lastTime(f);
   const on = n > 1 && readLog().length > 0; // the story goes on, so the ticket begins with what is new
   const due = wonders(f), day = workday(due);
-  $('t-goal').classList.toggle('told', on || Boolean(due || day));
   $('ticket').classList.toggle('workday', Boolean(day));
-  const fresh = !readLog().length && !due && !day; // you have never been here, so the big words say what this is for, and the question comes last
+  $('ticket').classList.toggle('due', Boolean(due));
+  const fresh = !readLog().length && !due && !day; // you have never been here, so the big words say what this is for, and the question comes after them
+  $('t-goal').classList.toggle('told', on || Boolean(due || day));
+  $('t-goal').classList.toggle('deal', fresh);
   $('t-what').hidden = fresh;
-  if (day || due) pair($('t-goal'), ...(day || due)); else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) put($('t-goal'), 'whom', 'Seat 14B, so you really go to the gym'); else put($('t-goal'), `${id}.goal`, goal);
-  const [theyDo, english] = knows(f, fresh);
-  if (day) pair($('t-line'), words(`asks_${f.they}`, { a: nameOf(id) }), `${f.name} will ask how it went.`); else if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && (fresh ? [note === f.note ? english : theyDo, yours(note), note === f.note ? goal : words(`${id}.goal`)] : [yours(note), note === f.note ? english : theyDo]).join(' ')); // the buttons come right after that, so that a phone shows all three of them at once
+  if (day || due) pair($('t-goal'), ...(day || due)); else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) deal($('t-goal'), f); else put($('t-goal'), `${id}.goal`, goal);
+  $('t-line').hidden = Boolean(day); // the fourth step says it already
+  if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && [yours(note), fresh && (note === f.note ? goal : words(`${id}.goal`))].filter(Boolean).join(' '));
   const story = on && !due && !day ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
   put($('t-story'), `${id}.note${n}`, f.note, {}, story);
   boxes($('t-went'), { change: () => choose(state.who, state.n, false) }); // one word is enough for whoever only wants to say that they went
-  planButton();
+  steps(f, { day, due });
   const next = upcoming();
   $('t-calm').textContent = `${next && !day ? `${words('workout') || 'Your next workout'}: ${onThatDay(next.plan)}. ` : ''}${welcome()}`;
   $('t-calm').lang = pageLang();
@@ -253,12 +261,38 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   return voices ? fetchVoices(f) : undefined;
 }
 
-/** What you will do at your next workout. Before there is a plan the button offers to write one. */
-export function planButton() {
-  const plan = theNext()?.plan;
-  pair($('b-plan').lastElementChild, words(plan?.list ? 'plan_mine' : 'plan_next'), plan?.list ? 'My workout plan' : 'Plan my next workout');
-  $('b-ring').hidden = !caller();
-  if (caller()) pair($('b-ring').lastElementChild, words('ring', { a: nameOf(caller()).split(' ')[0] }), `Let ${CAST[caller()].name.split(' ')[0]} ring me before it`);
+/** What comes after the flight: the plan for your next workout, the call before it, and the question on that evening. Each of them is [theirs, english, what stands at the end of the row, is it done?].
+ *  who: whoever is going to ask. The first page and the card after a flight have the same three rows, see landing.js */
+export function nextSteps({ id, they }, plan) {
+  const a = nameOf(id), he = caller(), first = he && nameOf(he).split(' ')[0], call = plan?.hour ? plan.at - 18e5 : 0, rings = Boolean(plan?.booked) || ringing();
+  return [
+    [words(plan?.list ? 'plan_mine' : 'plan_next'), plan?.list ? 'My workout plan' : 'Plan my next workout', '', Boolean(plan?.list)],
+    he && [words('ring', { a: first }), `Let ${CAST[he].name.split(' ')[0]} ring me before it`, rings && call > Date.now() ? clock(call) : '', rings],
+    [words(`${id}.eve`, { a }) || words(`eve_${they}`, { a }), `That evening ${they} asks how it went`, words('see_now') || 'see it now', false],
+  ];
+}
+
+/** They stand in the order in which they happen, and the seat is the first of the four. On the day of a workout the plan and the call come first, and the seat waits until afterwards.
+ *  A step that is done has a tick, and the next one is red. */
+function steps(f, { day, due }) {
+  const plan = theNext()?.plan, three = nextSteps(f, plan);
+  if (plan && !day) three[0][2] = `${dayName(plan.at, pageLang(), true)}${plan.hour ? `, ${clock(plan.at)}` : ''}`; // on the day itself the big words say when
+  const done = { 'b-board': readLog().some((x) => !x.short && evening(x.at).toDateString() === evening(Date.now()).toDateString()) };
+  ['b-plan', 'b-ring', 'b-asks'].forEach((k, i) => {
+    const [theirs, english, note, is] = three[i] || [];
+    $(k).hidden = !three[i] || (k === 'b-asks' && Boolean(due)); // it is that evening now, and the ticket begins with the question
+    if (!three[i]) return;
+    pair($(k).children[1], theirs, english);
+    Object.assign($(k).lastElementChild, { textContent: note, lang: pageLang() });
+    done[k] = is;
+  });
+  const early = ['b-plan', 'b-ring'].map($), at = $(day ? 't-first' : 't-then');
+  if (early[0].parentElement !== at) { const had = document.activeElement; at.prepend(...early); if (early.includes(had)) had.focus(); }
+  $('t-first').hidden = !day;
+  $('b-plan').classList.toggle('go', Boolean(day)); // the black one
+  const all = (day ? ['b-plan', 'b-ring', 'b-board', 'b-asks'] : ['b-board', 'b-plan', 'b-ring', 'b-asks']).filter((k) => !$(k).hidden);
+  const next = Object.values(done).some(Boolean) && ['b-plan', 'b-ring'].find((k) => all.includes(k) && !done[k]);
+  all.forEach((k, i) => { $(k).dataset.step = i + 1; $(k).classList.toggle('done', Boolean(done[k])); $(k).classList.toggle('next', k === next); });
 }
 
 /** All recordings of one flight. On a slow line the first words matter most, so the rest waits until those have arrived. */
@@ -364,6 +398,16 @@ export function drawRing(canvas, t) {
   pen.wash(body, '#17130f', { raw: true, amp: 0.25 });
   pen.line(body, 1.6, { closed: true, raw: true, amp: 0.25 });
   if (now) for (const s of [-1, 1]) for (const r of [27, 33]) pen.line([[s * r, -7], [s * (r + 2.5), 0], [s * r, 7]], 1.9, { raw: true, amp: 0.2, taper: 0.4, color: '#b63a26' });
+}
+
+/** The moon, and somebody asks you something. */
+export function drawAsks(canvas, t) {
+  const { pen } = small(canvas, t);
+  pen.wash([[20, 5], [13, 11], [12, 21], [18, 30], [28, 33], [35, 30], [27, 27], [21, 20], [21, 11], [25, 5]], '#17130f', { raw: true, amp: 0.3 });
+  const up = Math.sin(t * 2.2) * 0.8, bubble = [[44, 6 + up], [60, 3 + up], [77, 6 + up], [80, 16 + up], [75, 26 + up], [60, 28 + up], [51, 27 + up], [42, 34 + up], [45, 25 + up], [41, 16 + up]];
+  pen.line(bubble, 2, { closed: true, amp: 0.25 });
+  pen.line([[56, 11 + up], [59, 8.5 + up], [64, 9 + up], [65.5, 12 + up], [62, 15.5 + up], [61, 18.5 + up]], 2.3, { raw: true, amp: 0.2, taper: 0.2, color: '#b63a26' });
+  pen.dot(61, 23 + up, 1.7, '#b63a26');
 }
 
 /** A photo with a hill and a sun, for the button that asks for one. */

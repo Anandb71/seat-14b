@@ -43,12 +43,16 @@
     <p id="t-goal" class="hand"></p>
     <ol id="t-went" class="went" hidden></ol>
     <p id="t-line" class="hand"></p>
+    <div id="t-first" class="steps" hidden></div>
     <button id="b-board" class="go">Take seat 14B</button>
     <div class="or">
       <button id="b-worked"><canvas width="1" height="1" aria-hidden="true"></canvas><span>I just worked out</span></button>
       <button id="b-three"><canvas width="1" height="1" aria-hidden="true"></canvas><span>Three breaths, half a minute</span></button>
-      <button id="b-plan"><canvas width="1" height="1" aria-hidden="true"></canvas><span></span></button>
-      <button id="b-ring"><canvas width="1" height="1" aria-hidden="true"></canvas><span></span></button>
+    </div>
+    <div id="t-then" class="steps">
+      <button id="b-plan"><canvas width="1" height="1" aria-hidden="true"></canvas><span></span><i></i></button>
+      <button id="b-ring"><canvas width="1" height="1" aria-hidden="true"></canvas><span></span><i></i></button>
+      <button id="b-asks"><canvas width="1" height="1" aria-hidden="true"></canvas><span></span><i></i></button>
     </div>
     <p id="t-story" class="hand small"></p>
     <p class="hand small" id="t-speaks"></p>
@@ -108,16 +112,20 @@
 
   <section id="landed" class="paper" hidden aria-labelledby="l-title">
    <div class="scroll">
-    <p class="tiny" data-w="stub">Boarding pass, passenger copy</p>
+    <p class="tiny done" data-step="1" data-w="stub">Boarding pass, passenger copy</p>
     <h2 id="l-title" class="hand" tabindex="-1"></h2>
     <div id="l-plan" hidden>
-      <p><span class="tiny" id="p-label" data-w="workout">Your next workout</span> <b id="p-when" role="status"></b> <button type="button" id="p-other" class="link"></button> <button type="button" id="p-edit" class="link" data-w="plan_edit" hidden>Change it</button></p>
+      <p><span class="tiny next" id="p-label" data-w="workout">Your next workout</span> <b id="p-when" role="status"></b> <button type="button" id="p-other" class="link"></button> <button type="button" id="p-edit" class="link" data-w="plan_edit" hidden>Change it</button></p>
       <p id="p-ask" class="hand"></p>
       <div id="p-days" class="pick" role="group" aria-labelledby="p-label"></div>
       <div id="p-hours" class="pick" role="group" aria-labelledby="p-label"></div>
-      <p id="p-who" hidden><span class="hand"></span> <button type="button" id="b-hear" class="link"></button> <button type="button" id="b-eve" class="link" data-w="see_evening">See that evening now</button></p>
+      <div id="p-steps" class="steps" hidden>
+        <button type="button" id="b-list" data-step="2"><canvas width="1" height="1" aria-hidden="true"></canvas><span></span><i></i></button>
+        <button type="button" id="b-ring2" data-step="3"><canvas width="1" height="1" aria-hidden="true"></canvas><span></span><i></i></button>
+        <button type="button" id="b-eve" data-step="4"><canvas width="1" height="1" aria-hidden="true"></canvas><span></span><i></i></button>
+      </div>
+      <p id="p-who" hidden><span class="hand"></span> <button type="button" id="b-hear" class="link"></button></p>
       <p id="p-heard" class="hand" role="status"></p>
-      <p id="p-list" hidden><button type="button" id="b-list" class="tear"></button> <button type="button" id="b-ring2" class="link"></button> <span></span></p>
       <p id="p-take"><a id="p-google" class="tear" target="_blank" rel="noopener" data-w="google">Put it into Google Calendar</a> <button type="button" id="p-file" class="link" title="workout.ics" data-w="cal_other">Another calendar</button></p>
     </div>
     <ol id="l-went" class="went" hidden></ol>
