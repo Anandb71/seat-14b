@@ -6,6 +6,7 @@
 //   not   the parts of the body it is hard on. Whoever says that one of them hurts does not get this move
 //   soft  the parts it is a little hard on. Then they only get it when there is nothing else of that kind
 //   kg    a machine with weights on it, or a dumbbell. You choose how heavy, and the sheet remembers what you wrote down
+//   seat  a machine that you sit in, and somebody else has set the seat before you
 // The names and the how-tos in the other ten languages are in cast/tongues, under "moves".
 const HOME = 'home', GYM = 'gym', OUT = 'outside', ALL = [HOME, GYM, OUT];
 
@@ -20,22 +21,22 @@ export const MOVES = {
   bridge: { for: 'legs', at: [HOME, GYM], unit: 'x', usual: 10, not: ['back'], name: 'Hip bridge', how: 'Lie on your back, feet on the floor. Lift your hips, hold for one breath, come down slowly.' },
   heels: { for: 'legs', at: ALL, unit: 'x', usual: 15, not: ['ankle'], name: 'Heel raises', how: 'One hand on the wall. Up on your toes, and take your time coming down.' },
   step: { for: 'legs', at: ALL, unit: 'x', each: true, usual: 8, not: ['knee', 'ankle'], name: 'Step ups', how: 'One solid step. Up, stand tall, down again. Then the other leg.' },
-  press: { for: 'legs', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['knee', 'back'], name: 'Leg press, light', how: 'So light that you could do three more at the end. Do not lock your knees.' },
+  press: { for: 'legs', at: [GYM], unit: 'x', kg: true, seat: true, usual: 12, not: ['knee', 'back'], name: 'Leg press, light', how: 'So light that you could do three more at the end. Do not lock your knees.' },
   goblet: { for: 'legs', at: [GYM], unit: 'x', kg: true, usual: 10, not: ['knee', 'back', 'wrist'], name: 'Squats with a dumbbell, light', how: 'Hold it in front of your chest with both hands. Sit back as if there were a chair.' },
-  curl: { for: 'legs', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['knee'], name: 'Leg curl machine, light', how: 'Pull your heels towards you, and let them go back slowly.' },
-  extend: { for: 'legs', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['knee'], name: 'Leg extension machine, light', how: 'Stretch your legs without a jerk, hold for one breath, and come down slowly.' },
+  curl: { for: 'legs', at: [GYM], unit: 'x', kg: true, seat: true, usual: 12, not: ['knee'], name: 'Leg curl machine, light', how: 'Pull your heels towards you, and let them go back slowly.' },
+  extend: { for: 'legs', at: [GYM], unit: 'x', kg: true, seat: true, usual: 12, not: ['knee'], name: 'Leg extension machine, light', how: 'Stretch your legs without a jerk, hold for one breath, and come down slowly.' },
 
   wall: { for: 'push', at: [HOME, OUT], unit: 'x', usual: 10, not: ['shoulder', 'wrist'], name: 'Push ups against a wall', how: 'Hands on the wall, one step back. Bend your arms, and push the building away.' },
   table: { for: 'push', at: ALL, unit: 'x', usual: 8, not: ['shoulder', 'wrist'], name: 'Push ups on a bench', how: 'Hands on a bench or a heavy table that cannot slide. Your body stays one straight line.' },
-  chest: { for: 'push', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['shoulder', 'wrist'], name: 'Chest press machine, light', how: 'Breathe out while you push. The last one should still look easy.' },
+  chest: { for: 'push', at: [GYM], unit: 'x', kg: true, seat: true, usual: 12, not: ['shoulder', 'wrist'], name: 'Chest press machine, light', how: 'Breathe out while you push. The last one should still look easy.' },
   bench: { for: 'push', at: [GYM], unit: 'x', kg: true, usual: 10, not: ['shoulder', 'wrist'], name: 'Dumbbell bench press, light', how: 'Lie on the bench, a dumbbell in each hand. Push them up, and let them come down slowly.' },
-  overhead: { for: 'push', at: [GYM], unit: 'x', kg: true, usual: 10, not: ['shoulder', 'wrist', 'back'], name: 'Shoulder press machine, light', how: 'Sit tall and push up. Stop just before your elbows are straight.' },
+  overhead: { for: 'push', at: [GYM], unit: 'x', kg: true, seat: true, usual: 10, not: ['shoulder', 'wrist', 'back'], name: 'Shoulder press machine, light', how: 'Sit tall and push up. Stop just before your elbows are straight.' },
   triceps: { for: 'push', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['shoulder', 'wrist'], name: 'Triceps pushdown, light', how: 'Keep your elbows at your sides. Push the bar down, and let it come up slowly.' },
   punch: { for: 'heart', at: [HOME, GYM], unit: 's', usual: 40, not: ['shoulder', 'wrist'], name: 'Punches in the air', how: 'Loose fists, small steps. Nobody is hitting back.' },
 
   swim: { for: 'pull', at: [HOME, GYM], unit: 'x', each: true, usual: 8, not: ['back', 'shoulder'], name: 'Swimming on the floor', how: 'Lie on your belly. Lift one arm and the other leg a little, then change sides.' },
-  row: { for: 'pull', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['back', 'shoulder'], name: 'Seated row, light', how: 'Sit tall and pull your elbows back, as if you wanted to put them into your back pockets.' },
-  lat: { for: 'pull', at: [GYM], unit: 'x', kg: true, usual: 10, not: ['shoulder'], name: 'Lat pulldown, light', how: 'Pull the bar down to your collarbone, in front of you, and let it go up slowly.' },
+  row: { for: 'pull', at: [GYM], unit: 'x', kg: true, seat: true, usual: 12, not: ['back', 'shoulder'], name: 'Seated row, light', how: 'Sit tall and pull your elbows back, as if you wanted to put them into your back pockets.' },
+  lat: { for: 'pull', at: [GYM], unit: 'x', kg: true, seat: true, usual: 10, not: ['shoulder'], name: 'Lat pulldown, light', how: 'Pull the bar down to your collarbone, in front of you, and let it go up slowly.' },
   onearm: { for: 'pull', at: [GYM], unit: 'x', each: true, kg: true, usual: 10, not: ['back', 'shoulder', 'wrist'], name: 'One arm row, light', how: 'One hand on a bench, back straight. Pull the dumbbell up to your hip, then change sides.' },
   biceps: { for: 'pull', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['shoulder', 'wrist'], name: 'Biceps curls, light', how: 'Elbows at your sides. Up without any swing, and down slowly.' },
 

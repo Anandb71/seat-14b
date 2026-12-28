@@ -194,7 +194,7 @@ export function openPlan(changed = () => {}, small = false) {
 
   /** Nothing was ever ticked before this one? Then somebody has to say what the numbers mean, and what to do at a machine that you have never sat at: each of them once, where you need it first. */
   function tips(moves) {
-    const sets = moves.find(([id, rounds]) => rounds > 1 && MOVES[id].unit === 'x'), machine = moves.find(([id]) => MOVES[id].kg);
+    const sets = moves.find(([id, rounds]) => rounds > 1 && MOVES[id].unit === 'x'), machine = moves.find(([id]) => MOVES[id].seat);
     return (m) => [m === sets && say('plan_sets', { a: m[1], b: m[2] }), m === machine && say('plan_first')].filter(Boolean).map((textContent) => el('p', { className: 'tip', textContent }));
   }
 
