@@ -92,6 +92,8 @@ test('what you ticked the last time comes back with a little more, never with a 
   const before = [['squat', 3, 10, 2], ['chest', 3, 12, 2], ['row', 3, 12, 2]];
   const again = sound([{ id: 'squat', rounds: 2, count: 10 }, { id: 'chest', rounds: 2, count: 12 }, { id: 'row', rounds: 1, count: 12 }, { id: 'beetle', rounds: 4, count: 8 }], { ...wish, last: before });
   assert.deepEqual(before.map(([id]) => again.find((m) => m[0] === id)[1]), [3, 3, 3], 'and no round less than the last time, as long as there is time. What is new gives way first');
+  const short = sound([{ id: 'march', rounds: 1, count: 90 }, { id: 'heels', rounds: 2, count: 15 }, { id: 'bridge', rounds: 2, count: 10 }, { id: 'legsup', rounds: 1, count: 90 }], { ...wish, last: [['wall', 3, 10, 2]] });
+  assert.deepEqual(short.find(([id]) => id === 'wall'), ['wall', 3, 11], 'and when the plan of the agent is too short, something you know comes in with all its rounds');
   assert.deepEqual(ticked([['squat', 2, 8, 1, 'more'], ['burpees', 2, 8, 1], ['squat', 2, 900, 1], ['squat', 2, -8, 1], ['wall', '2', 8, 1], null, 'plank', ['__proto__', 1, 1, 1]]), [['squat', 2, 8, 1]], 'whatever a browser sends');
   assert.deepEqual([ticked(), ticked('no'), ticked({})], [[], [], []]);
   const b = JSON.parse(brief({ when: 'Monday', where: 'gym', minutes: 20, easy: [], said: '', before: [], language: 'English', last }));

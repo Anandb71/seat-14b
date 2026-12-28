@@ -113,7 +113,8 @@ export function sound(list, { where, minutes, easy, last }) {
       else if (walk) walk[2] = Math.min(upTo(walk), Math.ceil((walk[2] * 1.25) / 30) * 30);
       else if (more) {
         const { usual, most: far } = MOVES[more], left = Math.round((room * 0.85 - long(out)) / 30) * 30;
-        const m = [more, 1, far ? Math.min(far, Math.max(Math.ceil(usual / 2), left)) : again(more) ?? usual];
+        const m = [more, Math.max(1, far ? 1 : wasRounds(more)), far ? Math.min(far, Math.max(Math.ceil(usual / 2), left)) : again(more) ?? usual];
+        while (m[1] > 1 && long(out) + takes(m) > room) m[1]--;
         middle.push(m);
         out.splice(out.length - (kind(out.at(-1)) === 'calm' ? 1 : 0), 0, m);
       } else if (fourth) fourth[1]++; else break;
@@ -140,6 +141,7 @@ export function sound(list, { where, minutes, easy, last }) {
   fill();
   trim();
   fill(); // a whole move less can be too much
+  trim();
   return out;
 }
 
