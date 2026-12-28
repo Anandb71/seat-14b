@@ -77,7 +77,7 @@ export const ticked = (last) => (Array.isArray(last) ? last : []).filter((m) => 
 
 /** What the agent has written, made safe: known moves only, each of them once, sensible numbers, a warm one first and a calm one last, inside the time you have.
  *  Null when nothing is left that deserves the name. */
-export function sound(list, { where, minutes, easy, last }) {
+export function sound(list, { where, minutes, easy, last, said }) {
   const may = allowed(where, easy);
   const room = minutes * 60;
   const [was, wasRounds] = [2, 1].map((i) => (id) => last?.find((m) => m[0] === id)?.[i] || 0);
@@ -97,7 +97,8 @@ export function sound(list, { where, minutes, easy, last }) {
   const few = minutes <= 10 ? 3 : minutes <= 20 ? 5 : 7;
   const middle = out.filter((m) => m !== first && m !== end && kind(m) !== 'warm' && kind(m) !== 'calm').slice(0, few);
   if (!middle.length) return null;
-  const any = (k) => { const id = may.find((x) => MOVES[x].for === k); return id && [id, 1, MOVES[id].usual]; };
+  const loads = new Set(out.flatMap(([id]) => MOVES[id].not)), fair = (id) => !said || MOVES[id].not.every((p) => loads.has(p)); // if you have said something, the agent may have a reason to leave your shoulders alone. So we do not bring them in either
+  const any = (k) => { const all = may.filter((x) => MOVES[x].for === k), id = all.find(fair) || all[0]; return id && [id, 1, MOVES[id].usual]; };
   out = [first || any('warm'), ...middle, end || any('calm')].filter(Boolean);
   const half = (id) => Math.ceil(MOVES[id].usual / 2);
   const upTo = (m) => (kind(m) === 'warm' ? MOVES[m[0]].usual * 1.5 : most(m[0])); // nobody wants to warm up for ten minutes
@@ -107,7 +108,7 @@ export function sound(list, { where, minutes, easy, last }) {
       const least = middle.filter((m) => m[1] < 3 && !MOVES[m[0]].most).sort((a, b) => a[1] - b[1])[0];
       const walk = out.filter((m) => MOVES[m[0]].most && m[2] < upTo(m)).sort((a, b) => (kind(b) === 'heart') - (kind(a) === 'heart'))[0];
       const walks = (id) => Boolean(MOVES[id].most) === minutes > 20, known = (id) => middle.some((m) => kind(m) === MOVES[id].for); // for a long plan a long walk, for a short one something that is not in it yet
-      const more = middle.length < few && may.filter((id) => !out.some(([x]) => x === id) && !['warm', 'calm'].includes(MOVES[id].for)).sort((a, b) => walks(b) - walks(a) || known(a) - known(b))[0];
+      const more = middle.length < few && may.filter((id) => fair(id) && !out.some(([x]) => x === id) && !['warm', 'calm'].includes(MOVES[id].for)).sort((a, b) => walks(b) - walks(a) || known(a) - known(b))[0];
       const fourth = middle.find((m) => m[1] < MOST && !MOVES[m[0]].most);
       if (least) least[1]++;
       else if (walk) walk[2] = Math.min(upTo(walk), Math.ceil((walk[2] * 1.25) / 30) * 30);

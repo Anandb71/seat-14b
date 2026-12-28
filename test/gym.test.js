@@ -97,8 +97,15 @@ test('what you ticked the last time comes back with a little more, never with a 
   assert.deepEqual(ticked([['squat', 2, 8, 1, 'more'], ['burpees', 2, 8, 1], ['squat', 2, 900, 1], ['squat', 2, -8, 1], ['wall', '2', 8, 1], null, 'plank', ['__proto__', 1, 1, 1]]), [['squat', 2, 8, 1]], 'whatever a browser sends');
   assert.deepEqual([ticked(), ticked('no'), ticked({})], [[], [], []]);
   const b = JSON.parse(brief({ when: 'Monday', where: 'gym', minutes: 20, easy: [], said: '', before: [], language: 'English', last }));
-  assert.deepEqual(b.done_last_time, ['march', 'squat', 'press', 'plank', 'brisk']);
+  assert.deepEqual(b.done_last_time, ['squat', 'press', 'plank', 'brisk'], 'nobody gets stronger from warming up');
   assert.match(b.our_rule, /done_last_time/);
+});
+
+test('what the agent leaves alone after you have said something, we do not bring in either', () => {
+  const legs = ['march', 'chair', 'bridge', 'beetle', 'legsup'].map((id) => ({ id, rounds: 1, count: MOVES[id].usual }));
+  const parts = (said) => new Set(sound(legs, { where: 'gym', minutes: 20, easy: [], said }).flatMap(([id]) => MOVES[id].not));
+  assert.ok(parts('').has('shoulder'), 'four moves are too few for twenty minutes, and the arms have done nothing yet');
+  assert.deepEqual([...parts('but my shoulder is sore since the fall')].sort(), ['back', 'knee'], 'and now only what loads the same parts as the choice of the agent');
 });
 
 test('the sentence of the agent is left out when it praises, heals or counts kilos, or when it is in the wrong script', () => {
@@ -110,7 +117,11 @@ test('the sentence of the agent is left out when it praises, heals or counts kil
 
 test('the agent sees what it needs and nothing else, and a move that would hurt is not even on its list', () => {
   const b = JSON.parse(brief(wish({ easy: ['knee'], said: 'leg day' })));
-  assert.deepEqual(Object.keys(b), ['when', 'where', 'minutes', 'our_rule', 'said', 'language', 'hurts', 'moves']);
+  assert.deepEqual(Object.keys(b), ['our_rule', 'when', 'where', 'minutes', 'said', 'hurts', 'language', 'moves']);
+  assert.match(b.our_rule, /hard on the knee is gone from the list.*three or four moves/, 'it does not have to look for the reason');
+  const after = (went) => JSON.parse(brief(wish({ minutes: 40, before: [{ when: 'Tuesday', went, said: '' }] })));
+  assert.match(after(false).our_rule, /four moves, one of them long.*less on purpose/, 'after an evening that did not happen it is smaller');
+  assert.ok(after(true).our_rule.includes('five or six moves') && !after(true).our_rule.includes('on purpose') && after(true).moves.every((m) => !m.not_with), 'and nobody has to check what nobody has said');
   assert.ok(b.moves.length > 8 && b.moves.every(({ id }) => !MOVES[id].not.includes('knee') && MOVES[id].at.includes('home')));
   assert.deepEqual(object('Here you are:\n```json\n{"why":"x","moves":[]}\n```'), { why: 'x', moves: [] });
   assert.equal(object('no plan today'), null);
