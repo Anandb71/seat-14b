@@ -1,6 +1,6 @@
 // The language everybody speaks tonight, and how its words get onto the page: theirs first, the English small below.
 import { CAST, TONGUES, knows, learn, moveIn, onPage } from './cast.js';
-import { evening, everyWeek } from './log.js';
+import { asCalled, evening, everyWeek } from './log.js';
 import { MOVES } from './moves.js';
 import { longDay, near, weekDay } from './nights.js';
 import { keepWords } from './pack.js';
@@ -58,7 +58,7 @@ export const words = (key, numbers = {}) => fill(onPage(state.tongue, key), numb
 /** 10:00 pm, or 22:00 in the other ten, whose words for the time of day no browser gets right. */
 export const clock = (at, english = !words('cal')) => new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: english });
 /** The day of your next workout, and the hour if you named one. */
-export const onThatDay = ({ at, hour }) => `${words('cal') ? longDay(new Date(at), pageLang()) : new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${hour ? `, ${clock(at)}` : ''}`;
+export const onThatDay = ({ at, hour }) => `${words('cal') ? longDay(at, pageLang()) : asCalled(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${hour ? `, ${clock(at)}` : ''}`;
 /** The seven days as chips and in lists, from Monday on. 0 is a Sunday */
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 export const nameOfDay = (d) => weekDay(new Date(2026, 1, 1 + d), pageLang()).replace(/(ਵਾਰ|ବାର|\.)$/, '').replace('ਸ਼ਨਿੱਚਰ', 'ਸ਼ਨੀ'); // seven of them stand in one row on a phone, so also the two whose days we write ourselves are short in here
@@ -77,7 +77,7 @@ export const nameOf = (id) => words(`${id}.name`) || CAST[id].name;
 /** Your workout is over, and somebody wants to know how it went. now: when that is said. [theirs, english] */
 export function wants(id, { at, hour }, now = Date.now()) {
   const { they, name } = CAST[id], days = Math.round((evening(now).setHours(12, 0, 0, 0) - evening(at).setHours(12, 0, 0, 0)) / 864e5);
-  const when = `${days < 1 ? 'today' : days < 2 ? 'yesterday' : `on ${new Date(at).toLocaleDateString('en-GB', { weekday: 'long' })}`}${hour ? ` at ${new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(':00', '')}` : ''}`;
+  const when = `${days < 1 ? 'today' : days < 2 ? 'yesterday' : `on ${asCalled(at).toLocaleDateString('en-GB', { weekday: 'long' })}`}${hour ? ` at ${new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(':00', '')}` : ''}`;
   const day = days < 2 ? `${near(-Math.max(0, days), pageLang())}${hour ? `, ${clock(at)}` : ''}` : onThatDay({ at, hour });
   return [words(`wants_${they}`) && `${day}. ${words(`wants_${they}`, { a: nameOf(id) })}`, `Your workout ${when}: ${name} wants to know how it went.`];
 }

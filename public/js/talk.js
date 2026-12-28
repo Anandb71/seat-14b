@@ -2,7 +2,7 @@
 import { inTrouble, maybeTrouble } from './care.js';
 import { EAR, LEVEL, TONGUES } from './cast.js';
 import { count } from './count.js';
-import { ahead, backThen, eveningAfter, forget, goWeekly, howLongAgo, isWeekly, jot, theDay } from './log.js';
+import { ahead, asCalled, backThen, eveningAfter, forget, goWeekly, isWeekly, jot, theDay, today } from './log.js';
 import { Mic, toBase64 } from './mic.js';
 import { bodily } from './doctor.js';
 import { develop } from './print.js';
@@ -191,7 +191,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
   d.answer(reply, now());
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(((round === 2 && !state.winded) || state.said?.round > 2) && { first: state.said?.text }), ...(d.only && round === 5 && !d.urged && { only: true }), ...(round === 5 && d.urged && { pushed: d.urged.asks.slice(0, 2), first: d.urged.asks[2] }), ...(d.wondered && round !== 4 && { wondered: true }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }), ...((round === 5 || (round === 4 && d.memory.back)) && { now: howLongAgo(Date.now()).slice(2) }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(((round === 2 && !state.winded) || state.said?.round > 2) && { first: state.said?.text }), ...(d.only && round === 5 && !d.urged && { only: true }), ...(round === 5 && d.urged && { pushed: d.urged.asks.slice(0, 2), first: d.urged.asks[2] }), ...(d.wondered && round !== 4 && { wondered: true }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }), ...((round === 5 || (round === 4 && d.memory.back)) && { now: today() }) });
     const j = await r.json();
     if (r.ok) clearTimeout(unheard);
     if (j.mood === 'distress') return stopEverything(words); // even if they have just left the seat
@@ -275,7 +275,7 @@ export async function notice(d) {
   const { calls } = state;
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, breaths: [...[Math.min(first.total, last.total), last.total].map(Math.round), at.getHours(), at.getDay()], ...(d.only && d.plan.includes('next') && { only: true }), ...(d.worked && { worked: true }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, breaths: [...[Math.min(first.total, last.total), last.total].map(Math.round), at.getHours(), asCalled(at).getDay()], ...(d.only && d.plan.includes('next') && { only: true }), ...(d.worked && { worked: true }) });
     const j = await r.json();
     if (d !== state.director || !j.answer || d.reply || state.care) return; // you have said something after all
     calls.push({ what: `You said nothing, so Sarvam 105B, GLM, DeepSeek and Gemma wrote ${j.tries > 1 ? `${j.tries} lines` : 'a line'} about how you breathe`, ms: j.ms.written }, picked(j));

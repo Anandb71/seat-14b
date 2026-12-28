@@ -38,7 +38,7 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 
 **Then be difficult.** Say nothing at all. Ask whether he is real. Tell him that your knee hurts and look at the next plan. Lie down and put the phone on your belly, an [experiment](docs/BELLY.md): it feels you breathe. Interrupt him on the phone, and go on in Hindi in the middle of the call. Or let everybody speak [Bengali](https://seat-14b.vercel.app/?speak=bn), [Marathi](https://seat-14b.vercel.app/?speak=mr) or [Telugu](https://seat-14b.vercel.app/?speak=te).
 
-<img src="docs/flight-plan.webp" width="560" alt="Two plans side by side. Left, Monday 28 Dec, Gym, about 15 minutes, with every box ticked: March on the spot, Squats 3 × 10, Seated row, light, 3 × 12 with 30 kg. Right, Wednesday 30 Dec, about 16 minutes. The agent writes: You showed up Monday, so this keeps the same shape with a little more, and something new. Squats 3 × 11, last time 3 × 10. Seated row, light, 3 × 13, last time 3 × 12 with 30 kg.">
+<img src="docs/flight-plan.webp" width="560" alt="Two plans side by side. Left, Monday 28 Dec, leg day, gym, about 18 minutes, with every box ticked: March on the spot, Leg press, light, 3 × 12 with 40 kg, Squats with a dumbbell, light, 3 × 10 with 8 kg, Seated row, light, 2 × 12. Right, Wednesday 30 Dec, about 19 minutes. The agent writes: A leg day that builds on last time's lifts, with a little pull and core to round it out. Leg press, light, 3 × 13, last time 3 × 12 with 40 kg. Squats with a dumbbell, light, 3 × 11, last time 3 × 10 with 8 kg.">
 
 *Monday and Wednesday, both written by the agent. The small step up is our rule and not the model's idea. After the last box comes the flight.*
 
@@ -70,7 +70,7 @@ The app uses no other AI service.
 
 | | What it does here | Where | See it |
 |---|---|---|---|
-| **Cowork** | An agent writes your plan from our 28 beginner moves, and it knows which of them you ticked the last time. Our code checks every number before you see it | [the agent](agents/flight-plan.md), [cowork.js](lib/cowork.js), [moves.js](public/js/moves.js) | [get a plan](https://seat-14b.vercel.app/?plan) |
+| **Cowork** | An agent writes your plan from our 36 beginner moves, in a gym always with light weights among them, and it knows which of them you ticked the last time. Our code checks every number before you see it | [the agent](agents/flight-plan.md), [cowork.js](lib/cowork.js), [moves.js](public/js/moves.js) | [get a plan](https://seat-14b.vercel.app/?plan) |
 | **Voice Agents** | Murugan on the phone. He knows when your workout is, what is on the plan and how the last one went. You can interrupt him, and he follows you into eleven languages. Without a microphone you type, a public Bulbul voice says it on the line, and for him you are a caller like any other | [the agent](agents/murugan-rings.md), [line.js](public/js/line.js), [ring.js](api/ring.js) | [let it ring](https://seat-14b.vercel.app/?call) |
 | **Sarvam's latest TTS model** | Performs the story, 4,928 recordings in eleven languages, and speaks every live answer. The lines that carry the story exist three ways, shaky, plain and hushed | [record.js](scripts/record.js), [voice.js](api/voice.js) | every flight |
 | **Saaras v4** | Hears you. It also listened back to every recorded take, and those with wrong words lost | [hear.js](api/hear.js) | *Say it* on a flight |

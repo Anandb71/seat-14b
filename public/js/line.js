@@ -49,7 +49,7 @@ export class Line {
     this.next = ''; // what they are about to say
     phoneIsFor('play-and-record');
     this.sound = new AudioContext();
-    this.awake = this.sound.resume();
+    this.awake = this.sound.resume().catch(() => {}); // Firefox says no when they hang up before it is awake
     this.out = this.sound.createGain();
     this.meter = this.sound.createAnalyser();
     this.meter.fftSize = 512;

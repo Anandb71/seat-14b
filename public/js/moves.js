@@ -1,11 +1,11 @@
 // Everything that can stand in a flight plan. The agent that writes your plan chooses from this list and from nothing else, so a plan can be
-// a bad fit but never a bad idea: beginner's moves, no weights in kilos, nothing you could not stop in the middle of.
+// a bad fit but never a bad idea: beginner's moves, light weights that you choose yourself, nothing you could not stop in the middle of.
 //   for   warm, legs, push, pull, core, heart or calm
 //   at    where it can be done
 //   unit  x: so many times. s: so many seconds. each: for every side. most: how many of them are still a good idea, when that is more than twice the usual
 //   not   the parts of the body it is hard on. Whoever says that one of them hurts does not get this move
 //   soft  the parts it is a little hard on. Then they only get it when there is nothing else of that kind
-//   kg    a machine with weights on it. You choose them yourself, and the sheet remembers what you wrote down
+//   kg    a machine with weights on it, or a dumbbell. You choose how heavy, and the sheet remembers what you wrote down
 // The names and the how-tos in the other ten languages are in cast/tongues, under "moves".
 const HOME = 'home', GYM = 'gym', OUT = 'outside', ALL = [HOME, GYM, OUT];
 
@@ -21,15 +21,23 @@ export const MOVES = {
   heels: { for: 'legs', at: ALL, unit: 'x', usual: 15, not: ['ankle'], name: 'Heel raises', how: 'One hand on the wall. Up on your toes, and take your time coming down.' },
   step: { for: 'legs', at: ALL, unit: 'x', each: true, usual: 8, not: ['knee', 'ankle'], name: 'Step ups', how: 'One solid step. Up, stand tall, down again. Then the other leg.' },
   press: { for: 'legs', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['knee', 'back'], name: 'Leg press, light', how: 'So light that you could do three more at the end. Do not lock your knees.' },
+  goblet: { for: 'legs', at: [GYM], unit: 'x', kg: true, usual: 10, not: ['knee', 'back', 'wrist'], name: 'Squats with a dumbbell, light', how: 'Hold it in front of your chest with both hands. Sit back as if there were a chair.' },
+  curl: { for: 'legs', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['knee'], name: 'Leg curl machine, light', how: 'Pull your heels towards you, and let them go back slowly.' },
+  extend: { for: 'legs', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['knee'], name: 'Leg extension machine, light', how: 'Stretch your legs without a jerk, hold for one breath, and come down slowly.' },
 
   wall: { for: 'push', at: ALL, unit: 'x', usual: 10, not: ['shoulder', 'wrist'], name: 'Push ups against a wall', how: 'Hands on the wall, one step back. Bend your arms, and push the building away.' },
   table: { for: 'push', at: ALL, unit: 'x', usual: 8, not: ['shoulder', 'wrist'], name: 'Push ups on a bench', how: 'Hands on a bench or a heavy table that cannot slide. Your body stays one straight line.' },
   chest: { for: 'push', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['shoulder', 'wrist'], name: 'Chest press machine, light', how: 'Breathe out while you push. The last one should still look easy.' },
+  bench: { for: 'push', at: [GYM], unit: 'x', kg: true, usual: 10, not: ['shoulder', 'wrist'], name: 'Dumbbell bench press, light', how: 'Lie on the bench, a dumbbell in each hand. Push them up, and let them come down slowly.' },
+  overhead: { for: 'push', at: [GYM], unit: 'x', kg: true, usual: 10, not: ['shoulder', 'wrist', 'back'], name: 'Shoulder press machine, light', how: 'Sit tall and push up. Stop just before your elbows are straight.' },
+  triceps: { for: 'push', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['shoulder', 'wrist'], name: 'Triceps pushdown, light', how: 'Keep your elbows at your sides. Push the bar down, and let it come up slowly.' },
   punch: { for: 'heart', at: [HOME, GYM], unit: 's', usual: 40, not: ['shoulder', 'wrist'], name: 'Punches in the air', how: 'Loose fists, small steps. Nobody is hitting back.' },
 
   swim: { for: 'pull', at: [HOME, GYM], unit: 'x', each: true, usual: 8, not: ['back', 'shoulder'], name: 'Swimming on the floor', how: 'Lie on your belly. Lift one arm and the other leg a little, then change sides.' },
   row: { for: 'pull', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['back', 'shoulder'], name: 'Seated row, light', how: 'Sit tall and pull your elbows back, as if you wanted to put them into your back pockets.' },
   lat: { for: 'pull', at: [GYM], unit: 'x', kg: true, usual: 10, not: ['shoulder'], name: 'Lat pulldown, light', how: 'Pull the bar down to your collarbone, in front of you, and let it go up slowly.' },
+  onearm: { for: 'pull', at: [GYM], unit: 'x', each: true, kg: true, usual: 10, not: ['back', 'shoulder', 'wrist'], name: 'One arm row, light', how: 'One hand on a bench, back straight. Pull the dumbbell up to your hip, then change sides.' },
+  biceps: { for: 'pull', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['shoulder', 'wrist'], name: 'Biceps curls, light', how: 'Elbows at your sides. Up without any swing, and down slowly.' },
 
   plank: { for: 'core', at: [HOME, GYM], unit: 's', usual: 20, not: ['back', 'shoulder', 'knee'], name: 'Plank on your knees', how: 'On your elbows and knees, one straight line. Keep breathing, that is the trick.' },
   beetle: { for: 'core', at: [HOME, GYM], unit: 'x', each: true, usual: 6, not: ['back'], name: 'The beetle', how: 'On your back, arms and knees up. Lower one arm and the other leg slowly, then change sides.' },
@@ -50,7 +58,9 @@ export const PLACES = [GYM, HOME, OUT];
 export const LENGTHS = [10, 20, 40]; // minutes
 /** Leg day, chest day, back day. Then at least so many of the moves in the middle are for that, whoever has written the plan. */
 export const DAYS = ['legs', 'push', 'pull'];
-export const ABOUT = { 10: 1, 20: 2, 40: 3 };
+export const ABOUT = { 10: 1, 20: 2, 40: 4 };
+/** And in a gym at least so many of them have a weight. What needs none you can do at home. */
+export const WEIGHTS = { 10: 1, 20: 2, 40: 4 };
 /** The kinds of day that this place has moves for. Outside nobody finds a machine for their back. */
 export const daysAt = (where, easy) => DAYS.filter((d) => allowed(where, easy).some((id) => MOVES[id].for === d));
 export const PARTS = ['knee', 'back', 'shoulder', 'wrist', 'ankle'];
@@ -83,7 +93,7 @@ export function next(id, last = []) {
   return Math.min(most(id), count + step);
 }
 /** The same from a browser that anybody can edit: only moves and numbers that a plan of ours could have had. */
-export const ticked = (last) => (Array.isArray(last) ? last : []).filter((m) => Array.isArray(m) && Object.hasOwn(MOVES, m[0]) && m.slice(1, 4).every((n) => Number.isInteger(n) && n >= 0) && m[2] > 0 && m[2] <= most(m[0])).slice(0, 28).map((m) => m.slice(0, 4));
+export const ticked = (last) => (Array.isArray(last) ? last : []).filter((m) => Array.isArray(m) && Object.hasOwn(MOVES, m[0]) && m.slice(1, 4).every((n) => Number.isInteger(n) && n >= 0) && m[2] > 0 && m[2] <= most(m[0])).slice(0, Object.keys(MOVES).length).map((m) => m.slice(0, 4));
 
 /** How many different moves between the first and the last one. The second number is for the time after a workout that did not happen. */
 const MANY = { 10: [3, 2], 20: [5, 4], 40: [7, 5] };
@@ -125,6 +135,18 @@ export function sound(list, { where, minutes, easy, last, said, before, focus })
   }
   if (focus) middle.sort((a, b) => (kind(b) === focus) - (kind(a) === focus)); // and they come first, while you are fresh
   const loads = new Set(out.flatMap(([id]) => MOVES[id].not)), fair = (id) => !said || MOVES[id].not.every((p) => loads.has(p)); // if you have said something, the agent may have a reason to leave your shoulders alone. So we do not bring them in either
+  const many = (id) => middle.filter((m) => kind(m) === MOVES[id].for).length;
+  /** In a gym a move with a weight takes the place of one without: for the same part of the body first, and if that has none, something for your arms or your back instead of a walk
+   *  or a plank. Never for something that you did the last time. */
+  if (where === GYM) {
+    const enough = () => middle.filter(([id]) => MOVES[id].kg).length >= WEIGHTS[minutes], free = (m) => !MOVES[m[0]].kg && !was(m[0]);
+    const swap = (m, right) => {
+      const id = may.filter((x) => MOVES[x].kg && right(x) && fair(x) && !middle.some(([y]) => y === x)).sort((a, b) => Boolean(was(b)) - Boolean(was(a)) || many(a) - many(b))[0];
+      if (id) middle.splice(middle.indexOf(m), 1, [id, m[1], added(id)[2]]);
+    };
+    for (const m of middle.filter(free)) if (!enough()) swap(m, (x) => MOVES[x].for === kind(m));
+    for (const k of ['heart', 'core']) for (const m of middle.filter((m) => free(m) && kind(m) === k)) if (!enough()) swap(m, () => true);
+  }
   const any = (k) => { const all = may.filter((x) => MOVES[x].for === k), id = all.find(fair) || all[0]; return id && [id, 1, Math.min(cap(id), MOVES[id].usual)]; };
   out = [first || any('warm'), ...middle, end || any('calm')].filter(Boolean);
   /** A plan for forty minutes should not be over after twelve, and it is more than one long walk: two rounds of everything, then one move more, of a kind that there is
@@ -132,8 +154,8 @@ export function sound(list, { where, minutes, easy, last, said, before, focus })
   const fill = () => {
     while (long(out) < room * 0.85) {
       const thin = (n) => middle.filter((m) => m[1] < n && !far(m[0])).sort((a, b) => a[1] - b[1])[0];
-      const many = (id) => middle.filter((m) => kind(m) === MOVES[id].for).length, walks = (id) => where === OUT && far(id);
-      const more = middle.length < few && may.filter((id) => fair(id) && !out.some(([x]) => x === id) && !['warm', 'calm'].includes(MOVES[id].for)).sort((a, b) => many(a) - many(b) || walks(b) - walks(a))[0];
+      const walks = (id) => where === OUT && far(id), known = (id) => Boolean(was(id)) && !far(id);
+      const more = middle.length < few && may.filter((id) => fair(id) && !out.some(([x]) => x === id) && !['warm', 'calm'].includes(MOVES[id].for)).sort((a, b) => many(a) - many(b) || walks(b) - walks(a) || (where === GYM && (known(b) - known(a) || Boolean(MOVES[b].kg) - Boolean(MOVES[a].kg))))[0];
       const walk = out.filter((m) => far(m[0]) && m[2] < cap(m[0])).sort((a, b) => (kind(b) === 'heart') - (kind(a) === 'heart'))[0];
       const round = thin(2) || (!more && (thin(3) || (!walk && thin(MOST))));
       if (round) round[1]++;

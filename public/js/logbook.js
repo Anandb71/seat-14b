@@ -10,7 +10,7 @@ import { wentList } from './went.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; };
 const say = (tag, key, english, props = {}) => { const n = el(tag, props); word(n, key, english); return n; };
-const day = (at) => dayInShort(new Date(at), pageLang());
+const day = (at) => dayInShort(at, pageLang());
 const text = (x) => (typeof x === 'string' ? x : '');
 
 /** What you told them that evening. A photo has its picture next to it. */

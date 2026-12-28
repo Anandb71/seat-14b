@@ -42,7 +42,7 @@ function when({ at, hour }) {
 /** An old telephone, twice short and then a pause. Returns what makes it stop. */
 function chime() {
   const sound = new AudioContext(), out = sound.createGain();
-  sound.resume();
+  sound.resume().catch(() => {});
   out.gain.value = 0;
   out.connect(sound.destination);
   const tones = [400, 450].map((f) => { const o = sound.createOscillator(); o.frequency.value = f; o.connect(out); o.start(); return o; });

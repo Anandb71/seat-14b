@@ -2,7 +2,7 @@
 // see api/plan.js. You tick it off while you are there, and after the last box somebody has kept the seat next to them for you. What you have ticked
 // comes back the next time with a little more, and the sheet says what it was before.
 import { DAYS, LENGTHS, MOVES, PARTS, PLACES, daysAt, long } from './moves.js';
-import { evening, everyWeek, fillWeek, finished, goWeekly, isWeekly, keepList, lastTime, moveList, pretending, theDay, theNext, theOneAt, workouts } from './log.js';
+import { asCalled, evening, everyWeek, fillWeek, finished, goWeekly, isWeekly, keepList, lastTime, moveList, pretending, theDay, theNext, theOneAt, workouts } from './log.js';
 import { count } from './count.js';
 import { drawnBox } from './went.js';
 import { dayName } from './nights.js';
@@ -53,7 +53,7 @@ export function grown(most = 6) {
 export const lasting = (list) => say('about', { a: Math.max(1, Math.round(long(list.moves) / 60)) });
 
 /** What we know about you, for the agent: the day in English, what you said about it, and how the last few went. */
-export const dayAndHour = ({ at, hour }) => `${new Date(at).toLocaleDateString('en-GB', { weekday: 'long' })}${hour ? ` ${new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '').toLowerCase()}` : ''}`;
+export const dayAndHour = ({ at, hour }) => `${asCalled(at).toLocaleDateString('en-GB', { weekday: 'long' })}${hour ? ` ${new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '').toLowerCase()}` : ''}`;
 const history = () => workouts().filter((w) => !w.ahead).slice(-3).reverse().map((w) => ({ when: dayAndHour(w), days: Math.round((Date.now() - w.at) / 864e5), went: w.went, said: w.said }));
 
 /** What you ticked the last time, for the server: every move with its numbers, and how many days ago that was. */
@@ -105,7 +105,7 @@ export function openPlan(changed = () => {}, small = false) {
   /** One that is in the book already is on its new day at once. Only a new one waits until its list is written. On a fixed day the new hour is the one for every week. */
   function moved() {
     const to = picked();
-    if (every.length && to.hour && days !== NOW && every.includes(new Date(to.at).getDay())) goWeekly(every, to.at);
+    if (every.length && to.hour && days !== NOW && every.includes(asCalled(to.at).getDay())) goWeekly(every, to.at);
     if (!entry) return;
     moveList(entry.plan.at, to);
     entry = theOneAt(to.at) || { ...entry, plan: { ...entry.plan, ...to } };

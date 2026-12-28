@@ -1,7 +1,7 @@
 // Twelve nights: four people, three flights each. Where you have been, what is still to come, and when the last one lands.
 import { Pen } from './ink.js';
 import { CAST, CAST_IDS, FLIGHTS, flight } from './cast.js';
-import { evening } from './log.js';
+import { asCalled, evening } from './log.js';
 
 export const ALL = CAST_IDS.length * FLIGHTS;
 
@@ -35,10 +35,12 @@ const OURS = {
   pa: ['ਐਤਵਾਰ ਸੋਮਵਾਰ ਮੰਗਲਵਾਰ ਬੁੱਧਵਾਰ ਵੀਰਵਾਰ ਸ਼ੁੱਕਰਵਾਰ ਸ਼ਨਿੱਚਰਵਾਰ', 'ਜਨਵਰੀ ਫ਼ਰਵਰੀ ਮਾਰਚ ਅਪ੍ਰੈਲ ਮਈ ਜੂਨ ਜੁਲਾਈ ਅਗਸਤ ਸਤੰਬਰ ਅਕਤੂਬਰ ਨਵੰਬਰ ਦਸੰਬਰ'],
 };
 const ours = (lang, which, n) => OURS[lang.slice(0, 2)]?.[which].split(' ')[n];
+// The three that are written out are the days of the page, see asCalled in log.js
 /** 6 January */
-export const shortDay = (date, lang = 'en-IN') => { const month = ours(lang, 1, date.getMonth()); return month ? `${date.getDate()} ${month}` : date.toLocaleDateString(lang, { day: 'numeric', month: 'long', numberingSystem: 'latn' }); };
+export const shortDay = (at, lang = 'en-IN') => dayAndMonth(asCalled(at), lang);
+const dayAndMonth = (date, lang) => { const month = ours(lang, 1, date.getMonth()); return month ? `${date.getDate()} ${month}` : date.toLocaleDateString(lang, { day: 'numeric', month: 'long', numberingSystem: 'latn' }); };
 /** Tuesday, 6 January */
-export const longDay = (date, lang = 'en-IN') => { const day = ours(lang, 0, date.getDay()); return day ? `${day}, ${shortDay(date, lang)}` : date.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', numberingSystem: 'latn' }); };
+export const longDay = (at, lang = 'en-IN') => { const date = asCalled(at), day = ours(lang, 0, date.getDay()); return day ? `${day}, ${dayAndMonth(date, lang)}` : date.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', numberingSystem: 'latn' }); };
 
 /** Tue, as short as the language has it. */
 export const weekDay = (date, lang = 'en-IN') => ours(lang, 0, date.getDay()) || date.toLocaleDateString(lang, { weekday: 'short' });
@@ -48,10 +50,10 @@ export const near = (days, lang = 'en-IN') => NEAR[lang.slice(0, 2)]?.[days + 1]
 /** What a day is called on a button: today, tomorrow or Tue. What the calendar says is what counts, also at half past midnight. narrow: there is no room for tomorrow */
 export function dayName(at, lang, narrow, now = Date.now()) {
   const noon = (t) => new Date(t).setHours(12, 0, 0, 0), days = Math.round((noon(at) - noon(now)) / 864e5);
-  return days === 0 || (days === 1 && !narrow) ? near(days, lang) : weekDay(new Date(at), lang);
+  return days === 0 || (days === 1 && !narrow) ? near(days, lang) : weekDay(asCalled(at), lang);
 }
 /** Tue, 6 Jan, for the logbook. The two that Chrome does not know are written out. */
-export const dayInShort = (date, lang = 'en-IN') => (ours(lang, 0, 0) ? longDay(date, lang) : date.toLocaleDateString(lang === 'en-IN' ? undefined : lang, { weekday: 'short', day: 'numeric', month: 'short', numberingSystem: 'latn' }));
+export const dayInShort = (at, lang = 'en-IN') => (ours(lang, 0, 0) ? longDay(at, lang) : asCalled(at).toLocaleDateString(lang === 'en-IN' ? undefined : lang, { weekday: 'short', day: 'numeric', month: 'short', numberingSystem: 'latn' }));
 
 // where these airports really are, in degrees north and east, and on which side their three letters fit
 const PLACES = { DEL: [28.57, 77.1, 0, -9], LKO: [26.76, 80.88, 0, -9], JAI: [26.82, 75.8, -1, 4], BDQ: [22.33, 73.22, -1, 4], BOM: [19.09, 72.87, 0, 18], BLR: [13.2, 77.71, 1, 4], COK: [10.15, 76.4, -1, 4], IXM: [9.83, 78.09, 1, 4] };

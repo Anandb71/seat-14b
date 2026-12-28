@@ -34,21 +34,24 @@ function save(all) {
 }
 
 /** A logbook that somebody has made up, for whoever wants to see that evening before they have one of their own. It is gone when the page is closed, and yours is not touched. */
-let made = false;
-export function pretend(log) { spare = log; made = true; }
+let made = false, later = 0, hour = 0; // how many days later it is on the page than on your clock, and the moment at which they ask there
+export function pretend(log) { spare = log; made = true; later = hour = 0; }
 export const pretending = () => made;
-/** And your own one on the evening after your next workout, only to have a look. Nothing that happens there is kept either. False when no workout is ahead of you. */
+/** And your own one on the evening after your next workout, or tomorrow evening when none is ahead of you, only to have a look. Nothing that happens there is kept either. */
 export function thatEvening(now = Date.now()) {
-  const next = upcoming(now), noon = (at) => evening(at).setHours(12, 0, 0, 0);
-  if (next) { pretend(earlier(Math.round((noon(next.plan.at) - noon(now)) / 864e5))); made = 'own'; }
-  return Boolean(next);
+  const next = upcoming(now), noon = (at) => evening(at).setHours(12, 0, 0, 0), days = later + (next ? Math.round((noon(next.plan.at) - noon(now)) / 864e5) : 1);
+  const ask = next ? eveningAfter(next.plan) - (days - later) * 864e5 : 0;
+  pretend(earlier(days - later));
+  [made, later, hour] = ['own', days, ask];
 }
 /** It is your own logbook, and only the day is not today. */
 export const looking = () => made === 'own';
+/** That moment on the calendar of the page. Everything in the logbook has moved to the days before today, so on that evening a day is called what it is called then: the Tuesday that you spoke of is still a Tuesday. */
+export const asCalled = (at) => { const d = new Date(at); d.setDate(d.getDate() + later); return d; };
 
 export function clearLog() {
   spare = null;
-  if (made) { made = false; return; } // then only that one is torn up
+  if (made) { made = false; later = hour = 0; return; } // then only that one is torn up
   days = null;
   try { for (const key of [KEY, WEEK, 'seat14b.gym']) localStorage.removeItem(key); } catch {} // also what you told the agent about your knee, see plan.js
 }
@@ -83,8 +86,6 @@ export function forget(said) {
 
 /** Every flight was a day earlier, or a few of them. moved: how many days. */
 const earlier = (days, ms = days * 864e5) => everything().map((f) => ({ ...f, at: f.at - ms, moved: Number(f.moved || 0) + days, ...(f.plan && { plan: { ...f.plan, at: f.plan.at - ms } }), ...(f.back && { back: f.back - ms }) }));
-/** For somebody who wants to see the next evening now, see /?tomorrow in main.js */
-export const dayBack = () => save(earlier(1));
 
 export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);
 
@@ -99,6 +100,8 @@ export function howLongAgo(at, now = Date.now()) {
   const day = (t) => evening(t).setHours(12, 0, 0, 0);
   return [Math.max(0, Math.round((now - at) / 36e5)), Math.max(0, Math.round((day(now) - day(at)) / 864e5)), new Date(now).getHours(), evening(now).getDay()];
 }
+/** The hour and the day of the week, for whoever has to find out how far away your Thursday is. */
+export const today = (now = +asCalled(Date.now())) => howLongAgo(now, now).slice(2);
 
 /** Your next workout as a moment on your own clock, from what the server has read in your answer: { days, time, either }. Null when that
  *  makes no sense for a calendar, or is over. hour: you named one. either: it could be morning or evening, so you may still turn it around. */
@@ -117,8 +120,8 @@ export function theDay({ days, time, either } = {}, now = Date.now()) {
 export const eveningAfter = ({ at, hour }) => Math.max(new Date(at).setHours(21, 0, 0, 0), hour ? at + 2 * 36e5 : 0);
 /** Six in the evening instead of six in the morning, or the other way round. sure: you have said so yourself now, and may still change your mind. */
 export const otherHalf = (plan) => ({ ...plan, at: plan.at + (new Date(plan.at).getHours() < 12 ? 432e5 : -432e5), sure: true });
-/** What your clock says. For a flight that /?tomorrow has moved or made up it is at least nine in the evening, because that is what the ticket says. */
-const clockFor = (f, now) => (f.moved || made ? Math.max(now, evening(now).setHours(21, 0, 0, 0)) : now);
+/** What your clock says. For a flight that thatEvening has moved or somebody has made up it is at least nine in the evening, because that is what the ticket says, or two hours after a late workout. */
+const clockFor = (f, now) => (f.moved || made ? Math.max(now, evening(now).setHours(21, 0, 0, 0), hour) : now);
 /** Is that workout still ahead of you? It takes an hour, and without an hour you have time for it until seven in the evening, as on the server.
  *  worked: you come straight from one. Then today's is behind you, whatever the clock says. */
 export const ahead = (f, now = Date.now(), worked = false) => Boolean(f?.plan) && f.plan.at + (f.plan.hour ? 1 : 7) * 36e5 > clockFor(f, now)
@@ -211,7 +214,7 @@ export function everyWeek() {
   let w = days;
   try { w = JSON.parse(localStorage.getItem(WEEK)) ?? days; } catch {}
   const whole = (x, top) => Number.isInteger(x) && x >= 0 && x <= top;
-  return Array.isArray(w?.days) && w.days.length && w.days.every((d) => whole(d, 6)) && whole(w.h, 23) && whole(w.m, 59) && Number.isFinite(w.since) ? { ...w, off: Array.isArray(w.off) ? w.off : [] } : null;
+  return Array.isArray(w?.days) && w.days.length && w.days.every((d) => whole(d, 6)) && whole(w.h, 23) && whole(w.m, 59) && Number.isFinite(w.since) ? { ...w, off: (Array.isArray(w.off) ? w.off : []).map((t) => t - later * 864e5) } : null;
 }
 function keepWeek(w) {
   if (made) return;
@@ -229,7 +232,7 @@ export function goWeekly(list, at, now = Date.now()) {
 function slots(w, from, to) {
   const out = [], d = new Date(from);
   d.setHours(w.h, w.m, 0, 0);
-  for (; d < to; d.setDate(d.getDate() + 1)) if (d >= from && w.days.includes(d.getDay()) && !w.off.includes(+d)) out.push(+d);
+  for (; d < to; d.setDate(d.getDate() + 1)) if (d >= from && w.days.includes(asCalled(d).getDay()) && !w.off.includes(+d)) out.push(+d);
   return out;
 }
 /** Is this workout one of those that you do every week? */
@@ -279,12 +282,12 @@ export function knownTo(id, n, now = Date.now(), worked = false) {
 }
 
 /** The same as the server wants to know it. ago: see howLongAgo. days: how many after that evening the workout was going to be, hour: and when, if you named one that is no riddle. over: it is behind you.
- *  After /?tomorrow the whole evening is a day later, so the Monday that you spoke of is still a Monday. */
+ *  When you only have a look at it the whole evening is a day later, so the Monday that you spoke of is still a Monday. plan: its day as asCalled has it. */
 export function backThen(f, now = Date.now(), worked = false) {
-  const later = Number(f.moved || 0) * 864e5, noon = (t) => new Date(t).setHours(12, 0, 0, 0);
+  const moved = Number(f.moved || 0) * 864e5, noon = (t) => new Date(t).setHours(12, 0, 0, 0);
   return {
-    ago: howLongAgo(f.at + later, clockFor(f, now) + later),
-    ...(f.plan && { plan: { ...f.plan, at: f.plan.at + later }, days: Math.round((noon(f.plan.at) - noon(evening(f.at))) / 864e5), ...(f.plan.hour && (!f.plan.either || f.plan.sure) && { hour: new Date(f.plan.at).getHours() }), over: !ahead(f, now, worked) }),
+    ago: howLongAgo(f.at + moved, clockFor(f, now) + moved),
+    ...(f.plan && { plan: { ...f.plan, at: f.plan.at + moved - later * 864e5 }, days: Math.round((noon(f.plan.at) - noon(evening(f.at))) / 864e5), ...(f.plan.hour && (!f.plan.either || f.plan.sure) && { hour: new Date(f.plan.at).getHours() }), over: !ahead(f, now, worked) }),
   };
 }
 

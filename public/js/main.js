@@ -15,7 +15,7 @@ import { canRing, tellBell } from './bell.js';
 import { openRing, ringInTime } from './ring.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
-import { ahead, dayBack, everyWeek, fillWeek, goWeekly, isWeekly, keepJotted, knownTo, moveList, otherHalf, planned, pretend, pretending, thatEvening } from './log.js';
+import { ahead, everyWeek, fillWeek, goWeekly, isWeekly, keepJotted, knownTo, moveList, otherHalf, planned, pretend, pretending, readLog, thatEvening } from './log.js';
 import { sample } from './sample.js';
 import { drawWay } from './way.js';
 import { both, clock, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
@@ -714,17 +714,11 @@ $('a-belly').hidden = !BELLY;
 /** A word in the address that is meant for this one time, and not again when the page is loaded anew. */
 const once = (k) => { const yes = params.has(k); params.delete(k); if (yes) history.replaceState(null, '', `${location.pathname}${String(params) && `?${params}`}`); return yes; };
 const MADE_UP = 'This logbook is made up, so that you can see the evening after a workout. Nothing of it is kept.';
-if (once('tomorrow')) { // for people who want to see now what they say on the evening after a workout
-  const yours = dayBack().length > 0;
-  if (!yours) { count('sample'); pretend(sample()); $('t-moved').dataset.w = 'sample'; } // nothing to come back to yet, so they get a logbook that somebody has made up
-  $('t-moved').textContent = yours ? 'It is tomorrow evening now.' : MADE_UP;
-  $('t-moved').hidden = false;
-  $('b-own').hidden = yours;
-}
-if (once('evening')) { // the fourth step, or from the card after a flight. With your own workout, or as long as you have none with a logbook that somebody has made up
-  const yours = thatEvening();
+const link = once('tomorrow');
+if (once('evening') || link) { // the fourth step, from the card after a flight, or a link that somebody has sent you. With your own workout, or as long as you have none with a logbook that somebody has made up
+  const yours = planned() || (link && readLog().length > 0);
   count(yours ? 'looked' : 'sample');
-  if (!yours) pretend(sample());
+  if (yours) thatEvening(); else pretend(sample());
   Object.assign($('t-moved'), { hidden: false, textContent: yours ? 'It is that evening now, only to have a look. Nothing of it is kept.' : MADE_UP }).dataset.w = yours ? 'is_evening' : 'sample';
   Object.assign($('b-own'), { hidden: false, textContent: yours ? 'Back to today' : 'Begin your own' }).dataset.w = yours ? 'back_today' : 'own';
 }

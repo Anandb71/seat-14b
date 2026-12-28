@@ -3,7 +3,7 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, askingCall, beats, boardingCall, book, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, goWeekly, isWeekly, keepList, looking, markLast, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
+import { addFlight, asCalled, askingCall, beats, boardingCall, book, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, goWeekly, isWeekly, keepList, looking, markLast, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, dayName, nightsBlock, unflown } from './nights.js';
@@ -280,7 +280,7 @@ function nextWorkout(told, asks, from, again) {
     if (done) { state.choosing = false; state.foldedAt = performance.now(); }
     const theirs = mine && !tapped; // you said the day, and only the hour changes. Else the card has asked, and what you said tonight stays as it is
     if (theirs) {
-      if (said.every?.includes(new Date(next.at).getDay()) && next.hour) goWeekly(said.every, next.at); // "every Tuesday and Friday", so the hour is for all of them
+      if (said.every?.includes(asCalled(next.at).getDay()) && next.hour) goWeekly(said.every, next.at); // "every Tuesday and Friday", so the hour is for all of them
       else notThisTime(plan.at);
       Object.assign(said, { plan: next, pick: said.pick || !plan.hour });
     } else state.said = { text: onThatDay(next), round: 5, plan: next, tapped: true };
@@ -554,7 +554,7 @@ export function landingButtons() {
     $('l-cal').hidden = false;
     word($('b-cal'), 'reminded', 'Now save it in your calendar'); // it is not in there yet, and only you can do that
   };
-  $('landed').addEventListener('click', (e) => { if (performance.now() - state.landedAt < 1200 || performance.now() - state.foldedAt < 400) { e.preventDefault(); e.stopPropagation(); } }, true); // also when the hours have just gone away under your finger
+  $('landed').addEventListener('click', (e) => { if (performance.now() - state.landedAt < 1200 || performance.now() - state.foldedAt < 600) { e.preventDefault(); e.stopPropagation(); } }, true); // also when the hours have just gone away under your finger
 }
 
 /** The last thing you said that got an answer, for the picture. */
