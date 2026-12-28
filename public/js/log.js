@@ -53,8 +53,21 @@ export function clearLog() {
   try { for (const key of [KEY, WEEK, 'seat14b.gym']) localStorage.removeItem(key); } catch {} // also what you told the agent about your knee, see plan.js
 }
 
+let jotted = 0; // the line in the book that waits for them to land
+const others = () => everything().filter((f) => !(jotted && f.desk && f.at === jotted));
+/** You have just told them when you go next. It is in the book at once, so it is not lost when you leave in the middle. Once they have landed it stands with that flight. No plan: you have changed your mind. */
+export function jot(plan, who, now = Date.now()) {
+  const rest = others(), add = Boolean(plan) && !rest.some((f) => f.plan?.at === plan.at);
+  jotted = add ? now : 0;
+  return save(add ? [...rest, { at: now, who, n: 0, desk: true, seconds: 0, breaths: 0, tapped: true, plan }] : rest);
+}
+/** They will not land any more, or they have, and then it stays as it is. */
+export const keepJotted = () => { jotted = 0; };
+
 export function addFlight(f) {
-  return save([...everything(), f]);
+  const rest = f.plan ? others() : everything();
+  keepJotted();
+  return save([...rest, f]);
 }
 
 /** Things you add after landing: how you feel, and the one line you leave for yourself. */
@@ -208,7 +221,7 @@ function keepWeek(w) {
 /** From now on you go on these days, at the hour of that workout. No days: only this once. What had come into the book by itself and does not fit any more goes out again. */
 export function goWeekly(list, at, now = Date.now()) {
   const d = new Date(at), old = everyWeek(), same = old && old.h === d.getHours() && old.m === d.getMinutes();
-  keepWeek(list.length ? { days: [...new Set(list)].sort(), h: d.getHours(), m: d.getMinutes(), since: now, ...(same && { off: old.off }) } : null);
+  keepWeek(list.length ? { days: [...new Set(list)].sort(), h: d.getHours(), m: d.getMinutes(), since: now, ...(same && { off: old.off.filter((t) => t !== at) }) } : null);
   const w = everyWeek();
   save(everything().filter((f) => !f.auto || f.plan.list || f.plan.at <= now || (w && slots(w, f.plan.at, f.plan.at + 1).length)));
 }
@@ -237,10 +250,15 @@ export function fillWeek(who, now = Date.now()) {
   return fresh.length > 0;
 }
 
+/** This one time you go on another day than always. */
+export function notThisTime(at) {
+  if (isWeekly({ at, hour: true })) { const w = everyWeek(); keepWeek({ ...w, off: [...w.off, at].slice(-9) }); }
+}
+
 /** Another day or another hour for a workout. What you have told somebody on a flight stays as you said it, and only the moment is a new one. No calendar knows about that yet. */
 export function moveList(from, { at, hour }) {
   if (at === from && hour) return;
-  if (isWeekly({ at: from, hour: true })) { const w = everyWeek(); keepWeek({ ...w, off: [...w.off, from].slice(-9) }); } // this one time it is on another day
+  notThisTime(from);
   save(everything().map(({ auto, ...f }) => (f.plan?.at === from ? { ...f, plan: { at, ...(hour && { hour, sure: true }), ...(f.plan.list && { list: f.plan.list }) } } : { ...f, ...(auto && { auto }) })));
 }
 

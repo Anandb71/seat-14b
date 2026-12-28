@@ -29,6 +29,9 @@ const TURN = /^(ask2?|did|next|memory|last)$/; // before these the last question
 /** Somebody has told them about your workout before they had met you. They bring it up once they have found their breath, and before they ask anything else. */
 export const atTheGate = (plan, heard) => { const rest = plan.filter((l) => l !== 'memory'), i = Math.min(1, rest.indexOf('ask')); return heard && i >= 0 ? [...rest.slice(0, i), 'memory', ...rest.slice(i)] : plan; };
 
+/** On your first evening with somebody they ask one thing only, and early, and the plane shakes only in the beginning. After a minute most people have seen how it works, and by then somebody has to have asked them when they go next. */
+export const onlyOne = (plan) => { const rest = plan.filter((l) => !/^(ask2?|answer2?|bump)$/.test(l)); return [...rest.slice(0, 2), 'ask', 'answer', ...rest.slice(2)]; };
+
 /** The two questions belong together: what they ask first, how good that felt, and when you go next. After that nobody wants to know anything any more, and there is only the story and your breath. */
 const inOneGo = (plan) => {
   const did = plan.indexOf('did'), early = plan.indexOf('memory') === 1 ? 2 : 1;
@@ -78,7 +81,8 @@ export class Director {
    */
   constructor({ lines, plan, jolt = null, seconds, on, fear = START_FEAR, listen = false, long = 0, short = false, talks = true, belly = null, winded = false, did = false, goes = did, soon = false, hello = ['open', 'pride', 'copy'] }) {
     this.lines = lines;
-    this.plan = short ? Array(SHORT_MOST).fill(plan.find((l) => lines[l]?.moods)) : inOneGo(plan.map((l) => (did && l === 'ask' ? 'did' : goes && l === 'ask2' ? 'next' : l)));
+    this.only = !plan.includes('ask2'); // one question tonight, see onlyOne
+    this.plan = short ? Array(SHORT_MOST).fill(plan.find((l) => lines[l]?.moods)) : inOneGo(plan.map((l) => (did && l === 'ask' ? 'did' : goes && l === (this.only ? 'ask' : 'ask2') ? 'next' : l)));
     this.jolts = new Set([jolt, 'bump'].filter(Boolean)); // before which lines it still has to shake
     this.short = short;
     this.winded = winded; // also when nobody said so, but the first two breaths did
@@ -382,7 +386,7 @@ export class Director {
     let beat = this.plan[this.step];
     if (beat === 'memory' && !this.memory && !this.lines.memory) beat = this.plan[++this.step]; // on a first flight there is nothing to remember, only what was said at the gate, and that came too late
     if ((beat === 'relief' || beat === 'see') && !this.helped) beat = this.plan[++this.step]; // never claim it worked when it did not
-    if (SECOND.test(beat) && ((beat === 'next' && this.told) || !(this.talks && (this.reply || this.withYou())))) beat = this.plan[(this.step += 2)]; // whoever only listens is asked once, and nobody is asked what they have said already
+    if (SECOND.test(beat) && ((beat === 'next' && this.told) || !(this.only || (this.talks && (this.reply || this.withYou()))))) beat = this.plan[(this.step += 2)]; // whoever only listens is asked once, and nobody is asked what they have said already
     if (!beat) { this.after++; return; } // their last words are said, so from here you only breathe together
     if (beat === 'last' && this.fear >= SLEEPY) {
       this.extra++;

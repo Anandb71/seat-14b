@@ -41,7 +41,7 @@ These are 20 sentences, said on a Friday at ten in the evening on the first flig
 
 ## When is your next workout?
 
-Since 27 December this is the second question of every flight, unless a workout is still ahead of you. The [README](../README.md#why-somebody-who-asks) says why. "Tomorrow at six" is over on the next evening, and then they ask how it went. If you come straight from a workout, today's one is over as well, whatever the clock says. And if you come without one, they ask how it went and then when the next one is. So you can say that the sofa won, and the plan goes on.
+Since 27 December this is the second question of every flight, unless a workout is still ahead of you. On your very first one it is the only question since the evening of 28 December, and it comes after half a minute, because most people who left did so after their first answer. What you say is in the book at once, also when you get up in the middle. And whoever says "every Tuesday and Friday at six" never has to say it again: when an answer has a word for every in it, or two days, the same four read it once more and vote on the days. The [README](../README.md#why-somebody-who-asks) says why. "Tomorrow at six" is over on the next evening, and then they ask how it went. If you come straight from a workout, today's one is over as well, whatever the clock says. And if you come without one, they ask how it went and then when the next one is. So you can say that the sofa won, and the plan goes on.
 
 The first evening with this question found a gap. Somebody who says "In the new year. Promise." on 27 December was asked on the 28th: "New year's come. Promise kept?" The writers knew the day of the week and not the date. Now they know it, and until the first of January nobody asks about it.
 
@@ -90,7 +90,7 @@ The first try of this, on 27 December, was 7 of 10: "chacha" is part of Iqbal's 
 
 ## And if you told them two things?
 
-On every flight they ask twice, and after a workout both questions are about that: what you did today, and when the next one is. Until the morning of 27 December only the last answer was kept. So somebody who said "leg day, and on Sunday I run my first 10k" and after that that their mother is waiting for them was asked about their mother, and the race was gone. Now both are read, and they come back to the one that was still ahead of you. When neither was, they ask about the training, and without a workout about the last thing you said. Five pairs of answers, each on two different evenings, on the morning of 27 December: ten of ten times it was the right one.
+On every flight but the first they ask twice, and after a workout both questions are about that: what you did today, and when the next one is. Until the morning of 27 December only the last answer was kept. So somebody who said "leg day, and on Sunday I run my first 10k" and after that that their mother is waiting for them was asked about their mother, and the race was gone. Now both are read, and they come back to the one that was still ahead of you. When neither was, they ask about the training, and without a workout about the last thing you said. Five pairs of answers, each on two different evenings, on the morning of 27 December: ten of ten times it was the right one.
 
 ## And if you want to tell them?
 

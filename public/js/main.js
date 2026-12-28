@@ -3,7 +3,7 @@
 import { Pen, clamp, mix } from './ink.js';
 import { Stage, WORLD } from './scene.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, crewLines, tape } from './cast.js';
-import { atTheGate, Director, START_FEAR } from './director.js';
+import { atTheGate, Director, onlyOne, START_FEAR } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
 import { castPicker, choose, drawAsks, drawBelly, drawPlan, drawRing, drawThree, drawWorked, fetchCrew, flightTime, somebodyNew, tonguePicker, waiting } from './ticket.js';
@@ -15,10 +15,10 @@ import { canRing, tellBell } from './bell.js';
 import { openRing, ringInTime } from './ring.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
-import { ahead, dayBack, fillWeek, knownTo, planned, pretend, pretending, thatEvening } from './log.js';
+import { ahead, dayBack, everyWeek, fillWeek, goWeekly, isWeekly, keepJotted, knownTo, moveList, otherHalf, planned, pretend, pretending, thatEvening } from './log.js';
 import { sample } from './sample.js';
 import { drawWay } from './way.js';
-import { both, put, tag, word, words, whole } from './tongue.js';
+import { both, clock, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
 import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
 
 const stage = new Stage($('cabin'));
@@ -72,9 +72,10 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   if (feel) for (const c of clipList(staff)) ready(`${staff}/${c.file}`);
 
   const known = !state.short && knownTo(f.id, f.n, Date.now(), state.winded);
+  const story = f.n === 1 && !state.winded && !known ? onlyOne(f.plan) : f.plan;
   const d = (state.director = new Director({
     lines: feel ? { ...f.lines, ...crewLines(state.tongue) } : f.lines,
-    plan: atTheGate(state.begun ? f.plan.slice(2) : f.plan, known && (f.n === 1 || (known.plan && !ahead(known, Date.now(), state.winded)))), // the first two lines are about the breaths that you have just taken together
+    plan: atTheGate(state.begun ? story.slice(2) : story, known && (f.n === 1 || (known.plan && !ahead(known, Date.now(), state.winded)))), // the first two lines are about the breaths that you have just taken together
     jolt: f.jolt,
     seconds: (clip) => (clip.startsWith(`${staff}/`) ? crew.clips[clip.slice(staff.length + 1)] : m.clips[clip])?.dur ?? 2.4,
     belly: feel?.belly,
@@ -391,13 +392,34 @@ document.addEventListener('screen', () => { if (state.screen === 'flight' && !hi
 addEventListener('popstate', () => { if (state.held) $('help').close(); else if (state.screen !== 'ticket') toGate(state.n, soFar()); });
 
 const toGate = (n = state.n, line = null) => {
-  const early = state.screen === 'flight' && !line; // whoever gets up after a moment may like somebody else better, so on a phone the four faces come first
+  const told = state.screen === 'flight' && !state.care && state.said?.plan;
+  keepJotted(); // it is in the book, also when they never landed
+  const early = state.screen === 'flight' && !line && !told; // whoever gets up after a moment may like somebody else better, so on a phone the four faces come first
   clearCabin();
   show('ticket');
   choose(state.who, n);
   document.body.classList.toggle('others', early);
-  if (line) { put($('t-goal'), 'so_far', ...line); $('t-goal').classList.add('told'); }
+  if (told) promised(told);
+  else if (line) put($('t-goal'), 'so_far', ...line);
+  if (told || line) $('t-goal').classList.add('told');
 };
+/** Whoever leaves early has not done it for nothing. The big words say when they go and who is going to ask, and "at six" can be both, so one tap turns it around. */
+function promised(plan) {
+  const { name, they } = CAST[state.who], theirs = words(`asks_${they}`, { a: nameOf(state.who) }), english = `${name} will ask how it went.`, day = onThatDay(plan);
+  pair($('t-goal'), theirs && `${day}. ${theirs}`, theirs ? english : `${day}. ${english}`);
+  const other = plan.either && otherHalf(plan);
+  if (!other) return;
+  const b = Object.assign(document.createElement('button'), { type: 'button', lang: pageLang(), textContent: `${clock(other.at)}?` });
+  b.onclick = () => {
+    if (isWeekly(plan)) goWeekly(everyWeek().days, other.at);
+    moveList(plan.at, other);
+    choose(state.who, state.n);
+    promised(other);
+    $('t-goal').classList.add('told');
+    $('t-goal').querySelector('button').focus({ preventScroll: true });
+  };
+  $('t-goal').append(' ', b);
+}
 /** Whoever leaves in the middle reads on the ticket what their breaths have done so far. */
 function soFar() {
   const d = state.director, breaths = d?.breath.cycles.length;

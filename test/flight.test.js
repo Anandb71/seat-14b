@@ -1,18 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { atTheGate, Director, moodFor, START_FEAR } from '../public/js/director.js';
+import { atTheGate, Director, moodFor, onlyOne, START_FEAR } from '../public/js/director.js';
 import { CAST_IDS, FLIGHTS, clipList, flight } from '../public/js/cast.js';
 import { Descent } from '../public/js/breath.js';
 
 /** Fly a whole flight in fake time. pilot(t, d, state) returns true while the user is holding. */
-function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime, winded, did, goes, soon, hello, gate, begun }) {
+function fly({ who = 'murugan', n = 1, pilot, listen = false, limit = 400, onAsk, seconds = () => 2.2, fear, long, short, onTime, winded, did, goes, soon, hello, gate, begun, once }) {
   const log = [];
   let ask = false;
   const f = flight(who, n);
+  const story = once ? onlyOne(f.plan) : f.plan;
   const d = new Director({
     lines: f.lines,
-    plan: atTheGate(begun ? f.plan.slice(2) : f.plan, gate), jolt: f.jolt,
+    plan: atTheGate(begun ? story.slice(2) : story, gate), jolt: f.jolt,
     seconds,
     listen,
     fear: fear ?? f.fear,
@@ -526,6 +527,27 @@ test('while somebody types, nobody talks over them, and the next question waits'
     assert.deepEqual(spoken.filter((x) => x.t > at + 14 && x.t < at + 40).map((x) => x.line), [], who);
     assert.equal(log.filter((l) => l.event === 'ask' && l.open && l.t < at + 40).length, 1, `${who}: only one question at a time`);
     assert.ok(spoken.some((x) => x.line === 'honest' && x.t < at + 43), `${who}: and then they get their answer at once`);
+  }
+});
+
+test('on the first evening they ask one thing, and early: when do you go next?', () => {
+  for (const who of CAST_IDS) {
+    const f = flight(who, 1), asked = [], say = (d, t) => { asked.push([d.question, t]); d.answer({ fallback: 'hm', ready: true, seconds: 2 }, t); };
+    const { d, spoken } = fly({ who, once: true, goes: true, pilot: rhythm(3.5, 4.5), onAsk: say });
+    const said = spoken.map((x) => x.line), moods = new Set(spoken.map((x) => x.clip.split('.')[1]).filter(Boolean)), s = d.summary();
+    assert.deepEqual(asked.map(([q]) => q), ['next'], who);
+    assert.ok(asked[0][1] < 36, `${who}: asked after ${Math.round(asked[0][1])} s`);
+    assert.ok(s.passengerAsleep && s.seconds < 95, `${who}: ${s.seconds} s`);
+    for (const must of f.plan.filter((l) => !/^(answer2?|ask2?|bump|last)$/.test(l))) assert.ok(said.includes(must), `${who} never said ${must}`);
+    assert.deepEqual([...moods].sort(), ['hush', 'plain', 'shaky'], `${who}: the voice comes down all the same`);
+    const quiet = fly({ who, once: true, goes: true, pilot: (t) => t > 9 && (t - 9) % 8 < 3.5 });
+    assert.ok(quiet.spoken.some((x) => x.line === 'quiet') && quiet.d.summary().passengerAsleep, `${who}: and silence is fine`);
+    assert.equal(fly({ who, once: true, goes: true, listen: true }).spoken.filter((x) => x.line === 'next').length, 1, `${who}: whoever only listens is asked too`);
+    const known = []; // the next one is in the book already
+    fly({ who, once: true, pilot: rhythm(3.5, 4.5), onAsk: (d, t) => { known.push(d.question); d.answer({ line: 'kind' }, t); } });
+    assert.deepEqual(known, ['ask'], who);
+    const begun = fly({ who, once: true, goes: true, begun: true, hello: ['pride'], fear: 58, pilot: rhythm(3.5, 4.5, 4) });
+    assert.equal(begun.spoken.find((x) => x.stage === 'breathing').line, 'next', `${who}: after three breaths it is the first thing`);
   }
 });
 

@@ -2,13 +2,14 @@
 import { inTrouble, maybeTrouble } from './care.js';
 import { EAR, LEVEL, TONGUES } from './cast.js';
 import { count } from './count.js';
-import { ahead, backThen, eveningAfter, forget, howLongAgo, theDay } from './log.js';
+import { ahead, backThen, eveningAfter, forget, goWeekly, howLongAgo, isWeekly, jot, theDay } from './log.js';
 import { Mic, toBase64 } from './mic.js';
 import { bodily } from './doctor.js';
 import { develop } from './print.js';
 import { even, lift } from './sound.js';
 import { drawPhoto } from './ticket.js';
-import { onThatDay, pageLang, put, tag, word, words as theirs } from './tongue.js';
+import { fixedDays, onThatDay, pageLang, put, tag, word, words as theirs } from './tongue.js';
+import { drawnBox } from './went.js';
 import { $, cap, now, pause, post, show, state, view } from './state.js';
 
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
@@ -63,11 +64,11 @@ export function ask(open) {
   labels();
   $('b-mic').hidden = !reach || state.deaf || !Mic.ok();
   $('b-photo').hidden = !reach;
-  // the first question has recorded answers, and one of them stands where your thumb is anyway. The photo comes with the next one
-  const ready = recorded && reach && who.replies[1];
+  // one answer to the first question stands where your thumb is anyway. The photo comes with the next one
+  const at = recorded ? 1 : 0, ready = reach && (recorded ? who.replies : state.director.only && asked === 'next' ? who.repliesNext : [])[at];
   $('b-quick').hidden = !ready;
   $('ask').classList.toggle('ready', Boolean(ready));
-  if (ready) { say($('b-quick'), `\u201c${mine(ready).text}\u201d`, mine(ready).lang); $('b-quick').onclick = () => $('slips').children[1].click(); }
+  if (ready) { say($('b-quick'), `\u201c${mine(ready).text}\u201d`, mine(ready).lang); $('b-quick').onclick = () => $('slips').children[at].click(); }
   if (state.feel && reach) handsFree(state.director);
 }
 
@@ -82,7 +83,7 @@ function labels() {
   const lang = tongue ? tag(TONGUES[tongue].lang) : 'en';
   $('said').placeholder = theirs('type') || 'or type it';
   say(document.querySelector('#ask .own button'), theirs('say') || 'Say it', lang);
-  if ($('slips').firstChild) put($('b-ways'), 'ways', state.director?.question === 'ask' ? 'or answer something else' : 'or type, or pick an answer'); else put($('b-ways'), 'type', 'or type it');
+  if ($('slips').firstChild) put($('b-ways'), 'ways', state.director?.question === 'ask' || state.director?.only ? 'or answer something else' : 'or type, or pick an answer'); else put($('b-ways'), 'type', 'or type it');
   const [speak, more] = [document.createElement('b'), document.createElement('span')];
   say(speak, theirs('speak') || 'Speak', lang);
   word(more, 'any', 'English or any Indian language');
@@ -120,15 +121,16 @@ export function backToIt() {
 }
 const howTo = (reach = navigator.onLine !== false) => put($('ask-how'), reach ? 'ask_how' : 'offline', reach ? 'Say what comes to mind, or just breathe' : 'No network up here. Pick a line, or just breathe');
 
-/** Your own words, for a moment, next to your own hand. */
-function bubble(text, lang = '') {
+/** Your own words, for a moment, next to your own hand. plan: the day that somebody has read in them, with the box that you are going to tick. */
+function bubble(text, lang = '', plan = null) {
   const box = $('mine');
   const p = box.querySelector('p');
   p.textContent = text;
   p.lang = lang;
+  if (plan) { const b = Object.assign(document.createElement('b'), { lang: pageLang() }); b.append(drawnBox('ahead'), (isWeekly(plan) ? fixedDays() : onThatDay(plan)).replace(/ (?=[ap]m$)/, '\u00a0')); p.append(b); }
   box.hidden = false;
   clearTimeout(state.bubbleTimer);
-  state.bubbleTimer = setTimeout(() => { box.hidden = true; }, 3200);
+  state.bubbleTimer = setTimeout(() => { box.hidden = true; }, plan ? 6000 : 3200);
 }
 
 /** Have a line that our server wrote spoken by the voice model. */
@@ -189,7 +191,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
   d.answer(reply, now());
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(((round === 2 && !state.winded) || state.said?.round > 2) && { first: state.said?.text }), ...(d.wondered && round !== 4 && { wondered: true }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }), ...((round === 5 || (round === 4 && d.memory.back)) && { now: howLongAgo(Date.now()).slice(2) }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(((round === 2 && !state.winded) || state.said?.round > 2) && { first: state.said?.text }), ...(d.only && round === 5 && { only: true }), ...(d.wondered && round !== 4 && { wondered: true }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }), ...((round === 5 || (round === 4 && d.memory.back)) && { now: howLongAgo(Date.now()).slice(2) }) });
     const j = await r.json();
     if (r.ok) clearTimeout(unheard);
     if (j.mood === 'distress') return stopEverything(words); // even if they have just left the seat
@@ -199,13 +201,13 @@ export async function tell(words, lang, en, seen, heavy = false) {
     if (!j.ours) calls.push({ what: 'Sarvam Prism listened for how you are and how it lands on them', ms: j.ms?.prism ? j.ms.prism - (j.ms.english || 0) : performance.now() - t0, note: j });
     if (j.ms?.read) calls.push({ what: 'Sarvam 105B read them too, only to see whether you are all right', ms: j.ms.read });
     if (j.ms?.written) calls.push({ what: `Sarvam 105B, GLM, DeepSeek and Gemma wrote ${j.tries > 1 ? `${j.tries} answers` : 'an answer'} at the same time`, ms: j.ms.written });
-    if (j.plan && !j.plan.none) calls.push({ what: 'The same four read the day and the hour of your next workout in it, and voted. That is for your calendar', ms: j.ms.booked });
+    if (j.plan && !j.plan.none) calls.push({ what: 'The same four read the day and the hour of your next workout in it, and voted. That is for your calendar' + (j.plan.every ? '. They also read that you always go on these days, so nobody has to ask you every time' : ''), ms: j.ms.booked });
     if (j.went !== undefined) calls.push({ what: `And whether you were at the last one. ${j.went ? 'You were' : 'You were not'}, as far as they can tell. That box can be ticked by hand, too`, ms: j.ms.booked });
     if (j.honest) calls.push({ what: 'Prism noticed that you asked whether this is real. Nobody makes that answer up, so it was the one that we wrote', ms: j.ms.checked });
     else if (j.ms?.checked) calls.push(picked(j));
     if (j.gentle) state.care = true; // it sounded heavy, but nobody was sure. The story goes on without jokes about it, and the card has a number to call
     // only plain, calm words are kept for the boarding pass and for the next flight
-    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else { state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, none: j.plan?.none }; if (round === 4) { state.went = j.went; d.told = Boolean(state.said.plan); } if (!seen) follow(d, words, round, j.answer); } talk.keep = true; } // "are you real?" is nothing that they have to remember
+    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else { state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, every: j.plan?.every, none: j.plan?.none }; if (state.said.plan) { if (state.said.every && state.said.plan.hour) goWeekly(state.said.every, state.said.plan.at); jot(state.said.plan, state.who); bubble(seen ? '' : words, lang, state.said.plan); } else if (state.said.none) jot(null); if (round === 4) { state.went = j.went; d.told = Boolean(state.said.plan); } if (!seen) follow(d, words, round, j.answer); } talk.keep = true; } // "are you real?" is nothing that they have to remember
     if (j.mood !== 'ok') {
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());
@@ -272,7 +274,7 @@ export async function notice(d) {
   const { calls } = state;
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, breaths: [...[Math.min(first.total, last.total), last.total].map(Math.round), at.getHours(), at.getDay()], ...(d.worked && { worked: true }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, breaths: [...[Math.min(first.total, last.total), last.total].map(Math.round), at.getHours(), at.getDay()], ...(d.only && { only: true }), ...(d.worked && { worked: true }) });
     const j = await r.json();
     if (d !== state.director || !j.answer || d.reply || state.care) return; // you have said something after all
     calls.push({ what: `You said nothing, so Sarvam 105B, GLM, DeepSeek and Gemma wrote ${j.tries > 1 ? `${j.tries} lines` : 'a line'} about how you breathe`, ms: j.ms.written }, picked(j));

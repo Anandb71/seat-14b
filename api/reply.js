@@ -1,12 +1,13 @@
-// POST { who, flight, tongue, said, round, first, recalled, wondered, worked, heavy } -> { mood, feel, ms, answer: { text, en, sig }, later: { text, en, sig } }
+// POST { who, flight, tongue, said, round, first, only, recalled, wondered, worked, heavy } -> { mood, feel, ms, answer: { text, en, sig }, later: { text, en, sig } }
 // The passenger asks twice, and first is what you told them the first time. Round 2 is their second question. After a workout they ask
 // something else: what did you do today is round 3, and when is your next workout is round 5. recalled is [text, sig] of the line with which
 // they remembered you on this flight. When that was a question, how did your race go, your answer to it is round 4, and with every other
 // answer wondered says that they had asked it.
 // worked: you come straight from a workout. heavy: it was a photo, and whoever looked at it was a little worried.
+// only: on the first evening they ask one thing, and that is round 5. So the writers must not hear about a question before it.
 // tongue is the language everybody speaks tonight, or nothing when each speaks their own.
 // now: [hour, day] by your clock and your calendar, with round 5, and with round 4 when they had asked about a workout. Then plan in the answer says when your next
-// one is: { days, time, either }, see booked() in lib/reply.js. And went says whether you were at the last one, see reported() there. It is missing when nobody can tell.
+// one is: { days, time, either }, see booked() in lib/reply.js, and also every, the days of the week on which you always go, see always() there. And went says whether you were at the last one, see reported() there. It is missing when nobody can tell.
 // POST { who, flight, tongue, said, also, asked, panting, days, hour, over, again: [flight, round, hours, nights, hour, day] }: said is what you told them back then, that many
 // hours and nights ago. hour and day are what your clock and your calendar say now. The answer is them remembering it.
 // also is [text, round] of the other thing you told them on that flight. They ask about the one that was still ahead of you.
@@ -20,7 +21,7 @@ import { route, json, sign, signed, spend, stillCares } from '../lib/guard.js';
 import { SarvamError, busy } from '../lib/sarvam.js';
 import { CAST, FLIGHTS, TONGUES, flight as seat } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { answer, askedBy, best, booked, borrowed, inKilometres, judge, notice, remember, reported, sight, worthAsking } from '../lib/reply.js';
+import { always, answer, askedBy, best, booked, borrowed, inKilometres, judge, notice, remember, reported, sight, worthAsking } from '../lib/reply.js';
 import { honest } from '../lib/honest.js';
 
 const clock = () => { const t = performance.now(); return () => Math.round(performance.now() - t); };
@@ -31,7 +32,7 @@ const written = (who, dub, lines) => Object.fromEntries(['answer', 'later'].filt
 const PLAIN = 'How did it go?';
 
 /** Somebody who only breathes. No word of theirs is in this, so there is nothing to judge. And nobody waits for it, so it is the first thing that goes when it is crowded. */
-async function silence(who, n, dub, breaths, sport) {
+async function silence(who, n, dub, breaths, sport, alone) {
   const [first, last, hour, day] = breaths;
   const breath = (x) => Number.isInteger(x) && x > 1 && x < 20;
   if (!breath(first) || !breath(last) || !(Number.isInteger(hour) && hour >= 0 && hour < 24) || !(Number.isInteger(day) && day >= 0 && day < 7)) throw new SarvamError(400, 'Nobody breathes like that');
@@ -39,20 +40,21 @@ async function silence(who, n, dub, breaths, sport) {
   const seen = { first, last, hour, day };
   const ms = {};
   const took = clock();
-  const tries = await notice(who, n, seen, dub, sport).catch(() => []);
+  const tries = await notice(who, n, seen, dub, sport, alone).catch(() => []);
   ms.written = took();
   const check = clock();
-  const top = await best(who, tries, sight(seen), askedBy(who, n, sport ? 3 : 1), undefined, '', dub).catch((e) => { console.error('picking', e.detail || e.message); return {}; });
+  const top = await best(who, tries, sight(seen), askedBy(who, n, sport ? 3 : alone ? 5 : 1), undefined, '', dub).catch((e) => { console.error('picking', e.detail || e.message); return {}; });
   ms.checked = check();
   return { mood: 'ok', tries: tries.length, ms, ...(top.by && { by: top.by }), ...written(who, dub, top) };
 }
 
-export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, flight, tongue, said, also, asked, round, first, recalled, wondered, again, breaths, worked, heavy, panting, days, hour: oclock, over, from, now }, res) => {
+export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, flight, tongue, said, also, asked, round, first, only, recalled, wondered, again, breaths, worked, heavy, panting, days, hour: oclock, over, from, now }, res) => {
   if (!Object.hasOwn(CAST, who)) throw new SarvamError(400, 'Nobody by that name is on this flight');
   const number = (x) => Math.min(FLIGHTS, Math.max(1, Math.trunc(Number(x)) || 1));
   const n = number(flight);
   const dub = Object.hasOwn(TONGUES, tongue) ? tongue : '';
-  if (Array.isArray(breaths)) return json(res, 200, await silence(who, n, dub, breaths, worked === true));
+  const alone = only === true && n === 1 && worked !== true; // on the first evening they ask one thing, and that is when you go next
+  if (Array.isArray(breaths)) return json(res, 200, await silence(who, n, dub, breaths, worked === true, alone));
   const which = (x) => ([2, 3, 4, 5].includes(x) ? x : 1);
   const tidy = (x) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 240);
   let words = tidy(said);
@@ -60,7 +62,7 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   const earlier = theirs ? recalled[0] : which(round) === 4 || wondered === true ? PLAIN : ''; // a phone that lay in a pocket for five minutes has an old signature, and the answer is still no answer to another question
   const asks = which(round) === 4 ? earlier : which(round); // a number, or the words of a question that has none
   const calm = (x) => !maybeTrouble(x) && !inTrouble(x);
-  const before = (asks === 2 || asks === 5 || first !== undefined) && calm(tidy(first)) ? tidy(first) || 'nothing' : undefined;
+  const before = (asks === 2 || (asks === 5 && !alone) || first !== undefined) && calm(tidy(first)) ? tidy(first) || 'nothing' : undefined;
   if (inTrouble(words)) return json(res, 200, { mood: 'distress' }); // no model has to agree
   if (!/\p{L}/u.test(words) && /\p{Extended_Pictographic}/u.test(words)) words = '(smiles and nods)';
   if (!/\p{L}/u.test(words)) return json(res, 200, { mood: 'what' });
@@ -93,7 +95,7 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   const [thisHour, thisDay] = Array.isArray(now) ? now : [];
   const sure = rich && !again && Number.isInteger(thisHour) && thisHour >= 0 && thisHour < 24 && Number.isInteger(thisDay) && thisDay >= 0 && thisDay < 7;
   const at = { hour: thisHour, day: thisDay };
-  const reading = !sure ? null : asks === 5 ? async () => ({ next: await booked(clear, at) }) : which(round) === 4 ? () => reported(clear, earlier, at) : null;
+  const reading = !sure ? null : asks === 5 ? async () => { const [next, week] = await Promise.all([booked(clear, at), always(clear, at).catch(() => null)]); return { next: week || next }; } : which(round) === 4 ? () => reported(clear, earlier, at) : null;
   const slot = reading && (async () => { const took = clock(); const it = await reading().catch(() => null); ms.booked = took(); return it; })();
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();

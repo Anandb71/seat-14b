@@ -62,10 +62,10 @@ export const onThatDay = ({ at, hour }) => `${words('cal') ? longDay(new Date(at
 /** The seven days as chips and in lists, from Monday on. 0 is a Sunday */
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 export const nameOfDay = (d) => weekDay(new Date(2026, 1, 1 + d), pageLang()).replace(/(ਵਾਰ|ବାର|\.)$/, '').replace('ਸ਼ਨਿੱਚਰ', 'ਸ਼ਨੀ'); // seven of them stand in one row on a phone, so also the two whose days we write ourselves are short in here
-/** The days on which you always go. "Every week: Tue, Fri, 6:00 pm", or nothing. */
-export function fixedDays() {
-  const w = everyWeek();
-  return w ? `${words('weekly') || 'Every week'}: ${WEEKDAYS.filter((d) => w.days.includes(d)).map(nameOfDay).join(', ')}, ${clock(new Date().setHours(w.h, w.m, 0, 0))}` : '';
+/** The days on which you always go. "Every week: Tue, Fri, 6:00 pm", or nothing. days: the ones you have just said without an hour. */
+export function fixedDays(days) {
+  const w = days ? { days } : everyWeek();
+  return w ? `${words('weekly') || 'Every week'}: ${WEEKDAYS.filter((d) => w.days.includes(d)).map(nameOfDay).join(', ')}${days ? '' : `, ${clock(new Date().setHours(w.h, w.m, 0, 0))}`}` : '';
 }
 /** What a sentence ends with. Four of the languages write a danda. */
 export const stop = () => (['hi', 'bn', 'pa', 'or'].includes(state.tongue) ? '।' : '.');

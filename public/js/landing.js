@@ -3,7 +3,7 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, askingCall, beats, boardingCall, book, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, isWeekly, keepList, looking, markLast, minutes, moveList, nextEvening, nights, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
+import { addFlight, askingCall, beats, boardingCall, book, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, goWeekly, isWeekly, keepList, looking, markLast, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, dayName, nightsBlock, unflown } from './nights.js';
@@ -276,8 +276,11 @@ function nextWorkout(told, asks, from, again) {
     if (plan?.list) next = { ...next, list: plan.list };
     if (done) { state.choosing = false; state.foldedAt = performance.now(); }
     const theirs = mine && !tapped; // you said the day, and only the hour changes. Else the card has asked, and what you said tonight stays as it is
-    if (theirs) Object.assign(said, { plan: next, pick: said.pick || !plan.hour });
-    else state.said = { text: onThatDay(next), round: 5, plan: next, tapped: true };
+    if (theirs) {
+      if (said.every?.includes(new Date(next.at).getDay()) && next.hour) goWeekly(said.every, next.at); // "every Tuesday and Friday", so the hour is for all of them
+      else notThisTime(plan.at);
+      Object.assign(said, { plan: next, pick: said.pick || !plan.hour });
+    } else state.said = { text: onThatDay(next), round: 5, plan: next, tapped: true };
     if (!state.sum?.short) markLast({ plan: next, ...(!theirs && { tapped: true }) });
     else if (plan) moveList(plan.at, next); else keepList(undefined, next, state.who); // three breaths are no flight that anybody comes back to, but the workout is one
     again();
@@ -303,7 +306,7 @@ function nextWorkout(told, asks, from, again) {
   row('p-days', (open || tapped) && !folded ? [1, 2, 3, 4, 5].map((days) => theDay({ days })).filter(Boolean).map(sameHour) : [], (x) => Boolean(plan) && day(x) === day(plan), (at) => dayName(at, lang, narrow()));
   row('p-hours', mine && (tapped || said.pick || !plan.hour) && !folded ? HOURS.map((h) => ({ at: new Date(plan.at).setHours(h, 0, 0, 0), hour: true })) : [], (x) => Boolean(plan.hour) && x.at === plan.at, (at) => clock(at).replace(/:00(?= )/, ''), true);
   $('p-when').textContent = plan ? onThatDay(plan) : '';
-  $('p-week').textContent = plan && isWeekly(plan) ? fixedDays() : '';
+  $('p-week').textContent = !plan ? '' : isWeekly(plan) ? fixedDays() : mine && said.every && !plan.hour ? fixedDays(said.every) : '';
   $('p-week').lang = lang;
   $('p-when').lang = lang;
   const other = mine && plan.either && otherHalf(plan); // "at six" can be both

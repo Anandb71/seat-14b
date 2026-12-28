@@ -190,6 +190,8 @@ body.asking #caption { display: none; }
 /* your own words, next to your own hand */
 #mine { position: fixed; z-index: 4; right: max(6vw, 30px); bottom: 27%; max-width: min(380px, 40vw); padding: 9px 16px; font-size: 21px; line-height: 1.3; color: var(--paper); pointer-events: none; }
 #mine p { margin: 0; }
+#mine b { display: flex; align-items: center; gap: 7px; font: 700 14px/1.45 var(--print); } /* the day they have read in it, with the box that you are going to tick */
+#mine b svg { flex: none; width: 18px; height: 18px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
 /* a photo you held up, as the drawing it has become */
 .photo { width: min-content; margin: 0; background: #fffaf0; border: 2px solid var(--ink); border-radius: 3px 5px 4px 6px; padding: 6px 6px 0; rotate: 2.5deg; box-shadow: 3px 4px 0 rgba(23, 19, 15, .28); }
 .photo:not([hidden]) { display: block; }
@@ -316,6 +318,7 @@ body.nowords #caption { opacity: 0; }
   #l-plan .steps { margin-inline: -5px; }
   #l-plan .steps .go { font-size: 14.5px; }
   .steps small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .steps .week { -webkit-line-clamp: 3; } /* the hour stands at the end */
   #b-eve i { width: 9px; height: 16px; font-size: 0; background: var(--on) center / contain no-repeat; }
 }
 @media (max-width: 430px) { /* five short days in one row. The two languages that have no short ones need another row */
@@ -354,8 +357,9 @@ button.mark:hover svg { background: var(--paper2); }
 .pick button[aria-pressed=true] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
 #l-plan b { font-size: 15px; }
 #l-plan .link { padding: 6px 2px; font-size: 13px; }
-#p-other { padding: 6px 10px; font: 700 13px/1 var(--print); color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 6px 8px 5px 7px; cursor: pointer; } /* "at six" can be both, and nobody should be rung twelve hours too early */
-#p-other:hover { background: var(--paper2); }
+:is(#p-other, #t-goal button) { padding: 6px 10px; font: 700 13px/1 var(--print); color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 6px 8px 5px 7px; cursor: pointer; } /* "at six" can be both, and nobody should be rung twelve hours too early */
+:is(#p-other, #t-goal button):hover { background: var(--paper2); }
+#t-goal button { margin-left: 4px; vertical-align: 3px; }
 #p-week { flex: 1 0 100%; font-size: 12.5px; }
 #p-week:empty { display: none; }
 #l-plan .tear { font: 12.5px/1.2 var(--print); color: var(--ink); text-decoration: none; background: none; border: 2px solid var(--ink); border-radius: 5px 7px 6px 8px; padding: 8px 10px; cursor: pointer; }
@@ -579,6 +583,7 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #print img { height: 88px; }
   #print figcaption { min-height: 18px; font-size: 14px; }
   #mine { right: 16px; bottom: auto; top: calc(min(56vh, 100vw * .957) - 62px); max-width: 78vw; font-size: 18px; }
+  #mine:has(b) { top: calc(min(56vh, 100vw * .957) - 86px); }
   #hint { font-size: 18px; left: 50%; translate: -50% 0; text-align: center; }
   #hint .theirs + small { display: none; } /* there is only room for one language, and it is the one they picked */
   #flight:has(#hint.wet:not([hidden]) .theirs) #c-en { display: none; } /* and while it stands there, so does what they say */
