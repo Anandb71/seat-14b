@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/dccfa7f5-ee18-4bcc-8944-9721be4700f9
 
 | | What happens | See it now |
 |---|---|---|
-| **Before your workout** | You say where, how long and what hurts, and **an agent writes you a small plan** that you tick off while you are there. What you ticked comes back the next time with a little more. Half an hour before you go **Murugan rings**, by himself while the page is open, or from a link in your calendar: one minute, only about getting your shoes on. | [Get a plan](https://seat-14b.vercel.app/?plan) · [Let it ring](https://seat-14b.vercel.app/?call) |
+| **Before your workout** | You say where, how long and what hurts, and **an agent writes you a small plan** that you tick off while you are there. What you ticked comes back the next time with a little more. Half an hour before you go **Murugan rings, also when the page is closed**: one minute, only about getting your shoes on. | [Get a plan](https://seat-14b.vercel.app/?plan) · [Let it ring](https://seat-14b.vercel.app/?call) |
 | **Right after it** | You sit down, still out of breath, next to somebody on their first flight. **They copy your breath.** Slow down and their voice comes down with you, from panic to a whisper, until they sleep. Two minutes. On the way they ask when you go again. | [Take the seat](https://seat-14b.vercel.app) |
 | **That evening** | They ask how it went. If the sofa won, they ask when you will go instead. There are twelve flights, and every workout has a box in your logbook. | [Make it that evening](https://seat-14b.vercel.app/?tomorrow) |
 
@@ -28,11 +28,11 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 2. He asks what you did today. Speak, type or hold up a photo, in English or any of the 22 Indian languages that Saaras knows. Try `leg day. the stairs won`.
 3. He asks when you go again. Say `tomorrow at six`. When he sleeps, the card has it, and the next thing to do is the dark button.
 4. That is *Plan my next workout*. Pick a place and a length, and an agent writes the plan, mostly in under ten seconds.
-5. Tap *Let Murugan ring me before it*, pick up, and tell him that the sofa is winning.
+5. Tap *Let Murugan ring me before it*, let it ring, and tell him that the sofa is winning. Then take *Try it* and close the page: in one minute he rings anyway.
 6. Tap *See that evening now*. He asks how it went. Say that you did not go. He takes it well, and then he asks when you will. Nothing of that evening is kept, and *Back to today* takes you back.
 7. Open your plan again, tick everything, plan the one after it, and see what it remembers.
 
-**Then be difficult.** Say nothing at all. Ask whether he is real. Tell him that your knee hurts and look at the next plan. Interrupt him on the phone, and go on in Hindi in the middle of the call. Or let everybody speak [Bengali](https://seat-14b.vercel.app/?speak=bn), [Marathi](https://seat-14b.vercel.app/?speak=mr) or [Telugu](https://seat-14b.vercel.app/?speak=te).
+**Then be difficult.** Say nothing at all. Ask whether he is real. Tell him that your knee hurts and look at the next plan. Lie down and put the phone on your belly, an [experiment](docs/BELLY.md): it feels you breathe. Interrupt him on the phone, and go on in Hindi in the middle of the call. Or let everybody speak [Bengali](https://seat-14b.vercel.app/?speak=bn), [Marathi](https://seat-14b.vercel.app/?speak=mr) or [Telugu](https://seat-14b.vercel.app/?speak=te).
 
 <img src="docs/flight-plan.webp" width="560" alt="Two plans side by side. Left, Monday 28 Dec, Gym, about 15 minutes, with every box ticked: March on the spot, Squats 3 × 10, Seated row, light, 3 × 12 with 30 kg. Right, Wednesday 30 Dec, about 16 minutes. The agent writes: You showed up Monday, so this keeps the same shape with a little more, and something new. Squats 3 × 11, last time 3 × 10. Seated row, light, 3 × 13, last time 3 × 12 with 30 kg.">
 
@@ -41,6 +41,8 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 <img src="docs/phone-call.webp" width="760" alt="Three phone screens. First: Murugan is calling, with the buttons Answer and Not now, and below them that this is an AI voice and that Sarvam records the call and deletes it after one day. Second, on the line, the visitor says: Not yet. Honestly, the sofa is very comfortable today. Murugan: Hmm, I know that feeling. Like when my conductor would nap during the break. So, what is in the way? Third, the visitor has gone on in Hindi: All right, all right, I am putting my shoes on. Murugan answers in Hindi: Well, that is the spirit. Now put the shoes on, and then walk straight to the door.">
 
 *A real call. He began in English, the visitor went on in Hindi, and so did he. (The visitor is a recording that a test played into the microphone.) [Hear another one, in Tamil, 37 seconds](https://seat-14b.vercel.app/film/call.mp4).*
+
+With the page closed, a queue waits for the right minute and then wakes your browser with an empty message. Who rings and why is written in your own browser, so nobody on the way learns about your workout ([bell.js](lib/bell.js), [sw.js](public/sw.js)).
 
 **Four people take turns in 14A.** Murugan drove a bus for thirty four years and wants to know where the brake is. Iqbal chacha makes kites in Lucknow. Leela teacher taught the pilot physics, and he got 38 marks. Naina has her first job interview at nine tomorrow. They speak Tamil, Hindi, Malayalam and English, or all of them any one of eleven languages, and so does the screen.
 
@@ -97,9 +99,8 @@ More than 200 tests run on GitHub after every push. They fly whole flights in fa
 * It is a few days old. Nobody can say yet how many people stay for all twelve nights, or whether anybody goes to the gym more often.
 * It is practice, not treatment. In 12 trials together breathing exercises lowered stress, a small to medium effect [3], and not every trial finds one [4]. It counts how long you hold and let go. It does not measure your lungs or your fitness.
 * The plan is for beginners, from a fixed list, and nobody with a licence has looked at it.
-* A web page that is closed cannot ring. That is why the call can also wait in your calendar.
+* Ringing while the page is closed was tried in Chrome on a computer and not on a real phone. An iPhone wants the app on its home screen for that. The link in your calendar works everywhere.
 * Nobody who grew up with the ten dubbed languages has checked them. Models read every line and Saaras listened to every recording. If your grandmother would never say it like that, please [tell me](https://github.com/Anandb71/seat-14b/issues).
-* On a phone you can also put it on your belly and it feels you breathe. That was only tried on recordings of other people, never on a real belly. [BELLY.md](docs/BELLY.md)
 
 ## Please be gentle with yourself
 
@@ -111,7 +112,7 @@ No accounts, no cookies, no database. Your logbook stays in your browser. [What 
 
 ## Run your own copy
 
-Node 22 and nothing else. No packages, no build step. The recordings make it about 330 MB.
+Node 22 and nothing else. No packages, no build step. The recordings come along, so the first download takes a moment.
 
 ```bash
 git clone --depth 1 https://github.com/Anandb71/seat-14b

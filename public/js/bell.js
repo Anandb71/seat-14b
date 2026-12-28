@@ -1,0 +1,94 @@
+// Somebody can ring although this page is closed. The browser hands out an address, our server knocks there at the right minute, see lib/bell.js, and sw.js shows who it is.
+// The knock itself is empty. Who rings, when your workout is and what stands on the buttons lies in a box in this browser, so it is there in your language, and nobody else reads it.
+import { CAST } from './cast.js';
+import { bells, pretending, upcoming } from './log.js';
+import { count } from './count.js';
+import { clock, nameOf, pageLang, wants, words } from './tongue.js';
+import { caller, say } from './ring.js';
+import { post } from './state.js';
+import { waiting } from './ticket.js';
+
+const KEY = 'seat14b.bell', BOX = 'seat14b.bell'; // what you have allowed, and what sw.js looks into
+const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const keep = (more) => { try { localStorage.setItem(KEY, JSON.stringify({ ...read(), ...more })); } catch {} };
+
+let open; // the open half of our server's key
+/** Can this browser be woken, and has our server a key? On an iPhone only when this page lives on the home screen. */
+export const canRing = () => (open ??= (async () => {
+  if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && 'caches' in window) || Notification.permission === 'denied') return '';
+  return (await (await post('/api/bell', {})).json()).key || '';
+})().catch(() => { open = undefined; return ''; }));
+
+/** Have you allowed it, and not changed your mind? */
+export const ringing = () => Boolean(read().on) && 'Notification' in window && Notification.permission === 'granted';
+
+const soon = (promise, ms = 9000) => Promise.race([promise, new Promise((_, no) => { setTimeout(no, ms, new Error('the browser does not answer')); })]);
+/** A browser that nobody has ever woken introduces itself to its maker first, and Chrome puts that off for as long as anything moves on the page. So for these few seconds nothing does. */
+async function stillness(doing) {
+  const draw = window.requestAnimationFrame, held = [];
+  window.requestAnimationFrame = (f) => held.push(f);
+  try { return await doing(); } finally { window.requestAnimationFrame = draw; held.forEach((f) => draw(f)); }
+}
+/** The address of this browser, a new one if our key has changed. */
+async function address() {
+  const key = await canRing(), { pushManager } = await soon(navigator.serviceWorker.ready);
+  const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const old = await pushManager.getSubscription();
+  if (old && String(new Uint8Array(old.options.applicationServerKey)) === String(bytes)) return old.endpoint;
+  await old?.unsubscribe();
+  return (await stillness(() => soon(pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes }), 30_000))).endpoint;
+}
+
+/** What sw.js is going to show. ring: half an hour before a workout, otherwise the evening after it. trial: in a minute, to see that it works. */
+function note({ ring, trial, at, until, plan }) {
+  if (ring || trial) {
+    const a = nameOf(caller()).split(' ')[0];
+    return { at, until, trial, ring: true, title: say('ring_in', { a }), text: plan?.hour ? say('bell_shoes', { b: clock(plan.at) }) : say('ring_title', { a }), yes: say('ring_yes'), no: say('ring_no'), go: '/?call&bell', lang: pageLang() };
+  }
+  const who = waiting() || caller(), [theirs, english] = wants(who, plan, at);
+  return { at, until, title: nameOf(who), text: theirs || english, go: '/?bell', lang: theirs ? pageLang() : 'en' };
+}
+
+let told = '', again = 0; // what lies in the box, and when we may ask our server once more if it was not there
+/** Puts what is going to be said into the box, and asks our server to knock at those minutes. Your plans change in many places, so this looks again every few seconds and does nothing as long as they are the same. */
+export async function tellBell() {
+  const { on, trial = 0, asked = [] } = read(), now = Date.now(), trying = trial > now - 6e4;
+  if (pretending() || !(on || trying) || !('Notification' in window) || Notification.permission !== 'granted' || now < again) return false;
+  const all = [...(on ? bells(now) : []), ...(trying ? [{ trial: true, at: trial, until: trial + 6e5, plan: upcoming(now)?.plan }] : [])];
+  const notes = all.map(note), box = JSON.stringify(notes);
+  if (box === told) return true;
+  try {
+    await (await caches.open(BOX)).put('/bell', new Response(box, { headers: { 'Content-Type': 'application/json' } }));
+    const fresh = notes.filter((n) => n.at > now && !asked.includes(n.at)), to = fresh.length && await address();
+    if (to && !(await post('/api/bell', { to, times: fresh.map((n) => [n.at, n.until]) }, { keepalive: true })).ok) throw new Error('nobody can ring just now');
+    keep({ asked: [...asked.filter((t) => t > now), ...fresh.map((n) => n.at)] });
+    told = box;
+    return true;
+  } catch (e) {
+    console.error('bell', e.message);
+    again = now + 6e4;
+    return false;
+  }
+}
+
+/** You want to be rung. trial: only once, in a minute. False when the browser or our server says no. */
+export async function letRing(trial) {
+  try {
+    if (await Notification.requestPermission() !== 'granted') return false;
+    keep(trial ? { trial: Date.now() + 6e4 } : { on: true });
+    again = 0;
+    if (await tellBell()) { count(trial ? 'bell-try' : 'bell'); return true; }
+  } catch (e) { console.error('bell', e.message); }
+  keep(trial ? { trial: 0 } : { on: false });
+  return false;
+}
+
+/** And you do not want it any more. Whoever knocks at that address after this finds nobody. */
+export async function beQuiet() {
+  keep({ on: false, trial: 0, asked: [] });
+  told = '';
+  try {
+    await caches.delete(BOX);
+    await (await (await soon(navigator.serviceWorker.ready)).pushManager.getSubscription())?.unsubscribe();
+  } catch (e) { console.error('bell', e.message); }
+}

@@ -13,6 +13,7 @@ import { inShort, openPlan } from './plan.js';
 import { polaroid } from './print.js';
 import { rehearse, stopEverything } from './talk.js';
 import { clock, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
+import { ringing } from './bell.js';
 import { openRing, caller } from './ring.js';
 import { boxes } from './went.js';
 import { $, cap, later, post, show, state, still, view } from './state.js';
@@ -240,7 +241,7 @@ function whatNext(who, name, debut, said) {
 
 const isLate = () => { const hour = new Date().getHours(); return hour >= 21 || hour < 5; };
 /** What to do with your next workout, one thing after the other: first the plan for it, then your calendar. Only one button at a time is black. */
-const nextStep = (plan) => (!plan || pretending() ? '' : !plan.list ? 'plan' : !plan.booked ? 'book' : '');
+const nextStep = (plan) => (!plan || pretending() ? '' : !plan.list ? 'plan' : !plan.booked && !ringing() ? 'book' : ''); // whoever is rung needs no calendar
 
 const HOURS = [6, 7, 18, 19, 20]; // when people go before work, and after it
 const narrow = () => matchMedia('(max-width: 430px)').matches; // there tomorrow is as short as the other days
@@ -310,7 +311,7 @@ function nextWorkout(told, asks, from, again) {
   $('b-list').onclick = () => openPlan(again);
   $('b-ring2').hidden = !caller();
   if (caller()) word($('b-ring2'), 'ring', 'Let {a} ring me before it', { a: nameOf(caller()).split(' ')[0] });
-  $('b-ring2').onclick = () => openRing();
+  $('b-ring2').onclick = () => { openRing(); $('ring').addEventListener('close', () => again(), { once: true }); }; // you may have let him ring by himself, and then nobody needs the calendar
   $('p-list').lastElementChild.textContent = plan.list ? inShort(plan.list) : '';
   $('p-list').lastElementChild.lang = lang;
   const quote = told.tapped || !told.said ? '' : `\u201c${told.said}\u201d`;

@@ -5,11 +5,12 @@ import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST } from './cast.js';
 import { inTrouble } from './care.js';
 import { count } from './count.js';
+import { beQuiet, canRing, letRing, ringing as allowed } from './bell.js';
 import { Line } from './line.js';
 import { evening, googleRinging, keepList, pretending, rang, readLog, ringingCall, theNext, theOneAt, upcoming, workouts } from './log.js';
 import { openPlan, dayAndHour } from './plan.js';
 import { stopEverything } from './talk.js';
-import { nameOf, onThatDay, pageLang, stop, tag, words } from './tongue.js';
+import { clock, nameOf, onThatDay, pageLang, stop, tag, words } from './tongue.js';
 import { $, post, state, still } from './state.js';
 
 export const PHONES = ['murugan']; // who has one. The others have to be asked on the plane
@@ -22,9 +23,11 @@ const ENGLISH = {
   ring_in: '{a} is calling', ring_yes: 'Answer', ring_no: 'Not now', ring_wait: 'Connecting', ring_on: 'On the line. Just talk.', ring_off: 'Hang up', ring_over: 'The call is over. {a} will keep a seat for you afterwards.',
   ring_lost: 'The line went dead. Please try once more.', ring_busy: 'Too many calls at once. Please try again in a minute.', ring_mic: 'Without the microphone nobody can hear you. Please allow it and try once more.',
   ring_fine: 'This is an AI voice, made with Sarvam Voice Agents. Sarvam records the call and deletes it after one day. Nothing of it stays here.',
+  bell: 'Ring me at {b}, also when this page is closed', bell_on: 'Good. {a} rings half an hour before every workout and asks that evening how it went, also when this page is closed. The next time at {b}.', bell_off: 'Please do not ring',
+  bell_try: 'Try it: {a} rings in one minute, with this page closed', bell_go: 'Now close this page. {a} rings in one minute.', bell_no: 'This browser does not allow that. Your calendar does.', bell_shoes: 'Your workout is at {b}. Are the shoes on?',
   ring_today: 'I am going today', asks: '{a} will ask how it went.', plan_mine: 'My workout plan', plan_next: 'Plan my next workout', you: 'You',
 };
-const say = (key, numbers = {}) => words(key, numbers) || ENGLISH[key].replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
+export const say = (key, numbers = {}) => words(key, numbers) || ENGLISH[key].replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
 const el = (tag_, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag_), props); n.append(...kids.filter((k) => k != null && k !== '')); return n; };
 
 /** When it is, in English, for the agent. */
@@ -37,7 +40,7 @@ function when({ at, hour }) {
 }
 
 /** An old telephone, twice short and then a pause. Returns what makes it stop. */
-function bell() {
+function chime() {
   const sound = new AudioContext(), out = sound.createGain();
   sound.resume();
   out.gain.value = 0;
@@ -99,17 +102,20 @@ export function openRing({ ringing = false, loud = false } = {}) {
   let entry = theNext();
   let phase = ringing ? 'ringing' : 'before', line = null, quiet = null, note = '', heavy = false, late = 0, asked = '', title = '', kept = false;
   let unread = [], reading = false, helped = false, spoken = false; // your sentences that nobody has read yet
+  let can = false, answered = ''; // may somebody ring although this page is closed, and what came of it when you tried
   const talk = el('div', { className: 'talk hand', role: 'log' });
   const face = portrait(who, () => line?.mouth(), () => phase === 'ringing');
 
   const button = (key, onclick, className = 'go', numbers = {}) => el('button', { type: 'button', className, textContent: say(key, numbers), onclick });
   const PHASES = {
     before: () => [
-      el('p', { className: 'hand', textContent: say('ring_what', { a: name }) }),
+      can && inTime() && allowed() ? '' : el('p', { className: 'hand', textContent: say('ring_what', { a: name }) }),
       el('p', { textContent: entry ? `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}${stop()}` : say('ring_none') }),
-      button('ring_now', () => ring()),
-      entry?.plan.hour ? calendar() : '',
-      entry?.plan.hour && entry.plan.at - Date.now() > EARLY ? el('p', { className: 'fine', textContent: say('ring_open') }) : '',
+      byItself(),
+      !can ? '' : answered ? el('p', { className: 'hand', role: 'status', textContent: answered }) : el('p', {}, button('bell_try', () => allow(true), 'link', { a: name })),
+      button('ring_now', () => ring(), can && inTime() && !allowed() ? 'go light' : 'go'),
+      entry?.plan.hour && !(can && allowed()) ? calendar() : '',
+      !can && inTime() ? el('p', { className: 'fine', textContent: say('ring_open') }) : '',
       el('p', { className: 'fine', textContent: say('ring_fine') }),
     ],
     ringing: () => [el('div', { className: 'two' }, button('ring_yes', answer, 'go yes'), button('ring_no', () => { stopBell(); dialog.close(); }, 'go no')), el('p', { className: 'fine', textContent: say('ring_fine') })],
@@ -120,10 +126,30 @@ export function openRing({ ringing = false, loud = false } = {}) {
       heavy ? el('p', { className: 'person', innerHTML: (words('person') || 'Need a real person? Tele MANAS, free, any hour: 14416').replace('14416', '<a href="tel:14416">14416</a>') }) : '',
       spoken ? '' : button('ring_now', () => ring()), // he has not heard a word of yours, so once more
       spoken && !entry && !heavy && !pretending() ? button('ring_today', today) : '',
+      spoken && !heavy && can && !allowed() ? byItself() : '',
       kept ? el('p', { textContent: `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}${stop()} ${words(`asks_${CAST[who].they}`, { a: name }) || say('asks', { a: name })}` }) : '',
       entry && !heavy ? button(entry.plan.list ? 'plan_mine' : 'plan_next', () => { dialog.close(); openPlan(); }) : '',
     ],
   };
+  const inTime = () => entry?.plan.hour && entry.plan.at - Date.now() > EARLY;
+  /** He rings by himself, also when this page is closed. That needs one yes from you, and it is easy to take back. */
+  function byItself() {
+    if (!can || !inTime()) return '';
+    const b = clock(entry.plan.at - EARLY);
+    return allowed() ? el('p', { className: 'hand', role: 'status' }, `${say('bell_on', { a: name, b })} `, button('bell_off', async () => { await beQuiet(); draw(); }, 'link')) : button('bell', () => allow(false), 'go', { b });
+  }
+  async function allow(trial) {
+    const b = document.activeElement;
+    if (b?.matches('#ring button')) Object.assign(b, { disabled: true, textContent: words('wait') || 'One moment' });
+    const slow = setTimeout(() => { if (['before', 'after'].includes(phase)) draw(); }, 15_000); // nobody has said yes or no yet, and the button may be pressed again
+    const yes = await letRing(trial);
+    clearTimeout(slow);
+    can = Boolean(await canRing()) && Notification.permission !== 'denied';
+    answered = yes ? (trial ? say('bell_go', { a: name }) : '') : say('bell_no');
+    if (['before', 'after'].includes(phase)) draw();
+  }
+  if (!pretending()) canRing().then((key) => { can = Boolean(key); if (can && ['before', 'after'].includes(phase)) draw(); });
+
   /** "Tonight I want to hear how it went." Then somebody has to write down that you are going, and one tap is enough for that. */
   function today() {
     const at = Math.ceil((Date.now() + 20 * 6e4) / 3e5) * 3e5; // that is what he was told as well
@@ -154,7 +180,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
   const stopBell = () => { quiet?.(); quiet = null; clearTimeout(late); if (!still) navigator.vibrate?.(0); if (title) document.title = title; title = ''; };
   function ring() {
     once();
-    quiet = bell();
+    quiet = chime();
     title ||= document.title;
     document.title = say('ring_in', { a: name }); // you may be looking at another tab
     if (!still) navigator.vibrate?.([400, 200, 400, 1600, 400, 200, 400]);

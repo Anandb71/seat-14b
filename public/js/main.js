@@ -11,6 +11,7 @@ import { ask, backToIt, clearCabin, flyOn, lower, moreWays, notice, onCard, pick
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { openPlan } from './plan.js';
+import { canRing, tellBell } from './bell.js';
 import { openRing, ringInTime } from './ring.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
@@ -457,7 +458,8 @@ for (const b of ['b-log', 'b-log2']) $(b).onclick = () => openLogbook($('logbook
 $('logbook').addEventListener('wiped', () => toGate(1));
 $('b-plan').onclick = () => openPlan(planButton);
 $('b-ring').onclick = () => openRing();
-setInterval(ringInTime, 10_000);
+setInterval(() => { ringInTime(); tellBell(); }, 10_000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) tellBell(); });
 $('ring').addEventListener('close', () => { if (state.screen === 'ticket') choose(state.who, state.n, false); }); // you may have told him that you are going today
 $('plan').addEventListener('cool', () => { if (state.screen !== 'ticket') toGate(); takeSeat({ winded: true }); }); // every box is ticked, and now the breath may come down
 // a finger or a space bar that was still breathing must not wipe the card away before anybody has read it
@@ -711,5 +713,8 @@ document.addEventListener('screen', fitAll);
 fitAll();
 requestAnimationFrame(frame);
 for (const [k, open] of [['plan', () => openPlan(planButton)], ['call', () => openRing({ ringing: true })]]) if (once(k)) open(); // from your calendar, or because somebody has sent you here to see it
+if (once('bell')) count('bell-tap'); // you have come because somebody has rung
 navigator.serviceWorker?.register('/sw.js').catch(() => {}); // it still works without, only not in airplane mode
+navigator.serviceWorker?.addEventListener('message', ({ data }) => { if (data?.go && state.screen !== 'flight' && !document.querySelector('dialog[open]')) location.assign(data.go); }); // the page was open somewhere behind the others
+setTimeout(canRing, 3000); // so that the sheet with the telephone knows it at once
 window.__seat = { state, view, now, stopEverything }; // for the browser test

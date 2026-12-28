@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, ahead, askingCall, backThen, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, eveningAfter, finished, forget, googleAsking, googleCall, googleWorkout, howLongAgo, keepList, km, knownTo, lastTime, markLast, minutes, nextEvening, nights, otherHalf, paceWords, planned, pretend, pretending, rang, readLog, theDay, theNext, theOneAt, tick, tonight, upcoming, workout, workoutEntry, workouts } = await import('../public/js/log.js');
+const { addFlight, ahead, askingCall, backThen, beats, bells, boardingCall, calmAfter, clearLog, comparable, dayBack, eveningAfter, finished, forget, googleAsking, googleCall, googleWorkout, howLongAgo, keepList, km, knownTo, lastTime, markLast, minutes, nextEvening, nights, otherHalf, paceWords, planned, pretend, pretending, rang, readLog, theDay, theNext, theOneAt, tick, tonight, upcoming, workout, workoutEntry, workouts } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -464,4 +464,24 @@ test('the telephone rings once for a workout: that it has is written down with i
   rang(at);
   assert.deepEqual(readLog().map((f) => f.plan), [{ at, hour: true, rang: true }, { at: later, hour: true }]);
   assert.equal(upcoming().plan.at, at, 'it is still the next one');
+});
+
+test('who rings and who asks although the page is closed: half an hour before the next workout, and on the evening after it until somebody has heard how it went', () => {
+  const on = (day, h, m = 0) => +new Date(2026, 11, day, h, m), short = (list) => list.map(({ ring, at, until }) => [ring ? 'ring' : 'ask', at, until]);
+  const told = (plan, more) => { clearLog(); addFlight({ at: on(28, 19), who: 'murugan', n: 1, seconds: 100, said: 'leg day', round: 5, plan, ...more }); };
+  told({ at: on(29, 18), hour: true });
+  const both = [['ring', on(29, 17, 30), on(29, 18)], ['ask', on(29, 21), on(30, 0)]];
+  assert.deepEqual(short(bells(on(28, 19, 5))), both);
+  assert.deepEqual(short(bells(on(29, 17, 31))), both, 'the knock may come a moment later than the clock');
+  assert.deepEqual(short(bells(on(29, 18, 1))), both.slice(1), 'now it is too late to ring');
+  assert.deepEqual(bells(on(30, 0, 1)), [], 'and nobody asks in the middle of the night');
+  told({ at: on(29, 12) });
+  assert.deepEqual(short(bells(on(28, 19, 5))), [['ask', on(29, 21), on(30, 0)]], 'without an hour nobody knows when to ring');
+  told({ at: on(29, 22), hour: true });
+  assert.deepEqual(short(bells(on(28, 19, 5))).at(-1), ['ask', on(30, 9), on(30, 12)], 'after a late one they ask in the morning');
+  told({ at: on(29, 6), hour: true });
+  addFlight({ at: on(29, 7), who: 'murugan', n: 2, seconds: 100, winded: true, went: true, back: on(29, 6), said: 'tomorrow at seven', round: 5, plan: { at: on(30, 7), hour: true } });
+  assert.deepEqual(short(bells(on(29, 7, 5))), [['ring', on(30, 6, 30), on(30, 7)], ['ask', on(30, 21), on(31, 0)]], 'you have told him, so only the next one is left');
+  clearLog();
+  assert.deepEqual(bells(), []);
 });

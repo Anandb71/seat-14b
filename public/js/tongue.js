@@ -1,5 +1,6 @@
 // The language everybody speaks tonight, and how its words get onto the page: theirs first, the English small below.
 import { CAST, TONGUES, knows, learn, moveIn, onPage } from './cast.js';
+import { evening } from './log.js';
 import { MOVES } from './moves.js';
 import { longDay } from './nights.js';
 import { keepWords } from './pack.js';
@@ -64,6 +65,13 @@ export const stop = () => (['hi', 'bn', 'pa', 'or'].includes(state.tongue) ? 'ре
 export const moveWords = (id) => moveIn(state.tongue, id) || [MOVES[id].name, MOVES[id].how];
 /** Somebody's name, in the letters of the page. */
 export const nameOf = (id) => words(`${id}.name`) || CAST[id].name;
+
+/** Your workout is over, and somebody wants to know how it went. now: when that is said. [theirs, english] */
+export function wants(id, { at, hour }, now = Date.now()) {
+  const { they, name } = CAST[id], days = Math.round((evening(now).setHours(12, 0, 0, 0) - evening(at).setHours(12, 0, 0, 0)) / 864e5);
+  const when = `${days < 1 ? 'today' : days < 2 ? 'yesterday' : `on ${new Date(at).toLocaleDateString('en-GB', { weekday: 'long' })}`}${hour ? ` at ${new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(':00', '')}` : ''}`;
+  return [words(`wants_${they}`) && `${onThatDay({ at, hour })}. ${words(`wants_${they}`, { a: nameOf(id) })}`, `Your workout ${when}: ${name} wants to know how it went.`];
+}
 
 /** One language only, for labels, buttons and small print. */
 export function word(el, key, english, numbers = {}) {

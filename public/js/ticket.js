@@ -2,10 +2,10 @@
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { ahead, calmAfter, comparable, evening, knownTo, paces, readLog, theNext, tonight, upcoming, workout, workouts } from './log.js';
+import { ahead, calmAfter, comparable, knownTo, paces, readLog, theNext, tonight, upcoming, workout, workouts } from './log.js';
 import { ALL, arc, arcWords, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
-import { dress, fetchWords, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, word, words, yours } from './tongue.js';
+import { dress, fetchWords, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, wants, word, words, yours } from './tongue.js';
 import { boxes } from './went.js';
 import { caller } from './ring.js';
 import { $, cap, state, still } from './state.js';
@@ -141,12 +141,9 @@ const speaks = (f) => `Sound on. ${cap(f.they)} speaks ${f.langName} in a Sarvam
 export const knows = ({ id, they }) => [words(`${id}.knows`) || words(`knows_${they}`), `${cap(they)} asks when your next workout is, and that evening how it went.`];
 
 /** Your workout is over, and whoever sits next to you tonight has heard of it. Then that is the first thing on the ticket. [theirs, english], or nothing */
-function wonders({ id, n, name, they }) {
+function wonders({ id, n }) {
   const f = navigator.onLine !== false && knownTo(id, n);
-  if (!f?.plan || ahead(f)) return null;
-  const { at, hour } = f.plan, days = Math.round((evening(Date.now()).setHours(12, 0, 0, 0) - evening(at).setHours(12, 0, 0, 0)) / 864e5);
-  const when = `${days < 1 ? 'today' : days < 2 ? 'yesterday' : `on ${new Date(at).toLocaleDateString('en-GB', { weekday: 'long' })}`}${hour ? ` at ${new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(':00', '')}` : ''}`;
-  return [words(`wants_${they}`) && `${onThatDay(f.plan)}. ${words(`wants_${they}`, { a: nameOf(id) })}`, `Your workout ${when}: ${name} wants to know how it went.`];
+  return f?.plan && !ahead(f) ? wants(id, f.plan) : null;
 }
 
 /** The small line further down: what this is for the first time, and where the twelve nights end every time after. */

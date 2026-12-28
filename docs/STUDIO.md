@@ -28,6 +28,8 @@ Both are optional. Without them everybody gets the plain plan from the same list
 
 **The one that rings.** Make an agent in Sarvam Voice Agents with the settings and the text from [murugan-rings.md](../agents/murugan-rings.md), and commit a version. The ids of your organisation and workspace, a key and the id of the agent go into `.env`. What he says first is in [lib/ring.js](../lib/ring.js), once for every language, and who has a telephone is `PHONES` in [ring.js](../public/js/ring.js). Your browser may only talk to addresses that stand in `Content-Security-Policy` in [vercel.json](../vercel.json).
 
+**So that it rings while the page is closed.** `node scripts/bell.js` prints a key, and that line goes into `.env` as `BELL_KEY`. On Vercel its queue waits for the right minute, see `experimentalTriggers` in [vercel.json](../vercel.json), and your project may use it without setting anything up. Anywhere else the server waits itself, as long as it runs. Without the key nobody offers to ring, and the link for the calendar stays.
+
 ## Putting it online
 
 It is a folder of static files and a few small functions, set up for Vercel, where https://seat-14b.vercel.app runs. For your own copy, run `npm run stamp` and `vercel deploy`, and set `SARVAM_API_KEY` as an environment variable. The stamp tells browsers that kept an older version for airplane mode that there is a new one.

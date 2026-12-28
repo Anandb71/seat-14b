@@ -157,6 +157,14 @@ export const finished = (f) => Boolean(listOf(f)) && f.plan.list.moves.every(([i
  *  after three hours, or when you have sat down next to somebody afterwards. One that is all ticked lets the one after it go first. */
 export const theNext = (now = Date.now()) => everything().filter((f) => Number.isFinite(f.plan?.at) && f.plan.at + (f.plan.hour ? 3 : 14) * 36e5 > clockFor(f, now)
   && !readLog().some((g) => g.winded && g.at > f.plan.at)).sort((a, b) => finished(a) - finished(b) || a.plan.at - b.plan.at)[0];
+/** When somebody rings or asks although the page is closed, see bell.js: half an hour before your next workout, and on the evening after it, but never in the night. Nobody asks about one
+ *  that somebody has heard about by then. Each of them stays on the list until it is too late for it. */
+export function bells(now = Date.now()) {
+  const all = everything().filter((f) => !f.short), next = upcoming(now);
+  const awake = (t) => { const d = new Date(t), h = d.getHours(); if (h > 5 && h < 23) return t; d.setDate(d.getDate() + (h > 5 ? 1 : 0)); return d.setHours(9, 0, 0, 0); };
+  const ask = all.filter((f) => f.plan && told(f) && !settled(f, all)).map(({ plan }) => ({ at: awake(eveningAfter(plan)), plan })).map((x) => ({ ...x, until: x.at + 108e5 })).filter((x) => x.until > now).sort((a, b) => a.at - b.at);
+  return [...(next?.plan.hour && next.plan.at > now ? [{ ring: true, at: next.plan.at - 18e5, until: next.plan.at, plan: next.plan }] : []), ...ask.slice(0, 1)];
+}
 /** The one at that very moment, when you are just looking at it. */
 export const theOneAt = (at) => everything().find((f) => f.plan?.at === at);
 

@@ -1,7 +1,7 @@
 {
   "name": "Seat 14B",
   "short_name": "Seat 14B",
-  "description": "Two minutes of slow breathing after a workout or before bed, in eleven languages. The frightened passenger in the next seat copies the way you breathe, and asks when your next workout is.",
+  "description": "For people who mean to go to the gym and then do not. It writes you a small workout, calls you before it, slows your breath down after it, and asks that evening how it went. In eleven languages.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#5b7682",
