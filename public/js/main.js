@@ -392,16 +392,16 @@ document.addEventListener('screen', () => { if (state.screen === 'flight' && !hi
 addEventListener('popstate', () => { if (state.held) $('help').close(); else if (state.screen !== 'ticket') toGate(state.n, soFar()); });
 
 const toGate = (n = state.n, line = null) => {
-  const told = state.screen === 'flight' && !state.care && state.said?.plan;
+  const told = state.screen === 'flight' && !state.care && state.said?.plan, no = state.screen === 'flight' && !state.care && state.said?.none;
   keepJotted(); // it is in the book, also when they never landed
-  const early = state.screen === 'flight' && !line && !told; // whoever gets up after a moment may like somebody else better, so on a phone the four faces come first
+  const early = state.screen === 'flight' && !line && !told && !no; // whoever gets up after a moment may like somebody else better, so on a phone the four faces come first
   clearCabin();
   show('ticket');
   choose(state.who, n);
   document.body.classList.toggle('others', early);
-  if (told) promised(told);
+  if (told) promised(told); else if (no) smallDoor();
   else if (line) put($('t-goal'), 'so_far', ...line);
-  if (told || line) $('t-goal').classList.add('told');
+  if (told || no || line) $('t-goal').classList.add('told');
 };
 /** Whoever leaves early has not done it for nothing. The big words say when they go and who is going to ask, and "at six" can be both, so one tap turns it around. */
 function promised(plan) {
@@ -418,6 +418,13 @@ function promised(plan) {
     $('t-goal').classList.add('told');
     $('t-goal').querySelector('button').focus({ preventScroll: true });
   };
+  $('t-goal').append(' ', b);
+}
+/** "I do not go to the gym." Then nobody asks again, but ten easy minutes at home are one tap away. */
+function smallDoor() {
+  pair($('t-goal'), words('easy'), 'If you ever feel like it: ten easy minutes at home count, too.');
+  const b = Object.assign(document.createElement('button'), { type: 'button', lang: pageLang(), textContent: words('easy_go') || 'Plan ten easy minutes' });
+  b.onclick = () => openPlan(undefined, true);
   $('t-goal').append(' ', b);
 }
 /** Whoever leaves in the middle reads on the ticket what their breaths have done so far. */

@@ -73,10 +73,10 @@ const noon = (at) => evening(at).setHours(12, 0, 0, 0);
 const daysUntil = (at) => Math.round((noon(at) - noon(Date.now())) / 864e5);
 const two = (n) => String(n).padStart(2, '0');
 
-/** The sheet. changed: called when there is something new on it, so that whatever lies underneath can show it. */
-export function openPlan(changed = () => {}) {
+/** The sheet. changed: called when there is something new on it, so that whatever lies underneath can show it. small: ten easy minutes at home, for whoever says that they do not go to any gym. */
+export function openPlan(changed = () => {}, small = false) {
   const dialog = $('plan'), inside = dialog.querySelector('.inside');
-  const c = choice();
+  const c = { ...choice(), ...(small && { where: 'home', minutes: LENGTHS[0] }) };
   let entry = theNext(); // the workout it is for, if you have told anybody about one
   let days = workouts().some((w) => w.went && daysUntil(w.at) === 0) ? 2 : 1; // a day in between is a good idea
   let oclock = null, busy = false, editing = false, ill = false; // oclock: 18.5 is half past six

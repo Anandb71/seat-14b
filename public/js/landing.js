@@ -238,7 +238,7 @@ function whatNext(who, name, debut, said) {
   buttons();
   $('b-other').hidden = !!other;
   // late in the evening the best next step is sleep, and everything else can wait
-  const late = isLate(), todo = nextStep(told && told.plan) || (!told && unasked()); // as long as nobody knows when you go again, that comes first
+  const late = isLate(), todo = nextStep(told && told.plan) || (!told && (unasked() || saidNo())); // as long as nobody knows when you go again, that comes first
   $('b-night').hidden = !late;
   $('b-again').classList.toggle('go', !late && !todo && (debut || Boolean(told)));
   $('b-cal').classList.toggle('go', !late && !debut && !told);
@@ -260,6 +260,9 @@ const narrow = () => matchMedia('(max-width: 430px)').matches; // there tomorrow
  *  workout, not when the evening was a hard one, and not when a workout is still ahead of you. */
 const unasked = () => !state.care && !state.said?.none && !planned(Date.now(), state.sum?.worked);
 
+/** "I do not go to the gym." Nobody asks again, but there is a small door: ten easy minutes at home. */
+const saidNo = () => Boolean(!state.care && state.said?.none && !planned(Date.now(), state.sum?.worked));
+
 /** What stands in your calendar on the evening when somebody wants to know how it went. */
 const asking = (id) => { const { name, they } = CAST[id]; return words('call') ? [`Seat 14B. ${words(`asks_${they}`, { a: nameOf(id) })}`, words('call_why')] : [`Seat 14B. ${name} will ask how it went.`, 'Two slow minutes next to somebody who is afraid of flying.']; };
 
@@ -268,9 +271,9 @@ const asking = (id) => { const { name, they } = CAST[id]; return words('call') ?
  *  asks: who wants to know how it went. from: who tells them about it. again: draws the card's end once more. */
 function nextWorkout(told, asks, from, again) {
   const { said } = state, plan = told && told.plan, mine = Boolean(said?.plan), tapped = mine && said.tapped;
-  const open = !plan && unasked();
-  $('l-plan').hidden = !plan && !open;
-  if (!plan && !open) return;
+  const open = !plan && unasked(), no = !plan && saidNo();
+  $('l-plan').hidden = !plan && !open && !no;
+  if (!plan && !open && !no) return;
   const lang = pageLang();
   const take = (next, done) => { // done: that was the hour, so there is nothing left to choose
     if (plan?.list) next = { ...next, list: plan.list };
@@ -300,7 +303,7 @@ function nextWorkout(told, asks, from, again) {
   $('p-edit').onclick = () => { state.choosing = true; again(); $('l-plan').querySelector('.pick [aria-pressed=true]')?.focus({ preventScroll: true }); };
   const day = (x) => new Date(x.at).toDateString();
   const q = state.tonight.lines.next;
-  $('p-ask').textContent = plan ? '' : state.tongue ? q.text : q.en || q.text;
+  $('p-ask').textContent = plan ? '' : no ? words('easy') || 'If you ever feel like it: ten easy minutes at home count, too.' : state.tongue ? q.text : q.en || q.text;
   $('p-ask').lang = state.tongue ? lang : 'en';
   const sameHour = (x) => (plan?.hour ? { at: new Date(x.at).setHours(new Date(plan.at).getHours(), 0, 0, 0), hour: true } : x);
   row('p-days', (open || tapped) && !folded ? [1, 2, 3, 4, 5].map((days) => theDay({ days })).filter(Boolean).map(sameHour) : [], (x) => Boolean(plan) && day(x) === day(plan), (at) => dayName(at, lang, narrow()));
@@ -320,7 +323,8 @@ function nextWorkout(told, asks, from, again) {
   $('p-who').hidden = !asks;
   $('p-who').firstElementChild.textContent = asks && from && !words('cal') ? `${from} tells ${CAST[asks].name} about it.` : ''; // so that nobody wonders how she knows
   hearThem(asks, told);
-  $('p-steps').hidden = !plan;
+  $('p-steps').hidden = !plan && !no;
+  if (no) small(again);
   if (!plan) return;
   const todo = nextStep(plan), step = isLate() || state.sum?.short ? '' : todo; // the next thing to do is black, and the others wait
   const id = asks || state.who, rows = nextSteps({ id, they: CAST[id].they }, plan);
@@ -355,6 +359,18 @@ function nextWorkout(told, asks, from, again) {
     $('p-file').after(' ', $('p-google'));
   }
   $(APPLE ? 'p-google' : 'p-file').hidden = step === 'plan'; // one calendar is enough while there is something else to do
+}
+
+/** One of the steps is left, and it leads to ten easy minutes. */
+function small(again) {
+  for (const id of ['b-ring2', 'b-eve']) $(id).hidden = true;
+  const b = $('b-list'), [, name, end] = b.children;
+  b.hidden = false;
+  Object.assign(name, { textContent: words('easy_go') || 'Plan ten easy minutes', lang: pageLang() });
+  end.textContent = '';
+  b.classList.remove('done', 'next');
+  b.classList.add('go');
+  b.onclick = () => openPlan(again, true);
 }
 
 /** "He will ask how it went." One tap, and you hear him do it. who: whoever is going to ask, or nobody. told: the flight that they are going to come back to. */
