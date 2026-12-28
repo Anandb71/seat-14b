@@ -32,9 +32,10 @@ function box(w, name, again) {
 
 const name = (w) => dayName(evening(w.at), pageLang(), true);
 /** The last one that nobody knows about. One word is enough for that, and here are the two that there are. */
-const tell = (w, again) => el('li', { className: 'tell' }, ...[[true, 'went_yes', 'done'], [false, 'went_no', 'skipped']].map(([went, key, english]) => {
-  const b = el('button', { type: 'button', className: 'link', textContent: cap(words(key) || english), onclick: () => { tick(w.at, went); again({ ...w, went }); } });
-  b.setAttribute('aria-label', `${onThatDay(w)}: ${b.textContent}`);
+const tell = (w, again) => el('li', { className: 'tell' }, ...[[true, 'yes'], [false, 'no']].map(([went, is]) => {
+  const [, key, english] = KINDS[is], it = cap(words(key) || english);
+  const b = el('button', { type: 'button', onclick: () => { tick(w.at, went); again({ ...w, went }); } }, drawnBox(is), el('span', { textContent: it }));
+  b.setAttribute('aria-label', `${onThatDay(w)}: ${it}`);
   return b;
 }));
 
