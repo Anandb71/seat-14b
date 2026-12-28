@@ -23,6 +23,7 @@ test('acting directions come from the environment only, and nothing in brackets 
   process.env.TTS_DIRECTIONS = JSON.stringify({ hush: '(softly) ' });
   assert.equal(script('Hello <b>there</b> [bang] you', 'hush'), '(softly) Hello there you');
   assert.equal(script('Hello there', 'plain'), 'Hello there');
+  assert.equal(script('Mummy packed theplas. For the interviewer.', 'plain'), 'Mummy packed थेपला. For the interviewer.', 'in Latin letters the voice says the plas');
   process.env.TTS_DIRECTIONS = 'not json';
   assert.equal(script('Hello there', 'hush'), 'Hello there');
   if (before === undefined) delete process.env.TTS_DIRECTIONS; else process.env.TTS_DIRECTIONS = before;

@@ -78,4 +78,6 @@ Nobody chose these takes with headphones on. Programs did, and this is what they
 
 Means over the 104 recordings that each of them had by then. Both models guess old people too young: 15 clips of nine real people in their sixties got 50 on average from the first and 46 from the second, and single clips went from 19 to 71. Whispers confuse them.
 
+**One word was wrong for three days.** Naina's "Mummy packed theplas" came out as "Mummy packed the plas". The check above compares letters without the spaces between them, so "the plas" passed for theplas. It was found on 28 December, when Saaras wrote the same takes down in Hindi letters ("द प्लस"). Written in Latin letters the voice got the word wrong in ten new takes out of ten, in its own script it knows it. The eight lines are recorded again, and live lines follow the same rule ([sarvam.js](../lib/sarvam.js)).
+
 What none of them can hear is whether a joke lands or whether a word is one your grandmother would use. If you can, please [tell us](https://github.com/Anandb71/seat-14b/issues).
