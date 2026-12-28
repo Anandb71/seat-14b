@@ -158,6 +158,16 @@ function wonders({ id, n }) {
   return f?.plan && !ahead(f) && typeof f.plan.went !== 'boolean' ? wants(id, f.plan) : null;
 }
 
+let atTheGym = '';
+/** "He gets you to the gym." And there he is, at a machine, once, small and without a word. who: only on your very first visit. */
+function gym(who) {
+  const c = $('t-fit');
+  c.hidden = !who;
+  if (!who || who === atTheGym) return;
+  atTheGym = who;
+  import('./figures.js').then((f) => { if (who === atTheGym) f.show(c, 'lat', who, { calm: still, play: 700 }); }).catch(() => { c.hidden = true; });
+}
+
 const doneSoFar = () => workouts().filter((w) => w.went).length;
 /** You have just ticked it. Then the big words say what that means, and not what you could do tonight. [theirs, english] */
 function ticked({ went }) {
@@ -281,9 +291,10 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   const fresh = !readLog().length && !due && !day && !just; // you have never been here, so the big words say what this is for, and the question comes after them
   $('t-goal').classList.toggle('told', on || Boolean(due || day || just));
   $('t-goal').classList.toggle('deal', fresh);
+  gym(fresh && id);
   $('t-what').hidden = fresh;
   if (just || day || due) pair($('t-goal'), ...(just || day || due)); else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) deal($('t-goal'), f); else put($('t-goal'), `${id}.goal`, goal);
-  $('t-line').hidden = Boolean(day); // the fourth step says it already
+  $('t-lead').hidden = Boolean(day); // the fourth step says it already
   if (state.ticked?.line) said($('t-line'), state.ticked.line); else if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && [yours(note), fresh && (note === f.note ? goal : words(`${id}.goal`))].filter(Boolean).join(' '));
   const story = on && !due && !day ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
   put($('t-story'), `${id}.note${n}`, f.note, {}, story);

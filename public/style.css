@@ -92,7 +92,11 @@ button { color: inherit; }
 #t-goal small { font-size: 17px; }
 .spoken + small { display: block; margin-top: 2px; font-size: .84em; line-height: 1.25; }
 #t-goal.told { font-size: 25px; line-height: 1.2; } /* what your breaths have done so far is longer than a question */
-#t-line { margin: 0 0 14px; font-size: 20px; line-height: 1.32; text-wrap: balance; }
+#t-lead { display: flex; align-items: center; margin: 0 0 14px; }
+#t-line { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.32; text-wrap: balance; }
+#t-fit { flex: none; width: 88px; height: 66px; margin: -7px -9px -9px -16px; }
+@media (min-height: 881px) { #t-lead:has(#t-fit:not([hidden])) #t-line { font-size: 18.5px; } } /* in a big window, so that two lines stay two lines next to the small gym */
+@media (max-width: 345px) { #t-fit { display: none; } }
 #t-goal .theirs { font-size: 1em; }
 .half { display: inline-block; } /* each half of a sentence on its own line, if it fits */
 #t-goal.deal { font-size: 33px; }
@@ -375,20 +379,32 @@ button.mark:hover svg { background: var(--paper2); }
 #plan .pick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 #plan .pick[data-q=kind] { grid-template-columns: minmax(0, 1.55fr); } /* a bit of everything takes a bit of room */
 #plan .pick + .pick { margin-top: 6px; }
-#plan .pick button { min-height: 40px; }
+#plan .pick button, #ring .pick button { min-height: 40px; font-size: 14px; }
 #plan .hand { font-size: 18px; line-height: 1.3; }
 #plan h2.hand { font-size: 26px; }
 #plan form { display: flex; flex-wrap: wrap; gap: 8px; }
 #f-do { display: contents; }
 #f-do .go { flex: 1 1 150px; min-width: 0; padding: 13px 12px 12px; font-size: 15.5px; line-height: 1.2; text-wrap: balance; }
 #plan form > .go { padding: 12px 14px 11px; font-size: 14.5px; color: var(--ink); background: none; border: 2px solid var(--ink); } /* the other one is the one to press */
-@media (max-width: 430px) { #plan .pick[data-q=hurts] { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 430px) {
+  #plan .pick[data-q=hurts] { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #plan .pick button, #ring .pick button { font-size: clamp(11.5px, 3.33vw, 13px); }
+}
+@media (max-width: 345px) { /* five hours next to each other, and 06:00 in one piece */
+  .pick button, #plan .pick button, #ring .pick button { font-size: 11px; letter-spacing: -.07em; border-width: 1.5px; }
+  #plan .pick { gap: 6px 3px; }
+  #plan .pick[data-q=kind] button { padding-inline: 3px; }
+}
 .moves { margin: 10px 0 12px; padding: 0; list-style: none; }
 .moves li { padding: 7px 0 6px; border-top: 2px dashed #cdbf9f; }
 .moves .mark { display: grid; grid-template-columns: auto 1fr auto; gap: 0 10px; width: 100%; font-size: 14.5px; text-align: left; }
 .moves .mark span { font-size: 13px; }
 .moves .mark[aria-pressed=true] b { text-decoration: line-through; text-decoration-thickness: 2px; }
 #plan .moves .hand { margin: 0 0 0 35px; font-size: 16px; color: #4e4537; }
+#plan .fig { float: right; width: 124px; height: 93px; margin: -2px -5px 2px 10px; }
+@media (max-width: 640px) { #plan .fig { width: 104px; height: 78px; margin-top: 2px; } }
+#plan .moves li { display: flow-root; }
+#plan .moves .ticked .fig { opacity: .5; }
 #plan .moves .was { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; margin: 3px 0 0 35px; font-size: 13px; color: #6b5f4c; }
 .was input { width: 58px; padding: 4px 7px; font: inherit; font-size: 16px; text-align: right; color: var(--ink); background: #fffaf0; border: 2px solid #85755a; border-radius: 0; }
 #plan .links { display: flex; flex-wrap: wrap; gap: 2px 18px; }
@@ -421,7 +437,7 @@ button.mark:hover svg { background: var(--paper2); }
 #ring .inside:is([data-phase=ringing], [data-phase=wait], [data-phase=line]) ~ form { display: none; } /* a telephone is not closed, it is answered or hung up */
 #ring .links { display: flex; justify-content: center; gap: 2px 18px; }
 #ring .pick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 0 0 14px; }
-#ring .pick button { min-height: 40px; }
+@media (max-width: 345px) { #ring .pick { gap: 3px; } }
 #ring .tiny { margin: 0 0 4px; }
 #ring .talk { height: clamp(84px, 25dvh, 184px); overflow: auto; margin: 0 -8px 12px 0; padding-right: 8px; scrollbar-width: thin; text-align: left; } /* so high from the start, or the red button would move away from your finger */
 #ring .talk p { margin: 0 0 5px; text-wrap: wrap; }
@@ -529,9 +545,9 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #landed .scroll { max-height: none; overflow: visible; }
   #ticket { padding: 20px 20px 18px; display: flex; flex-direction: column; }
   #ticket > * { min-width: 0; }
-  #ticket > :is(#t-moved, #b-own, #t-what, #t-goal, #t-went, #t-line, .slide) { order: -1; } /* first the language, then the button. Nobody stays for eight seconds of one they do not understand */
+  #ticket > :is(#t-moved, #b-own, #t-what, #t-goal, #t-went, #t-lead, .slide) { order: -1; } /* first the language, then the button. Nobody stays for eight seconds of one they do not understand */
   .others #cast { order: -1; margin: 0 0 9px; }
-  .others #t-line { display: none; } /* they have read it, and the faces need the room */
+  .others #t-lead { display: none; } /* they have read it, and the faces need the room */
   .others #cast em { display: none; }
   .slide { overflow-x: auto; scrollbar-width: none; margin: 0 -13px 9px; padding: 0 13px; }
   .slide::-webkit-scrollbar { display: none; }
@@ -543,13 +559,14 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   .or button:not(#b-belly) canvas { display: none; } /* all four steps should be on the first screen */
   .steps button { gap: 7px; }
   .steps canvas { width: 41px; height: 18px; }
-  .due #t-line { display: none; } /* first they want to know how it went, and that has to fit above the button */
+  .due #t-lead { display: none; } /* first they want to know how it went, and that has to fit above the button */
   :is(.or, .steps) .theirs:is(:lang(ta), :lang(ml)) { line-height: 1.14; } /* one line more than everybody else */
   #t-goal { font-size: 33px; }
   #t-goal.told { font-size: 23px; }
   #t-goal.deal { font-size: min(29px, 7.25vw); line-height: 1.14; } /* so that each half has its own line */
   #b-board:has(:lang(ta)) { font-size: 15px; }
-  #t-line { margin-bottom: 11px; font-size: 18.5px; line-height: 1.28; }
+  #t-lead { margin-bottom: 11px; }
+  #t-line { font-size: 18.5px; line-height: 1.28; }
   #t-line .theirs { font-size: .95em; line-height: 1.28; }
   :is(#t-line, #t-goal, #b-board, .or, .steps, #help .after) .theirs + small { display: none; } /* they have picked it, so they can read it, and the button should be on the first screen */
   #caption { left: 20px !important; right: 20px; top: calc(min(56vh, 100vw * .957) + 14px) !important; max-width: none; }
@@ -639,7 +656,8 @@ dialog.paper .scroll { max-height: calc(100dvh - 190px); overflow: auto; margin:
   #t-goal { margin-bottom: 5px; font-size: 32px; }
   #t-goal.told { font-size: 22px; }
   #t-goal:has(small) { margin-bottom: 9px; }
-  #t-line { margin-bottom: 7px; font-size: 18px; }
+  #t-lead { margin-bottom: 7px; }
+  #t-line { font-size: 18px; }
   #ticket .go { padding: 13px; }
   .fine { margin-top: 8px; }
   #ticket .small { margin-top: 5px; font-size: 15px; line-height: 1.3; }

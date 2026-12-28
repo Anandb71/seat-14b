@@ -79,6 +79,7 @@ export function openPlan(changed = () => {}, small = false) {
   const c = { ...choice(), ...(small && { where: 'home', minutes: LENGTHS[0] }) };
   let entry = theNext(); // the workout it is for, if you have told anybody about one
   let days = workouts().some((w) => w.went && daysUntil(w.at) === 0) ? 2 : 1; // a day in between is a good idea
+  const shown = new Set(); // the moves that somebody has shown you already
   let oclock = null, busy = false, editing = false, ill = false; // oclock: 18.5 is half past six
   let every = everyWeek()?.days ?? []; // the days on which you always go
   /** You have picked it, or you have said it on a flight. Whatever else you have said there, the agent reads it. */
@@ -152,7 +153,7 @@ export function openPlan(changed = () => {}, small = false) {
   function waiting() {
     const lines = [58, 74, 46, 66].map((w) => { const li = el('li', { className: 'scribble' }, drawnBox('')); li.style.setProperty('--w', `${w}%`); li.append(el('i')); return li; });
     const p = el('p', { className: 'hand', role: 'status', textContent: say('plan_wait') });
-    return [p, el('ol', { className: 'moves', ariaHidden: 'true' }, ...lines)];
+    return [p, picture('march', 0, { play: 0, forever: true }), el('ol', { className: 'moves', ariaHidden: 'true' }, ...lines)];
   }
 
   /** Chest pain, or somebody has fainted: no list of moves today, and no way around it. */
@@ -169,15 +170,23 @@ export function openPlan(changed = () => {}, small = false) {
     return el('label', {}, `${say('plan_kg')} `, input, ' kg');
   }
 
+  /** Whoever sits next to you shows you every move, once when you get to see it, and the next one again after every tick. The words next to it say the same, so nobody has to see it. */
+  function picture(id, i, more = {}) {
+    const c = el('canvas', { className: 'fig' });
+    c.setAttribute('aria-hidden', 'true');
+    import('./figures.js').then((f) => f.show(c, id, state.who, { calm: still, play: !shown.has(id) && i * 350, seen: () => shown.add(id), ...more })).catch(() => c.remove());
+    return c;
+  }
+
   function written() {
     const { plan } = entry, { list } = plan, done = new Set(list.done), hurts = PARTS.filter((p) => list.easy?.includes?.(p)), last = lastTime(plan.at);
-    const row = (m) => {
+    const row = (m, i) => {
       const [id] = m, [name, how] = moveWords(id);
       const b = el('button', { type: 'button', className: 'mark', onclick: () => tickOff(id) }, drawnBox(done.has(id) ? 'yes' : ''), el('b', { textContent: name }), el('span', { textContent: amount(m) }));
       b.setAttribute('aria-pressed', done.has(id));
       const was = !['warm', 'calm'].includes(MOVES[id].for) && last[id];
       const more = [MOVES[id].kg && weight(id, was?.kg), was && el('span', { textContent: say('last_time', { a: `${amount(was.move)}${was.kg ? `, ${was.kg} kg` : ''}` }) })].filter(Boolean);
-      return el('li', {}, b, el('p', { className: 'hand', textContent: how }), more.length ? el('p', { className: 'was' }, ...more) : '');
+      return el('li', { className: done.has(id) ? 'ticked' : '' }, b, picture(id, i), el('p', { className: 'hand', textContent: how }), more.length ? el('p', { className: 'was' }, ...more) : '');
     };
     const all = list.moves.every(([id]) => done.has(id));
     return [
@@ -226,7 +235,8 @@ export function openPlan(changed = () => {}, small = false) {
   function tickOff(id) {
     const { list } = entry.plan;
     const done = list.done.includes(id) ? list.done.filter((x) => x !== id) : [...list.done, id];
-    const all = list.moves.every(([m]) => done.includes(m));
+    const all = list.moves.every(([m]) => done.includes(m)), next = list.moves.find(([m]) => !done.includes(m));
+    if (next && done.includes(id)) shown.delete(next[0]);
     if (all && !list.counted) count('plan-done');
     const early = entry.plan.at > Date.now() && !sameEvening(entry.plan.at); // all of it, and it was going to be on another day? Then it was today
     if (all && early) { const to = { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true }; moveList(entry.plan.at, to, true); fillWeek(state.who); entry = theOneAt(to.at); }
@@ -246,6 +256,7 @@ export function openPlan(changed = () => {}, small = false) {
     if (busy) return;
     entry ||= { plan: picked() };
     busy = true;
+    shown.clear();
     editing = false;
     remember(c);
     draw();

@@ -13,6 +13,7 @@ It is the same Murugan who sits in 14A, only this time he is the calm one. On th
 | Silence | after eight seconds he asks whether you are still there. After nine more he says "I hear nothing, so I let you go. Only the shoes first, then we will see. Bye bye." and hangs up. Whoever answers in between is heard |
 | Recording | Sarvam records every call. We found no way around it: four calls that asked for no recording were recorded as well. The data policy deletes it after one day, which is the shortest there is |
 | What he knows | `workout`, `place`, `plan`, `said`, `last_time`, and nothing that sounded like trouble. No name, no number |
+| "How long do I have to stay there?" | `plan` ends with "All of it takes about 18 minutes", added up by our own code from the plan. Until he knew that, he said goodbye when somebody asked. On a test call he now said: "Hmm, just about eighteen minutes, I think. So, are those shoes on?" |
 | Your very first call | If you have never flown with him, he does not say that he knows you from the plane. The page tells him so in `said`, and the end of his hello is left out |
 
 Every sentence that you say is also read the way an answer on a flight is read: by a list of words in your browser, by Prism, and by Sarvam 105B. If it sounds like real trouble the call ends at once and the help card opens. If nobody can read a sentence, because our server does not answer twice in a row, the call ends as well. What stands under "If somebody is in trouble" is only the last net.

@@ -10,6 +10,7 @@ import { DAYS, LENGTHS, MOVES, PARTS, PLACES, WEIGHTS, about, allowed, daysAt, l
 import { Line, listener, ownWords, samples } from '../public/js/line.js';
 import { TONGUES, moveIn } from '../public/js/cast.js';
 import { inTrouble } from '../public/js/care.js';
+import { FIGURES, HIGH, WIDE, joints, lasts, moment, pose } from '../public/js/figures.js';
 
 process.env.SARVAM_API_KEY ||= 'test-key';
 const AGENTS = { SARVAM_COWORK_AGENT_ID: 'agent-1', SARVAM_COWORK_KEY: 'cowork-key', SARVAM_ORG_ID: 'org', SARVAM_WORKSPACE_ID: 'room', SARVAM_VOICE_AGENTS_KEY: 'voice-key', SARVAM_VOICE_AGENT_MURUGAN: 'app-1' };
@@ -398,4 +399,30 @@ test('what the agents were told is in the repo, and it is what the code expects'
   const plan = readFileSync(new URL('../agents/flight-plan.md', import.meta.url), 'utf8'), phone = readFileSync(new URL('../agents/murugan-rings.md', import.meta.url), 'utf8');
   for (const k of ['when', 'where', 'minutes', 'said', 'before', 'language', 'moves', 'hurts', 'our_rule']) assert.ok(plan.includes(k), `flight-plan.md: ${k}`);
   for (const k of Object.keys(start('murugan', TONGUES.en, {}).agent_variables)) assert.ok(phone.includes(k), `murugan-rings.md: ${k}`);
+});
+
+test('every move has a picture, nobody grows longer arms on the way, and everybody stays inside the frame', () => {
+  assert.deepEqual(Object.keys(FIGURES).sort(), Object.keys(MOVES).sort());
+  const far = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
+  for (const id of Object.keys(MOVES)) {
+    let went = 0, before;
+    for (let i = 0; i <= 40; i++) {
+      const j = joints(pose(id, i / 40));
+      for (const k of [0, 1]) {
+        assert.ok(far(j.arms[k], j.hand[k]) < 18.5, `${id}: hand ${k} is out of reach at ${i / 40}, ${far(j.arms[k], j.hand[k])}`);
+        assert.ok(far(j.legs[k], j.foot[k]) < 24.5, `${id}: foot ${k} is out of reach at ${i / 40}, ${far(j.legs[k], j.foot[k])}`);
+        assert.ok(far(j.arms[k], j.elbow[k]) < 9.01 && far(j.elbow[k], j.hand[k]) < 9.6 && far(j.legs[k], j.knee[k]) < 12.01 && far(j.knee[k], j.foot[k]) < 12.6, id);
+      }
+      for (const [x, y] of [j.head, j.neck, j.hip, ...j.hand, ...j.foot, ...j.elbow, ...j.knee]) assert.ok(x > 4 && x < WIDE - 4 && y > 5 && y < 69 && y < HIGH, `${id} leaves the picture at ${i / 40}: ${x}, ${y}`);
+      const now = [j.head, j.hip, ...j.hand, ...j.foot];
+      if (before) went = Math.max(went, ...now.map((p, n) => far(p, before[n])));
+      before ||= now;
+    }
+    assert.ok(went > (FIGURES[id].breathes ? 0.5 : 4), `${id} does not move, ${went}`);
+    if (FIGURES[id].round) assert.ok(far(joints(pose(id, 0)).hand[0], joints(pose(id, 0.9999)).hand[0]) < 0.1, `${id} jumps`);
+    const time = lasts(id);
+    assert.ok(time >= 1400 && time <= 5100, `${id} moves for ${time} ms, and after five seconds somebody would have to be able to stop it`);
+    assert.ok(Math.abs(moment(id, 0) - moment(id, time - 0.001)) < 0.01, `${id} ends the way it began`);
+    for (let ms = 0; ms < time; ms += 50) assert.ok(moment(id, ms) >= 0 && moment(id, ms) <= 1);
+  }
 });

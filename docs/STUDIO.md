@@ -24,7 +24,7 @@ Before a new voice goes in, read [who listened to the ones that are there](VOICE
 
 Both are optional. Without them everybody gets the plain plan from the same list, and nobody rings.
 
-**The one that writes the plan.** Make an agent in Sarvam Cowork, paste the text from [flight-plan.md](../agents/flight-plan.md), switch off web search and every skill, and publish it for your workspace. Its id and a key go into `.env`, see [.env.example](../.env.example). The moves it may choose from are in [moves.js](../public/js/moves.js): add one there, and it knows it on the next question.
+**The one that writes the plan.** Make an agent in Sarvam Cowork, paste the text from [flight-plan.md](../agents/flight-plan.md), switch off web search and every skill, and publish it for your workspace. Its id and a key go into `.env`, see [.env.example](../.env.example). The moves it may choose from are in [moves.js](../public/js/moves.js): add one there, and it knows it on the next question. It also needs a picture: two poses in [figures.js](../public/js/figures.js), how the move begins and how it ends, and the elbows and knees follow from that. `npm test` tells you when a picture is missing, an arm is too short or somebody leaves the frame.
 
 **The one that rings.** Make an agent in Sarvam Voice Agents with the settings and the text from [murugan-rings.md](../agents/murugan-rings.md), and commit a version. The ids of your organisation and workspace, a key and the id of the agent go into `.env`. What he says first is in [lib/ring.js](../lib/ring.js), once for every language, and who has a telephone is `PHONES` in [ring.js](../public/js/ring.js). Your browser may only talk to addresses that stand in `Content-Security-Policy` in [vercel.json](../vercel.json).
 

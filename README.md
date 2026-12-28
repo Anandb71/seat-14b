@@ -4,7 +4,7 @@
 
 A free web app for people who mean to go to the gym and then do not. It writes you a small workout, calls you before it, slows your breath down after it, and asks that evening how it went.
 
-[<img src="docs/first-page.webp" width="760" alt="The first page. On the left Murugan in seat 14A, with wide eyes, drops of sweat and rain at the window. On the right a paper ticket: You calm him down. He gets you to the gym. Breathe slowly and he will copy you. Can you get him to sleep before you land? Below it four numbered steps. 1, Take seat 14B, 2 minutes. 2, Plan my next workout. 3, Let Murugan ring me before it. 4, That evening he asks how it went, see it now.">](https://seat-14b.vercel.app)
+[<img src="docs/first-page.webp" width="760" alt="The first page. On the left Murugan in seat 14A, with wide eyes, drops of sweat and rain at the window. On the right a paper ticket: You calm him down. He gets you to the gym. Breathe slowly and he will copy you. Can you get him to sleep before you land? Next to that a very small Murugan pulls down the bar of a lat pulldown. Below it four numbered steps. 1, Take seat 14B, 2 minutes. 2, Plan my next workout. 3, Let Murugan ring me before it. 4, That evening he asks how it went, see it now.">](https://seat-14b.vercel.app)
 
 A workout has an app, a plan and a playlist. The evening you skip has nobody who asks. Here somebody does: the stranger next to you on a night flight, who is scared of flying and copies your breath until you are both calm.
 
@@ -16,9 +16,13 @@ https://github.com/user-attachments/assets/1cc3ab9b-38c5-48b6-bdcf-ac33c08e5e0e
 
 | | What happens | See it now |
 |---|---|---|
-| **Before your workout** | You say where, how long and what hurts, and **an agent writes you a small plan** that you tick off while you are there. What you ticked comes back the next time with a little more. Half an hour before you go **Murugan rings, also when the page is closed**: one minute, only about getting your shoes on. Say `every Tuesday and Friday at six` once, or tap the days, and he rings every Tuesday and every Friday. Whoever says that they do not go to any gym is offered ten easy minutes at home. | [Get a plan](https://seat-14b.vercel.app/?plan) · [Let it ring](https://seat-14b.vercel.app/?call) |
+| **Before your workout** | You say where, how long and what hurts, and **an agent writes you a small plan**. Whoever sits next to you shows every move on it, and you tick them off while you are there. What you ticked comes back the next time with a little more. Half an hour before you go **Murugan rings, also when the page is closed**: one minute, only about getting your shoes on. Say `every Tuesday and Friday at six` once, or tap the days, and he rings every Tuesday and every Friday. Whoever says that they do not go to any gym is offered ten easy minutes at home. | [Get a plan](https://seat-14b.vercel.app/?plan) · [Let it ring](https://seat-14b.vercel.app/?call) |
 | **Right after it** | You sit down, still out of breath, next to somebody on their first flight. **They copy your breath.** Slow down and their voice comes down with you, from panic to a whisper, until they sleep. Two minutes. On the way they ask when you go again, and what you say is in the book at once. An excuse gets one friendly question back: "The sofa will not run away. Tomorrow or Thursday?" | [Take the seat](https://seat-14b.vercel.app) |
 | **That evening** | They ask how it went. One tap on *Done* or *Skipped* is enough, and **they answer you aloud, with a line written for that moment**. To a leg day Murugan said: "My legs only knew the brake pedal." If the sofa won, they ask when you will go instead. | [Make it that evening](https://seat-14b.vercel.app/?tomorrow) |
+
+<img src="docs/safety-card.webp" width="760" alt="A card like the one in the seat pocket. In the unlikely event of a workout. The person in 14A will now show you all thirty six moves. Below it thirty six small drawings that move, from March on the spot, Squats and Leg press to Lat pulldown, Up the stairs and Slow walk home. Murugan, Iqbal chacha, Leela teacher and Naina take turns showing them.">
+
+*All 36 moves that the agent can choose from. In the app each one moves next to its line on your plan, and a tap shows it again. They are drawn with the same pen as the four passengers ([figures.js](public/js/figures.js)).*
 
 <img src="docs/three-ways.webp" width="440" alt="Murugan says the same sentence three times: I drove a bus, where is the brake in this? First frightened, with rain at the window and scratchy lines. Then a little better. Then nearly asleep, under a calm sky.">
 
@@ -31,14 +35,14 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 1. Do twenty squats and take *I just worked out*. Hold the space bar or the screen to breathe in, let go to breathe out. The water starts as fast as you do and slows down with you.
 2. He asks what you did today. Speak, type or hold up a photo, in English or any of the 22 Indian languages that Saaras knows. Try `leg day. the stairs won`.
 3. He asks when you go again. Make an excuse, and he asks once more. Then say `every Tuesday and Friday at six`. When he sleeps, the card has both days, and the next of the four steps is the dark button.
-4. That is *Plan my next workout*. Pick a place and a length, and an agent writes the plan, mostly in under ten seconds.
+4. That is *Plan my next workout*. Pick a place and a length, and an agent writes the plan, mostly in under ten seconds. Murugan shows you every move on it.
 5. Then *Let Murugan ring me before it*. Let it ring, and tell him that the sofa is winning. No microphone? Type, and a voice says it for you. After that take *Try it* and close the page: in one minute he rings anyway.
 6. Then *That evening he asks how it went*. Tap *Skipped*. He takes it well, says something about it, and the ticket asks when you go instead. Nothing of that evening is kept, and *Back to today* takes you back.
 7. Open your plan again, tick everything, plan the one after it, and see what it remembers.
 
 **Then be difficult.** Say nothing at all. Ask whether he is real. Tell him that your knee hurts and look at the next plan. Lie down and put the phone on your belly, an [experiment](docs/BELLY.md): it feels you breathe. Interrupt him on the phone, and go on in Hindi in the middle of the call. Or let everybody speak [Bengali](https://seat-14b.vercel.app/?speak=bn), [Marathi](https://seat-14b.vercel.app/?speak=mr) or [Telugu](https://seat-14b.vercel.app/?speak=te).
 
-<img src="docs/flight-plan.webp" width="560" alt="Two plans side by side. Left, Monday 28 Dec, leg day, gym, about 18 minutes, with every box ticked: March on the spot, Leg press, light, 3 × 12 with 40 kg, Squats with a dumbbell, light, 2 × 10 with 8 kg, Heel raises, 2 × 15. Right, Wednesday 30 Dec, about 18 minutes. The agent writes: Leg day at the gym: your legs first, a little pull for balance, and a calm finish. Leg press, light, 3 × 13, last time 3 × 12 with 40 kg. Squats with a dumbbell, light, 2 × 11, last time 2 × 10 with 8 kg.">
+<img src="docs/flight-plan.webp" width="560" alt="Two plans side by side, and next to every line a small Murugan shows the move. Left, Monday 28 Dec, leg day, gym, about 18 minutes, with every box ticked: March on the spot, Leg press, light, 3 × 12 with 40 kg, Squats with a dumbbell, light, 2 × 10 with 8 kg, Heel raises, 2 × 15. Right, Wednesday 30 Dec, about 17 minutes. The agent writes: A steady leg day at the gym, weights in the middle, an easy start and finish. Leg press, light, 3 × 13, last time 3 × 12 with 40 kg. Squats with a dumbbell, light, 2 × 11, last time 2 × 10 with 8 kg.">
 
 *Monday and Wednesday, both written by the agent. The small step up is our rule and not the model's idea. After the last box comes the flight.*
 
