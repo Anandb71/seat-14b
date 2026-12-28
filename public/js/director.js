@@ -130,6 +130,7 @@ export class Director {
     this.wondered = false; // one of the two was about something you had told them on an earlier flight
     this.question = did ? 'did' : 'ask'; // which one is open, or was the last one: 'ask', 'ask2', 'did', 'next', or 'memory' when they wonder how something went
     this.first = null; // your first answer, once the second question is on its way
+    this.urged = null; // their answer to an excuse. It asks once more, see eager in lib/reply.js
     this.hummed = false; // they have said "hmm" while they waited for your second answer
     this.talks = talks;
     this.recalling = false; // a live line about your last flight is being written
@@ -448,7 +449,14 @@ export class Director {
     this.step++;
     this.quietSince = t;
     if (a?.words && !a.ready && !a.line) Object.assign(a, a.words, { ready: true }); // the words are there and the voice is not, so you read them
-    this.queue.push({ at: t + wait, clip: a ? a.line || 'live' : 'quiet', live: a?.ready ? a : null, fallback: a?.fallback });
+    const again = Boolean(a?.asks && a.ready && !this.urged && this.question === 'next' && this.withYou()); // no day in it, only an excuse. Nobody gets away with that, but nobody is asked a third time either
+    this.queue.push({ at: t + wait, clip: a ? a.line || 'live' : 'quiet', live: a?.ready ? a : null, fallback: a?.fallback, ask: again });
+    if (!again) return;
+    this.urged = this.nextLine = this.first = a;
+    this.reply = null;
+    this.turns++;
+    this.round = 2;
+    this.plan.splice(this.step, 0, 'answer2');
   }
 
   /** You are here with your eyes open: you breathe with them, or you have talked to them. So you can see that there is a question. */

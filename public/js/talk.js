@@ -191,7 +191,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
   d.answer(reply, now());
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(((round === 2 && !state.winded) || state.said?.round > 2) && { first: state.said?.text }), ...(d.only && round === 5 && { only: true }), ...(d.wondered && round !== 4 && { wondered: true }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }), ...((round === 5 || (round === 4 && d.memory.back)) && { now: howLongAgo(Date.now()).slice(2) }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(((round === 2 && !state.winded) || state.said?.round > 2) && { first: state.said?.text }), ...(d.only && round === 5 && !d.urged && { only: true }), ...(round === 5 && d.urged && { pushed: d.urged.asks.slice(0, 2), first: d.urged.asks[2] }), ...(d.wondered && round !== 4 && { wondered: true }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }), ...((round === 5 || (round === 4 && d.memory.back)) && { now: howLongAgo(Date.now()).slice(2) }) });
     const j = await r.json();
     if (r.ok) clearTimeout(unheard);
     if (j.mood === 'distress') return stopEverything(words); // even if they have just left the seat
@@ -225,6 +225,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
       calls.push({ what: 'Sarvam text to speech whispered the line for falling asleep', ms: performance.now() - t1 });
     }).catch(() => {});
     const { by, crowded } = j;
+    if (j.asks) reply.asks = [j.answer.text, j.answer.sig, words]; // you have named no day, so they ask once more
     reply.words = { text: j.answer.text, en: j.answer.en, by, crowded, seconds: toRead(j.answer.text) }; // a good answer is not lost because of a voice
     try {
       Object.assign(reply, await perform(j.answer, 'answer'), { by, crowded, ready: true });
@@ -274,7 +275,7 @@ export async function notice(d) {
   const { calls } = state;
   const t0 = performance.now();
   try {
-    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, breaths: [...[Math.min(first.total, last.total), last.total].map(Math.round), at.getHours(), at.getDay()], ...(d.only && { only: true }), ...(d.worked && { worked: true }) });
+    const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, breaths: [...[Math.min(first.total, last.total), last.total].map(Math.round), at.getHours(), at.getDay()], ...(d.only && d.plan.includes('next') && { only: true }), ...(d.worked && { worked: true }) });
     const j = await r.json();
     if (d !== state.director || !j.answer || d.reply || state.care) return; // you have said something after all
     calls.push({ what: `You said nothing, so Sarvam 105B, GLM, DeepSeek and Gemma wrote ${j.tries > 1 ? `${j.tries} lines` : 'a line'} about how you breathe`, ms: j.ms.written }, picked(j));

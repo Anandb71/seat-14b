@@ -6,6 +6,7 @@ const UP = 16000, DOWN = 22050; // samples a second
 const MOST = 135; // seconds. The agent says goodbye long before
 const DEAD = 15; // so long without a sound from the other end, and there is nobody
 const AHEAD = 0.22; // seconds. Their voice comes in pieces of a tenth of a second, one after another, and on a train some of them are late
+const PIECE = 640; // samples, as long as the ones from ear.js
 const BEFORE = 12; // pieces of the microphone, half a second: what was there before we were sure that somebody talks
 
 const packed = (piece) => { const b = new Uint8Array(piece.buffer); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };
@@ -36,7 +37,7 @@ export function listener() {
 }
 
 export class Line {
-  static ok = () => Boolean(navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode && window.WebSocket);
+  static ok = () => Boolean(window.AudioWorkletNode && window.WebSocket);
 
   /** Call it while the finger is still on the button. on.said(role, words), on.up() when they have begun to speak, on.over(why): 'done', 'lost' or 'you'
    *  Your words come more than once while your sentence grows, and every time it is all of it. Theirs come once, at the moment when you hear them. */
@@ -55,15 +56,27 @@ export class Line {
     this.out.connect(this.meter).connect(this.sound.destination);
   }
 
-  /** The microphone. Throws when it may not be used. */
-  async listen() {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    this.stream = stream;
-    if (this.closed) { this.end(); return; }
+  /** The microphone. Throws when it may not be used. Without one you type, and in between there is silence, because the line wants to hear something all the time. */
+  async listen(mic = true) {
+    const stream = mic && (await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }));
+    if (this.closed || this.ear) { if (stream) stream.getTracks().forEach((t) => t.stop()); return; } // nobody is on the line any more, or you are typing already
+    this.ear = true;
+    if (stream) this.stream = stream;
     await this.sound.audioWorklet.addModule('/js/ear.js');
+    if (this.closed) return;
     const ear = new AudioWorkletNode(this.sound, 'ear', { numberOfOutputs: 0 });
     ear.port.onmessage = ({ data }) => { if (this.live) this.mic(data); };
-    this.sound.createMediaStreamSource(stream).connect(ear);
+    const from = stream ? this.sound.createMediaStreamSource(stream) : new ConstantSourceNode(this.sound, { offset: 0 });
+    from.connect(ear);
+    if (!stream) from.start();
+  }
+
+  /** What you have typed, said by a voice, see aloud in lib/ring.js. It goes up faster than anybody can talk, and half a second of silence after it says that this was all. */
+  tell(x) {
+    const all = new Int16Array(Math.ceil(x.length / PIECE + 12) * PIECE);
+    x.forEach((v, i) => { all[i] = v * 32767; });
+    if (this.deaf) this.talked = true;
+    for (let i = 0; i < all.length; i += PIECE) { const piece = all.slice(i, i + PIECE); if (this.deaf) this.kept.push(piece); else this.up(piece); }
   }
 
   up(piece) { this.send({ type: 'client.media.audio_chunk', audio_base64: packed(piece), format: 'audio/wav', sample_rate: UP }); }

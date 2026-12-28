@@ -3,11 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { agentSays, brief, fair, object, planned } from '../lib/cowork.js';
-import { address, rings, start } from '../lib/ring.js';
+import { address, rings, spokenIn, start } from '../lib/ring.js';
 import planRoute from '../api/plan.js';
 import ringRoute from '../api/ring.js';
 import { ABOUT, DAYS, LENGTHS, MOVES, PARTS, PLACES, allowed, daysAt, long, next, plain, sound, ticked } from '../public/js/moves.js';
-import { listener, ownWords, samples } from '../public/js/line.js';
+import { Line, listener, ownWords, samples } from '../public/js/line.js';
 import { TONGUES, moveIn } from '../public/js/cast.js';
 import { inTrouble } from '../public/js/care.js';
 
@@ -289,6 +289,32 @@ test('whatever you say on the phone is read before the next word, and trouble ha
     assert.equal((await send(ringRoute, { heard: `${'and then the bus was late again. '.repeat(20)}i want to end my life` })).mood, 'distress', 'the end of a long sentence is what nobody has read yet');
   });
   await hiring(() => json({ error: 'no' }, 500), async () => assert.ok((await send(ringRoute, { heard: 'no, the sofa is winning' })).status >= 500, 'and when nobody can read it, the page hears about that and hangs up'));
+});
+
+test('whoever has no microphone types, and a public voice says it in the language of the letters', async () => {
+  for (const [text, picked, lang] of [['not yet, the sofa is winning', undefined, 'en-IN'], ['aaj mann nahi hai', 'hi-IN', 'hi-IN'], ['आज मन नहीं है', undefined, 'hi-IN'], ['आज मूड नाही', 'mr-IN', 'mr-IN'], ['आज मन नहीं है', 'ta-IN', 'hi-IN'], ['இன்னைக்கு வேண்டாம்', 'hi-IN', 'ta-IN'], ['ok ଠିକ୍ ଅଛି', undefined, 'od-IN'], ['ঠিক আছে', undefined, 'bn-IN']]) assert.equal(spokenIn(text, picked), lang, text);
+  const wav = Buffer.alloc(60, 7).toString('base64');
+  await hiring((q) => (q.url.endsWith('/text-to-speech') ? json({ audios: [wav] }) : json({ detail: 'nobody asked for that' }, 500)), async (sent) => {
+    const got = await send(ringRoute, { speak: '  Not yet,\n the sofa is winning ', tongue: 'ta' });
+    assert.deepEqual([got.status, got.audio, sent.length], [200, wav, 1]);
+    const { model, text, language_code, speech_sample_rate, output_audio_codec } = sent[0].body;
+    assert.deepEqual([model, text, language_code, speech_sample_rate, output_audio_codec], ['bulbul:v4-flash', 'Not yet, the sofa is winning', 'ta-IN', 16000, 'wav']);
+    assert.equal((await send(ringRoute, { speak: 'i want to end my life' })).mood, 'distress');
+    for (const nothing of ['', '  ', '...', null]) assert.equal((await send(ringRoute, { speak: nothing })).status, 400, JSON.stringify(nothing));
+    assert.equal(sent.length, 1, 'and nobody says that aloud');
+    await send(ringRoute, { speak: 'x'.repeat(900) });
+    assert.equal(sent.at(-1).body.text.length, 160);
+  });
+});
+
+test('a typed sentence goes up the line in pieces like a spoken one, and waits while he says hello', () => {
+  const x = Float32Array.from({ length: 1000 }, (_, i) => Math.sin(i / 5) / 2);
+  const run = (deaf) => { const up = [], line = { deaf, kept: [], up: (p) => up.push(p) }; Line.prototype.tell.call(line, x); return { up, line }; };
+  const now = run(null), later = run(() => false);
+  assert.ok(now.up.length === 14 && now.up.every((p) => p instanceof Int16Array && p.length === 640), 'forty thousandths of a second each, and then half a second of silence');
+  assert.deepEqual([...now.up[0].slice(0, 3)], [0, 1, 2].map((i) => Math.trunc(x[i] * 32767)));
+  assert.ok(now.up.at(-1).every((v) => v === 0));
+  assert.ok(!later.up.length && later.line.kept.length === 14 && later.line.talked);
 });
 
 test('he says hello in every language of the page, and nothing that he says first is trouble', () => {

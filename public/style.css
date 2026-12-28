@@ -424,6 +424,9 @@ button.mark:hover svg { background: var(--paper2); }
 #ring .talk p { margin: 0 0 5px; text-wrap: wrap; }
 #ring .talk b { font: 700 11px var(--print); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; color: #6d6150; }
 #ring .talk .you { color: #2f5673; }
+#ring .type { display: flex; gap: 8px; margin: 0 0 6px 5px; }
+#ring .type input { flex: 1; min-width: 0; padding: 8px 10px 7px; font: 17px/1.2 var(--hand); color: var(--ink); background: #fffaf0; border: 2px solid var(--ink); border-radius: 7px 5px 8px 6px; }
+#ring .inside .type .go { flex: none; width: auto; margin: 0; padding: 8px 14px 7px; }
 /* twelve nights: where you have been, and who is still waiting */
 .nights { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: center; margin: 12px 0 0; }
 .nights canvas { width: 172px; aspect-ratio: 172 / 262; }

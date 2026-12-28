@@ -368,8 +368,9 @@ function small(again) {
   b.hidden = false;
   Object.assign(name, { textContent: words('easy_go') || 'Plan ten easy minutes', lang: pageLang() });
   end.textContent = '';
-  b.classList.remove('done', 'next');
-  b.classList.add('go');
+  b.classList.remove('done');
+  b.classList.toggle('next', isLate());
+  b.classList.toggle('go', !isLate()); // then "Good night" is the dark one
   b.onclick = () => openPlan(again, true);
 }
 

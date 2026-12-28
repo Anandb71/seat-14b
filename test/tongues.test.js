@@ -102,7 +102,7 @@ const ON_PAGE = ['easy', 'easy_go', 'whom', 'deal_he', 'deal_she', 'eve_he', 'ev
   'keep_touch', 'slow', 'stub', 'recorder', 'workouts', 'went_yes', 'went_no', 'went_open', 'went_ahead', 'sample', 'own', 'is_evening', 'back_today', // your workouts, the evening that is made up, and the one that you only have a look at
   'plan', 'plan_next', 'plan_mine', 'plan_what', 'plan_go', 'plan_wait', 'when', 'now', 'where', 'home', 'gym', 'outside', 'length', 'min', 'hurts', 'knee', 'back', 'shoulder', 'wrist', 'ankle', 'about', 'seconds', 'each',
   'plan_by', 'plan_late', 'plan_stop', 'plan_rest', 'plan_spared', 'plan_doctor', 'plan_kg', 'grown', 'cal_other', 'plan_off', 'plan_new', 'plan_edit', 'plan_done', 'plan_cool', 'weekly', 'done_nth', 'no_matter', 'instead', 'kind', 'day_all', 'day_legs', 'day_push', 'day_pull', // the plan for your next workout
-  'ring', 'ring_title', 'ring_what', 'ring_none', 'ring_now', 'ring_then', 'ring_open', 'ring_in', 'ring_yes', 'ring_no', 'ring_wait', 'ring_on', 'ring_off', 'ring_over', 'ring_today', 'ring_lost', 'ring_busy', 'ring_mic', 'ring_fine', 'bell', 'bell_on', 'bell_off', 'bell_try', 'bell_go', 'bell_no', 'bell_shoes', // the telephone
+  'ring', 'ring_title', 'ring_what', 'ring_none', 'ring_now', 'ring_then', 'ring_open', 'ring_in', 'ring_yes', 'ring_no', 'ring_wait', 'ring_on', 'ring_off', 'ring_over', 'ring_today', 'ring_lost', 'ring_busy', 'ring_mic', 'ring_type', 'ring_fine', 'bell', 'bell_on', 'bell_off', 'bell_try', 'bell_go', 'bell_no', 'bell_shoes', // the telephone
 ]; // the card
 
 // what is filled in later: a number, a name, a date

@@ -5,6 +5,7 @@
 // answer wondered says that they had asked it.
 // worked: you come straight from a workout. heavy: it was a photo, and whoever looked at it was a little worried.
 // only: on the first evening they ask one thing, and that is round 5. So the writers must not hear about a question before it.
+// asks in the answer to round 5: you have named no day, so that line asks once more. Your next answer comes with pushed, [text, sig] of that line, and first is the excuse.
 // tongue is the language everybody speaks tonight, or nothing when each speaks their own.
 // now: [hour, day] by your clock and your calendar, with round 5, and with round 4 when they had asked about a workout. Then plan in the answer says when your next
 // one is: { days, time, either }, see booked() in lib/reply.js, and also every, the days of the week on which you always go, see always() there. And went says whether you were at the last one, see reported() there. It is missing when nobody can tell.
@@ -21,7 +22,7 @@ import { route, json, sign, signed, spend, stillCares } from '../lib/guard.js';
 import { SarvamError, busy } from '../lib/sarvam.js';
 import { CAST, FLIGHTS, TONGUES, flight as seat } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { always, answer, askedBy, best, booked, borrowed, inKilometres, judge, notice, remember, reported, sight, worthAsking } from '../lib/reply.js';
+import { always, answer, askedBy, asksAgain, best, booked, borrowed, excuses, inKilometres, judge, notice, remember, reported, sight, spared, worthAsking } from '../lib/reply.js';
 import { honest } from '../lib/honest.js';
 
 const clock = () => { const t = performance.now(); return () => Math.round(performance.now() - t); };
@@ -48,7 +49,7 @@ async function silence(who, n, dub, breaths, sport, alone) {
   return { mood: 'ok', tries: tries.length, ms, ...(top.by && { by: top.by }), ...written(who, dub, top) };
 }
 
-export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, flight, tongue, said, also, asked, round, first, only, recalled, wondered, again, breaths, worked, heavy, panting, days, hour: oclock, over, from, now }, res) => {
+export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, flight, tongue, said, also, asked, round, first, only, pushed, recalled, wondered, again, breaths, worked, heavy, panting, days, hour: oclock, over, from, now }, res) => {
   if (!Object.hasOwn(CAST, who)) throw new SarvamError(400, 'Nobody by that name is on this flight');
   const number = (x) => Math.min(FLIGHTS, Math.max(1, Math.trunc(Number(x)) || 1));
   const n = number(flight);
@@ -62,6 +63,7 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   const earlier = theirs ? recalled[0] : which(round) === 4 || wondered === true ? PLAIN : ''; // a phone that lay in a pocket for five minutes has an old signature, and the answer is still no answer to another question
   const asks = which(round) === 4 ? earlier : which(round); // a number, or the words of a question that has none
   const calm = (x) => !maybeTrouble(x) && !inTrouble(x);
+  const push = asks === 5 && Array.isArray(pushed) && signed(pushed[1], [who, dub, 'answer', pushed[0]]) ? pushed[0] : ''; // they have asked once more, because there was no day in what you said
   const before = (asks === 2 || (asks === 5 && !alone) || first !== undefined) && calm(tidy(first)) ? tidy(first) || 'nothing' : undefined;
   if (inTrouble(words)) return json(res, 200, { mood: 'distress' }); // no model has to agree
   if (!/\p{L}/u.test(words) && /\p{Extended_Pictographic}/u.test(words)) words = '(smiles and nods)';
@@ -91,11 +93,11 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   const sport = worked === true && asks !== 1; // they have asked about the workout, or are going to
   const clear = inKilometres(words, worked === true);
   const wonder = asks === earlier ? 'now' : wondered === true && earlier ? 'before' : '';
-  const write = () => (again ? remember(who, n, clear, then ? askedBy(teller || who, ...then) : undefined, dub, ago, plan, then?.[1] === 5 ? { next: true, back: panting === true, days: due, hour: Number.isInteger(oclock) && oclock >= 0 && oclock < 24 ? oclock : undefined, over: typeof over === 'boolean' ? over : undefined, teller } : {}) : answer(who, n, clear, before, dub, earlier, sport, wonder, asks));
+  const write = () => (again ? remember(who, n, clear, then ? askedBy(teller || who, ...then) : undefined, dub, ago, plan, then?.[1] === 5 ? { next: true, back: panting === true, days: due, hour: Number.isInteger(oclock) && oclock >= 0 && oclock < 24 ? oclock : undefined, over: typeof over === 'boolean' ? over : undefined, teller } : {}) : answer(who, n, clear, before, dub, earlier, sport, wonder, asks, sure ? { today: at, pushed: push } : {}));
   const [thisHour, thisDay] = Array.isArray(now) ? now : [];
   const sure = rich && !again && Number.isInteger(thisHour) && thisHour >= 0 && thisHour < 24 && Number.isInteger(thisDay) && thisDay >= 0 && thisDay < 7;
   const at = { hour: thisHour, day: thisDay };
-  const reading = !sure ? null : asks === 5 ? async () => { const [next, week] = await Promise.all([booked(clear, at), always(clear, at).catch(() => null)]); return { next: week || next }; } : which(round) === 4 ? () => reported(clear, earlier, at) : null;
+  const reading = !sure ? null : asks === 5 ? async () => { const [next, week, sore] = await Promise.all([booked(clear, { ...at, heard: push }), always(clear, at).catch(() => null), spared(clear).catch(() => true)]); return { next: week || next, sore }; } : which(round) === 4 ? () => reported(clear, earlier, at) : null;
   const slot = reading && (async () => { const took = clock(); const it = await reading().catch(() => null); ms.booked = took(); return it; })();
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();
@@ -116,7 +118,10 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
     const check = clock();
     const question = askedBy(who, n, asks);
     // that you are all right is known by now. When Prism has no time to read the new lines, a recorded one answers, and nobody says "What did you say?"
-    const pick = (lines) => best(who, lines, clear, question, before, j.english, dub).catch((e) => { console.error('picking', e.detail || e.message); return { late: true }; });
+    // no day in it, and no good reason? Then the line that asks once more goes first
+    const slip = asks === 5 && slot && await Promise.race([slot, new Promise((ok) => setTimeout(ok, 400))]);
+    const dodged = Boolean(slip) && !push && !slip.sore && !(slip.next?.days >= 0) && heavy !== true && !j.gentle && !(f?.distress >= 0.1);
+    const pick = (lines) => best(who, lines, clear, question, before, j.english, dub, asks !== 5 ? undefined : (l) => (dodged ? Number(asksAgain(l, thisDay)) : -Number(l.text.includes('?')))).catch((e) => { console.error('picking', e.detail || e.message); return { late: true }; });
     if (busy()) out.crowded = true; // then nobody votes, and nobody looks for wrong words
     const top = await pick(kept);
     // neither of them any good? Then there is time for one more round, they are still saying "hmm"
@@ -125,6 +130,8 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
     out.tries = kept.length;
     kept = enough ? top : await pick(kept);
     ms.checked = check();
+    if (slip && !slip.sore && !(slip.next?.days >= 0) && kept.later && excuses(words, j.english, kept.later)) delete kept.later; // then they fall asleep with a line of their own
+    if (push && slip?.next?.none) kept = {}; // no twice is no. Then they say what is recorded: let us breathe together
     if (kept.honest) kept = { honest: (out.honest = true), answer: honest(seat(who, n, dub).lang) }; // are you real? Nobody makes that one up
   }
   if (kept.refused) out.mood = 'what'; // whatever led to a line like that is best not heard over the engine

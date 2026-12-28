@@ -551,6 +551,34 @@ test('on the first evening they ask one thing, and early: when do you go next?',
   }
 });
 
+test('an excuse gets one more question and never a third, and whoever leaves it open flies on without a hole', () => {
+  const race = { text: 'How was leg day?', en: '', seconds: 2, asks: true };
+  const sofa = () => ({ text: 'The sofa will not run away. Tomorrow or Thursday?', en: '', seconds: 3, ready: true, fallback: 'hm', asks: ['The sofa will not run away. Tomorrow or Thursday?', 'sig', 'the sofa won'] });
+  for (const who of CAST_IDS) for (const o of [{ n: 1, once: true }, { n: 2, gate: true }, { n: 1, winded: true, did: true }]) {
+    const run = (after, first = sofa) => {
+      const asked = [];
+      const r = fly({ who, goes: true, pilot: rhythm(3.5, 4.5), ...o, onTime: (d) => { if (o.gate) d.memory = race; }, onAsk: (d, t) => {
+        asked.push([d.question, d.nextLine?.text, t]);
+        const many = asked.filter(([q]) => q === 'next').length;
+        const a = many === 1 ? first() : many ? after() : { fallback: 'hm', ready: true, seconds: 2 };
+        if (a) d.answer(a, t);
+      } });
+      const next = asked.filter(([q]) => q === 'next'), name = `${who} ${JSON.stringify(o)} ${asked.map(([q, , t]) => `${q} ${Math.round(t)}`)}`;
+      assert.ok(r.d.stage === 'landed' && r.d.summary().passengerAsleep, name);
+      const heard = r.spoken.filter((x) => x.stage === 'breathing');
+      for (let i = 1; i < heard.length; i++) assert.ok(heard[i].t - heard[i - 1].t < 26, `${name}: ${Math.round(heard[i].t - heard[i - 1].t)} s without a word before ${heard[i].line}`);
+      return { next, name, ...r };
+    };
+    const stubborn = run(sofa); // the second answer is an excuse as well
+    assert.deepEqual(stubborn.next.map(([, line]) => line), [undefined, sofa().text], stubborn.name);
+    assert.ok(stubborn.next[1][2] - stubborn.next[0][2] < 16, stubborn.name);
+    const quiet = run(() => null);
+    assert.equal(quiet.next.length, 2, quiet.name);
+    assert.equal(run(sofa, () => ({ ...sofa(), asks: undefined })).next.length, 1, 'a day was named');
+    assert.equal(run(sofa, () => ({ ...sofa(), ready: false })).next.length, 1, 'the line never came, so it cannot have asked');
+  }
+});
+
 test('after a workout they ask what you did today, and then when you go again', () => {
   for (const who of CAST_IDS) for (let n = 1; n <= FLIGHTS; n++) {
     const asked = [];

@@ -6,7 +6,7 @@ import { CAST } from './cast.js';
 import { inTrouble } from './care.js';
 import { count } from './count.js';
 import { beQuiet, canRing, letRing, ringing as allowed } from './bell.js';
-import { Line } from './line.js';
+import { Line, samples } from './line.js';
 import { evening, googleRinging, keepList, pretending, rang, readLog, ringingCall, theNext, theOneAt, upcoming, workouts } from './log.js';
 import { openPlan, dayAndHour } from './plan.js';
 import { stopEverything } from './talk.js';
@@ -21,7 +21,7 @@ const ENGLISH = {
   ring: 'Let {a} ring me before it', ring_title: '{a} rings you before your workout', ring_what: 'One minute on the phone. Are the shoes on, what is in the way, and what is the smallest first step? Talk in any of eleven languages, {a} follows.',
   ring_none: 'Nobody knows about a workout of yours yet, so in this call we pretend that there is one in twenty minutes.', cal_other: 'Another calendar', ring_now: 'Let it ring now', ring_then: 'Put it into my calendar, half an hour before', ring_open: 'Or leave this page open. Then the phone rings by itself, half an hour before.',
   ring_in: '{a} is calling', ring_yes: 'Answer', ring_no: 'Not now', ring_wait: 'Connecting', ring_on: 'On the line. Just talk.', ring_off: 'Hang up', ring_over: 'The call is over. {a} will keep a seat for you afterwards.',
-  ring_lost: 'The line went dead. Please try once more.', ring_busy: 'Too many calls at once. Please try again in a minute.', ring_mic: 'Without the microphone nobody can hear you. Please allow it and try once more.',
+  ring_lost: 'The line went dead. Please try once more.', ring_busy: 'Too many calls at once. Please try again in a minute.', ring_type: 'No microphone? Answer and type', ring_mic: 'Type, and a voice says it for you.',
   ring_fine: 'This is an AI voice, made with Sarvam Voice Agents. Sarvam records the call and deletes it after one day. Nothing of it stays here.',
   bell: 'Ring me at {b}, also when this page is closed', bell_on: 'Good. {a} rings half an hour before every workout and asks that evening how it went, also when this page is closed. The next time at {b}.', bell_off: 'Please do not ring',
   bell_try: 'Try it: {a} rings in one minute, with this page closed', bell_go: 'Now close this page. {a} rings in one minute.', bell_no: 'This browser does not allow that. Your calendar does.', bell_shoes: 'Your workout is at {b}. Are the shoes on?',
@@ -113,6 +113,9 @@ export function openRing({ ringing = false, loud = false } = {}) {
   let unread = [], reading = false, helped = false, spoken = false; // your sentences that nobody has read yet
   let can = false, answered = ''; // may somebody ring although this page is closed, and what came of it when you tried
   const talk = el('div', { className: 'talk hand', role: 'log' });
+  let typing = false, typed = false, instead = null; // is there no microphone, was your last sentence a typed one, and what to do when you would rather type than say yes to your browser
+  const field = el('input', { className: 'hand', maxLength: 160, placeholder: words('type') || 'or type it', ariaLabel: words('type') || 'or type it', enterKeyHint: 'send', autocomplete: 'off', spellcheck: false });
+  const form = el('form', { className: 'type', onsubmit: (e) => { e.preventDefault(); write(); } }, field, el('button', { className: 'go', textContent: words('say') || 'Say it' }));
   const face = portrait(who, () => line?.mouth(), () => phase === 'ringing');
 
   const button = (key, onclick, className = 'go', numbers = {}) => el('button', { type: 'button', className, textContent: say(key, numbers), onclick });
@@ -128,9 +131,9 @@ export function openRing({ ringing = false, loud = false } = {}) {
       !can && inTime() ? el('p', { className: 'fine', textContent: say('ring_open') }) : '',
       el('p', { className: 'fine', textContent: say('ring_fine') }),
     ],
-    ringing: () => [el('div', { className: 'two' }, button('ring_yes', answer, 'go yes'), button('ring_no', () => { stopBell(); dialog.close(); }, 'go no')), el('p', { className: 'fine', textContent: say('ring_fine') })],
-    wait: () => [el('p', { className: 'hand', role: 'status', textContent: say('ring_wait') }), button('ring_off', () => line?.end(), 'go off')],
-    line: () => [el('p', { className: 'tiny', textContent: say('ring_on') }), talk, button('ring_off', () => line?.end(), 'go off')],
+    ringing: () => [el('div', { className: 'two' }, button('ring_yes', () => answer(), 'go yes'), button('ring_no', () => { stopBell(); dialog.close(); }, 'go no')), el('p', {}, button('ring_type', () => answer(true), 'link')), el('p', { className: 'fine', textContent: say('ring_fine') })],
+    wait: () => [el('p', { className: 'hand', role: 'status', textContent: say('ring_wait') }), instead ? el('p', {}, button('ring_type', instead, 'link')) : '', button('ring_off', () => line?.end(), 'go off')],
+    line: () => [el('p', { className: 'tiny', textContent: typing ? say('ring_mic') : say('ring_on') }), talk, form, button('ring_off', () => line?.end(), 'go off')],
     after: () => [
       el('p', { className: 'hand', role: 'status', textContent: say('ring_over', { a: name }) }),
       heavy ? el('p', { className: 'person', innerHTML: (words('person') || 'Need a real person? Tele MANAS, free, any hour: 14416').replace('14416', '<a href="tel:14416">14416</a>') }) : '',
@@ -172,8 +175,9 @@ export function openRing({ ringing = false, loud = false } = {}) {
   function draw() {
     inside.lang = pageLang();
     inside.dataset.phase = phase;
-    inside.replaceChildren(el('h2', { className: 'hand', textContent: { before: say('ring_title', { a: name }), ringing: say('ring_in', { a: name }) }[phase] || name }), face, ...PHASES[phase]().filter(Boolean), ...(note ? [el('p', { className: 'hand', role: 'status', textContent: note })] : []));
+    inside.replaceChildren(el('h2', { className: 'hand', textContent: { before: say('ring_title', { a: name }), ringing: say('ring_in', { a: name }) }[phase] || name }), face, ...(note ? [el('p', { className: 'hand', role: 'status', textContent: note })] : []), ...PHASES[phase]().filter(Boolean)); // what went wrong stands above the buttons, where you see it
     note = '';
+    if (phase === 'line' && typing) { field.placeholder = ''; field.focus(); }
   }
   const turn = (to, more = '') => { phase = to; note = more; draw(); };
 
@@ -198,16 +202,21 @@ export function openRing({ ringing = false, loud = false } = {}) {
     turn('ringing');
   }
 
-  async function answer() {
+  async function answer(silent = false) {
     stopBell();
-    if (!Line.ok()) { turn('before', say('ring_mic')); return; }
-    const mine = (line = new Line({ said, up: () => turn('line'), over })); // here, while your finger is still on the button, or a phone stays silent
+    if (!Line.ok()) { turn('before', say('ring_lost')); return; }
+    typing = silent;
+    typed = false;
+    instead = null;
+    const heard = (by, text) => { if (by !== 'you') typed = false; if (!(typed && typing)) said(by, text, typed); }; // of a typed sentence the line sends back what they have heard. You know what you have typed, and without a microphone there is nothing else
+    const mine = (line = new Line({ said: heard, up: () => turn('line'), over })); // here, while your finger is still on the button, or a phone stays silent
     turn('wait');
     talk.replaceChildren();
     const past = workouts().filter((w) => !w.ahead).at(-1);
     const t0 = performance.now();
     try {
-      const mic = mine.listen().catch((e) => { throw Object.assign(e, { deaf: true }); });
+      const type = () => { typing = true; instead = null; return mine.listen(false); };
+      const mic = silent ? type() : new Promise((ok, no) => { mine.listen().catch(type).then(ok, no); setTimeout(() => { if (phase !== 'wait' || typing || mine.stream) return; instead = () => { type().then(ok, no); draw(); }; draw(); }, 2500); }); // no microphone, or it may not be used? Then you type. And the browser may still be asking you
       const asked = post('/api/ring', {
         who, tongue: state.tongue, flew: readLog().some((f) => f.who === who && !f.short), when: entry ? when(entry.plan) : 'in twenty minutes', where: entry?.plan.list?.where, first: entry?.plan.list?.moves.map(([id]) => id), said: entry?.said,
         ...(past && { last: { when: dayAndHour(past), went: past.went, said: past.said } }),
@@ -220,7 +229,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
       mine.dial(j);
     } catch (e) {
       console.error('ring', e.message);
-      note = say(e.deaf ? 'ring_mic' : e.busy ? 'ring_busy' : 'ring_lost');
+      note = say(e.busy ? 'ring_busy' : 'ring_lost');
       mine.end('failed');
     }
   }
@@ -262,9 +271,10 @@ export function openRing({ ringing = false, loud = false } = {}) {
     reading = false;
   }
 
-  /** Both of you, in writing. What you say is read with the same care as an answer on the plane: first here, then on the server. */
-  function said(by, text) {
-    const last = talk.lastElementChild, more = by === 'you' && last?.className === 'you'; // your sentence has grown
+  /** Both of you, in writing. What you say is read with the same care as an answer on the plane: first here, then on the server. echo: that is only what they have understood of a sentence you have typed, or you have said something as well. It is read, and not shown */
+  function said(by, text, echo = false, fresh = false) {
+    if (by === 'you' && echo) { if (inTrouble(text)) trouble(text); else { unread = [...unread.filter((s) => s.p !== 'echo'), { p: 'echo', heard: text.slice(-400), asked: asked.slice(-300) }]; readOn(); } return; }
+    const last = talk.lastElementChild, more = by === 'you' && !fresh && last?.className === 'you'; // your sentence has grown
     if (more && last.lastChild.textContent === text) return;
     if (more) last.lastChild.textContent = text;
     else talk.append(el('p', { className: by }, el('b', { textContent: by === 'you' ? say('you') : name }), text));
@@ -276,6 +286,26 @@ export function openRing({ ringing = false, loud = false } = {}) {
     const p = talk.lastElementChild;
     unread = [...unread.filter((s) => s.p !== p), { p, heard: text.slice(-400), asked: asked.slice(-300) }];
     readOn();
+  }
+
+  /** You type, and a voice says it for you. What you have typed is read with the same care as what you say. */
+  async function write() {
+    const text = field.value.replace(/\s+/g, ' ').trim(), mine = line;
+    if (!text) return;
+    field.value = '';
+    typed = true;
+    said('you', text, false, true);
+    if (phase !== 'line') return;
+    try {
+      const r = await post('/api/ring', { speak: text, tongue: state.tongue }, { signal: AbortSignal.timeout(9000) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      if (j.mood === 'distress') trouble(text);
+      else if (mine === line && phase === 'line') mine.tell(samples(j.audio));
+    } catch (e) {
+      console.error('typed', e.message);
+      if (mine === line && phase === 'line' && !field.value) field.value = text; // so that you can send it once more
+    }
   }
 
   dialog.addEventListener('close', () => { stopBell(); if (phase !== 'gone') { phase = 'gone'; line?.end(); } }, { once: true });

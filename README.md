@@ -12,12 +12,12 @@ A workout has an app, a plan and a playlist. The evening you skip has nobody who
 
 No login, nothing to install, everything is switched on. Laptop or phone, sound on. **[Or watch the film first](https://seat-14b.vercel.app/film/)**, under three minutes, in eleven languages.
 
-https://github.com/user-attachments/assets/5f38f567-f848-45cd-904c-99255bd0989a
+https://github.com/user-attachments/assets/1cc3ab9b-38c5-48b6-bdcf-ac33c08e5e0e
 
 | | What happens | See it now |
 |---|---|---|
 | **Before your workout** | You say where, how long and what hurts, and **an agent writes you a small plan** that you tick off while you are there. What you ticked comes back the next time with a little more. Half an hour before you go **Murugan rings, also when the page is closed**: one minute, only about getting your shoes on. Say `every Tuesday and Friday at six` once, or tap the days, and he rings every Tuesday and every Friday. Whoever says that they do not go to any gym is offered ten easy minutes at home. | [Get a plan](https://seat-14b.vercel.app/?plan) · [Let it ring](https://seat-14b.vercel.app/?call) |
-| **Right after it** | You sit down, still out of breath, next to somebody on their first flight. **They copy your breath.** Slow down and their voice comes down with you, from panic to a whisper, until they sleep. Two minutes. On the way they ask when you go again, and what you say is in the book at once. | [Take the seat](https://seat-14b.vercel.app) |
+| **Right after it** | You sit down, still out of breath, next to somebody on their first flight. **They copy your breath.** Slow down and their voice comes down with you, from panic to a whisper, until they sleep. Two minutes. On the way they ask when you go again, and what you say is in the book at once. An excuse gets one friendly question back: "The sofa will not run away. Tomorrow or Thursday?" | [Take the seat](https://seat-14b.vercel.app) |
 | **That evening** | They ask how it went. One tap on *Done* or *Skipped* is enough, and **they answer you aloud, with a line written for that moment**. To a leg day Murugan said: "My legs only knew the brake pedal." If the sofa won, they ask when you will go instead. | [Make it that evening](https://seat-14b.vercel.app/?tomorrow) |
 
 <img src="docs/three-ways.webp" width="440" alt="Murugan says the same sentence three times: I drove a bus, where is the brake in this? First frightened, with rain at the window and scratchy lines. Then a little better. Then nearly asleep, under a calm sky.">
@@ -30,9 +30,9 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 
 1. Do twenty squats and take *I just worked out*. Hold the space bar or the screen to breathe in, let go to breathe out. The water starts as fast as you do and slows down with you.
 2. He asks what you did today. Speak, type or hold up a photo, in English or any of the 22 Indian languages that Saaras knows. Try `leg day. the stairs won`.
-3. He asks when you go again. Say `every Tuesday and Friday at six`. When he sleeps, the card has both days, and the next of the four steps is the dark button.
+3. He asks when you go again. Make an excuse, and he asks once more. Then say `every Tuesday and Friday at six`. When he sleeps, the card has both days, and the next of the four steps is the dark button.
 4. That is *Plan my next workout*. Pick a place and a length, and an agent writes the plan, mostly in under ten seconds.
-5. Then *Let Murugan ring me before it*. Let it ring, and tell him that the sofa is winning. After that take *Try it* and close the page: in one minute he rings anyway.
+5. Then *Let Murugan ring me before it*. Let it ring, and tell him that the sofa is winning. No microphone? Type, and a voice says it for you. After that take *Try it* and close the page: in one minute he rings anyway.
 6. Then *That evening he asks how it went*. Tap *Skipped*. He takes it well, says something about it, and the ticket asks when you go instead. Nothing of that evening is kept, and *Back to today* takes you back.
 7. Open your plan again, tick everything, plan the one after it, and see what it remembers.
 
@@ -71,7 +71,7 @@ The app uses no other AI service.
 | | What it does here | Where | See it |
 |---|---|---|---|
 | **Cowork** | An agent writes your plan from our 28 beginner moves, and it knows which of them you ticked the last time. Our code checks every number before you see it | [the agent](agents/flight-plan.md), [cowork.js](lib/cowork.js), [moves.js](public/js/moves.js) | [get a plan](https://seat-14b.vercel.app/?plan) |
-| **Voice Agents** | Murugan on the phone. He knows when your workout is, what is on the plan and how the last one went. You can interrupt him, and he follows you into eleven languages | [the agent](agents/murugan-rings.md), [line.js](public/js/line.js), [ring.js](api/ring.js) | [let it ring](https://seat-14b.vercel.app/?call) |
+| **Voice Agents** | Murugan on the phone. He knows when your workout is, what is on the plan and how the last one went. You can interrupt him, and he follows you into eleven languages. Without a microphone you type, a public Bulbul voice says it on the line, and for him you are a caller like any other | [the agent](agents/murugan-rings.md), [line.js](public/js/line.js), [ring.js](api/ring.js) | [let it ring](https://seat-14b.vercel.app/?call) |
 | **Sarvam's latest TTS model** | Performs the story, 4,928 recordings in eleven languages, and speaks every live answer. The lines that carry the story exist three ways, shaky, plain and hushed | [record.js](scripts/record.js), [voice.js](api/voice.js) | every flight |
 | **Saaras v4** | Hears you. It also listened back to every recorded take, and those with wrong words lost | [hear.js](api/hear.js) | *Say it* on a flight |
 | **Prism** | Eighteen narrow questions about every answer of yours: kind, rude, in trouble, or only out of breath? Seven more before a plan: what hurts? And it checks every line that was written for you | [reply.js](lib/reply.js), [aches.js](lib/aches.js) | Flight recorder |
