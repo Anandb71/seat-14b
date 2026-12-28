@@ -49,19 +49,21 @@ function note({ ring, trial, at, until, plan }) {
   return { at, until, title: nameOf(who), text: theirs || english, go: '/?bell', lang: theirs ? pageLang() : 'en' };
 }
 
-let told = '', again = 0; // what lies in the box, and when we may ask our server once more if it was not there
-/** Puts what is going to be said into the box, and asks our server to knock at those minutes. Your plans change in many places, so this looks again every few seconds and does nothing as long as they are the same. */
-export async function tellBell() {
-  const { on, trial = 0, asked = [] } = read(), now = Date.now(), trying = trial > now - 6e4;
+let told = '', again = 0, telling; // what lies in the box, when we may ask our server once more if it was not there, and the look that is still going on
+/** Puts what is going to be said into the box, and asks our server to knock at those minutes. Your plans change in many places, so this looks again every few seconds and does nothing as long as they are the same. One look at a time, otherwise two of them ask for the same minute. */
+export const tellBell = () => (telling = Promise.resolve(telling).then(tell, tell));
+async function tell() {
+  const { on, trial = 0, asked = [], to: before } = read(), now = Date.now(), trying = trial > now - 6e4;
   if (pretending() || !(on || trying) || !('Notification' in window) || Notification.permission !== 'granted' || now < again) return false;
   const all = [...(on ? bells(now) : []), ...(trying ? [{ trial: true, at: trial, until: trial + 6e5, plan: upcoming(now)?.plan }] : [])];
   const notes = all.map(note), box = JSON.stringify(notes);
   if (box === told) return true;
   try {
     await (await caches.open(BOX)).put('/bell', new Response(box, { headers: { 'Content-Type': 'application/json' } }));
-    const fresh = notes.filter((n) => n.at > now && !asked.includes(n.at)), to = fresh.length && await address();
-    if (to && !(await post('/api/bell', { to, times: fresh.map((n) => [n.at, n.until]) }, { keepalive: true })).ok) throw new Error('nobody can ring just now');
-    keep({ asked: [...asked.filter((t) => t > now), ...fresh.map((n) => n.at)] });
+    const ahead = notes.filter((n) => n.at > now), to = ahead.length ? await address() : before, known = to === before ? asked.filter((t) => t > now) : []; // a browser that was forbidden and allowed once more has a new address, and nobody has been asked to knock there
+    const fresh = ahead.filter((n) => !known.includes(n.at));
+    if (fresh.length && !(await post('/api/bell', { to, times: fresh.map((n) => [n.at, n.until]) }, { keepalive: true })).ok) throw new Error('nobody can ring just now');
+    keep({ to, asked: [...known, ...fresh.map((n) => n.at)] });
     told = box;
     return true;
   } catch (e) {
@@ -84,8 +86,13 @@ export async function letRing(trial) {
 }
 
 /** And you do not want it any more. Whoever knocks at that address after this finds nobody. */
-export async function beQuiet() {
-  keep({ on: false, trial: 0, asked: [] });
+export function beQuiet() {
+  keep({ on: false, trial: 0 });
+  return (telling = Promise.resolve(telling).then(hush, hush)); // after a look that is still going on, which would put everything back
+}
+async function hush() {
+  if (read().on) return; // you have changed your mind once more in the meantime
+  keep({ to: undefined, asked: [] });
   told = '';
   try {
     await caches.delete(BOX);
