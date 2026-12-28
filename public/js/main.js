@@ -6,7 +6,7 @@ import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, crewLines, tape } from './c
 import { atTheGate, Director, START_FEAR } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
-import { castPicker, choose, drawBelly, drawPlan, drawRing, drawThree, drawWorked, fetchCrew, flightTime, planButton, somebodyNew, tonguePicker, waiting } from './ticket.js';
+import { castPicker, choose, drawBelly, drawPlan, drawRing, drawThree, drawWorked, fetchCrew, flightTime, somebodyNew, tonguePicker, waiting } from './ticket.js';
 import { ask, backToIt, clearCabin, flyOn, lower, moreWays, notice, onCard, pickPhoto, recall, showPhoto, speakUp, stopEverything, tell } from './talk.js';
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
@@ -456,7 +456,8 @@ $('b-ways').onclick = moreWays;
 $('b-notes').onclick = () => $('notes').showModal();
 for (const b of ['b-log', 'b-log2']) $(b).onclick = () => openLogbook($('logbook'));
 $('logbook').addEventListener('wiped', () => toGate(1));
-$('b-plan').onclick = () => openPlan(planButton);
+$('b-plan').onclick = () => openPlan();
+$('plan').addEventListener('close', () => { if (state.screen === 'ticket') choose(state.who, state.n, false); }); // there is a plan now, or it is done, and then the ticket says something else
 $('b-ring').onclick = () => openRing();
 setInterval(() => { ringInTime(); tellBell(); }, 10_000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) tellBell(); });
@@ -700,7 +701,7 @@ const spoken = (navigator.language || '').slice(0, 2);
 const first = Object.hasOwn(CAST, wanted) ? wanted : waiting() || CAST_IDS.find((id) => spoken !== 'en' && CAST[id].lang.startsWith(spoken)) || 'murugan'; // the one from the film
 
 castPicker(first);
-tonguePicker(first, nth >= 1 && nth <= FLIGHTS ? nth : undefined);
+const dressed = tonguePicker(first, nth >= 1 && nth <= FLIGHTS ? nth : undefined);
 show('ticket');
 paper();
 const fitAll = () => {
@@ -712,7 +713,8 @@ addEventListener('resize', fitAll);
 document.addEventListener('screen', fitAll);
 fitAll();
 requestAnimationFrame(frame);
-for (const [k, open] of [['plan', () => openPlan(planButton)], ['call', () => openRing({ ringing: true })]]) if (once(k)) open(); // from your calendar, or because somebody has sent you here to see it
+const opens = [['plan', openPlan], ['call', () => openRing({ ringing: true })]].filter(([k]) => once(k)); // from your calendar, or because somebody has sent you here to see it
+if (opens.length) Promise.race([dressed, pause(4000)]).then(() => { if (state.screen === 'ticket' && !document.querySelector('dialog[open]')) opens[0][1](); }); // in your language, and that may still be on its way
 if (once('bell')) count('bell-tap'); // you have come because somebody has rung
 navigator.serviceWorker?.register('/sw.js').catch(() => {}); // it still works without, only not in airplane mode
 navigator.serviceWorker?.addEventListener('message', ({ data }) => { if (data?.go && state.screen !== 'flight' && !document.querySelector('dialog[open]')) location.assign(data.go); }); // the page was open somewhere behind the others

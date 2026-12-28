@@ -1,7 +1,8 @@
 // Your workouts as a row of small boxes: done, skipped, still to come, and the ones nobody knows about. What you tell a passenger fills them in, and so does your finger.
 import { evening, tick, workouts } from './log.js';
-import { today, weekDay } from './nights.js';
+import { dayName } from './nights.js';
 import { onThatDay, pageLang, words } from './tongue.js';
+import { cap } from './state.js';
 
 const BOX = 'M3.6 5.4C8.5 4.4 15 4.7 20 5.2C20.7 10 20.5 15.6 19.9 20.4C14.7 21.2 9 21 4 20.4C3.2 15.4 3.1 10.2 3.6 5.4Z';
 const KINDS = { // the way it is drawn, and how a screen reader calls it
@@ -29,7 +30,13 @@ function box(w, name, again) {
   return b;
 }
 
-const name = (w) => { const d = new Date(evening(w.at)); return (d.toDateString() === evening(Date.now()).toDateString() ? today : weekDay)(d, pageLang()); };
+const name = (w) => dayName(evening(w.at), pageLang(), true);
+/** The last one that nobody knows about. One word is enough for that, and here are the two that there are. */
+const tell = (w, again) => el('li', { className: 'tell' }, ...[[true, 'went_yes', 'done'], [false, 'went_no', 'skipped']].map(([went, key, english]) => {
+  const b = el('button', { type: 'button', className: 'link', textContent: cap(words(key) || english), onclick: () => { tick(w.at, went); again(); } });
+  b.setAttribute('aria-label', `${onThatDay(w)}: ${b.textContent}`);
+  return b;
+}));
 
 /** The last few of them and the one that comes next, in one row. It is not there before there is something to look back on.
  *  worked: you come straight from one. change: called when you have ticked one, and only then can they be ticked. */
@@ -40,7 +47,8 @@ export function boxes(list, { worked = false, most = 6, change } = {}) {
   const again = change && (() => { const i = [...list.querySelectorAll('button')].indexOf(document.activeElement); boxes(list, { worked, most, change }); list.querySelectorAll('button')[i]?.focus({ preventScroll: true }); change(); });
   list.lang = pageLang();
   list.setAttribute('aria-label', words('workouts') || 'Your workouts');
-  list.replaceChildren(...all.map((w) => el('li', {}, box(w, name(w), again))));
+  const open = again && all.findLast((w) => w.open && !w.ahead && w.went === undefined);
+  list.replaceChildren(...all.flatMap((w) => [el('li', {}, box(w, name(w), again)), ...(w === open ? [tell(w, again)] : [])]));
 }
 
 /** All of them, the last one first, with what you said about it and what you did there. For the logbook. did: a plan in short, see plan.js */

@@ -7,7 +7,7 @@ import { allow, json, route, spend, stillCares } from '../lib/guard.js';
 import { SarvamError } from '../lib/sarvam.js';
 import { hurting } from '../lib/reply.js';
 import { address, onThePhone, rings, start } from '../lib/ring.js';
-import { CAST, TONGUES } from '../public/js/cast.js';
+import { CAST, TONGUES, moveIn } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { MOVES, PLACES } from '../public/js/moves.js';
 
@@ -30,7 +30,7 @@ export default route({ name: 'ring', perMinute: 240, perDay: 4000, max: 5000 }, 
   if (!allow(req, 'dial', 6) || !allow(req, 'dial today', 60, 864e5)) return json(res, 429, { error: 'Too many calls at once' });
   stillCares(); // nobody is rung who could not be listened to
   spend();
-  const todo = (Array.isArray(first) ? first : []).filter((id) => Object.hasOwn(MOVES, id)).slice(0, 8).map((id) => MOVES[id].name.toLowerCase());
+  const todo = (Array.isArray(first) ? first : []).filter((id) => Object.hasOwn(MOVES, id)).slice(0, 8).map((id) => moveIn(tongue, id)?.[0] || MOVES[id].name.toLowerCase()); // by the names that stand on their list
   const went = typeof last?.went === 'boolean' && `${line(last.when, 40)}: ${last.went ? 'they went' : 'they did not go'}.${calm(last.said) ? ` They said: "${calm(last.said)}"` : ''}`;
   const speaks = Object.hasOwn(TONGUES, tongue) ? TONGUES[tongue] : TONGUES.en; // on the plane there is English below their own language, on the phone there is not. They follow you into any other one
   return json(res, 200, {

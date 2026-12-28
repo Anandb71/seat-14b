@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL, arc, arcWords, dayInShort, longDay, shortDay, tomorrow, twelve, unflown, weekDay } from '../public/js/nights.js';
+import { ALL, arc, arcWords, dayInShort, dayName, longDay, shortDay, twelve, unflown, weekDay } from '../public/js/nights.js';
 import { nights, tonight } from '../public/js/log.js';
 import { CAST_IDS, FLIGHTS } from '../public/js/cast.js';
 
@@ -66,9 +66,10 @@ test('a strange logbook does not break the map', () => {
 });
 
 test('the card can name tomorrow and the days after it in every language on board', () => {
-  const monday = new Date(2026, 11, 28);
-  assert.equal(tomorrow(monday), 'Tomorrow');
+  const monday = new Date(2026, 11, 28), sunday = new Date(2026, 11, 27, 22), name = (lang, narrow) => dayName(monday, lang, narrow, sunday);
+  assert.deepEqual([name(), name('en-IN', true), dayName(sunday, 'en-IN', true, sunday), dayName(new Date(2026, 11, 29), 'en-IN', false, sunday)], ['Tomorrow', 'Mon', 'Today', 'Tue']);
+  assert.equal(dayName(monday, 'en-IN', false, new Date(2026, 11, 28, 0, 30)), 'Today', 'at half past midnight it is already Monday, whatever the night feels like');
   assert.equal(weekDay(monday), 'Mon');
-  assert.equal(tomorrow(monday, 'pa-IN'), '\u0a38\u0a4b\u0a2e\u0a35\u0a3e\u0a30', 'Chrome would write it in English');
-  for (const lang of ['hi', 'bn', 'mr', 'gu', 'pa', 'or', 'te', 'kn', 'ta', 'ml'].map((l) => `${l}-IN`)) for (const word of [tomorrow(monday, lang), weekDay(monday, lang)]) assert.doesNotMatch(word, /[a-z]|^M\d/i, `${lang}: ${word}`);
+  assert.equal(name('pa-IN'), '\u0a15\u0a71\u0a32\u0a4d\u0a39', 'Chrome would write it in English');
+  for (const lang of ['hi', 'bn', 'mr', 'gu', 'pa', 'or', 'te', 'kn', 'ta', 'ml'].map((l) => `${l}-IN`)) for (const word of [name(lang), dayName(sunday, lang, true, sunday), weekDay(monday, lang)]) assert.doesNotMatch(word, /[a-z]|^M\d/i, `${lang}: ${word}`);
 });

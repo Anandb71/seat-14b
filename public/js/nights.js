@@ -42,9 +42,14 @@ export const longDay = (date, lang = 'en-IN') => { const day = ours(lang, 0, dat
 
 /** Tue, as short as the language has it. */
 export const weekDay = (date, lang = 'en-IN') => ours(lang, 0, date.getDay()) || date.toLocaleDateString(lang, { weekday: 'short' });
-/** Tomorrow. Chrome says that it can write it in Punjabi, and then it writes it in English. */
-const near = (days) => (date, lang = 'en-IN') => (ours(lang, 0, 0) ? weekDay(date, lang) : new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(days, 'day').replace(/^./, (c) => c.toUpperCase()));
-export const [today, tomorrow] = [near(0), near(1)];
+/** Yesterday, today, tomorrow: -1, 0, 1. Chrome says that it can write them in Punjabi, and then it writes them in English. */
+const NEAR = { or: ['ଗତକାଲି', 'ଆଜି', 'କାଲି'], pa: ['ਕੱਲ੍ਹ', 'ਅੱਜ', 'ਕੱਲ੍ਹ'] };
+export const near = (days, lang = 'en-IN') => NEAR[lang.slice(0, 2)]?.[days + 1] || new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(days, 'day').replace(/^./, (c) => c.toUpperCase());
+/** What a day is called on a button: today, tomorrow or Tue. What the calendar says is what counts, also at half past midnight. narrow: there is no room for tomorrow */
+export function dayName(at, lang, narrow, now = Date.now()) {
+  const noon = (t) => new Date(t).setHours(12, 0, 0, 0), days = Math.round((noon(at) - noon(now)) / 864e5);
+  return days === 0 || (days === 1 && !narrow) ? near(days, lang) : weekDay(new Date(at), lang);
+}
 /** Tue, 6 Jan, for the logbook. The two that Chrome does not know are written out. */
 export const dayInShort = (date, lang = 'en-IN') => (ours(lang, 0, 0) ? longDay(date, lang) : date.toLocaleDateString(lang === 'en-IN' ? undefined : lang, { weekday: 'short', day: 'numeric', month: 'short', numberingSystem: 'latn' }));
 

@@ -6,9 +6,9 @@ import { agentSays, brief, fair, object, planned } from '../lib/cowork.js';
 import { address, rings, start } from '../lib/ring.js';
 import planRoute from '../api/plan.js';
 import ringRoute from '../api/ring.js';
-import { LENGTHS, MOVES, PARTS, PLACES, allowed, long, next, plain, sound, ticked } from '../public/js/moves.js';
+import { ABOUT, DAYS, LENGTHS, MOVES, PARTS, PLACES, allowed, daysAt, long, next, plain, sound, ticked } from '../public/js/moves.js';
 import { listener, ownWords, samples } from '../public/js/line.js';
-import { TONGUES } from '../public/js/cast.js';
+import { TONGUES, moveIn } from '../public/js/cast.js';
 import { inTrouble } from '../public/js/care.js';
 
 process.env.SARVAM_API_KEY ||= 'test-key';
@@ -125,6 +125,28 @@ test('what you ticked the last time comes back with a little more, never with a 
   assert.match(b.our_rule, /done_last_time/);
 });
 
+test('on a leg day the legs have something to do, whoever has written the plan, and the same goes for the chest and the back', () => {
+  const kinds = (list) => list.map(([id]) => MOVES[id].for).filter((k) => !['warm', 'calm'].includes(k)), many = (list, k) => kinds(list).filter((x) => x === k).length;
+  const forgot = ['bike', 'jog', 'wall', 'plank', 'row', 'legsup'].map((id) => ({ id, rounds: 2, count: MOVES[id].usual }));
+  for (const focus of DAYS) for (const minutes of LENGTHS) for (const where of PLACES) for (const easy of [[], ['knee'], ['shoulder', 'wrist'], ['back']]) {
+    const there = allowed(where, easy).filter((id) => MOVES[id].for === focus).length, wish = { where, minutes, easy, focus };
+    for (const list of [sound(forgot, wish), plain(wish)]) {
+      if (!list) continue;
+      const what = `${focus} ${minutes} ${where} ${easy}: ${list}`;
+      assert.ok(many(list, focus) >= Math.min(ABOUT[minutes], there), what);
+      assert.ok(long(list) <= minutes * 60 && MOVES[list[0][0]].for === 'warm' && MOVES[list.at(-1)[0]].for === 'calm', what);
+      assert.ok(kinds(list).lastIndexOf(focus) < Math.max(1, many(list, focus)), `they come first, while you are fresh. ${what}`);
+      assert.ok(there < 2 || minutes < 20 || new Set(kinds(list)).size > 1, `and it is not the only thing. ${what}`);
+    }
+  }
+  assert.ok(plain({ where: 'gym', minutes: 20, easy: [], focus: 'legs' }).filter(([id]) => MOVES[id].for === 'legs').every(([, rounds]) => rounds > 1), 'two rounds of what the day is about');
+  assert.deepEqual([daysAt('gym', []), daysAt('outside', []), daysAt('home', ['back'])], [['legs', 'push', 'pull'], ['legs', 'push'], ['legs', 'push']], 'nobody can pick a day that this place has nothing for');
+  const rule = (more) => JSON.parse(brief({ when: 'Monday', where: 'gym', minutes: 20, easy: [], said: '', before: [], language: 'English', ...more })).our_rule;
+  assert.match(rule({ focus: 'push' }), /It is their chest day, so two of those in between are for push/);
+  assert.match(rule({ said: 'tomorrow, leg day' }), /If "said" speaks of a leg day, a chest day or a back day, two of/);
+  assert.doesNotMatch(rule(), /leg day, so|"said"/);
+});
+
 test('what the agent leaves alone after you have said something, we do not bring in either', () => {
   const legs = ['march', 'chair', 'bridge', 'beetle', 'legsup'].map((id) => ({ id, rounds: 1, count: MOVES[id].usual }));
   const parts = (said) => new Set(sound(legs, { where: 'gym', minutes: 20, easy: [], said }).flatMap(([id]) => MOVES[id].not));
@@ -142,10 +164,10 @@ test('the sentence of the agent is left out when it praises, heals or counts kil
 test('the agent sees what it needs and nothing else, and a move that would hurt is not even on its list', () => {
   const b = JSON.parse(brief(wish({ easy: ['knee'], said: 'leg day' })));
   assert.deepEqual(Object.keys(b), ['our_rule', 'when', 'where', 'minutes', 'said', 'hurts', 'language', 'moves']);
-  assert.match(b.our_rule, /hard on the knee is gone from the list.*four moves of different kinds/, 'it does not have to look for the reason');
+  assert.match(b.our_rule, /what is hard on the knee is gone from it.*Choose six moves in all.*four in between/, 'it does not have to look for the reason');
   const after = (went) => JSON.parse(brief(wish({ minutes: 40, before: [{ when: 'Tuesday', went, said: '' }] })));
-  assert.match(after(false).our_rule, /four or five moves of different kinds.*less on purpose/, 'after an evening that did not happen it is smaller');
-  assert.ok(after(true).our_rule.includes('six or seven moves') && !after(true).our_rule.includes('on purpose') && after(true).moves.every((m) => !m.not_with), 'and nobody has to check what nobody has said');
+  assert.match(after(false).our_rule, /four or five in between, fewer than usual on purpose/, 'after an evening that did not happen it is smaller');
+  assert.ok(after(true).our_rule.includes('six or seven in between') && !after(true).our_rule.includes('on purpose') && after(true).moves.every((m) => !m.not_with), 'and nobody has to check what nobody has said');
   assert.ok(b.moves.length > 8 && b.moves.every(({ id }) => !MOVES[id].not.includes('knee') && MOVES[id].at.includes('home')));
   assert.deepEqual(object('Here you are:\n```json\n{"why":"x","moves":[]}\n```'), { why: 'x', moves: [] });
   assert.equal(object('no plan today'), null);
@@ -250,7 +272,7 @@ test('the address for one call: a new number for every caller, and the key stays
     assert.ok(!JSON.stringify(got).includes('voice-key'));
     assert.equal(got.start.initial_language_name, TONGUES.hi.langName);
     assert.match(got.start.initial_bot_message, /मुरुगन/);
-    assert.deepEqual(got.start.agent_variables, { workout: 'in about 30 minutes', place: 'at the gym', plan: 'exercise bike, light, then chest press machine, light', said: 'leg day', last_time: 'Friday 6 pm: they did not go. They said: "the sofa won"' });
+    assert.deepEqual(got.start.agent_variables, { workout: 'in about 30 minutes', place: 'at the gym', plan: `${moveIn('hi', 'bike')[0]}, then ${moveIn('hi', 'chest')[0]}`, said: 'leg day', last_time: 'Friday 6 pm: they did not go. They said: "the sofa won"' });
     assert.match((await send(ringRoute, { who: 'murugan' })).start.initial_bot_message, /^Hello\?/, 'on the phone there is no English below his Tamil, so on the English page he begins in English');
     assert.equal((await send(ringRoute, { who: 'naina' })).status, 404);
     assert.equal((await send(ringRoute, { who: 'murugan', said: 'i want to end my life' })).mood, 'distress');

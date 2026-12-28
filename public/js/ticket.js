@@ -2,10 +2,10 @@
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { ahead, calmAfter, comparable, knownTo, paces, readLog, theNext, tonight, upcoming, workout, workouts } from './log.js';
-import { ALL, arc, arcWords, longDay, shortDay, twelve, unflown } from './nights.js';
+import { ahead, calmAfter, comparable, evening, knownTo, paces, readLog, theNext, tonight, upcoming, workout, workouts } from './log.js';
+import { ALL, arc, arcWords, dayName, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
-import { dress, fetchWords, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, wants, word, words, yours } from './tongue.js';
+import { clock, dress, fetchWords, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, wants, word, words, yours } from './tongue.js';
 import { boxes } from './went.js';
 import { caller } from './ring.js';
 import { $, cap, state, still } from './state.js';
@@ -137,13 +137,25 @@ let settled = false; // the row of languages only slides when somebody can see w
 /** Right under the button, because nobody should be surprised by it: what you are going to hear. */
 const speaks = (f) => `Sound on. ${cap(f.they)} speaks ${f.langName} in a Sarvam AI voice${f.lang === 'en-IN' ? '' : ', with English on screen'}. Or pick another:`;
 
-/** What nobody expects from a breathing exercise. [theirs, english] */
-export const knows = ({ id, they }) => [words(`${id}.knows`) || words(`knows_${they}`), `${cap(they)} asks when your next workout is, and that evening how it went.`];
+/** What nobody expects from a breathing exercise. [theirs, english]. named: nothing has been said about them yet, so it begins with their name and not with "he". Four of the languages leave that word out */
+export const knows = ({ id, they }, named) => {
+  const theirs = words(`${id}.knows`) || words(`knows_${they}`), who = nameOf(id);
+  return [named && theirs && !theirs.includes(who) ? theirs.replace(/^((वो|ते|त्या|উনি|એ|ਉਹ|ସେ) )?/, `${who} `) : theirs, `${named ? CAST[id].name : cap(they)} asks when your next workout is, and that evening how it went.`];
+};
 
 /** Your workout is over, and whoever sits next to you tonight has heard of it. Then that is the first thing on the ticket. [theirs, english], or nothing */
 function wonders({ id, n }) {
   const f = navigator.onLine !== false && knownTo(id, n);
   return f?.plan && !ahead(f) ? wants(id, f.plan) : null;
+}
+
+const HOUR = 36e5;
+/** Your next workout is today. Then the ticket begins with that, and your plan is the black button. Whoever still wants to know about the last one waits, as long as this one is less than three hours away. [theirs, english], or nothing */
+function workday(due) {
+  const plan = upcoming()?.plan, left = plan?.at - Date.now();
+  if (!plan || evening(plan.at).toDateString() !== evening(Date.now()).toDateString() || (due && left > 3 * HOUR)) return null;
+  const day = (lang, english) => `${dayName(plan.at, lang)}${plan.hour ? `, ${clock(plan.at, english)}` : ''}`;
+  return plan.hour && left < HOUR ? [words('bell_shoes', { b: clock(plan.at) }), `Your workout is at ${clock(plan.at, true)}. Are the shoes on?`] : [words('workout') && `${words('workout')}: ${day(pageLang())}`, `Your next workout: ${day('en-IN', true).toLowerCase()}`];
 }
 
 /** The small line further down: what this is for the first time, and where the twelve nights end every time after. */
@@ -212,19 +224,20 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   const goal = `Can you get ${f.they === 'he' ? 'him' : 'her'} to sleep before you land?`;
   const before = lastTime(f);
   const on = n > 1 && readLog().length > 0; // the story goes on, so the ticket begins with what is new
-  const due = wonders(f);
-  $('t-goal').classList.toggle('told', on || Boolean(due));
-  const fresh = !readLog().length && !due; // you have never been here, so the big words say what this is for, and the question comes last
+  const due = wonders(f), day = workday(due);
+  $('t-goal').classList.toggle('told', on || Boolean(due || day));
+  $('ticket').classList.toggle('workday', Boolean(day));
+  const fresh = !readLog().length && !due && !day; // you have never been here, so the big words say what this is for, and the question comes last
   $('t-what').hidden = fresh;
-  if (due) pair($('t-goal'), ...due); else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) put($('t-goal'), 'whom', 'Seat 14B, so you really go to the gym'); else put($('t-goal'), `${id}.goal`, goal);
-  const [theyDo, english] = knows(f);
-  if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && (fresh ? [note === f.note ? english.replace(/^\w+/, f.name) : theyDo, yours(note), note === f.note ? goal : words(`${id}.goal`)] : [yours(note), note === f.note ? english : theyDo]).join(' ')); // the buttons come right after that, so that a phone shows all three of them at once
-  const story = on && !due ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
+  if (day || due) pair($('t-goal'), ...(day || due)); else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) put($('t-goal'), 'whom', 'Seat 14B, so you really go to the gym'); else put($('t-goal'), `${id}.goal`, goal);
+  const [theyDo, english] = knows(f, fresh);
+  if (day) pair($('t-line'), words(`asks_${f.they}`, { a: nameOf(id) }), `${f.name} will ask how it went.`); else if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && (fresh ? [note === f.note ? english : theyDo, yours(note), note === f.note ? goal : words(`${id}.goal`)] : [yours(note), note === f.note ? english : theyDo]).join(' ')); // the buttons come right after that, so that a phone shows all three of them at once
+  const story = on && !due && !day ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
   put($('t-story'), `${id}.note${n}`, f.note, {}, story);
-  boxes($('t-went'), { change: () => choose(state.who, state.n, false) }); // one tap is enough for whoever only wants to say that they went
+  boxes($('t-went'), { change: () => choose(state.who, state.n, false) }); // one word is enough for whoever only wants to say that they went
   planButton();
   const next = upcoming();
-  $('t-calm').textContent = `${next ? `${words('workout') || 'Your next workout'}: ${onThatDay(next.plan)}. ` : ''}${welcome()}`;
+  $('t-calm').textContent = `${next && !day ? `${words('workout') || 'Your next workout'}: ${onThatDay(next.plan)}. ` : ''}${welcome()}`;
   $('t-calm').lang = pageLang();
   place(f);
   $('t-n').replaceChildren(...Array.from({ length: FLIGHTS }, (_, i) => {
@@ -283,13 +296,13 @@ export function packButton() {
   const { tongue } = state;
   const names = tapes(tongue); // everybody, in the language of tonight
   const mine = () => tongue === state.tongue; // somebody may pick another one while this one is still being packed
-  const ready = () => { if (mine()) { b.textContent = 'Airplane mode: packed'; b.disabled = true; } };
+  const ready = () => { if (mine()) { word(b, 'packed', 'Airplane mode: packed'); b.disabled = true; } };
   b.hidden = b.disabled = false;
-  b.textContent = 'Pack for airplane mode';
+  word(b, 'pack', 'Pack for airplane mode');
   packed(voiceList, names).then((yes) => yes && ready());
   b.onclick = async () => {
     b.disabled = true;
-    try { await packEverybody(voiceList, names, (n, all) => { if (mine()) b.textContent = `Packing ${n} of ${all}`; }); await packedNow(voiceList, names); ready(); } catch { if (mine()) { b.textContent = 'Not everything fitted. Try again'; b.disabled = false; } }
+    try { await packEverybody(voiceList, names, (n, all) => { if (mine()) word(b, 'packing', 'Packing {a} of {b}', { a: n, b: all }); }); await packedNow(voiceList, names); ready(); } catch { if (mine()) { word(b, 'pack_no', 'Not everything fitted. Try again'); b.disabled = false; } }
   };
 }
 

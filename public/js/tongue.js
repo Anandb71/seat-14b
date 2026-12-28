@@ -2,7 +2,7 @@
 import { CAST, TONGUES, knows, learn, moveIn, onPage } from './cast.js';
 import { evening } from './log.js';
 import { MOVES } from './moves.js';
-import { longDay } from './nights.js';
+import { longDay, near } from './nights.js';
 import { keepWords } from './pack.js';
 import { state } from './state.js';
 
@@ -56,7 +56,7 @@ export const pageLang = () => (TONGUES[state.tongue] ? tag(TONGUES[state.tongue]
 /** The words for a place on the page in the chosen language, or nothing when that is English. numbers: { a, b, c } */
 export const words = (key, numbers = {}) => fill(onPage(state.tongue, key), numbers);
 /** 10:00 pm, or 22:00 in the other ten, whose words for the time of day no browser gets right. */
-export const clock = (at) => new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: !words('cal') });
+export const clock = (at, english = !words('cal')) => new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: english });
 /** The day of your next workout, and the hour if you named one. */
 export const onThatDay = ({ at, hour }) => `${words('cal') ? longDay(new Date(at), pageLang()) : new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${hour ? `, ${clock(at)}` : ''}`;
 /** What a sentence ends with. Four of the languages write a danda. */
@@ -70,7 +70,8 @@ export const nameOf = (id) => words(`${id}.name`) || CAST[id].name;
 export function wants(id, { at, hour }, now = Date.now()) {
   const { they, name } = CAST[id], days = Math.round((evening(now).setHours(12, 0, 0, 0) - evening(at).setHours(12, 0, 0, 0)) / 864e5);
   const when = `${days < 1 ? 'today' : days < 2 ? 'yesterday' : `on ${new Date(at).toLocaleDateString('en-GB', { weekday: 'long' })}`}${hour ? ` at ${new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(':00', '')}` : ''}`;
-  return [words(`wants_${they}`) && `${onThatDay({ at, hour })}. ${words(`wants_${they}`, { a: nameOf(id) })}`, `Your workout ${when}: ${name} wants to know how it went.`];
+  const day = days < 2 ? `${near(-Math.max(0, days), pageLang())}${hour ? `, ${clock(at)}` : ''}` : onThatDay({ at, hour });
+  return [words(`wants_${they}`) && `${day}. ${words(`wants_${they}`, { a: nameOf(id) })}`, `Your workout ${when}: ${name} wants to know how it went.`];
 }
 
 /** One language only, for labels, buttons and small print. */

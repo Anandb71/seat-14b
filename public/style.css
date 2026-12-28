@@ -105,6 +105,13 @@ button { color: inherit; }
 #b-worked { border-color: var(--red); border-radius: 6px 9px 5px 8px; color: var(--red); font-size: 13px; }
 #b-belly { grid-column: 1 / -1; gap: 12px; }
 .or #b-plan:has(+ [hidden]) { grid-column: 1 / -1; flex-direction: row; gap: 12px; } /* nobody has a telephone, so it is alone in its row */
+/* the workout is today, so the plan for it is the black button, and the seat waits until afterwards */
+#ticket.workday #b-board { color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink); padding-block: 12px 11px; }
+#ticket.workday #b-board:hover { background: var(--paper2); }
+#ticket.workday .or #b-plan { grid-column: 1 / -1; order: -1; flex-direction: row; gap: 12px; min-height: 50px; font-size: 16px; color: var(--paper); background: var(--ink); }
+#ticket.workday .or #b-plan:hover { background: var(--red); border-color: var(--red); }
+#ticket.workday .or #b-plan canvas { filter: invert(1) hue-rotate(180deg); }
+#ticket.workday .or #b-ring { grid-column: 1 / -1; flex-direction: row; gap: 12px; }
 @media (min-aspect-ratio: 23/20) { /* a laptop is wide and low: lower buttons, or the four faces are not on the first screen */
   .or { margin-top: 7px; gap: 7px 8px; }
   .or button { gap: 4px; min-height: 45px; padding: 4px 4px 5px; }
@@ -288,6 +295,8 @@ body.nowords #caption { opacity: 0; }
 /* your workouts: a tick, a cross, a question mark, or an empty box for the one that is still ahead */
 .went { display: flex; flex-wrap: wrap; gap: 2px 13px; margin: 0 0 11px; padding: 0; list-style: none; font: 12px/1.2 var(--print); }
 .went[hidden] { display: none; }
+.went .tell { display: flex; align-items: center; gap: 14px; }
+.went .tell .link { font-size: 14px; }
 .mark { display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; font: inherit; color: inherit; background: none; border: 0; }
 button.mark { cursor: pointer; }
 button.mark:hover svg { background: var(--paper2); }
@@ -315,6 +324,7 @@ button.mark:hover svg { background: var(--paper2); }
 #plan p { margin: 0 0 8px; }
 #plan .tiny { margin: 13px 0 5px; }
 #plan .pick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+#plan .pick[data-q=kind] { grid-template-columns: minmax(0, 1.55fr); } /* a bit of everything takes a bit of room */
 #plan .pick + .pick { margin-top: 6px; }
 #plan .pick button { min-height: 40px; }
 #plan .hand { font-size: 18px; line-height: 1.3; }

@@ -46,8 +46,13 @@ export const MOVES = {
   slowdown: { for: 'calm', at: [OUT, GYM], unit: 's', usual: 180, not: [], name: 'Slow walk home', how: 'Get slower until your breath is quiet again.' },
 };
 
-export const PLACES = ALL;
+export const PLACES = [GYM, HOME, OUT];
 export const LENGTHS = [10, 20, 40]; // minutes
+/** Leg day, chest day, back day. Then at least so many of the moves in the middle are for that, whoever has written the plan. */
+export const DAYS = ['legs', 'push', 'pull'];
+export const ABOUT = { 10: 1, 20: 2, 40: 3 };
+/** The kinds of day that this place has moves for. Outside nobody finds a machine for their back. */
+export const daysAt = (where, easy) => DAYS.filter((d) => allowed(where, easy).some((id) => MOVES[id].for === d));
 export const PARTS = ['knee', 'back', 'shoulder', 'wrist', 'ankle'];
 const ORDER = ['warm', 'heart', 'legs', 'push', 'pull', 'core', 'calm'];
 
@@ -87,7 +92,7 @@ export const smaller = (before) => before?.[0]?.went === false;
 
 /** What the agent has written, made safe: known moves only, each of them once, sensible numbers, a warm one first and a calm one last, inside the time you have.
  *  Null when nothing is left that deserves the name. */
-export function sound(list, { where, minutes, easy, last, said, before }) {
+export function sound(list, { where, minutes, easy, last, said, before, focus }) {
   const may = allowed(where, easy);
   const room = minutes * 60;
   const [was, wasRounds] = [2, 1].map((i) => (id) => last?.find((m) => m[0] === id)?.[i] || 0);
@@ -111,6 +116,14 @@ export function sound(list, { where, minutes, easy, last, said, before }) {
   const few = MANY[minutes][+smaller(before)];
   const middle = out.filter((m) => m !== first && m !== end && kind(m) !== 'warm' && kind(m) !== 'calm').slice(0, few);
   if (!middle.length) return null;
+  /** A move that the agent did not think of, the way you know it, or the usual way. */
+  const added = (id) => [id, far(id) ? 1 : Math.max(1, wasRounds(id)), again(id) ?? Math.min(cap(id), MOVES[id].usual)];
+  const theirs = may.filter((id) => MOVES[id].for === focus).sort((a, b) => Boolean(MOVES[b].kg) - Boolean(MOVES[a].kg));
+  for (const id of theirs.filter((x) => !middle.some((m) => m[0] === x))) {
+    if (middle.filter((m) => kind(m) === focus).length >= ABOUT[minutes]) break;
+    middle.splice(middle.length < few ? middle.length : middle.findLastIndex((m) => kind(m) !== focus), middle.length < few ? 0 : 1, added(id));
+  }
+  if (focus) middle.sort((a, b) => (kind(b) === focus) - (kind(a) === focus)); // and they come first, while you are fresh
   const loads = new Set(out.flatMap(([id]) => MOVES[id].not)), fair = (id) => !said || MOVES[id].not.every((p) => loads.has(p)); // if you have said something, the agent may have a reason to leave your shoulders alone. So we do not bring them in either
   const any = (k) => { const all = may.filter((x) => MOVES[x].for === k), id = all.find(fair) || all[0]; return id && [id, 1, Math.min(cap(id), MOVES[id].usual)]; };
   out = [first || any('warm'), ...middle, end || any('calm')].filter(Boolean);
@@ -125,10 +138,9 @@ export function sound(list, { where, minutes, easy, last, said, before }) {
       const round = thin(2) || (!more && (thin(3) || (!walk && thin(MOST))));
       if (round) round[1]++;
       else if (more) {
-        const m = [more, far(more) ? 1 : Math.max(1, wasRounds(more)), again(more) ?? Math.min(cap(more), MOVES[more].usual)];
+        const m = added(more), first = middle.filter((x) => kind(x) === focus).length;
         while (m[1] > 1 && long(out) + takes(m) > room) m[1]--;
-        middle.push(m);
-        out.splice(out.length - (kind(out.at(-1)) === 'calm' ? 1 : 0), 0, m);
+        if (kind(m) === focus) { out.splice(out.indexOf(middle[0]) + first, 0, m); middle.splice(first, 0, m); } else { middle.push(m); out.splice(out.length - (kind(out.at(-1)) === 'calm' ? 1 : 0), 0, m); }
       } else if (walk) walk[2] = Math.min(cap(walk[0]), Math.ceil((walk[2] * 1.25) / 30) * 30);
       else break;
     }
@@ -138,11 +150,11 @@ export function sound(list, { where, minutes, easy, last, said, before }) {
   const least = (id) => Math.min(half(id), cap(id));
   const trim = () => {
     const before = (id) => Math.max(least(id), Math.min(again(id) || 0, was(id)));
-    const rounds = (least) => out.filter((m) => m[1] > least(m[0])).sort((a, b) => b[1] - least(b[0]) - (a[1] - least(a[0])))[0];
+    const rounds = (least) => out.filter((m) => m[1] > least(m[0])).sort((a, b) => (kind(a) === focus) - (kind(b) === focus) || b[1] - least(b[0]) - (a[1] - least(a[0])))[0]; // what the day is about gives way last
     const longest = (least) => out.filter((m) => m[2] > least(m[0])).sort((a, b) => takes(b) - takes(a))[0];
     const shorter = (m, least) => { m[2] = Math.max(least(m[0]), Math.floor(m[2] * 0.75)); };
     while (long(out) > room) {
-      const one = () => 1, asBefore = (id) => wasRounds(id) || 1;
+      const one = () => 1, asBefore = (id) => wasRounds(id) || (MOVES[id].for === focus ? 2 : 1);
       let m;
       if ((m = rounds(asBefore))) m[1]--;
       else if ((m = longest(before))) shorter(m, before);
@@ -160,12 +172,12 @@ export function sound(list, { where, minutes, easy, last, said, before }) {
 }
 
 /** The plan that is always there: when the agent is late, asleep, or has written nonsense. Every evening of the week it is a slightly different one. */
-export function plain({ where, minutes, easy, last, before, day = new Date().getDay() }) {
+export function plain({ where, minutes, easy, last, before, focus, day = new Date().getDay() }) {
   const may = allowed(where, easy);
   const pick = (k, i = 0) => { const all = may.filter((id) => MOVES[id].for === k); return all.length ? all[(day + i) % all.length] : null; };
-  const kinds = minutes <= 10 ? ['warm', 'legs', 'push', 'calm'] : ['warm', 'heart', 'legs', 'push', 'core', 'calm', ...(minutes > 20 ? ['pull'] : [])];
+  const kinds = minutes <= 10 ? ['warm', 'legs', 'push', 'calm'] : ['warm', ...(focus && minutes < 40 ? [] : ['heart']), 'legs', 'push', 'core', 'calm', ...(minutes > 20 ? ['pull'] : [])];
   const rounds = minutes <= 10 ? 1 : minutes <= 20 ? 2 : 3;
   const ids = [...new Set([...kinds.map((k) => pick(k)), minutes > 20 && pick('legs', 1)].filter(Boolean))];
   if (!ids.some((id) => !['warm', 'calm'].includes(MOVES[id].for))) { const x = may.find((id) => !['warm', 'calm'].includes(MOVES[id].for)); if (x) ids.splice(1, 0, x); }
-  return sound(ids.sort((a, b) => ORDER.indexOf(MOVES[a].for) - ORDER.indexOf(MOVES[b].for)).map((id) => ({ id, rounds, count: MOVES[id].usual })), { where, minutes, easy, last, before });
+  return sound(ids.sort((a, b) => ORDER.indexOf(MOVES[a].for) - ORDER.indexOf(MOVES[b].for)).map((id) => ({ id, rounds, count: MOVES[id].usual })), { where, minutes, easy, last, before, focus });
 }

@@ -1,18 +1,21 @@
 // Your flight plan: what you will do at your next workout. An agent that was made in Sarvam Cowork writes it, and it may only choose from the list in moves.js,
 // see api/plan.js. You tick it off while you are there, and after the last box somebody has kept the seat next to them for you. What you have ticked
 // comes back the next time with a little more, and the sheet says what it was before.
-import { LENGTHS, MOVES, PARTS, PLACES, long } from './moves.js';
+import { DAYS, LENGTHS, MOVES, PARTS, PLACES, daysAt, long } from './moves.js';
 import { evening, finished, keepList, lastTime, moveList, pretending, theDay, theNext, theOneAt, workouts } from './log.js';
 import { count } from './count.js';
 import { drawnBox } from './went.js';
-import { tomorrow, weekDay } from './nights.js';
+import { dayName } from './nights.js';
 import { stopEverything } from './talk.js';
 import { clock, moveWords, nameOf, onThatDay, pageLang, stop, word, words } from './tongue.js';
 import { $, post, state, still } from './state.js';
 
 const KEY = 'seat14b.gym'; // where you work out, how long, and what hurts, so that nobody has to say it twice. It stays in this browser
-const HOURS = [6, 7, 18, 19, 20];
+const NOW = 'now', HOURS = [6, 7, 18, 19, 20];
+/** The hours you can pick. Today it is the next one, and those after work that are still to come. */
+const hoursOn = (day, next = new Date().getHours() + 1) => (day === 0 ? [...new Set([next, 7, 17, 18, 19, 20])].filter((h) => h >= next && h < 24) : HOURS);
 const ENGLISH = {
+  kind: 'What kind of day?', day_all: 'A bit of everything', day_legs: 'Leg day', day_push: 'Chest day', day_pull: 'Back day',
   where: 'Where?', home: 'At home', gym: 'Gym', outside: 'Outside', length: 'How long?', min: '{a} min', hurts: 'Does anything hurt?', knee: 'Knee', back: 'Back', shoulder: 'Shoulder', wrist: 'Wrist', ankle: 'Ankle',
   when: 'When?', now: 'Now', plan: 'Your flight plan', plan_what: 'What will you do at your next workout?', plan_go: 'Write my flight plan', plan_wait: 'An agent is writing it. That takes about ten seconds.', about: 'about {a} minutes', seconds: '{a} seconds', minutes: '{a} minutes', each: 'each side',
   plan_by: 'Written by an agent in Sarvam Cowork, only from our list of {a} moves. We check it, and fill it up when it is too short.', plan_late: 'The agent did not answer in time, so this is the plain plan from the same list.',
@@ -64,6 +67,9 @@ export function openPlan(changed = () => {}) {
   const c = choice();
   let entry = theNext(); // the workout it is for, if you have told anybody about one
   let days = 1, oclock = null, busy = false, editing = false, ill = false;
+  /** You have picked it, or you have said it on a flight. Whatever else you have said there, the agent reads it. */
+  const named = () => DAYS.find((d) => [ENGLISH[`day_${d}`], words(`day_${d}`)].some((w) => w && entry?.said?.toLowerCase().includes(w.toLowerCase()))) || '';
+  let kind = entry?.plan.list ? entry.plan.list.focus || '' : named();
 
   /** One question and its answers. more: a second row of answers to the same question. */
   const chips = (key, list, chosen, pick, label, more) => {
@@ -77,18 +83,22 @@ export function openPlan(changed = () => {}) {
     return more ? [box] : [el('p', { className: 'tiny', textContent: say(key), ariaHidden: 'true' }), box];
   };
 
-  /** The day you have picked here, as a moment. days: 0 is now. */
-  const picked = () => (days ? theDay({ days, ...(oclock && { time: `${String(oclock).padStart(2, '0')}:00` }) }) : { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true });
+  /** The day you have picked here, as a moment. days: 0 is today. */
+  const picked = () => (days !== NOW && theDay({ days, ...(oclock && { time: `${String(oclock).padStart(2, '0')}:00` }) })) || { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true };
+  const pickDay = (d) => { days = d; const all = hoursOn(d); if (!all.includes(oclock)) oclock = d === 0 ? all.find((h) => h >= 17) ?? all[0] : null; };
   const own = () => !entry || (entry.desk && editing); // a day that you have told somebody on a flight stays as you said it
 
   function questions() {
-    const mine = own();
+    const mine = own(), next = [1, 2, 3, 4], kinds = daysAt(c.where, c.easy);
+    if (new Date().getHours() >= 5 && hoursOn(0).length) next.splice(0, 4, 0, 1, 2, 3); // before that the night still belongs to yesterday, and its tomorrow is today
+    if (!kinds.includes(kind)) kind = '';
     return [
       el('p', { className: 'hand', textContent: say('plan_what') }),
       ...(mine ? [
-        ...chips('when', [0, 1, 2, 3, 4], (d) => d === days, (d) => { days = d; }, (d) => (!d ? say('now') : (d === 1 && innerWidth > 430 ? tomorrow : weekDay)(new Date(Date.now() + d * 864e5), pageLang()))),
-        ...(days ? chips('hours', HOURS, (h) => h === oclock, (h) => { oclock = h === oclock ? null : h; }, (h) => clock(new Date().setHours(h, 0, 0, 0)).replace(/:00(?= )/, ''), 'when') : []),
+        ...chips('when', [NOW, ...next], (d) => d === days, pickDay, (d) => (d === NOW ? say('now') : dayName(d ? theDay({ days: d }).at : Date.now(), pageLang(), innerWidth <= 430))),
+        ...(days !== NOW ? chips('hours', hoursOn(days), (h) => h === oclock, (h) => { oclock = h === oclock && days ? null : h; }, (h) => clock(new Date().setHours(h, 0, 0, 0)).replace(/:00(?= )/, ''), 'when') : []),
       ] : [el('p', { className: 'hand', textContent: onThatDay(entry.plan) })]),
+      ...chips('kind', ['', ...kinds], (k) => k === kind, (k) => { kind = k; }, (k) => say(`day_${k || 'all'}`)),
       ...chips('where', PLACES, (p) => p === c.where, (p) => { c.where = p; }, say),
       ...chips('length', LENGTHS, (m) => m === c.minutes, (m) => { c.minutes = m; }, (a) => say('min', { a })),
       ...chips('hurts', PARTS, (p) => c.easy.includes(p), (p) => { c.easy = PARTS.filter((x) => (x === p ? !c.easy.includes(p) : c.easy.includes(x))); }, say),
@@ -128,7 +138,7 @@ export function openPlan(changed = () => {}) {
     };
     const all = list.moves.every(([id]) => done.has(id));
     return [
-      el('p', {}, `${onThatDay(plan)}${stop()} ${say(list.where)}, ${lasting(list)}${stop()}`),
+      el('p', {}, `${onThatDay(plan)}${stop()} ${[...(list.focus ? [say(`day_${list.focus}`), say(list.where).toLowerCase()] : [say(list.where)]), lasting(list)].join(', ')}${stop()}`),
       list.why ? el('p', { className: 'hand', textContent: list.why }) : '',
       hurts.length ? el('p', { className: 'tiny', id: 'f-spared', textContent: say('plan_spared', { a: hurts.map((p) => say(p).toLowerCase()).join(', ') }) }) : '',
       el('ol', { className: 'moves' }, ...list.moves.map(row)),
@@ -143,7 +153,7 @@ export function openPlan(changed = () => {}) {
     const to = theNext(), noon = (at) => evening(at).setHours(12, 0, 0, 0);
     const then = Math.max(0, Math.round((noon(entry.plan.at) - noon(Date.now())) / 864e5)); // whoever wants to see how this works ticks off tomorrow's already today
     entry = to && !finished(to) ? to : undefined; // or the one that you have already told somebody about
-    [days, oclock, editing] = [Math.min(4, then + 2), null, false];
+    [days, oclock, editing, kind] = [Math.min(3, then + 2), null, false, named()];
     draw();
     inside.scrollTop = 0;
   }
@@ -199,7 +209,7 @@ export function openPlan(changed = () => {}) {
     const t0 = performance.now();
     let j = {}, ok = false;
     try {
-      const r = await post('/api/plan', { when: dayAndHour(plan), where: c.where, minutes: c.minutes, easy: c.easy, said, before: history(), last: before(plan.at), tongue: state.tongue });
+      const r = await post('/api/plan', { when: dayAndHour(plan), where: c.where, minutes: c.minutes, easy: c.easy, focus: kind, said, before: history(), last: before(plan.at), tongue: state.tongue });
       j = await r.json();
       ok = r.ok;
     } catch {}
@@ -208,7 +218,7 @@ export function openPlan(changed = () => {}) {
     if (ok && j.moves) {
       state.calls.push({ what: j.by ? 'An agent in Sarvam Cowork wrote your flight plan' : 'The agent for your flight plan did not answer, so it is the plain one from the list', ms: j.by ? performance.now() - t0 : 0 });
       if (j.by) count('plan');
-      save({ where: c.where, minutes: c.minutes, easy: j.easy || c.easy, moves: j.moves, ...(j.why && { why: j.why }), ...(j.by && { by: j.by }), done: [] }, plan);
+      save({ where: c.where, minutes: c.minutes, ...(kind && { focus: kind }), easy: j.easy || c.easy, moves: j.moves, ...(j.why && { why: j.why }), ...(j.by && { by: j.by }), done: [] }, plan);
       draw();
       return;
     }

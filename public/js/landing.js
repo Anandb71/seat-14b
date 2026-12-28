@@ -3,17 +3,17 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, askingCall, beats, boardingCall, book, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, km, looking, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
+import { addFlight, askingCall, beats, boardingCall, book, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, looking, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
-import { ALL, arc, nightsBlock, tomorrow, unflown, weekDay } from './nights.js';
+import { ALL, arc, dayName, nightsBlock, unflown } from './nights.js';
 import { Mic, toBase64 } from './mic.js';
 import { fetchVoices, knows, nextFlight, pastWith, somebodyNew } from './ticket.js';
 import { inShort, openPlan } from './plan.js';
 import { polaroid } from './print.js';
 import { rehearse, stopEverything } from './talk.js';
 import { clock, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
-import { ringing } from './bell.js';
+import { couldRing, ringing } from './bell.js';
 import { openRing, caller } from './ring.js';
 import { boxes } from './went.js';
 import { $, cap, later, post, show, state, still, view } from './state.js';
@@ -120,7 +120,7 @@ export function land() {
     threeWays(sum, who);
     $('b-long').hidden = state.long;
     const week = minutes(log, Date.now(), 7);
-    $('l-facts').innerHTML = `<div><dt>${words('tonight') || 'Tonight'}</dt><dd>${sum.worked ? `${Math.floor(sum.seconds / 60)}:${String(sum.seconds % 60).padStart(2, '0')}` : `${km(sum.seconds)} km`}</dd></div><div><dt>${words('week') || 'This week'}</dt><dd>${words('minutes', { a: week }) || many(week, 'minute', 'minutes')}</dd></div>${nights(log) ? `<div><dt>${words('flown') || 'Nights flown'}</dt><dd>${nights(log)}</dd></div>` : ''}`; // whoever has only watched reads nothing about zero nights
+    $('l-facts').innerHTML = `<div><dt>${words('tonight') || 'Tonight'}</dt><dd>${Math.floor(sum.seconds / 60)}:${String(sum.seconds % 60).padStart(2, '0')}</dd></div><div><dt>${words('week') || 'This week'}</dt><dd>${words('minutes', { a: week }) || many(week, 'minute', 'minutes')}</dd></div>${nights(log) ? `<div><dt>${words('flown') || 'Nights flown'}</dt><dd>${nights(log)}</dd></div>` : ''}`; // whoever has only watched reads nothing about zero nights
     $('note').hidden = false;
     $('kept').hidden = true;
     $('n-text').value = '';
@@ -193,8 +193,8 @@ function liveLine() {
   const s = (ms) => `${(ms / 1000).toFixed(1)} s`;
   const spoken = state.calls.filter((c) => c.what.includes('performed')).length;
   const [saw, heard, wrote, read, said] = ['Gemma 4 looked', 'Saaras', 'Gemma wrote', 'Prism read them', 'performed'].map(took); // these words have to be in the labels in talk.js
-  $('l-live').hidden = !spoken;
-  if (!spoken) return;
+  $('l-live').hidden = !spoken || Boolean(words('workout')); // it is written in English, and the flight recorder at the end of the card has all of it
+  if ($('l-live').hidden) return;
   const by = [...new Set(state.talk.map((x) => x.them?.by).filter(Boolean))].map(whole);
   const picked = by.length ? `the ${by.length > 1 ? 'lines' : 'line'} by ${by.join(' and ')} picked` : 'picked';
   const all = document.createElement('button');
@@ -240,8 +240,8 @@ function whatNext(who, name, debut, said) {
 }
 
 const isLate = () => { const hour = new Date().getHours(); return hour >= 21 || hour < 5; };
-/** What to do with your next workout, one thing after the other: first the plan for it, then your calendar. Only one button at a time is black. */
-const nextStep = (plan) => (!plan || pretending() ? '' : !plan.list ? 'plan' : !plan.booked && !ringing() ? 'book' : ''); // whoever is rung needs no calendar
+/** What to do with your next workout, one thing after the other: first the plan for it, then somebody who rings before it, or your calendar. Only one button at a time is black. Whoever is rung needs no calendar. */
+const nextStep = (plan) => (!plan || pretending() ? '' : !plan.list ? 'plan' : plan.booked || ringing() ? '' : plan.hour && couldRing() && caller() && !state.offered ? 'ring' : 'book');
 
 const HOURS = [6, 7, 18, 19, 20]; // when people go before work, and after it
 const narrow = () => matchMedia('(max-width: 430px)').matches; // there tomorrow is as short as the other days
@@ -289,7 +289,7 @@ function nextWorkout(told, asks, from, again) {
   $('p-ask').textContent = plan ? '' : state.tongue ? q.text : q.en || q.text;
   $('p-ask').lang = state.tongue ? lang : 'en';
   const sameHour = (x) => (plan?.hour ? { at: new Date(x.at).setHours(new Date(plan.at).getHours(), 0, 0, 0), hour: true } : x);
-  row('p-days', (open || tapped) && !folded ? [1, 2, 3, 4, 5].map((days) => theDay({ days })).filter(Boolean).map(sameHour) : [], (x) => Boolean(plan) && day(x) === day(plan), (at, i) => (i || narrow() ? weekDay : tomorrow)(new Date(at), lang));
+  row('p-days', (open || tapped) && !folded ? [1, 2, 3, 4, 5].map((days) => theDay({ days })).filter(Boolean).map(sameHour) : [], (x) => Boolean(plan) && day(x) === day(plan), (at) => dayName(at, lang, narrow()));
   row('p-hours', mine && (tapped || said.pick || !plan.hour) && !folded ? HOURS.map((h) => ({ at: new Date(plan.at).setHours(h, 0, 0, 0), hour: true })) : [], (x) => Boolean(plan.hour) && x.at === plan.at, (at) => clock(at).replace(/:00(?= )/, ''), true);
   $('p-when').textContent = plan ? onThatDay(plan) : '';
   $('p-when').lang = lang;
@@ -308,10 +308,11 @@ function nextWorkout(told, asks, from, again) {
   const step = isLate() ? '' : nextStep(plan); // the next thing to do is black, and the others wait
   word($('b-list'), plan.list ? 'plan_mine' : 'plan_next', plan.list ? 'My workout plan' : 'Plan my next workout');
   $('b-list').className = step === 'plan' ? 'go' : 'tear';
+  $('b-ring2').className = step === 'ring' ? 'go' : 'link';
   $('b-list').onclick = () => openPlan(again);
   $('b-ring2').hidden = !caller();
   if (caller()) word($('b-ring2'), 'ring', 'Let {a} ring me before it', { a: nameOf(caller()).split(' ')[0] });
-  $('b-ring2').onclick = () => { openRing(); $('ring').addEventListener('close', () => again(), { once: true }); }; // you may have let him ring by himself, and then nobody needs the calendar
+  $('b-ring2').onclick = () => { state.offered = true; openRing(); $('ring').addEventListener('close', () => again(), { once: true }); }; // you may have let him ring by himself, and then nobody needs the calendar
   $('p-list').lastElementChild.textContent = plan.list ? inShort(plan.list) : '';
   $('p-list').lastElementChild.lang = lang;
   const quote = told.tapped || !told.said ? '' : `\u201c${told.said}\u201d`;
@@ -322,7 +323,7 @@ function nextWorkout(told, asks, from, again) {
   const booked = (how) => { count('booked'); book(plan.at, how); setTimeout(again); }; // after the click has done what it is there for
   $('p-google').onclick = () => booked('google');
   $('p-file').onclick = () => { download(new Blob([workoutEntry(plan, home(), entry, asks && asking(asks))], { type: 'text/calendar' }), 'workout.ics'); booked('file'); }; // with the evening after it, too
-  const first = step === 'book' ? 'go' : step === 'plan' ? 'link' : 'tear';
+  const first = step === 'book' ? 'go' : step ? 'link' : 'tear';
   $(APPLE ? 'p-file' : 'p-google').className = first;
   if (APPLE) { // there the file opens by itself, so it goes first
     word($('p-file'), 'reminded', 'Save it in your calendar');

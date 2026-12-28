@@ -1,7 +1,8 @@
-// POST { when, where, minutes, easy, said, before, tongue } -> { moves: [[id, rounds, count], ...], easy, why, by, ms } or { rest: true } or { rest: true, doctor: true } or { mood: 'distress' }
+// POST { when, where, minutes, easy, focus, said, before, tongue } -> { moves: [[id, rounds, count], ...], easy, why, by, ms } or { rest: true } or { rest: true, doctor: true } or { mood: 'distress' }
 // What will you do there? An agent made in Sarvam Cowork writes the flight plan for your next workout, from our own list of moves.
 //   when    "Saturday 6 pm", in English
 //   where   home, gym or outside. minutes: 10, 20 or 40. easy: the parts of the body that hurt, as you have tapped them
+//   focus   legs, push or pull, when you have picked a leg day, a chest day or a back day
 //   said    what you said about that workout. before: your last few evenings, the newest first, each { when, days, went, said }, days: how long ago
 //   last    what you ticked the last time, [[id, rounds, count, how many days ago], ...]. Those moves come back with a little more, see next in moves.js
 // What hurts in your own words is spared as well, see lib/aches.js, and easy comes back with all of it. doctor: chest pain or fainting, so there is no plan.
@@ -10,7 +11,7 @@ import { route, json, spend } from '../lib/guard.js';
 import { SarvamError, busy } from '../lib/sarvam.js';
 import { TONGUES } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { LENGTHS, PARTS, PLACES, allowed, ticked } from '../public/js/moves.js';
+import { DAYS, LENGTHS, PARTS, PLACES, allowed, ticked } from '../public/js/moves.js';
 import { planned } from '../lib/cowork.js';
 import { aches } from '../lib/aches.js';
 
@@ -19,7 +20,7 @@ const line = (s, most = 160) => String(s ?? '').replace(/\s+/g, ' ').trim().slic
 const calm = (s) => { const t = line(s); return maybeTrouble(t) ? '' : t; };
 const FRESH = 4; // days. What hurt before that has hopefully stopped
 
-export default route({ name: 'plan', perMinute: 12, max: 4000 }, async ({ when, where, minutes, easy, said, before, last, tongue }, res) => {
+export default route({ name: 'plan', perMinute: 12, max: 4000 }, async ({ when, where, minutes, easy, focus, said, before, last, tongue }, res) => {
   if (!PLACES.includes(where) || !LENGTHS.includes(minutes)) throw new SarvamError(400, 'Where, and for how long?');
   const past = (Array.isArray(before) ? before : []).slice(0, 4);
   if ([said, ...past.map((x) => x?.said)].some((s) => inTrouble(line(s)))) return json(res, 200, { mood: 'distress' });
@@ -31,7 +32,7 @@ export default route({ name: 'plan', perMinute: 12, max: 4000 }, async ({ when, 
   const spared = PARTS.filter((p) => (Array.isArray(easy) && easy.includes(p)) || sore?.includes(p));
   const dub = Object.hasOwn(TONGUES, tongue) ? tongue : '';
   const wish = {
-    when: line(when, 40), where, minutes, said: calm(said), easy: spared,
+    when: line(when, 40), where, minutes, said: calm(said), easy: spared, ...(DAYS.includes(focus) && { focus }),
     before: past.map((x) => ({ when: line(x?.when, 40), went: typeof x?.went === 'boolean' ? x.went : null, said: calm(x?.said) })),
     last: ticked(last).filter(([id]) => allowed(where, spared).includes(id)),
     language: dub ? TONGUES[dub].langName : 'English',

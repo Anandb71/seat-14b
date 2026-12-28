@@ -8,7 +8,7 @@ A workout has an app, a plan and a playlist. The evening you skip has nobody who
 
 No login, nothing to install, everything is switched on. Laptop or phone, sound on. **[Or watch the film first](https://seat-14b.vercel.app/film/)**, under three minutes, in eleven languages.
 
-https://github.com/user-attachments/assets/dccfa7f5-ee18-4bcc-8944-9721be4700f9
+https://github.com/user-attachments/assets/5f38f567-f848-45cd-904c-99255bd0989a
 
 | | What happens | See it now |
 |---|---|---|
@@ -38,11 +38,13 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 
 *Monday and Wednesday, both written by the agent. The small step up is our rule and not the model's idea. After the last box comes the flight.*
 
+<img src="docs/he-rings.webp" width="760" alt="A browser on a computer. A series is on, One more episode, and the next one begins in nine seconds. Seat 14B is not open in any tab. In the corner a message slides in, with Murugan's face and a receiver at his ear: Murugan is calling. Your workout is at 6:00 pm. Are the shoes on? Answer, or Not now. A click on Answer opens the app, and there the telephone is ringing.">
+
+*The page is closed, and he rings anyway. Filmed on the live site, only the series is made up.* A queue waits for the right minute and then wakes your browser with an empty message. Who rings and why is written in your own browser, so nobody on the way learns about your workout ([bell.js](lib/bell.js), [sw.js](public/sw.js)).
+
 <img src="docs/phone-call.webp" width="760" alt="Three phone screens. First: Murugan is calling, with the buttons Answer and Not now, and below them that this is an AI voice and that Sarvam records the call and deletes it after one day. Second, on the line, the visitor says: Not yet. Honestly, the sofa is very comfortable today. Murugan: Hmm, I know that feeling. Like when my conductor would nap during the break. So, what is in the way? Third, the visitor has gone on in Hindi: All right, all right, I am putting my shoes on. Murugan answers in Hindi: Well, that is the spirit. Now put the shoes on, and then walk straight to the door.">
 
 *A real call. He began in English, the visitor went on in Hindi, and so did he. (The visitor is a recording that a test played into the microphone.) [Hear another one, in Tamil, 37 seconds](https://seat-14b.vercel.app/film/call.mp4).*
-
-With the page closed, a queue waits for the right minute and then wakes your browser with an empty message. Who rings and why is written in your own browser, so nobody on the way learns about your workout ([bell.js](lib/bell.js), [sw.js](public/sw.js)).
 
 **Four people take turns in 14A.** Murugan drove a bus for thirty four years and wants to know where the brake is. Iqbal chacha makes kites in Lucknow. Leela teacher taught the pilot physics, and he got 38 marks. Naina has her first job interview at nine tomorrow. They speak Tamil, Hindi, Malayalam and English, or all of them any one of eleven languages, and so does the screen.
 

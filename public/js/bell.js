@@ -12,15 +12,19 @@ const KEY = 'seat14b.bell', BOX = 'seat14b.bell'; // what you have allowed, and 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const keep = (more) => { try { localStorage.setItem(KEY, JSON.stringify({ ...read(), ...more })); } catch {} };
 
-let open; // the open half of our server's key
+let open, able = false; // the open half of our server's key, and whether there is one
 /** Can this browser be woken, and has our server a key? On an iPhone only when this page lives on the home screen. */
 export const canRing = () => (open ??= (async () => {
   if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && 'caches' in window) || Notification.permission === 'denied') return '';
-  return (await (await post('/api/bell', {})).json()).key || '';
+  const { key = '' } = await (await post('/api/bell', {})).json();
+  able = Boolean(key);
+  return key;
 })().catch(() => { open = undefined; return ''; }));
 
 /** Have you allowed it, and not changed your mind? */
 export const ringing = () => Boolean(read().on) && 'Notification' in window && Notification.permission === 'granted';
+/** It would work, as far as we know by now, and nobody has asked you yet. */
+export const couldRing = () => able && !ringing() && Notification.permission !== 'denied';
 
 const soon = (promise, ms = 9000) => Promise.race([promise, new Promise((_, no) => { setTimeout(no, ms, new Error('the browser does not answer')); })]);
 /** A browser that nobody has ever woken introduces itself to its maker first, and Chrome puts that off for as long as anything moves on the page. So for these few seconds nothing does. */
@@ -47,7 +51,7 @@ function note({ ring, trial, at, until, plan }) {
   const who = ring || trial ? caller() : waiting() || caller();
   if (ring || trial) {
     const a = nameOf(who).split(' ')[0];
-    return { who, at, until, trial, ring: true, title: say('ring_in', { a }), text: plan?.hour ? say('bell_shoes', { b: clock(plan.at) }) : say('ring_title', { a }), yes: say('ring_yes'), no: say('ring_no'), go: '/?call&bell', lang: pageLang() };
+    return { who, at, until, trial, ring: true, title: say('ring_in', { a }), text: plan?.hour ? say('bell_shoes', { b: clock(plan.at) }) : say('ring_what', { a }), yes: say('ring_yes'), no: say('ring_no'), go: '/?call&bell', lang: pageLang() };
   }
   const [theirs, english] = wants(who, plan, at);
   return { who, at, until, title: nameOf(who), text: theirs || english, go: '/?bell', lang: theirs ? pageLang() : 'en' };
