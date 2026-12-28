@@ -29,6 +29,7 @@ export const state = {
   talk: [], // both exchanges, for the stub: { you, them, keep }
   answered: null, // the line you really heard back
   recalled: null, // the line with which they remembered you, once you have heard it
+  ticked: null, // the workout that you have just ticked on the ticket, and what they say to it: { who, went, line }
   went: undefined, // were you at the workout they asked about? undefined: nobody can tell
   choosing: false, // you want another day or hour for your next workout, so all of them are on the card again
   care: false, // something you said sounded heavy, but nobody was sure

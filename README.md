@@ -16,9 +16,9 @@ https://github.com/user-attachments/assets/5f38f567-f848-45cd-904c-99255bd0989a
 
 | | What happens | See it now |
 |---|---|---|
-| **Before your workout** | You say where, how long and what hurts, and **an agent writes you a small plan** that you tick off while you are there. What you ticked comes back the next time with a little more. Half an hour before you go **Murugan rings, also when the page is closed**: one minute, only about getting your shoes on. | [Get a plan](https://seat-14b.vercel.app/?plan) · [Let it ring](https://seat-14b.vercel.app/?call) |
+| **Before your workout** | You say where, how long and what hurts, and **an agent writes you a small plan** that you tick off while you are there. What you ticked comes back the next time with a little more. Half an hour before you go **Murugan rings, also when the page is closed**: one minute, only about getting your shoes on. Tap Tuesday and Friday once, and he rings every Tuesday and every Friday. | [Get a plan](https://seat-14b.vercel.app/?plan) · [Let it ring](https://seat-14b.vercel.app/?call) |
 | **Right after it** | You sit down, still out of breath, next to somebody on their first flight. **They copy your breath.** Slow down and their voice comes down with you, from panic to a whisper, until they sleep. Two minutes. On the way they ask when you go again. | [Take the seat](https://seat-14b.vercel.app) |
-| **That evening** | They ask how it went. If the sofa won, they ask when you will go instead. There are twelve flights, and every workout has a box in your logbook. | [Make it that evening](https://seat-14b.vercel.app/?tomorrow) |
+| **That evening** | They ask how it went. One tap on *Done* or *Skipped* is enough, and **they answer you aloud, with a line written for that moment**. To a leg day Murugan said: "My legs only knew the brake pedal." If the sofa won, they ask when you will go instead. | [Make it that evening](https://seat-14b.vercel.app/?tomorrow) |
 
 <img src="docs/three-ways.webp" width="440" alt="Murugan says the same sentence three times: I drove a bus, where is the brake in this? First frightened, with rain at the window and scratchy lines. Then a little better. Then nearly asleep, under a calm sky.">
 
@@ -31,9 +31,9 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 1. Do twenty squats and take *I just worked out*. Hold the space bar or the screen to breathe in, let go to breathe out. The water starts as fast as you do and slows down with you.
 2. He asks what you did today. Speak, type or hold up a photo, in English or any of the 22 Indian languages that Saaras knows. Try `leg day. the stairs won`.
 3. He asks when you go again. Say `tomorrow at six`. When he sleeps, the card has it, and the next of the four steps is the dark button.
-4. That is *Plan my next workout*. Pick a place and a length, and an agent writes the plan, mostly in under ten seconds.
+4. That is *Plan my next workout*. Under *Every week* tap the days on which you always go. Pick a place and a length, and an agent writes the plan, mostly in under ten seconds.
 5. Then *Let Murugan ring me before it*. Let it ring, and tell him that the sofa is winning. After that take *Try it* and close the page: in one minute he rings anyway.
-6. Then *That evening he asks how it went*. Say that you did not go. He takes it well, and he asks when you will. Nothing of that evening is kept, and *Back to today* takes you back.
+6. Then *That evening he asks how it went*. Tap *Skipped*. He takes it well, says something about it, and the ticket asks when you go instead. Nothing of that evening is kept, and *Back to today* takes you back.
 7. Open your plan again, tick everything, plan the one after it, and see what it remembers.
 
 **Then be difficult.** Say nothing at all. Ask whether he is real. Tell him that your knee hurts and look at the next plan. Lie down and put the phone on your belly, an [experiment](docs/BELLY.md): it feels you breathe. Interrupt him on the phone, and go on in Hindi in the middle of the call. Or let everybody speak [Bengali](https://seat-14b.vercel.app/?speak=bn), [Marathi](https://seat-14b.vercel.app/?speak=mr) or [Telugu](https://seat-14b.vercel.app/?speak=te).

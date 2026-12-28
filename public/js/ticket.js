@@ -2,14 +2,17 @@
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { ahead, calmAfter, comparable, evening, knownTo, paces, readLog, theNext, tonight, upcoming, workout, workouts } from './log.js';
+import { ahead, calmAfter, comparable, evening, fillWeek, isWeekly, knownTo, paces, readLog, theNext, tonight, upcoming, workout, workouts } from './log.js';
 import { ALL, arc, arcWords, dayName, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
-import { clock, dress, fetchWords, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, wants, word, words, yours } from './tongue.js';
+import { clock, dress, fetchWords, fixedDays, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, wants, word, words, yours } from './tongue.js';
 import { boxes } from './went.js';
 import { ringing } from './bell.js';
 import { caller } from './ring.js';
-import { $, cap, state, still } from './state.js';
+import { Cabin } from './sound.js';
+import { remark } from './talk.js';
+import { MOVES } from './moves.js';
+import { $, cap, state, still, view } from './state.js';
 
 /** Your flights with somebody. Three breaths at the gate are not a flight. */
 export const pastWith = (id) => readLog().filter((f) => f.who === id && !f.short);
@@ -82,7 +85,7 @@ function translate() {
 export function flightTime() {
   const long = document.createElement('i');
   $('b-board').querySelector('i')?.remove();
-  for (const el of [$('t-time'), long]) word(el, 'minutes', '{a} minutes', { a: $('s-long').checked ? 5 : 2 });
+  for (const el of doneSoFar() ? [long] : [$('t-time'), long]) word(el, 'minutes', '{a} minutes', { a: $('s-long').checked ? 5 : 2 });
   $('b-board').append(long);
 }
 
@@ -149,10 +152,40 @@ function deal(el, { id, they }) {
   big.replaceChildren(...big.textContent.split(/(?<=[,.]) /).flatMap((half) => [Object.assign(document.createElement('span'), { className: 'half', textContent: half }), ' ']));
 }
 
-/** Your workout is over, and whoever sits next to you tonight has heard of it. Then that is the first thing on the ticket. [theirs, english], or nothing */
+/** Your workout is over, and whoever sits next to you tonight has heard of it. Then that is the first thing on the ticket, until you have ticked it. [theirs, english], or nothing */
 function wonders({ id, n }) {
   const f = navigator.onLine !== false && knownTo(id, n);
-  return f?.plan && !ahead(f) ? wants(id, f.plan) : null;
+  return f?.plan && !ahead(f) && typeof f.plan.went !== 'boolean' ? wants(id, f.plan) : null;
+}
+
+const doneSoFar = () => workouts().filter((w) => w.went).length;
+/** You have just ticked it. Then the big words say what that means, and not what you could do tonight. [theirs, english] */
+function ticked({ went }) {
+  const n = doneSoFar();
+  if (went) return [words('done_nth', { a: n }), `Workout number ${n} is done!`];
+  return upcoming() ? [words('no_matter'), 'It happens.'] : [words('no_matter') && `${words('no_matter')} ${words('instead')}`, 'It happens. When do you go instead?'];
+}
+
+const DAY = { legs: 'leg day', push: 'chest day', pull: 'back day' };
+/** And whoever sits there says something to it: a laugh at once, and then a line of their own. w: the workout, see workouts() in log.js */
+async function hears(w) {
+  const { who, n } = state, mine = (state.ticked = { who, went: w.went });
+  if (w.went) view.grin = view.ease = 1;
+  view.lookTo = [0.75, 0.05]; // at you
+  if (navigator.onLine === false) return choose(who, n, false);
+  state.cabin?.close();
+  const cabin = (state.cabin = new Cabin()), awake = cabin.wake(); // while the finger is still on it, or a phone stays silent
+  mine.line = { text: '\u2026' };
+  choose(who, n, false);
+  const { focus, moves, done } = w.list || {}, did = w.went && done?.length ? moves.filter(([id]) => done.includes(id) && !['warm', 'calm'].includes(MOVES[id].for)).slice(0, 2).map(([id]) => MOVES[id].name.toLowerCase()).join(' and ') : '';
+  mine.line = await remark(who, n, w.went ? `Yes, I went.${DAY[focus] ? ` It was ${DAY[focus]}.` : ''}${did ? ` I did ${did}.` : ''}` : 'I skipped it. But I really want to go next time. What should I do?').catch((e) => { console.error('remark', e.message); });
+  if (state.ticked !== mine || state.cabin !== cabin || state.screen !== 'ticket') return; // you are on the plane by now, or you have ticked another one
+  choose(who, n, false);
+  if (!mine.line?.buffer) return;
+  await awake;
+  if (w.went) view.grin = 1;
+  if (state.sound) cabin.speak(mine.line.buffer);
+  setTimeout(() => { if (state.cabin === cabin && state.screen === 'ticket') cabin.ctx.suspend(); }, (mine.line.seconds + 1) * 1000); // a phone need not keep its loudspeaker awake for the rest of the evening
 }
 
 const HOUR = 36e5;
@@ -192,6 +225,13 @@ function lastTime(f) {
   ];
 }
 
+/** What they have just said to you, in their language. The English stands below it, on a phone only for whoever has not picked that language. */
+function said(el, { text, en }) {
+  const { lang } = flight(state.who, 1, state.tongue), line = Object.assign(document.createElement('span'), { className: state.tongue ? 'theirs' : 'spoken', textContent: text.length > 1 ? `\u201c${text}\u201d` : text });
+  line.lang = tag(lang);
+  el.replaceChildren(line, ...(en ? [Object.assign(document.createElement('small'), { lang: 'en', textContent: en })] : []));
+}
+
 /** Which of the twelve this is. Two in one evening are two flights, but still one night. */
 function place(f) {
   const log = readLog();
@@ -199,6 +239,8 @@ function place(f) {
   const flown = all.filter((x) => x.flown).length;
   const again = all.find((x) => x.who === f.id && x.n === f.n).flown;
   word($('t-when'), 'night_no', again ? 'Flight' : tonight(log) === flown + 1 ? 'Night' : 'In all');
+  const did = doneSoFar(); // how long it takes stands on the button, too, and this is the number that counts
+  if (did) { word($('t-time').previousElementSibling, 'workouts', 'Your workouts'); $('t-time').textContent = did; }
   word($('t-of'), 'nth', again ? 'once more' : `${flown + 1} of ${ALL}`, { a: again ? flown : flown + 1 });
 }
 
@@ -210,10 +252,12 @@ function voiceList(id) {
 }
 
 export async function choose(id, n = nextFlight(id), voices = true) {
+  fillWeek(id);
+  if (state.ticked?.who !== id) state.ticked = null;
   state.who = id;
   state.n = n;
   const f = (state.tonight = flight(id, n, state.tongue));
-  state.nerves = f.fear / 100; // how they look while you read the ticket
+  state.nerves = (state.ticked ? Math.min(f.fear, 40) : f.fear) / 100; // how they look while you read the ticket. Whoever has just heard from you forgets the plane for a moment
   document.querySelector(`#cast input[value="${id}"]`).checked = true;
   const mine = document.querySelector(`#s-tongue input[value="${spoken(id)}"]`);
   mine.checked = true;
@@ -230,20 +274,20 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   const goal = `Can you get ${f.they === 'he' ? 'him' : 'her'} to sleep before you land?`;
   const before = lastTime(f);
   const on = n > 1 && readLog().length > 0; // the story goes on, so the ticket begins with what is new
-  const due = wonders(f), day = workday(due);
+  const due = wonders(f), just = state.ticked && ticked(state.ticked), day = !just && workday(due);
   $('ticket').classList.toggle('workday', Boolean(day));
   $('ticket').classList.toggle('due', Boolean(due));
-  const fresh = !readLog().length && !due && !day; // you have never been here, so the big words say what this is for, and the question comes after them
-  $('t-goal').classList.toggle('told', on || Boolean(due || day));
+  const fresh = !readLog().length && !due && !day && !just; // you have never been here, so the big words say what this is for, and the question comes after them
+  $('t-goal').classList.toggle('told', on || Boolean(due || day || just));
   $('t-goal').classList.toggle('deal', fresh);
   $('t-what').hidden = fresh;
-  if (day || due) pair($('t-goal'), ...(day || due)); else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) deal($('t-goal'), f); else put($('t-goal'), `${id}.goal`, goal);
+  if (just || day || due) pair($('t-goal'), ...(just || day || due)); else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) deal($('t-goal'), f); else put($('t-goal'), `${id}.goal`, goal);
   $('t-line').hidden = Boolean(day); // the fourth step says it already
-  if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && [yours(note), fresh && (note === f.note ? goal : words(`${id}.goal`))].filter(Boolean).join(' '));
+  if (state.ticked?.line) said($('t-line'), state.ticked.line); else if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && [yours(note), fresh && (note === f.note ? goal : words(`${id}.goal`))].filter(Boolean).join(' '));
   const story = on && !due && !day ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
   put($('t-story'), `${id}.note${n}`, f.note, {}, story);
-  boxes($('t-went'), { change: () => choose(state.who, state.n, false) }); // one word is enough for whoever only wants to say that they went
-  steps(f, { day, due });
+  boxes($('t-went'), { change: hears }); // one word is enough for whoever only wants to say that they went
+  steps(f, { day, due, just });
   const next = upcoming();
   $('t-calm').textContent = `${next && !day ? `${words('workout') || 'Your next workout'}: ${onThatDay(next.plan)}. ` : ''}${welcome()}`;
   $('t-calm').lang = pageLang();
@@ -274,15 +318,16 @@ export function nextSteps({ id, they }, plan) {
 
 /** They stand in the order in which they happen, and the seat is the first of the four. On the day of a workout the plan and the call come first, and the seat waits until afterwards.
  *  A step that is done has a tick, and the next one is red. */
-function steps(f, { day, due }) {
+function steps(f, { day, due, just }) {
   const plan = theNext()?.plan, three = nextSteps(f, plan);
-  if (plan && !day) three[0][2] = `${dayName(plan.at, pageLang(), true)}${plan.hour ? `, ${clock(plan.at)}` : ''}`; // on the day itself the big words say when
+  if (plan && !day && !isWeekly(plan)) three[0][2] = `${dayName(plan.at, pageLang(), true)}${plan.hour ? `, ${clock(plan.at)}` : ''}`; // on the day itself the big words say when
   const done = { 'b-board': readLog().some((x) => !x.short && evening(x.at).toDateString() === evening(Date.now()).toDateString()) };
   ['b-plan', 'b-ring', 'b-asks'].forEach((k, i) => {
     const [theirs, english, note, is] = three[i] || [];
-    $(k).hidden = !three[i] || (k === 'b-asks' && Boolean(due)); // it is that evening now, and the ticket begins with the question
+    $(k).hidden = !three[i] || (k === 'b-asks' && Boolean(due || just)); // it is that evening now, and the ticket begins with the question, or you have just answered it
     if (!three[i]) return;
     pair($(k).children[1], theirs, english);
+    if (k === 'b-plan' && isWeekly(plan)) $(k).children[1].append(Object.assign(document.createElement('small'), { className: 'week', lang: pageLang(), textContent: fixedDays() }));
     Object.assign($(k).lastElementChild, { textContent: note, lang: pageLang() });
     done[k] = is;
   });
@@ -291,7 +336,7 @@ function steps(f, { day, due }) {
   $('t-first').hidden = !day;
   $('b-plan').classList.toggle('go', Boolean(day)); // the black one
   const all = (day ? ['b-plan', 'b-ring', 'b-board', 'b-asks'] : ['b-board', 'b-plan', 'b-ring', 'b-asks']).filter((k) => !$(k).hidden);
-  const next = Object.values(done).some(Boolean) && ['b-plan', 'b-ring'].find((k) => all.includes(k) && !done[k]);
+  const next = (just || Object.values(done).some(Boolean)) && ['b-plan', 'b-ring'].find((k) => all.includes(k) && !done[k]);
   all.forEach((k, i) => { $(k).dataset.step = i + 1; $(k).classList.toggle('done', Boolean(done[k])); $(k).classList.toggle('next', k === next); });
 }
 

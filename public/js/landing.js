@@ -3,7 +3,7 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, askingCall, beats, boardingCall, book, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, looking, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
+import { addFlight, askingCall, beats, boardingCall, book, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, isWeekly, keepList, looking, markLast, minutes, moveList, nextEvening, nights, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, dayName, nightsBlock, unflown } from './nights.js';
@@ -12,7 +12,7 @@ import { fetchVoices, knows, nextFlight, nextSteps, pastWith, somebodyNew } from
 import { inShort, openPlan } from './plan.js';
 import { polaroid } from './print.js';
 import { rehearse, stopEverything } from './talk.js';
-import { clock, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
+import { clock, fixedDays, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
 import { couldRing, ringing } from './bell.js';
 import { openRing, caller } from './ring.js';
 import { boxes } from './went.js';
@@ -114,6 +114,7 @@ export function land() {
     $('l-care').hidden = !state.care;
     feltPicker($('felt'), felt);
     $('l-felt').hidden = true;
+    $('l-title').after($('l-plan'));
     whatNext(who, name, log.filter((f) => !f.short).length === 1, said);
     $('l-nights').replaceChildren(nightsBlock(log, who, page()));
     fetchVoices(flight(state.next.who, state.next.n, state.tongue)); // so that the next flight starts at once, also tomorrow and without a network
@@ -167,8 +168,9 @@ function landShort(d, who, sum) {
       : last === 'hush' ? `The words were the same every time. What changed ${them[0]} voice was your breath.` : `Longer breaths out are what bring ${them[0]} voice down. About four seconds in, and a little longer out.`);
     word($('l-how'), 'pressed', PRESSED);
     $('l-talk').replaceChildren();
-    $('l-live').hidden = $('l-care').hidden = $('l-felt').hidden = $('l-plan').hidden = true;
+    $('l-live').hidden = $('l-care').hidden = $('l-felt').hidden = true;
     feltPicker($('felt'), felt);
+    $('l-next').after($('l-plan')); // first what your breath has done
     pair($('l-next'), knows(who)[0] && `${words('whole')}: ${knows(who)[0]}`, `That was only ${them[0]} voice. On a whole flight ${who.they} asks you something, answers what you say, and tomorrow ${who.they} still knows it.`);
     state.next = { who: who.id, n: who.n };
     put($('b-again'), 'whole', 'Take the whole flight');
@@ -177,6 +179,7 @@ function landShort(d, who, sum) {
     $('b-cal').classList.remove('go');
     $('b-night').hidden = $('b-long').hidden = true;
     $('b-other').hidden = $('b-cal').hidden = false;
+    comes(who.id);
     $('l-nights').replaceChildren(nightsBlock(log, undefined, page()));
     threeWays(sum, who);
     if (new Set(sum.spoken.map((x) => x.mood)).size === 3) word($('three-why'), 'changed', 'Same words, same Sarvam voice, recorded three ways. You have heard all three.');
@@ -185,6 +188,13 @@ function landShort(d, who, sum) {
     $('l-title').focus({ preventScroll: true });
   }, 900);
   later(() => state.cabin.end(3), 1200);
+}
+
+/** Also after three breaths the card asks when you go again, or it shows the workout that is ahead of you, with the three steps that come after this one. */
+function comes(id) {
+  const told = upcoming();
+  nextWorkout(told, told ? id : null, null, () => comes(id));
+  if (told) $('b-cal').hidden = true;
 }
 
 /** One plain line about what was live tonight, right under the words it made. The flight recorder has the rest. */
@@ -268,7 +278,8 @@ function nextWorkout(told, asks, from, again) {
     const theirs = mine && !tapped; // you said the day, and only the hour changes. Else the card has asked, and what you said tonight stays as it is
     if (theirs) Object.assign(said, { plan: next, pick: said.pick || !plan.hour });
     else state.said = { text: onThatDay(next), round: 5, plan: next, tapped: true };
-    markLast({ plan: next, ...(!theirs && { tapped: true }) });
+    if (!state.sum?.short) markLast({ plan: next, ...(!theirs && { tapped: true }) });
+    else if (plan) moveList(plan.at, next); else keepList(undefined, next, state.who); // three breaths are no flight that anybody comes back to, but the workout is one
     again();
   };
   const row = (box, list, chosen, label, done) => {
@@ -292,6 +303,8 @@ function nextWorkout(told, asks, from, again) {
   row('p-days', (open || tapped) && !folded ? [1, 2, 3, 4, 5].map((days) => theDay({ days })).filter(Boolean).map(sameHour) : [], (x) => Boolean(plan) && day(x) === day(plan), (at) => dayName(at, lang, narrow()));
   row('p-hours', mine && (tapped || said.pick || !plan.hour) && !folded ? HOURS.map((h) => ({ at: new Date(plan.at).setHours(h, 0, 0, 0), hour: true })) : [], (x) => Boolean(plan.hour) && x.at === plan.at, (at) => clock(at).replace(/:00(?= )/, ''), true);
   $('p-when').textContent = plan ? onThatDay(plan) : '';
+  $('p-week').textContent = plan && isWeekly(plan) ? fixedDays() : '';
+  $('p-week').lang = lang;
   $('p-when').lang = lang;
   const other = mine && plan.either && otherHalf(plan); // "at six" can be both
   $('p-other').hidden = !other;
@@ -306,7 +319,7 @@ function nextWorkout(told, asks, from, again) {
   hearThem(asks, told);
   $('p-steps').hidden = !plan;
   if (!plan) return;
-  const todo = nextStep(plan), step = isLate() ? '' : todo; // the next thing to do is black, and the others wait
+  const todo = nextStep(plan), step = isLate() || state.sum?.short ? '' : todo; // the next thing to do is black, and the others wait
   const id = asks || state.who, rows = nextSteps({ id, they: CAST[id].they }, plan);
   if (from) rows[2][1] = `That evening ${CAST[asks].name} asks how it went`;
   for (const [i, k, what] of [[0, 'b-list', 'plan'], [1, 'b-ring2', 'ring'], [2, 'b-eve', 'asks']]) {

@@ -1,8 +1,8 @@
 // The language everybody speaks tonight, and how its words get onto the page: theirs first, the English small below.
 import { CAST, TONGUES, knows, learn, moveIn, onPage } from './cast.js';
-import { evening } from './log.js';
+import { evening, everyWeek } from './log.js';
 import { MOVES } from './moves.js';
-import { longDay, near } from './nights.js';
+import { longDay, near, weekDay } from './nights.js';
 import { keepWords } from './pack.js';
 import { state } from './state.js';
 
@@ -59,6 +59,14 @@ export const words = (key, numbers = {}) => fill(onPage(state.tongue, key), numb
 export const clock = (at, english = !words('cal')) => new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: english });
 /** The day of your next workout, and the hour if you named one. */
 export const onThatDay = ({ at, hour }) => `${words('cal') ? longDay(new Date(at), pageLang()) : new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${hour ? `, ${clock(at)}` : ''}`;
+/** The seven days as chips and in lists, from Monday on. 0 is a Sunday */
+export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
+export const nameOfDay = (d) => weekDay(new Date(2026, 1, 1 + d), pageLang()).replace(/(ਵਾਰ|ବାର|\.)$/, '').replace('ਸ਼ਨਿੱਚਰ', 'ਸ਼ਨੀ'); // seven of them stand in one row on a phone, so also the two whose days we write ourselves are short in here
+/** The days on which you always go. "Every week: Tue, Fri, 6:00 pm", or nothing. */
+export function fixedDays() {
+  const w = everyWeek();
+  return w ? `${words('weekly') || 'Every week'}: ${WEEKDAYS.filter((d) => w.days.includes(d)).map(nameOfDay).join(', ')}, ${clock(new Date().setHours(w.h, w.m, 0, 0))}` : '';
+}
 /** What a sentence ends with. Four of the languages write a danda. */
 export const stop = () => (['hi', 'bn', 'pa', 'or'].includes(state.tongue) ? '।' : '.');
 /** A move in a flight plan: [its name, how it is done]. */

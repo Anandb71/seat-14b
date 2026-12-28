@@ -10,7 +10,7 @@ import { Line } from './line.js';
 import { evening, googleRinging, keepList, pretending, rang, readLog, ringingCall, theNext, theOneAt, upcoming, workouts } from './log.js';
 import { openPlan, dayAndHour } from './plan.js';
 import { stopEverything } from './talk.js';
-import { clock, nameOf, onThatDay, pageLang, stop, tag, words } from './tongue.js';
+import { clock, fixedDays, nameOf, onThatDay, pageLang, stop, tag, words } from './tongue.js';
 import { $, post, state, still } from './state.js';
 
 export const PHONES = ['murugan']; // who has one. The others have to be asked on the plane
@@ -120,8 +120,9 @@ export function openRing({ ringing = false, loud = false } = {}) {
     before: () => [
       can && inTime() && allowed() ? '' : el('p', { className: 'hand', textContent: say('ring_what', { a: name }) }),
       el('p', { textContent: entry ? `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}${stop()}` : say('ring_none') }),
+      entry && fixedDays() ? el('p', { className: 'fine', textContent: fixedDays() }) : '',
       byItself(),
-      !can ? '' : answered ? el('p', { className: 'hand', role: 'status', textContent: answered }) : el('p', {}, button('bell_try', () => allow(true), 'link', { a: name })),
+      answered ? el('p', { className: 'hand', role: 'status', textContent: answered }) : can ? el('p', {}, button('bell_try', () => allow(true), 'link', { a: name })) : '', // also when the browser has just said no, and then there is no button any more
       button('ring_now', () => ring(), can && inTime() && !allowed() ? 'go light' : 'go'),
       entry?.plan.hour && !(can && allowed()) ? calendar() : '',
       !can && inTime() ? el('p', { className: 'fine', textContent: say('ring_open') }) : '',

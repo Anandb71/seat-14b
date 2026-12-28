@@ -397,6 +397,15 @@ export async function rehearse(id, n, last) {
   return line;
 }
 
+/** You have ticked a workout on the ticket, and whoever waits at the gate says something to it, written and spoken just now. It is no flight, so nobody remembers it.
+ *  what: in English, whatever they speak. state.cabin has to be awake */
+export async function remark(id, n, what) {
+  const r = await post('/api/reply', { who: id, flight: n, tongue: state.tongue, said: what, round: 4 });
+  const j = await r.json();
+  if (!r.ok || !j.answer) throw new Error(j.error || 'no line was good enough');
+  return { by: j.by, ...(await perform(j.answer, 'answer', id).catch(() => j.answer)) };
+}
+
 /** Something went wrong, and there are other ways to answer. Where a phone hides the small print, it shows this. */
 function sorry(key, english) {
   $('live').textContent = word($('ask-how'), key, english);

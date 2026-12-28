@@ -2,12 +2,12 @@
 // see api/plan.js. You tick it off while you are there, and after the last box somebody has kept the seat next to them for you. What you have ticked
 // comes back the next time with a little more, and the sheet says what it was before.
 import { DAYS, LENGTHS, MOVES, PARTS, PLACES, daysAt, long } from './moves.js';
-import { evening, finished, keepList, lastTime, moveList, pretending, theDay, theNext, theOneAt, workouts } from './log.js';
+import { evening, everyWeek, fillWeek, finished, goWeekly, isWeekly, keepList, lastTime, moveList, pretending, theDay, theNext, theOneAt, workouts } from './log.js';
 import { count } from './count.js';
 import { drawnBox } from './went.js';
 import { dayName } from './nights.js';
 import { stopEverything } from './talk.js';
-import { clock, moveWords, nameOf, onThatDay, pageLang, stop, word, words } from './tongue.js';
+import { clock, fixedDays, moveWords, nameOf, nameOfDay, onThatDay, pageLang, stop, word, words, WEEKDAYS } from './tongue.js';
 import { $, post, state, still } from './state.js';
 
 const KEY = 'seat14b.gym'; // where you work out, how long, and what hurts, so that nobody has to say it twice. It stays in this browser
@@ -17,7 +17,7 @@ const hoursOn = (day, next = new Date().getHours() + 1) => (day === 0 ? [...new 
 const ENGLISH = {
   kind: 'What kind of day?', day_all: 'A bit of everything', day_legs: 'Leg day', day_push: 'Chest day', day_pull: 'Back day',
   where: 'Where?', home: 'At home', gym: 'Gym', outside: 'Outside', length: 'How long?', min: '{a} min', hurts: 'Does anything hurt?', knee: 'Knee', back: 'Back', shoulder: 'Shoulder', wrist: 'Wrist', ankle: 'Ankle',
-  when: 'When?', now: 'Now', plan: 'Your flight plan', plan_what: 'What will you do at your next workout?', plan_go: 'Write my flight plan', plan_wait: 'An agent is writing it. That takes about ten seconds.', about: 'about {a} minutes', seconds: '{a} seconds', minutes: '{a} minutes', each: 'each side',
+  when: 'When?', now: 'Now', weekly: 'Every week', plan: 'Your flight plan', plan_what: 'What will you do at your next workout?', plan_go: 'Write my flight plan', plan_wait: 'An agent is writing it. That takes about ten seconds.', about: 'about {a} minutes', seconds: '{a} seconds', minutes: '{a} minutes', each: 'each side',
   plan_by: 'Written by an agent in Sarvam Cowork, only from our list of {a} moves. We check it, and fill it up when it is too short.', plan_late: 'The agent did not answer in time, so this is the plain plan from the same list.',
   plan_stop: 'Stop when something hurts. This is not medical advice.', plan_rest: 'Everything on our list would be hard on what hurts. So this one is a rest day, and that is a good plan too.', plan_off: 'That did not work. Please try once more.',
   plan_spared: 'Nothing here is hard on what hurts: {a}', plan_doctor: 'Chest pain, fainting or dizziness belongs to a doctor first. So there is no plan today. If it is bad right now, call 112.',
@@ -61,18 +61,32 @@ const before = (at) => Object.values(lastTime(at)).map(({ move, at: then }) => [
 
 const sameEvening = (at) => evening(at).toDateString() === evening(Date.now()).toDateString();
 
+/** What people call a day like that. Not when something hurts, and then the agent reads it anyway. */
+const KINDS = {
+  legs: /\b(legs?|squats?|lunges?|calf|calves|glutes?|hamstrings?|quads?|hip thrusts?)\b/i,
+  push: /\b(chest|bench|push(?:[- ]?ups?| day)|triceps|dips)\b/i,
+  pull: /\b(back day|pull(?:[- ]?ups?| day)|chin[- ]?ups?|rows|rowing|deadlifts?|lats|biceps)\b/i,
+};
+const ACHES = /\b(hurt|pain|sore|ache|aching|injur|sprain|strain|pulled)/i;
+const noon = (at) => evening(at).setHours(12, 0, 0, 0);
+/** How many days from today, or from tonight as long as the night lasts. */
+const daysUntil = (at) => Math.round((noon(at) - noon(Date.now())) / 864e5);
+const two = (n) => String(n).padStart(2, '0');
+
 /** The sheet. changed: called when there is something new on it, so that whatever lies underneath can show it. */
 export function openPlan(changed = () => {}) {
   const dialog = $('plan'), inside = dialog.querySelector('.inside');
   const c = choice();
   let entry = theNext(); // the workout it is for, if you have told anybody about one
-  let days = 1, oclock = null, busy = false, editing = false, ill = false;
+  let days = workouts().some((w) => w.went && daysUntil(w.at) === 0) ? 2 : 1; // a day in between is a good idea
+  let oclock = null, busy = false, editing = false, ill = false; // oclock: 18.5 is half past six
+  let every = everyWeek()?.days ?? []; // the days on which you always go
   /** You have picked it, or you have said it on a flight. Whatever else you have said there, the agent reads it. */
-  const named = () => DAYS.find((d) => [ENGLISH[`day_${d}`], words(`day_${d}`)].some((w) => w && entry?.said?.toLowerCase().includes(w.toLowerCase()))) || '';
+  const named = () => { const said = entry?.said?.toLowerCase() || ''; return DAYS.find((d) => [ENGLISH[`day_${d}`], words(`day_${d}`)].some((w) => w && said.includes(w.toLowerCase()))) || (!ACHES.test(said) && DAYS.find((d) => KINDS[d]?.test(said))) || ''; };
   let kind = entry?.plan.list ? entry.plan.list.focus || '' : named();
 
-  /** One question and its answers. more: a second row of answers to the same question. */
-  const chips = (key, list, chosen, pick, label, more) => {
+  /** One question and its answers. more: a second row of answers to the same question. end: something behind the question. */
+  const chips = (key, list, chosen, pick, label, more, end = '') => {
     const box = el('div', { className: 'pick', role: 'group' }, ...list.map((x) => {
       const b = el('button', { type: 'button', textContent: label(x), onclick: () => { const i = [...inside.querySelectorAll('.pick')].indexOf(box); pick(x); draw(); inside.querySelectorAll('.pick')[i]?.children[list.indexOf(x)]?.focus({ preventScroll: true }); } });
       b.setAttribute('aria-pressed', chosen(x));
@@ -80,24 +94,53 @@ export function openPlan(changed = () => {}) {
     }));
     box.dataset.q = key;
     box.setAttribute('aria-label', say(more || key));
-    return more ? [box] : [el('p', { className: 'tiny', textContent: say(key), ariaHidden: 'true' }), box];
+    return more ? [box] : [el('p', { className: 'tiny', textContent: say(key) + end, ariaHidden: 'true' }), box];
   };
 
   /** The day you have picked here, as a moment. days: 0 is today. */
-  const picked = () => (days !== NOW && theDay({ days, ...(oclock && { time: `${String(oclock).padStart(2, '0')}:00` }) })) || { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true };
-  const pickDay = (d) => { days = d; const all = hoursOn(d); if (!all.includes(oclock)) oclock = d === 0 ? all.find((h) => h >= 17) ?? all[0] : null; };
-  const own = () => !entry || (entry.desk && editing); // a day that you have told somebody on a flight stays as you said it
+  const picked = () => (days !== NOW && theDay({ days, ...(oclock !== null && { time: `${two(Math.floor(oclock))}:${two(Math.round((oclock % 1) * 60))}` }) })) || { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true };
+  const pickDay = (d) => { days = d; const all = hoursOn(d); if (d === 0 && (oclock === null || oclock < all[0])) oclock = all.find((h) => h >= 17) ?? all[0]; moved(); };
+  const hours = () => [...new Set([...hoursOn(days), ...(oclock === null ? [] : [oclock, ...(entry?.plan.either ? [(oclock + 12) % 24] : [])])])].sort((a, b) => a - b); // "at nine" can be both
+  const own = () => !entry || editing;
+  /** One that is in the book already is on its new day at once. Only a new one waits until its list is written. On a fixed day the new hour is the one for every week. */
+  function moved() {
+    const to = picked();
+    if (every.length && to.hour && days !== NOW && every.includes(new Date(to.at).getDay())) goWeekly(every, to.at);
+    if (!entry) return;
+    moveList(entry.plan.at, to);
+    entry = theOneAt(to.at) || { ...entry, plan: { ...entry.plan, ...to } };
+    changed();
+  }
+  /** You want to change the day, so the one that it has now stands there first. */
+  function edit() {
+    const { at, hour } = entry.plan, d = new Date(at);
+    [editing, days, oclock] = [true, Math.min(7, Math.max(0, daysUntil(at))), hour ? d.getHours() + d.getMinutes() / 60 : null];
+    draw();
+  }
+  /** The hour for your fixed days: the one they have, or the one of this workout. Nothing without an hour, because then nobody knows when to ring. */
+  function weeklyAt() {
+    const w = every.length && everyWeek(), plan = own() ? picked() : entry.plan;
+    return w ? new Date().setHours(w.h, w.m, 0, 0) : plan.hour && (!own() || days !== NOW) ? plan.at : 0;
+  }
+  function everyWeekOn(d) {
+    const at = weeklyAt();
+    every = every.includes(d) ? every.filter((x) => x !== d) : [...every, d];
+    goWeekly(every, at);
+    changed();
+  }
 
   function questions() {
-    const mine = own(), next = [1, 2, 3, 4], kinds = daysAt(c.where, c.easy);
+    const mine = own(), next = [1, 2, 3, 4], kinds = daysAt(c.where, c.easy), at = weeklyAt();
     if (new Date().getHours() >= 5 && hoursOn(0).length) next.splice(0, 4, 0, 1, 2, 3); // before that the night still belongs to yesterday, and its tomorrow is today
+    if (days !== NOW && !next.includes(days)) next.push(days);
     if (!kinds.includes(kind)) kind = '';
     return [
       el('p', { className: 'hand', textContent: say('plan_what') }),
       ...(mine ? [
         ...chips('when', [NOW, ...next], (d) => d === days, pickDay, (d) => (d === NOW ? say('now') : dayName(d ? theDay({ days: d }).at : Date.now(), pageLang(), innerWidth <= 430))),
-        ...(days !== NOW ? chips('hours', hoursOn(days), (h) => h === oclock, (h) => { oclock = h === oclock && days ? null : h; }, (h) => clock(new Date().setHours(h, 0, 0, 0)).replace(/:00(?= )/, ''), 'when') : []),
-      ] : [el('p', { className: 'hand', textContent: onThatDay(entry.plan) })]),
+        ...(days !== NOW ? chips('hours', hours(), (h) => h === oclock, (h) => { oclock = h === oclock && days ? null : h; moved(); }, (h) => clock(new Date().setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0)).replace(/:00(?= )/, ''), 'when') : []),
+      ] : [el('p', { className: 'links' }, el('b', { textContent: onThatDay(entry.plan) }), el('button', { type: 'button', className: 'link', id: 'f-day', textContent: say('plan_edit'), onclick: edit }))]),
+      ...(at ? chips('weekly', WEEKDAYS, (d) => every.includes(d), everyWeekOn, nameOfDay, '', every.length ? `, ${clock(at)}` : '') : []),
       ...chips('kind', ['', ...kinds], (k) => k === kind, (k) => { kind = k; }, (k) => say(`day_${k || 'all'}`)),
       ...chips('where', PLACES, (p) => p === c.where, (p) => { c.where = p; }, say),
       ...chips('length', LENGTHS, (m) => m === c.minutes, (m) => { c.minutes = m; }, (a) => say('min', { a })),
@@ -139,19 +182,20 @@ export function openPlan(changed = () => {}) {
     const all = list.moves.every(([id]) => done.has(id));
     return [
       el('p', {}, `${onThatDay(plan)}${stop()} ${[...(list.focus ? [say(`day_${list.focus}`), say(list.where).toLowerCase()] : [say(list.where)]), lasting(list)].join(', ')}${stop()}`),
+      isWeekly(plan) ? el('p', { className: 'tiny', id: 'f-week', textContent: fixedDays() }) : '',
       list.why ? el('p', { className: 'hand', textContent: list.why }) : '',
       hurts.length ? el('p', { className: 'tiny', id: 'f-spared', textContent: say('plan_spared', { a: hurts.map((p) => say(p).toLowerCase()).join(', ') }) }) : '',
       el('ol', { className: 'moves' }, ...list.moves.map(row)),
       all ? el('p', { className: 'hand done', role: 'status', textContent: say('plan_done') }) : '',
-      el('p', { className: 'links' }, all ? el('button', { type: 'button', className: 'link', id: 'f-next', textContent: say('plan_next'), onclick: another }) : el('button', { type: 'button', className: 'link', textContent: say('plan_new'), onclick: write }), el('button', { type: 'button', className: 'link', id: 'f-edit', textContent: say('plan_edit'), onclick: () => { editing = true; draw(); } })),
+      el('p', { className: 'links' }, all ? el('button', { type: 'button', className: 'link', id: 'f-next', textContent: say('plan_next'), onclick: another }) : el('button', { type: 'button', className: 'link', textContent: say('plan_new'), onclick: write }), el('button', { type: 'button', className: 'link', id: 'f-edit', textContent: say('plan_edit'), onclick: edit })),
       el('p', { className: 'fine', textContent: `${list.by ? say('plan_by', { a: Object.keys(MOVES).length }) : say('plan_late')} ${say('plan_stop')}` }),
     ];
   }
 
   /** This one is done, so on to the next. A day in between is a good idea. */
   function another() {
-    const to = theNext(), noon = (at) => evening(at).setHours(12, 0, 0, 0);
-    const then = Math.max(0, Math.round((noon(entry.plan.at) - noon(Date.now())) / 864e5)); // whoever wants to see how this works ticks off tomorrow's already today
+    fillWeek(state.who);
+    const to = theNext(), then = Math.max(0, daysUntil(entry.plan.at)); // whoever wants to see how this works ticks off tomorrow's already today
     entry = to && !finished(to) ? to : undefined; // or the one that you have already told somebody about
     [days, oclock, editing, kind] = [Math.min(3, then + 2), null, false, named()];
     draw();
@@ -186,7 +230,7 @@ export function openPlan(changed = () => {}) {
     if (all && !list.counted) count('plan-done');
     const early = entry.desk && entry.plan.at > Date.now() && !sameEvening(entry.plan.at); // all of it, and it was going to be on another day? Then it was today
     if (all && early) { const to = { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true }; moveList(entry.plan.at, to); entry = theOneAt(to.at); }
-    save({ ...list, done, counted: list.counted || all || undefined }, all && sameEvening(entry.plan.at) ? { ...entry.plan, went: true } : entry.plan);
+    save({ ...list, done, counted: list.counted || all || undefined }, all && sameEvening(entry.plan.at) ? { ...entry.plan, went: true } : finished(entry) ? { ...entry.plan, went: undefined } : entry.plan); // or one tick was too many
     draw();
     inside.querySelectorAll('.moves button')[list.moves.findIndex(([m]) => m === id)]?.focus({ preventScroll: true });
     if (all) inside.querySelector('.done').scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
@@ -200,7 +244,7 @@ export function openPlan(changed = () => {}) {
 
   async function write() {
     if (busy) return;
-    if (own()) { const to = picked(); if (entry) { moveList(entry.plan.at, to); entry = theOneAt(to.at) || entry; } else entry = { plan: to }; }
+    entry ||= { plan: picked() };
     busy = true;
     editing = false;
     remember(c);

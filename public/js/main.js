@@ -15,7 +15,7 @@ import { canRing, tellBell } from './bell.js';
 import { openRing, ringInTime } from './ring.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
-import { ahead, dayBack, knownTo, planned, pretend, pretending, thatEvening } from './log.js';
+import { ahead, dayBack, fillWeek, knownTo, planned, pretend, pretending, thatEvening } from './log.js';
 import { sample } from './sample.js';
 import { drawWay } from './way.js';
 import { both, put, tag, word, words, whole } from './tongue.js';
@@ -40,7 +40,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
   cabin.mute(!state.sound);
   cabin.start();
   cabin.chime();
-  Object.assign(state, { calls: [], said: null, talk: [], answered: null, recalled: null, went: undefined, reply: null, sum: null, care: false });
+  Object.assign(state, { calls: [], said: null, talk: [], answered: null, recalled: null, went: undefined, reply: null, sum: null, care: false, ticked: null });
   Object.assign(view, { way: 0, sleep: 0, dawn: 0, flash: 0, sign: true, ease: 0, grin: 0, show: 0, rise: 1, droop: 0, droopUntil: 0, lids: 0, yawn: 0, night: 0, lightUntil: 0, asleep: false });
   trail.length = tide = yawns = 0;
   yawnAt = -99;
@@ -226,7 +226,7 @@ function hint(kind) {
   // on a phone one thought to a line. On a laptop only the last sentence stays in one piece, or "you." is left alone in a row
   const lines = (s) => (water ? `<span>${s.replace(/<br>/g, '').replace(/([,.।]) /g, '$1</span> <span>')}</span>` : s.replace(/([.।]) ([^.।<>]+[.।])$/, '$1 <span class="whole">$2</span>'));
   const teach = (keys, english) => put(both(keys, english, lines), { tide: !water, gone: state.director?.knows && known });
-  const full = water ? 'until the water reaches the line' : 'until the bar is full'; // nobody can count to four and listen to a story
+  const full = water ? 'until the water reaches the red line' : 'until the bar is full'; // nobody can count to four and listen to a story
   if (kind === 'how' && state.short) teach(how, `${hold} and breathe in ${full}, then <b>let go</b>. <br>Three slow ones. Listen to what they do to ${they === 'he' ? 'his' : 'her'} voice.`);
   else if (kind === 'how' && state.winded) teach(`${touch ? 'worked_touch' : 'worked_space'}${copies}`, `${hold} to breathe in, <b>let go</b> to breathe out. <br>The ${water ? 'water' : 'bar'} starts fast and slows down with you.${water ? '' : ` ${cap(they)} copies you.`}`);
   else if (kind === 'how') teach(how, `${hold} and breathe in ${full}. <br><b>Let go</b> and breathe out until it is empty.${water ? '' : ` ${cap(they)} copies you.`}`);
@@ -234,7 +234,7 @@ function hint(kind) {
   if (kind === 'pulse' && !state.feel) { if (h.hidden || h.classList.contains('small')) hint('how'); h.classList.add('pulse'); }
   if (kind === 'awake') put(words('awake') || `Only resting. Go down with ${they === 'he' ? 'his' : 'her'} hand and ${they} may still fall asleep. We land when five minutes are up.`, { tide: !water, gone: 16000 });
   if (kind === 'known') { clearTimeout(state.hintTimer); state.hintTimer = later(settle, known); }
-  if (kind === 'keep') teach(touch ? 'keep_touch' : 'how_space', `<b>Keep ${touch ? 'your thumb' : 'the space bar'} down.</b> The ${water ? 'water only rises' : 'bar only fills'} while you hold. <br>When it ${water ? 'reaches the line' : 'is full'}, <b>let go</b>.`);
+  if (kind === 'keep') teach(touch ? 'keep_touch' : 'how_space', `<b>Keep ${touch ? 'your thumb' : 'the space bar'} down.</b> The ${water ? 'water only rises' : 'bar only fills'} while you hold. <br>When it ${water ? 'reaches the red line' : 'is full'}, <b>let go</b>.`);
   if (kind === 'follow') put(both('follow', `A little slower. Breathe with ${they === 'he' ? 'his' : 'her'} hand: up is in, down is out.`), { tide: !water, gone: 15000 });
   if (kind === 'listen') put(state.feel ? 'I lost your breath for a moment. Just listen until I find it again.' : both('listen', 'Just listen, and breathe along with the hands.'), { gone: 6000 });
   if (kind === 'belly') put(both('lying', 'Lie down, or lean back. In a moment the crew will tell you where to put the phone.'), { gone: 12000 });
@@ -460,7 +460,7 @@ $('b-plan').onclick = () => openPlan();
 $('plan').addEventListener('close', () => { if (state.screen === 'ticket') choose(state.who, state.n, false); }); // there is a plan now, or it is done, and then the ticket says something else
 $('b-ring').onclick = () => openRing();
 $('b-asks').onclick = () => { const q = new URLSearchParams(location.search); q.set('evening', ''); location.search = q; }; // see below
-setInterval(() => { ringInTime(); tellBell(); }, 10_000);
+setInterval(() => { if (state.screen === 'ticket' && !document.querySelector('dialog[open]') && fillWeek(state.who)) choose(state.who, state.n, false); ringInTime(); tellBell(); }, 10_000); // a fixed day may have begun while the page was open
 document.addEventListener('visibilitychange', () => { if (document.hidden) tellBell(); });
 $('ring').addEventListener('close', () => { if (state.screen === 'ticket') choose(state.who, state.n, false); }); // you may have told him that you are going today
 $('plan').addEventListener('cool', () => { if (state.screen !== 'ticket') toGate(); takeSeat({ winded: true }); }); // every box is ticked, and now the breath may come down

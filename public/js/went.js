@@ -25,7 +25,7 @@ function box(w, name, again) {
   const label = `${onThatDay(w)}: ${words(key) || english}`;
   const drawn = [drawnBox(is), el('span', { textContent: name })];
   if (!again || !w.open || w.ahead) { const n = el('span', { className: 'mark', title: label }, ...drawn); n.append(el('span', { className: 'vh', textContent: `, ${words(key) || english}` })); return n; }
-  const b = el('button', { type: 'button', className: 'mark', title: label, onclick: () => { tick(w.at, w.went !== true); again(); } }, ...drawn);
+  const b = el('button', { type: 'button', className: 'mark', title: label, onclick: () => { const went = w.went !== true; tick(w.at, went); again({ ...w, went }); } }, ...drawn);
   b.setAttribute('aria-label', label);
   return b;
 }
@@ -33,18 +33,18 @@ function box(w, name, again) {
 const name = (w) => dayName(evening(w.at), pageLang(), true);
 /** The last one that nobody knows about. One word is enough for that, and here are the two that there are. */
 const tell = (w, again) => el('li', { className: 'tell' }, ...[[true, 'went_yes', 'done'], [false, 'went_no', 'skipped']].map(([went, key, english]) => {
-  const b = el('button', { type: 'button', className: 'link', textContent: cap(words(key) || english), onclick: () => { tick(w.at, went); again(); } });
+  const b = el('button', { type: 'button', className: 'link', textContent: cap(words(key) || english), onclick: () => { tick(w.at, went); again({ ...w, went }); } });
   b.setAttribute('aria-label', `${onThatDay(w)}: ${b.textContent}`);
   return b;
 }));
 
 /** The last few of them and the one that comes next, in one row. It is not there before there is something to look back on.
- *  worked: you come straight from one. change: called when you have ticked one, and only then can they be ticked. */
+ *  worked: you come straight from one. change: called with the one that you have ticked, and only then can they be ticked. */
 export function boxes(list, { worked = false, most = 6, change } = {}) {
   const all = workouts(Date.now(), worked).slice(-most);
   list.hidden = !all.some((w) => !w.ahead);
   if (list.hidden) { list.replaceChildren(); return; }
-  const again = change && (() => { const i = [...list.querySelectorAll('button')].indexOf(document.activeElement); boxes(list, { worked, most, change }); list.querySelectorAll('button')[i]?.focus({ preventScroll: true }); change(); });
+  const again = change && ((w) => { const i = [...list.querySelectorAll('button')].indexOf(document.activeElement); boxes(list, { worked, most, change }); list.querySelectorAll('button')[i]?.focus({ preventScroll: true }); change(w); });
   list.lang = pageLang();
   list.setAttribute('aria-label', words('workouts') || 'Your workouts');
   const open = again && all.findLast((w) => w.open && !w.ahead && w.went === undefined);

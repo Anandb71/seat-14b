@@ -66,14 +66,21 @@ async function tell() {
   const all = [...(on ? bells(now) : []), ...(trying ? [{ trial: true, at: trial, until: trial + 6e5, plan: upcoming(now)?.plan }] : [])];
   const notes = all.map(note), box = JSON.stringify(notes);
   if (box === told) return true;
+  const faces = {}, faceOf = ({ who, ring }) => (faces[`${who} ${Boolean(ring)}`] ??= face(who, Boolean(ring)));
   try {
-    await (await caches.open(BOX)).put('/bell', new Response(JSON.stringify(notes.map((n) => ({ ...n, face: face(n.who, Boolean(n.ring)) }))), { headers: { 'Content-Type': 'application/json' } }));
+    await (await caches.open(BOX)).put('/bell', new Response(JSON.stringify(notes.map((n) => ({ ...n, face: faceOf(n) }))), { headers: { 'Content-Type': 'application/json' } }));
     const ahead = notes.filter((n) => n.at > now), old = asked.filter((t) => t > now);
     if (old.some((t) => !ahead.some((n) => n.at === t))) await moveOut(); // you have told them already, or the day is another one, and nobody can take back a knock. At the old address it finds nobody
     const to = ahead.length ? await address() : undefined, known = to === before ? old : []; // at a new address nobody has been asked to knock
     const fresh = ahead.filter((n) => !known.includes(n.at));
-    if (fresh.length && !(await post('/api/bell', { to, times: fresh.map((n) => [n.at, n.until]) }, { keepalive: true })).ok) throw new Error('nobody can ring just now');
-    keep({ to, asked: [...known, ...fresh.map((n) => n.at)] });
+    const done = [...known];
+    for (let i = 0; i < fresh.length; i += 4) { // our server takes four at a time, and with fixed days it is two weeks of them
+      const some = fresh.slice(i, i + 4);
+      if (!(await post('/api/bell', { to, times: some.map((n) => [n.at, n.until]) }, { keepalive: true })).ok) throw new Error('nobody can ring just now');
+      keep({ to, asked: done.concat(some.map((n) => n.at)) });
+      done.push(...some.map((n) => n.at));
+    }
+    keep({ to, asked: done });
     told = box;
     return true;
   } catch (e) {
