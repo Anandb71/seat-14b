@@ -34,7 +34,7 @@ export default route({ name: 'plan', perMinute: 12, max: 4000 }, async ({ when, 
   const wish = {
     when: line(when, 40), where, minutes, said: calm(said), easy: spared, ...(DAYS.includes(focus) && { focus }),
     before: past.map((x) => ({ when: line(x?.when, 40), went: typeof x?.went === 'boolean' ? x.went : null, said: calm(x?.said) })),
-    last: ticked(last).filter(([id]) => allowed(where, spared).includes(id)),
+    last: ticked(last).filter(([id], _, all) => allowed(where, spared, all).includes(id)),
     language: dub ? TONGUES[dub].langName : 'English',
   };
   const plan = await planned(wish, TONGUES[dub || 'en'].lang, rich && !busy());

@@ -6,7 +6,7 @@ import { agentSays, brief, fair, object, planned } from '../lib/cowork.js';
 import { address, rings, spokenIn, start } from '../lib/ring.js';
 import planRoute from '../api/plan.js';
 import ringRoute from '../api/ring.js';
-import { ABOUT, DAYS, LENGTHS, MOVES, PARTS, PLACES, WEIGHTS, allowed, daysAt, long, next, plain, sound, ticked } from '../public/js/moves.js';
+import { DAYS, LENGTHS, MOVES, PARTS, PLACES, WEIGHTS, about, allowed, daysAt, long, next, plain, sound, ticked } from '../public/js/moves.js';
 import { Line, listener, ownWords, samples } from '../public/js/line.js';
 import { TONGUES, moveIn } from '../public/js/cast.js';
 import { inTrouble } from '../public/js/care.js';
@@ -116,8 +116,8 @@ test('what you ticked the last time comes back with a little more, never with a 
   const before = [['squat', 3, 10, 2], ['chest', 3, 12, 2], ['row', 3, 12, 2]];
   const again = sound([{ id: 'squat', rounds: 2, count: 10 }, { id: 'chest', rounds: 2, count: 12 }, { id: 'row', rounds: 1, count: 12 }, { id: 'beetle', rounds: 4, count: 8 }], { ...wish, last: before });
   assert.deepEqual(before.map(([id]) => again.find((m) => m[0] === id)[1]), [3, 3, 3], 'and no round less than the last time, as long as there is time. What is new gives way first');
-  const short = sound([{ id: 'march', rounds: 1, count: 90 }, { id: 'heels', rounds: 2, count: 15 }, { id: 'bridge', rounds: 2, count: 10 }, { id: 'legsup', rounds: 1, count: 90 }], { ...wish, last: [['wall', 3, 10, 2]] });
-  assert.deepEqual(short.find(([id]) => id === 'wall'), ['wall', 3, 11], 'and when the plan of the agent is too short, something you know comes in with all its rounds');
+  const short = sound([{ id: 'march', rounds: 1, count: 90 }, { id: 'heels', rounds: 2, count: 15 }, { id: 'bridge', rounds: 2, count: 10 }, { id: 'legsup', rounds: 1, count: 90 }], { ...wish, last: [['chest', 3, 10, 2]] });
+  assert.deepEqual(short.find(([id]) => id === 'chest'), ['chest', 3, 11], 'and when the plan of the agent is too short, something you know comes in with all its rounds');
   assert.deepEqual(ticked([['squat', 2, 8, 1, 'more'], ['burpees', 2, 8, 1], ['squat', 2, 900, 1], ['squat', 2, -8, 1], ['wall', '2', 8, 1], null, 'plank', ['__proto__', 1, 1, 1]]), [['squat', 2, 8, 1]], 'whatever a browser sends');
   assert.deepEqual([ticked(), ticked('no'), ticked({})], [[], [], []]);
   const b = JSON.parse(brief({ when: 'Monday', where: 'gym', minutes: 20, easy: [], said: '', before: [], language: 'English', last }));
@@ -127,24 +127,41 @@ test('what you ticked the last time comes back with a little more, never with a 
 
 test('on a leg day the legs have something to do, whoever has written the plan, and the same goes for the chest and the back', () => {
   const kinds = (list) => list.map(([id]) => MOVES[id].for).filter((k) => !['warm', 'calm'].includes(k)), many = (list, k) => kinds(list).filter((x) => x === k).length;
-  const forgot = ['bike', 'jog', 'wall', 'plank', 'row', 'legsup'].map((id) => ({ id, rounds: 2, count: MOVES[id].usual }));
+  const forgot = ['bike', 'jog', 'table', 'plank', 'row', 'legsup'].map((id) => ({ id, rounds: 2, count: MOVES[id].usual }));
   for (const focus of DAYS) for (const minutes of LENGTHS) for (const where of PLACES) for (const easy of [[], ['knee'], ['shoulder', 'wrist'], ['back']]) {
     const there = allowed(where, easy).filter((id) => MOVES[id].for === focus).length, wish = { where, minutes, easy, focus };
     for (const list of [sound(forgot, wish), plain(wish)]) {
       if (!list) continue;
       const what = `${focus} ${minutes} ${where} ${easy}: ${list}`;
-      assert.ok(many(list, focus) >= Math.min(ABOUT[minutes], there), what);
+      assert.ok(many(list, focus) >= Math.min(about(minutes), there), what);
       assert.ok(long(list) <= minutes * 60 && MOVES[list[0][0]].for === 'warm' && MOVES[list.at(-1)[0]].for === 'calm', what);
       assert.ok(kinds(list).lastIndexOf(focus) < Math.max(1, many(list, focus)), `they come first, while you are fresh. ${what}`);
-      assert.ok(there < 2 || minutes < 20 || new Set(kinds(list)).size > 1, `and it is not the only thing. ${what}`);
+      assert.ok(there < 2 || minutes < 40 || new Set(kinds(list)).size > 1, `and it is not the only thing. ${what}`);
     }
   }
   assert.ok(plain({ where: 'gym', minutes: 20, easy: [], focus: 'legs' }).filter(([id]) => MOVES[id].for === 'legs').every(([, rounds]) => rounds > 1), 'two rounds of what the day is about');
   assert.deepEqual([daysAt('gym', []), daysAt('outside', []), daysAt('home', ['back'])], [['legs', 'push', 'pull'], ['legs', 'push'], ['legs', 'push']], 'nobody can pick a day that this place has nothing for');
   const rule = (more) => JSON.parse(brief({ when: 'Monday', where: 'gym', minutes: 20, easy: [], said: '', before: [], language: 'English', ...more })).our_rule;
-  assert.match(rule({ focus: 'push' }), /It is their chest day, so two of those in between are for push/);
-  assert.match(rule({ said: 'tomorrow, leg day' }), /If "said" speaks of a leg day, a chest day or a back day, two of/);
+  assert.match(rule({ focus: 'push' }), /It is their chest day, so three of those in between are for push/);
+  assert.match(rule({ said: 'tomorrow, leg day' }), /If "said" speaks of a leg day, a chest day or a back day, three of/);
+  assert.match(rule({ focus: 'push', before: [{ went: false }] }), /so two of those in between are for push/, 'the plan after a workout that did not happen is a smaller one');
+  assert.match(rule({ focus: 'legs', easy: ['knee', 'back'] }), /leg day, so one of those/, 'and nobody asks the agent for more than the list has');
+  assert.doesNotMatch(rule({ focus: 'push', easy: ['shoulder'] }), /It is their/);
   assert.doesNotMatch(rule(), /leg day, so|"said"/);
+});
+
+test('nobody does squats twice, once with a dumbbell and once without', () => {
+  const both = (list) => list.filter(([id]) => ['squat', 'goblet'].includes(id)).map(([id]) => id), all = ['march', 'squat', 'goblet', 'press', 'row', 'legsup'].map((id) => ({ id, rounds: 2, count: MOVES[id].usual }));
+  const gym = { where: 'gym', minutes: 40, easy: [], focus: 'legs' }, home = { ...gym, where: 'home' }, knew = [['squat', 2, 10, 2]];
+  assert.deepEqual(both(sound(all, gym)), ['goblet'], 'in a gym it is the one with the weight');
+  assert.deepEqual(both(sound(all, { ...gym, last: knew })), ['squat'], 'but the one you know comes back with one more');
+  assert.deepEqual(both(sound(all, { ...gym, last: [...knew, ['goblet', 2, 10, 4]] })), ['goblet']);
+  assert.deepEqual(both(sound(all, { ...gym, easy: ['wrist'] })), ['squat'], 'and whoever cannot hold one goes without');
+  assert.deepEqual(both(sound(all, home)), ['squat']);
+  for (let day = 0; day < 7; day++) for (const minutes of LENGTHS) for (const last of [[], knew]) assert.ok(both(plain({ ...gym, minutes, last, day })).length < 2);
+  const list = (more) => JSON.parse(brief({ when: 'Monday', said: '', before: [], language: 'English', ...gym, ...more })).moves.map((m) => m.id);
+  assert.deepEqual([list().includes('squat'), list({ last: knew }).includes('goblet')], [false, false], 'the agent sees only one of them');
+  for (const id of ['chair', 'wall']) assert.ok(!list().includes(id), 'and nobody goes to a gym for a chair or a wall');
 });
 
 test('whoever goes to a gym gets something with a weight, whoever has written the plan, and what they did the last time stays', () => {
@@ -160,8 +177,8 @@ test('whoever goes to a gym gets something with a weight, whoever has written th
   const leg = sound(bare, { where: 'gym', minutes: 40, easy: [], focus: 'legs' });
   assert.ok(weights(leg).filter(([id]) => MOVES[id].for === 'legs').length >= 3, `a leg day in a gym is press, dumbbell and leg curl: ${leg}`);
   for (const where of ['home', 'outside']) assert.equal(weights(sound(bare, { where, minutes: 20, easy: [] })).length, 0, 'and at home nobody has a machine');
-  const known = sound(bare, { where: 'gym', minutes: 20, easy: [], last: [['chair', 2, 10, 2], ['squat', 2, 10, 2]] }).map(([id]) => id);
-  assert.ok(known.includes('chair') && known.includes('squat'), 'what you did the last time is not taken away from you');
+  const known = sound(bare, { where: 'gym', minutes: 20, easy: [], last: [['step', 2, 8, 2], ['squat', 2, 10, 2]] }).map(([id]) => id);
+  assert.ok(known.includes('step') && known.includes('squat'), 'what you did the last time is not taken away from you');
   const careful = sound([{ id: 'march' }, { id: 'heels', rounds: 2 }, { id: 'swim', rounds: 2 }, { id: 'legsup' }], { where: 'gym', minutes: 20, easy: [], said: 'my knee is still sore' });
   assert.ok(careful.every(([id]) => !MOVES[id].not.includes('knee')), `and when the agent has left your knee alone, so do we: ${careful}`);
   const b = (where, minutes = 20) => JSON.parse(brief({ when: 'Monday', where, minutes, easy: [], said: '', before: [], language: 'English' }));
@@ -171,7 +188,7 @@ test('whoever goes to a gym gets something with a weight, whoever has written th
 });
 
 test('what the agent leaves alone after you have said something, we do not bring in either', () => {
-  const legs = ['march', 'chair', 'bridge', 'beetle', 'legsup'].map((id) => ({ id, rounds: 1, count: MOVES[id].usual }));
+  const legs = ['march', 'curl', 'bridge', 'beetle', 'legsup'].map((id) => ({ id, rounds: 1, count: MOVES[id].usual }));
   const parts = (said) => new Set(sound(legs, { where: 'gym', minutes: 20, easy: [], said }).flatMap(([id]) => MOVES[id].not));
   assert.ok(parts('').has('shoulder'), 'four moves are too few for twenty minutes, and the arms have done nothing yet');
   assert.deepEqual([...parts('but my shoulder is sore since the fall')].sort(), ['back', 'knee'], 'and now only what loads the same parts as the choice of the agent');

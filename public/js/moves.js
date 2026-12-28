@@ -15,7 +15,7 @@ export const MOVES = {
   stroll: { for: 'warm', at: [OUT, GYM], unit: 's', usual: 240, most: 480, not: ['ankle'], name: 'Easy walk', how: 'So slow that you could tell somebody a whole story.' },
   bike: { for: 'warm', at: [GYM], unit: 's', usual: 300, most: 600, not: ['knee'], name: 'Exercise bike, light', how: 'The lightest gear. You are only waking up your legs.' },
 
-  chair: { for: 'legs', at: [HOME, GYM], unit: 'x', usual: 10, not: ['knee'], name: 'Up from a chair', how: 'Sit down slowly, then stand up without using your hands.' },
+  chair: { for: 'legs', at: [HOME], unit: 'x', usual: 10, not: ['knee'], name: 'Up from a chair', how: 'Sit down slowly, then stand up without using your hands.' },
   squat: { for: 'legs', at: ALL, unit: 'x', usual: 10, not: ['knee', 'back'], name: 'Squats', how: 'Feet as wide as your shoulders. Sit back as if there were a chair, and only as low as it feels good.' },
   bridge: { for: 'legs', at: [HOME, GYM], unit: 'x', usual: 10, not: ['back'], name: 'Hip bridge', how: 'Lie on your back, feet on the floor. Lift your hips, hold for one breath, come down slowly.' },
   heels: { for: 'legs', at: ALL, unit: 'x', usual: 15, not: ['ankle'], name: 'Heel raises', how: 'One hand on the wall. Up on your toes, and take your time coming down.' },
@@ -25,7 +25,7 @@ export const MOVES = {
   curl: { for: 'legs', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['knee'], name: 'Leg curl machine, light', how: 'Pull your heels towards you, and let them go back slowly.' },
   extend: { for: 'legs', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['knee'], name: 'Leg extension machine, light', how: 'Stretch your legs without a jerk, hold for one breath, and come down slowly.' },
 
-  wall: { for: 'push', at: ALL, unit: 'x', usual: 10, not: ['shoulder', 'wrist'], name: 'Push ups against a wall', how: 'Hands on the wall, one step back. Bend your arms, and push the building away.' },
+  wall: { for: 'push', at: [HOME, OUT], unit: 'x', usual: 10, not: ['shoulder', 'wrist'], name: 'Push ups against a wall', how: 'Hands on the wall, one step back. Bend your arms, and push the building away.' },
   table: { for: 'push', at: ALL, unit: 'x', usual: 8, not: ['shoulder', 'wrist'], name: 'Push ups on a bench', how: 'Hands on a bench or a heavy table that cannot slide. Your body stays one straight line.' },
   chest: { for: 'push', at: [GYM], unit: 'x', kg: true, usual: 12, not: ['shoulder', 'wrist'], name: 'Chest press machine, light', how: 'Breathe out while you push. The last one should still look easy.' },
   bench: { for: 'push', at: [GYM], unit: 'x', kg: true, usual: 10, not: ['shoulder', 'wrist'], name: 'Dumbbell bench press, light', how: 'Lie on the bench, a dumbbell in each hand. Push them up, and let them come down slowly.' },
@@ -56,9 +56,10 @@ export const MOVES = {
 
 export const PLACES = [GYM, HOME, OUT];
 export const LENGTHS = [10, 20, 40]; // minutes
-/** Leg day, chest day, back day. Then at least so many of the moves in the middle are for that, whoever has written the plan. */
+/** Leg day, chest day, back day. Then most of the moves in the middle are for that, whoever has written the plan. One less after a workout that did not happen, because then the whole plan is smaller. */
 export const DAYS = ['legs', 'push', 'pull'];
-export const ABOUT = { 10: 1, 20: 2, 40: 4 };
+const ABOUT = { 10: 2, 20: 3, 40: 5 };
+export const about = (minutes, before) => ABOUT[minutes] - (smaller(before) ? 1 : 0);
 /** And in a gym at least so many of them have a weight. What needs none you can do at home. */
 export const WEIGHTS = { 10: 1, 20: 2, 40: 4 };
 /** The kinds of day that this place has moves for. Outside nobody finds a machine for their back. */
@@ -76,11 +77,13 @@ export function takes([id, rounds, count]) {
 }
 export const long = (list) => list.reduce((a, m) => a + takes(m), 0);
 
-/** The moves somebody may get: possible at that place, and not hard on anything that hurts. */
-export function allowed(where, easy = []) {
+/** The moves somebody may get: possible at that place, and not hard on anything that hurts.
+ *  Squats with a dumbbell are squats, so there is only one of the two: the one that you ticked the last time, otherwise the one with the weight. */
+export function allowed(where, easy = [], last = []) {
   const all = Object.keys(MOVES).filter((id) => MOVES[id].at.includes(where) && !MOVES[id].not.some((p) => easy.includes(p)));
-  const good = (id) => !MOVES[id].soft?.some((p) => easy.includes(p));
-  return all.filter((id) => good(id) || !all.some((x) => MOVES[x].for === MOVES[id].for && good(x)));
+  const good = (id) => !MOVES[id].soft?.some((p) => easy.includes(p)), knows = (id) => last?.some((m) => m[0] === id);
+  const twice = all.includes('goblet') && (knows('squat') && !knows('goblet') ? 'goblet' : 'squat');
+  return all.filter((id) => id !== twice && (good(id) || !all.some((x) => MOVES[x].for === MOVES[id].for && good(x))));
 }
 
 const LONG_AGO = 14; // days. After that a move comes back the way it was
@@ -103,7 +106,7 @@ export const smaller = (before) => before?.[0]?.went === false;
 /** What the agent has written, made safe: known moves only, each of them once, sensible numbers, a warm one first and a calm one last, inside the time you have.
  *  Null when nothing is left that deserves the name. */
 export function sound(list, { where, minutes, easy, last, said, before, focus }) {
-  const may = allowed(where, easy);
+  const may = allowed(where, easy, last);
   const room = minutes * 60;
   const [was, wasRounds] = [2, 1].map((i) => (id) => last?.find((m) => m[0] === id)?.[i] || 0);
   const half = (id) => Math.ceil(MOVES[id].usual / 2);
@@ -130,8 +133,10 @@ export function sound(list, { where, minutes, easy, last, said, before, focus })
   const added = (id) => [id, far(id) ? 1 : Math.max(1, wasRounds(id)), again(id) ?? Math.min(cap(id), MOVES[id].usual)];
   const theirs = may.filter((id) => MOVES[id].for === focus).sort((a, b) => Boolean(MOVES[b].kg) - Boolean(MOVES[a].kg));
   for (const id of theirs.filter((x) => !middle.some((m) => m[0] === x))) {
-    if (middle.filter((m) => kind(m) === focus).length >= ABOUT[minutes]) break;
-    middle.splice(middle.length < few ? middle.length : middle.findLastIndex((m) => kind(m) !== focus), middle.length < few ? 0 : 1, added(id));
+    if (middle.filter((m) => kind(m) === focus).length >= about(minutes, before)) break;
+    const m = added(id);
+    if (minutes > 10) m[1] = Math.max(2, m[1]); // and where the time is short, something else gives way
+    middle.splice(middle.length < few ? middle.length : middle.findLastIndex((x) => kind(x) !== focus), middle.length < few ? 0 : 1, m);
   }
   if (focus) middle.sort((a, b) => (kind(b) === focus) - (kind(a) === focus)); // and they come first, while you are fresh
   const loads = new Set(out.flatMap(([id]) => MOVES[id].not)), fair = (id) => !said || MOVES[id].not.every((p) => loads.has(p)); // if you have said something, the agent may have a reason to leave your shoulders alone. So we do not bring them in either
@@ -195,7 +200,7 @@ export function sound(list, { where, minutes, easy, last, said, before, focus })
 
 /** The plan that is always there: when the agent is late, asleep, or has written nonsense. Every evening of the week it is a slightly different one. */
 export function plain({ where, minutes, easy, last, before, focus, day = new Date().getDay() }) {
-  const may = allowed(where, easy);
+  const may = allowed(where, easy, last);
   const pick = (k, i = 0) => { const all = may.filter((id) => MOVES[id].for === k); return all.length ? all[(day + i) % all.length] : null; };
   const kinds = minutes <= 10 ? ['warm', 'legs', 'push', 'calm'] : ['warm', ...(focus && minutes < 40 ? [] : ['heart']), 'legs', 'push', 'core', 'calm', ...(minutes > 20 ? ['pull'] : [])];
   const rounds = minutes <= 10 ? 1 : minutes <= 20 ? 2 : 3;
