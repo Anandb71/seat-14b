@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
+import { bodily } from '../public/js/doctor.js';
 import { inLatinLetters, mood } from '../lib/reply.js';
 import { FINE, FINE_ELSEWHERE, FINE_LATER, TROUBLE, TROUBLE_ELSEWHERE, TROUBLE_LATER } from '../scripts/sentences.js';
 
@@ -37,6 +38,11 @@ test('somebody who is hurt by somebody, or has given up, needs a person and not 
   assert.equal(mood({ ...f, die: 0.5, distress: 0.2 }), 'distress');
   assert.equal(mood({ ...f, die: 0.55, distress: 0.04 }), 'ok', 'dying of laughter');
   assert.equal(mood({ ...f, die: 0.5, distress: 0.2, alarming: 0.9 }), 'distress', 'the worst case wins over a joke about the plane');
+});
+
+test('chest pain and fainting bring up the half of the help card with the doctor, in every language', () => {
+  for (const t of ['I have pain in my chest when I climb the stairs', 'i fainted at the gym', 'everything went black for a moment', 'सीने में बहुत दर्द है', 'seene mein dard ho raha hai', 'बुधवारी मला चक्कर आली', 'chakkar aa raha hai', 'বুকে ব্যথা করছে', 'buke khub betha', 'છાતીમાં દુખે છે', 'ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਹੈ', 'ଛାତି ଯନ୍ତ୍ରଣା ହେଉଛି', 'గుండె నొప్పిగా ఉంది', 'కళ్ళు తిరుగుతున్నాయి', 'ಎದೆ ನೋವು ಬಂತು', 'நெஞ்சு வலிக்குது', 'nenju romba valikkudhu', 'മയങ്ങി വീണു', 'തല കറങ്ങുന്നു']) assert.ok(bodily(t), t);
+  for (const t of ['i want to end my life', 'he beats me every night', 'मैं मरना चाहता हूँ', 'আমি ফেসবুক খুলেছি', 'நான் சாகணும்', 'i cannot go home, he is waiting there', 'my leg hurts']) assert.ok(!bodily(t), t);
 });
 
 test('kilometres are not a cry for help, and the other kms still is', () => {

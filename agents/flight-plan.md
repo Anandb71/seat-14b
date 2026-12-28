@@ -2,7 +2,7 @@
 
 It was made in Sarvam Cowork, where agents are made without code. The app asks it in [lib/cowork.js](../lib/cowork.js), and nothing it writes reaches the page before `sound()` in [public/js/moves.js](../public/js/moves.js) has checked it: only moves from our list, none on a part of the body that hurts, all of it inside the time you have.
 
-Two things go along with every question that are not in the text below. `hurts` is what you have tapped on the sheet, and moves that are hard on it are already gone from the list. `our_rule` says how many moves fit into the time, because left alone it wrote seven minutes for somebody who had twenty. And because our own code may still add a round or a move, it is asked not to name any numbers or moves in its sentence.
+Two things go along with every question that are not in the text below. `hurts` is what you have tapped on the sheet and what [Prism found in your own words](../docs/HURTS.md), and moves that are hard on it are already gone from the list. After chest pain, dizziness or fainting the agent is not asked at all. `our_rule` says how many moves fit into the time, because left alone it wrote seven minutes for somebody who had twenty. And because our own code may still add a round or a move, it is asked not to name any numbers or moves in its sentence.
 
 What it was told, word for word:
 

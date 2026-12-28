@@ -6,6 +6,7 @@ const UP = 16000, DOWN = 22050; // samples a second
 const MOST = 135; // seconds. The agent says goodbye long before
 const DEAD = 15; // so long without a sound from the other end, and there is nobody
 const AHEAD = 0.22; // seconds. Their voice comes in pieces of a tenth of a second, one after another, and on a train some of them are late
+const BEFORE = 12; // pieces of the microphone, half a second: what was there before we were sure that somebody talks
 
 const packed = (piece) => { const b = new Uint8Array(piece.buffer); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };
 /** What comes down is 16 bits for each sample, sometimes with the head of a wav file in front of it. */
@@ -21,6 +22,19 @@ export function samples(text) {
 export const ownWords = (text) => text.split(/\s*<call:/)[0].trim();
 const LETTERS = 17; // a second. Between 10 and 17 in his eleven languages
 
+/** Is somebody talking? Piece after piece from the microphone, 25 a second. A hum that is always there is not a voice, and neither is a door. */
+export function listener() {
+  let hum = 0.01;
+  const last = [];
+  return (piece) => {
+    const loud = Math.sqrt(piece.reduce((a, v) => a + v * v, 0) / piece.length) / 32768;
+    hum = Math.min(loud, hum * 1.01);
+    last.push(loud > Math.max(0.012, hum * 3));
+    if (last.length > 10) last.shift();
+    return last.filter(Boolean).length >= 5;
+  };
+}
+
 export class Line {
   static ok = () => Boolean(navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode && window.WebSocket);
 
@@ -29,6 +43,7 @@ export class Line {
   constructor(on) {
     this.on = on;
     this.playing = new Set();
+    this.kept = []; // what you say while they do not listen
     this.free = 0; // when the last piece of their voice will be over
     this.next = ''; // what they are about to say
     phoneIsFor('play-and-record');
@@ -47,8 +62,26 @@ export class Line {
     if (this.closed) { this.end(); return; }
     await this.sound.audioWorklet.addModule('/js/ear.js');
     const ear = new AudioWorkletNode(this.sound, 'ear', { numberOfOutputs: 0 });
-    ear.port.onmessage = ({ data }) => { if (this.live) this.send({ type: 'client.media.audio_chunk', audio_base64: packed(data), format: 'audio/wav', sample_rate: UP }); };
+    ear.port.onmessage = ({ data }) => { if (this.live) this.mic(data); };
     this.sound.createMediaStreamSource(stream).connect(ear);
+  }
+
+  up(piece) { this.send({ type: 'client.media.audio_chunk', audio_base64: packed(piece), format: 'audio/wav', sample_rate: UP }); }
+
+  /** What your microphone hears. While they say hello, or ask whether you are still there, the agent throws away whatever comes from you, and "Hello?" is what everybody
+   *  says when they pick up a phone. So your words wait here, and go up all at once as soon as somebody listens. */
+  mic(piece) {
+    if (!this.deaf) { this.up(piece); return; }
+    this.kept.push(piece);
+    if (this.deaf(piece)) this.talked = true;
+    if (!this.talked) this.kept.splice(0, this.kept.length - BEFORE);
+    this.up(new Int16Array(piece.length)); // the line wants to hear something all the time
+  }
+  listens() {
+    if (!this.deaf) return;
+    this.deaf = null;
+    this.talked = false;
+    this.kept.splice(0).forEach((piece) => this.up(piece));
   }
 
   send(message) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ origin: 'client', timestamp: Date.now() / 1000, ...message })); }
@@ -60,6 +93,7 @@ export class Line {
     for (const [k, v] of Object.entries({ interaction_type: 'call', input_sample_rate: UP, output_sample_rate: DOWN })) to.searchParams.set(k, v);
     const ws = (this.ws = new WebSocket(to));
     this.next = start.initial_bot_message || '';
+    this.deaf = listener();
     ws.onopen = () => { this.send({ type: 'client.action.interaction_start', ...start }); this.live = true; }; // from now on they hear you, and only then do they say hello
     ws.onmessage = (e) => { try { this.hear(JSON.parse(e.data)); } catch (x) { console.error('line', x); } };
     ws.onclose = () => this.end(this.spoke ? 'done' : 'lost');
@@ -75,9 +109,18 @@ export class Line {
 
   hear(m) {
     if (m.type === 'server.system.ping') this.send({ type: 'client.system.pong', event_id: m.event_id });
-    if (m.type === 'server.media.audio_chunk' && m.audio_base64 && (m.sample_rate ?? DOWN) === DOWN) this.play(samples(m.audio_base64)); // while nobody speaks the line sends silence, and that has another rate
+    if (m.type === 'server.media.audio_chunk' && m.audio_base64) {
+      const now = performance.now(), voice = (m.sample_rate ?? DOWN) === DOWN; // while nobody speaks the line sends silence, and that has another rate
+      if (voice) {
+        if (!this.speaks && this.spoke && !this.next && now - this.quiet > 4000) this.deaf ??= listener(); // no words were announced, so this is "Are you still there?"
+        this.quiet = now;
+        this.play(samples(m.audio_base64));
+      } else if (this.speaks) this.listens();
+      this.speaks = voice;
+    }
     if (m.type === 'server.event.user_interrupt') { this.hush(); this.next = ''; this.until = 0; } // you were faster, so they never said it
     if (m.type === 'server.event.transcription' && m.content) {
+      this.listens(); // this is not the hello any more
       const text = String(m.content);
       if (m.role === 'user') this.on.said?.('you', text);
       else {
@@ -91,7 +134,7 @@ export class Line {
   }
 
   /** They have hung up, but their last word is still on its way to your ear. */
-  bye() { this.live = false; setTimeout(() => this.end('done'), Math.max(0, this.free - this.sound.currentTime) * 1000 + 300); }
+  bye() { this.live = false; const why = this.talked ? 'lost' : 'done'; setTimeout(() => this.end(why), Math.max(0, this.free - this.sound.currentTime) * 1000 + 300); } // you were just saying something, and nobody will ever hear it
   /** The same, and whatever still comes nobody should hear. */
   stop() { this.gone = true; this.bye(); }
 

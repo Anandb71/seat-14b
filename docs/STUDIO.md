@@ -16,6 +16,8 @@ The committed default is the public Bulbul v4 Flash voice, which speaks the line
 
 **Can everybody read it?** `node scripts/proofread.js bn` puts every Bengali line on pages in the font of the app, takes pictures of them, and lets Sarvam's Document AI read them back. It needs Chrome and a key, and a page costs half a rupee. [What it found](PROOF.md).
 
+**And a film?** `node scripts/dub.js film.mp4 folder hi,ta` gives any film to Sarvam's Content Studio and brings back one film and the subtitles for each language. A minute costs 40 rupees per language. What is only written on the screen it cannot know, so put a narrator into the film first.
+
 Before a new voice goes in, read [who listened to the ones that are there](VOICE.md#who-listened).
 
 ## Your own agents
@@ -37,3 +39,7 @@ The key never reaches the browser. The functions turn other websites away and sl
 `npm start` serves it on http://localhost:1414, and `HOST=0.0.0.0 npm start` also shows it to a phone in the same Wi Fi. Browsers only allow the microphone on https, so there you can type but not talk.
 
 `npm test` flies whole flights in fake time, without a browser, a network or a key.
+
+## Fonts
+
+B612 Mono, made for Airbus cockpits, and for handwriting Kalam, Kavivanar, Chilanka, Atma, Farsan, Baloo Paaji, Baloo Bhaina, Akaya Telivigala and Akaya Kanadaka. All of them are under the SIL Open Font License.

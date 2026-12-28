@@ -17,6 +17,8 @@ The app is written in ten Indian languages, in hand lettered fonts, and nobody h
 | Tamil | 46 | 551 | 534 | 15 | 2 |
 | Malayalam | 44 | 557 | 511 | 39 | 7 |
 
+On 28 December the words for the plan, the telephone and the film went through the same: 874 new lines, 849 letter for letter, the other 25 with nine letters of ten or better, nothing to look at.
+
 ## What it read differently
 
 A reader makes mistakes too, so the worst lines were not taken for broken ones. The 30 lines in the last column were drawn again, large, and looked at letter by letter, by a second model that can see and not by a person. **Nothing is missing in any of them.** What trips the reader:

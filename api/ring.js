@@ -15,9 +15,9 @@ const line = (s, most = 160) => String(s ?? '').replace(/\s+/g, ' ').trim().slic
 /** Only calm words go to the agent. */
 const calm = (s) => { const t = line(s); return maybeTrouble(t) ? '' : t; };
 
-export default route({ name: 'ring', perMinute: 60, max: 3000 }, async (ask, res, req) => {
+export default route({ name: 'ring', perMinute: 240, perDay: 4000, max: 5000 }, async (ask, res, req) => { // a call needs one of these for every second in which you talk
   if (ask.heard !== undefined) {
-    const text = line(ask.heard, 400);
+    const text = line(ask.heard, 5000).slice(-400); // the end of it. The beginning was read while your sentence grew
     if (!text) return json(res, 200, { mood: 'ok' });
     if (inTrouble(text)) return json(res, 200, { mood: 'distress' });
     stillCares();
@@ -28,6 +28,7 @@ export default route({ name: 'ring', perMinute: 60, max: 3000 }, async (ask, res
   if (!Object.hasOwn(CAST, who) || !rings(who)) throw new SarvamError(404, 'This passenger has no phone');
   if ([said, last?.said].some((s) => inTrouble(line(s)))) return json(res, 200, { mood: 'distress' });
   if (!allow(req, 'dial', 6) || !allow(req, 'dial today', 60, 864e5)) return json(res, 429, { error: 'Too many calls at once' });
+  stillCares(); // nobody is rung who could not be listened to
   spend();
   const todo = (Array.isArray(first) ? first : []).filter((id) => Object.hasOwn(MOVES, id)).slice(0, 8).map((id) => MOVES[id].name.toLowerCase());
   const went = typeof last?.went === 'boolean' && `${line(last.when, 40)}: ${last.went ? 'they went' : 'they did not go'}.${calm(last.said) ? ` They said: "${calm(last.said)}"` : ''}`;

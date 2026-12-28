@@ -5,6 +5,7 @@ import { anyOf, FAMILY, POLITE } from '../lib/tongues.js';
 import { CAST, CAST_IDS, CREW, FLIGHTS, TONGUES, clipList, crewLines, flight, moveIn, onPage, tape, tapes } from '../public/js/cast.js';
 import { MOVES } from '../public/js/moves.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
+import { bodily } from '../public/js/doctor.js';
 import { best, borrowed, prompt } from '../lib/reply.js';
 import { sign } from '../lib/guard.js';
 import reply from '../api/reply.js';
@@ -79,6 +80,7 @@ test('every dub is complete, in its own letters, short enough for one breath, an
     for (const k of ['how_touch', 'how_space', 'worked_touch', 'worked_space']) assert.equal(onPage(tongue, k).match(/\*[^*]+\*/g)?.length, 2, `${tongue} ${k} does not show what the hand does`);
     for (const [, k] of html.matchAll(/data-w="(\w+)"/g)) assert.ok(onPage(tongue, k), `${tongue} ${k} is on the page and stays English`);
     for (const k of ['person', 'closer']) assert.ok(onPage(tongue, k).includes('14416'), `${tongue} ${k} has no number to call`);
+    for (const k of ['plan_doctor', 'h_doctor']) assert.ok(onPage(tongue, k).includes('112') && bodily(onPage(tongue, k)), `${tongue} ${k} has no number to call, or doctor.js does not know its words`);
   }
   assert.equal(crewLines()[Object.keys(CREW.lines)[0]].clip.split('/')[0], 'crew');
 });
@@ -94,16 +96,16 @@ const ON_PAGE = ['photo', 'board', 'three', 'belly', 'worked', 'first', 'seats',
   'cal1', 'google', 'ics', 'call', 'call_why', 'reminded', 'other', 'save', 'send', 'note', 'note_how', 'keep', 'kept', 'noted',
   'thanks', 'three_ways', 'shaky', 'plain', 'hushed', 'picked_way', 'tonight', 'week', 'flown', 'fiction', 'still_shaky',
   'still_plain', 'slower', // the card once more
-  'h_title', 'h_breathe', 'h_person', 'h_hurt', 'h_call', 'h_112', 'ok_back', // when somebody needs help
+  'h_title', 'h_breathe', 'h_doctor', 'h_person', 'h_hurt', 'h_call', 'h_112', 'ok_back', // when somebody needs help
   'last_pace', 'under', 'under_last', 'today', 'unvoiced', 'knows_he', 'knows_she', 'log', 'film', 'tear', 'tear_sure', 'log_fine', 'shut', // coming back
   'keep_touch', 'slow', 'stub', 'recorder', 'workouts', 'went_yes', 'went_no', 'went_open', 'went_ahead', 'sample', 'own', // your workouts, and the evening that is made up
   'plan', 'plan_next', 'plan_mine', 'plan_what', 'plan_go', 'plan_wait', 'when', 'now', 'where', 'home', 'gym', 'outside', 'length', 'min', 'hurts', 'knee', 'back', 'shoulder', 'wrist', 'ankle', 'about', 'seconds', 'each',
-  'plan_by', 'plan_late', 'plan_stop', 'plan_rest', 'plan_off', 'plan_new', 'plan_edit', 'plan_done', 'plan_cool', // the plan for your next workout
+  'plan_by', 'plan_late', 'plan_stop', 'plan_rest', 'plan_spared', 'plan_doctor', 'plan_off', 'plan_new', 'plan_edit', 'plan_done', 'plan_cool', // the plan for your next workout
   'ring', 'ring_title', 'ring_what', 'ring_none', 'ring_now', 'ring_then', 'ring_in', 'ring_yes', 'ring_no', 'ring_wait', 'ring_on', 'ring_off', 'ring_over', 'ring_lost', 'ring_busy', 'ring_mic', 'ring_fine', // the telephone
 ]; // the card
 
 // what is filled in later: a number, a name, a date
-const FILLED = { c_fear: 'a', pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', by: 'a', by_on: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', h_hurt: 'ab', last_pace: 'ab', under: 'a', under_last: 'a', call: 'a', asks_he: 'a', asks_she: 'a', min: 'a', about: 'a', seconds: 'a', plan_by: 'a', plan_cool: 'a', ring: 'a', ring_title: 'a', ring_in: 'a', ring_over: 'a' };
+const FILLED = { c_fear: 'a', pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', by: 'a', by_on: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', h_hurt: 'ab', last_pace: 'ab', under: 'a', under_last: 'a', call: 'a', asks_he: 'a', asks_she: 'a', min: 'a', about: 'a', seconds: 'a', plan_by: 'a', plan_cool: 'a', plan_spared: 'a', ring: 'a', ring_title: 'a', ring_in: 'a', ring_over: 'a' };
 
 test('every move in a plan has a name and a how-to in every language, and no two moves have the same name', () => {
   for (const tongue of DUBS) {

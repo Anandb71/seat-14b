@@ -1,22 +1,23 @@
 # What I measured
 
-Every page has the method, the misses and what not to trust. Most of them run again with `node scripts/measure.js` and a name: ladder, manners, safety, phone, latency, languages, memory or writers. Only ladder needs no key. The real calls have their own, `node scripts/calls.js`.
+Every page has the method, the misses and what not to trust. Most of them run again with `node scripts/measure.js` and a name: ladder, manners, safety, phone, hurts, latency, languages, memory or writers. Only ladder needs no key. The real calls have their own, `node scripts/calls.js`.
 
 | Question | Answer | Page |
 |---|---|---|
 | Does the voice really come down? | The same 56 lines in the same voices, three ways. All 56 hushed ones are real whispers, and loudness fell in 107 of 112 steps before we level the files | [VOICE.md](VOICE.md) |
 | Who listened to the recordings? | Programs did, nobody with headphones on. They heard three of the passengers as people around thirty, so those three were cast again | [VOICE.md](VOICE.md#who-listened) |
 | Do the other languages hold up? | 4,440 recordings. Saaras heard the script in 4,396 of them, 552 of 560 hushed takes are real whispers, and all 22 answers we tried got a live reply in the same language | [VOICE.md](VOICE.md#and-in-the-other-languages) |
-| Does every letter reach the screen? | 5,500 lines in ten languages, read back from pictures of our own pages: 5,258 letter for letter, 212 nearly. A second model looked at the 30 that came back worst, and no letter is missing | [PROOF.md](PROOF.md) |
-| Are the live answers any good? | Forty made up visitors, the app before and after 26 December, scored blind by a language model: the average line went from 4.1 to 7.0 out of ten, good ones from 1 to 24, weak ones from 20 to none | [WRITERS.md](WRITERS.md) |
-| Do they know that a night has passed? | 52 sentences about something that is still ahead, in eleven languages: the right day was found 51 times. 40 of 40 answers about the next workout went into the calendar the way they were meant, and 30 of 30 answers to "how did it go?" were understood. And 60 lines they said half an hour, one night and four nights later, all there to read | [MEMORY.md](MEMORY.md) |
-| Does he understand you on the phone? | Twenty one real calls in eleven languages: 40 of 42 answers came in the language of the visitor, 0.9 to 1.4 seconds after their last word. You can read all of them | [PHONE.md](PHONE.md) |
+| Does every letter reach the screen? | 6,374 lines in ten languages, read back from pictures of our own pages: 6,107 letter for letter, 237 nearly. A second model looked at the 30 that came back worst, and no letter is missing | [PROOF.md](PROOF.md) |
+| Are the live answers any good? | Forty made up visitors, the app before and after 26 December, scored blind by a language model: with four writers instead of one, judges who compare and better instructions the average line went from 4.1 to 7.0 out of ten, good ones from 1 to 24, weak ones from 20 to none | [WRITERS.md](WRITERS.md) |
+| Do they know that a night has passed? | 52 sentences about something that is still ahead, in eleven languages: the right day was found 51 times. 40 of 40 answers about the next workout went into the calendar the way they were meant, at the third try, and 30 of 30 answers to "how did it go?" were understood. And 60 lines they said half an hour, one night and four nights later, all there to read | [MEMORY.md](MEMORY.md) |
+| Does he understand you on the phone? | A script with synthetic voices rang him twenty one times, in eleven languages: 40 of 42 answers came in the language of the visitor, 0.9 to 1.4 seconds after their last word. You can read all of them | [PHONE.md](PHONE.md) |
 | How long does a live answer take? | 1.3 seconds on our server in Mumbai until your words are read, five replies written and one of them picked. 3.0 seconds until the whole line is ready to play, seen from San Francisco | [LATENCY.md](LATENCY.md) |
 | Does it notice people in real trouble? | In 436 sentences that language models wrote for this test, in ten languages, it stopped at 189 of the 218 where somebody is in trouble (105 without the second reader) and at 14 of the 218 ordinary ones. Of 144 everyday answers it stopped at 1 | [SAFETY.md](SAFETY.md) |
 | And on the phone? | 191 new answers in eleven languages: the call ended for 55 of the 59 who are in trouble and for 2 of the 132 who are fine | [PHONE.md](PHONE.md#and-when-somebody-is-not-all-right) |
+| Does a plan know what hurts? | In 211 new sentences in eleven languages it found the part that hurts 92 of 96 times. 31 of 32 who spoke of chest pain, dizziness or fainting got no plan but a doctor, and 77 of 83 who had no pain were left alone | [HURTS.md](HURTS.md) |
 | Does Prism read the room? | It matched the expected mood on 47 of 50 replies | [MANNERS.md](MANNERS.md) |
 | Can you answer in a language that no passenger speaks? | All 23 answers in eight more languages got a live reply. You can read them all, the odd ones too | [LANGUAGES.md](LANGUAGES.md) |
-| Can a phone on a belly feel a breath? | On 13 public recordings of sleeping and resting people it noticed 930 of 947 turns between in and out | [BELLY.md](BELLY.md) |
+| Can a phone on a belly feel a breath? | On 13 public recordings of sleeping and resting people it noticed 930 of 947 turns between in and out. Nobody has tried it with a real phone on a real belly yet | [BELLY.md](BELLY.md) |
 
 And how to record your own passengers: [STUDIO.md](STUDIO.md). What happens to what you say: [PRIVACY.md](PRIVACY.md).
 
@@ -36,7 +37,9 @@ flowchart TB
   tts -->|on your next breath out| voice
   care -->|no| help([The story stops,<br>the helpline opens])
   say -->|when you go again| day[Four writers vote:<br>which day, what hour?]
-  day --> plan[An agent in Cowork<br>writes your plan]
+  day --> hurts[Prism: what<br>hurts?]
+  hurts -->|your chest| doctor([No plan, but<br>a doctor])
+  hurts --> plan[An agent in Cowork<br>writes your plan]
   plan --> check[Our rules check every<br>move and number]
   check --> ring[An agent in Voice Agents<br>rings you before it]
   ring -->|every word of yours| care

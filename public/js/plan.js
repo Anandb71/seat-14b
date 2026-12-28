@@ -16,6 +16,7 @@ const ENGLISH = {
   when: 'When?', now: 'Now', plan: 'Your flight plan', plan_what: 'What will you do at your next workout?', plan_go: 'Write my flight plan', plan_wait: 'An agent is writing it. That takes about ten seconds.', about: 'about {a} minutes', seconds: '{a} seconds', minutes: '{a} minutes', each: 'each side',
   plan_by: 'Written by an agent in Sarvam Cowork, only from our list of {a} moves. We check it, and fill it up when it is too short.', plan_late: 'The agent did not answer in time, so this is the plain plan from the same list.',
   plan_stop: 'Stop when something hurts. This is not medical advice.', plan_rest: 'Everything on our list would be hard on what hurts. So this one is a rest day, and that is a good plan too.', plan_off: 'That did not work. Please try once more.',
+  plan_spared: 'Nothing here is hard on what hurts: {a}', plan_doctor: 'Chest pain, fainting or dizziness belongs to a doctor first. So there is no plan today. If it is bad right now, call 112.',
   plan_new: 'Write another one', plan_edit: 'Change it', plan_done: 'That was all of it.', plan_cool: 'Now two slow minutes with {a}',
 };
 const say = (key, numbers = {}) => words(key, numbers) || ENGLISH[key].replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
@@ -41,7 +42,7 @@ export const lasting = (list) => say('about', { a: Math.max(1, Math.round(long(l
 
 /** What we know about you, for the agent: the day in English, what you said about it, and how the last few went. */
 export const dayAndHour = ({ at, hour }) => `${new Date(at).toLocaleDateString('en-GB', { weekday: 'long' })}${hour ? ` ${new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '').toLowerCase()}` : ''}`;
-const history = () => workouts().filter((w) => !w.ahead).slice(-3).reverse().map((w) => ({ when: dayAndHour(w), went: w.went, said: w.said }));
+const history = () => workouts().filter((w) => !w.ahead).slice(-3).reverse().map((w) => ({ when: dayAndHour(w), days: Math.round((Date.now() - w.at) / 864e5), went: w.went, said: w.said }));
 
 const sameEvening = (at) => evening(at).toDateString() === evening(Date.now()).toDateString();
 
@@ -50,7 +51,7 @@ export function openPlan(changed = () => {}) {
   const dialog = $('plan'), inside = dialog.querySelector('.inside');
   const c = choice();
   let entry = theNext(); // the workout it is for, if you have told anybody about one
-  let days = 1, oclock = null, busy = false, editing = false;
+  let days = 1, oclock = null, busy = false, editing = false, ill = false;
 
   /** One question and its answers. more: a second row of answers to the same question. */
   const chips = (key, list, chosen, pick, label, more) => {
@@ -79,7 +80,6 @@ export function openPlan(changed = () => {}) {
       ...chips('where', PLACES, (p) => p === c.where, (p) => { c.where = p; }, say),
       ...chips('length', LENGTHS, (m) => m === c.minutes, (m) => { c.minutes = m; }, (a) => say('min', { a })),
       ...chips('hurts', PARTS, (p) => c.easy.includes(p), (p) => { c.easy = PARTS.filter((x) => (x === p ? !c.easy.includes(p) : c.easy.includes(x))); }, say),
-      el('button', { type: 'button', className: 'go', id: 'f-go', textContent: say('plan_go'), onclick: write }),
     ];
   }
 
@@ -90,8 +90,11 @@ export function openPlan(changed = () => {}) {
     return [p, el('ol', { className: 'moves', ariaHidden: 'true' }, ...lines)];
   }
 
+  /** Chest pain, or somebody has fainted: no list of moves today, and no way around it. */
+  const doctor = () => [el('p', { className: 'hand', role: 'status', innerHTML: say('plan_doctor').replace('112', '<a href="tel:112">112</a>') })];
+
   function written() {
-    const { plan } = entry, { list } = plan, done = new Set(list.done);
+    const { plan } = entry, { list } = plan, done = new Set(list.done), hurts = PARTS.filter((p) => list.easy?.includes?.(p));
     const row = (m) => {
       const [id] = m, [name, how] = moveWords(id);
       const b = el('button', { type: 'button', className: 'mark', onclick: () => tickOff(id) }, drawnBox(done.has(id) ? 'yes' : ''), el('b', { textContent: name }), el('span', { textContent: amount(m) }));
@@ -102,12 +105,20 @@ export function openPlan(changed = () => {}) {
     return [
       el('p', {}, `${onThatDay(plan)}${stop()} ${say(list.where)}, ${lasting(list)}${stop()}`),
       list.why ? el('p', { className: 'hand', textContent: list.why }) : '',
+      hurts.length ? el('p', { className: 'tiny', id: 'f-spared', textContent: say('plan_spared', { a: hurts.map((p) => say(p).toLowerCase()).join(', ') }) }) : '',
       el('ol', { className: 'moves' }, ...list.moves.map(row)),
       all ? el('p', { className: 'hand done', role: 'status', textContent: say('plan_done') }) : '',
-      all ? el('button', { type: 'button', className: 'go', id: 'f-cool', textContent: say('plan_cool', { a: nameOf(state.who).split(' ')[0] }), onclick: () => { dialog.close(); dialog.dispatchEvent(new Event('cool')); } }) : '',
       el('p', { className: 'links' }, el('button', { type: 'button', className: 'link', textContent: say('plan_new'), onclick: write }), el('button', { type: 'button', className: 'link', id: 'f-edit', textContent: say('plan_edit'), onclick: () => { editing = true; draw(); } })),
       el('p', { className: 'fine', textContent: `${list.by ? say('plan_by', { a: Object.keys(MOVES).length }) : say('plan_late')} ${say('plan_stop')}` }),
     ];
+  }
+
+  /** The one button that this sheet is about. It stands next to "Close", so that it is there however small the screen is. */
+  function todo() {
+    if (busy || ill) return '';
+    if (!entry?.plan.list || editing) return el('button', { type: 'button', className: 'go', id: 'f-go', textContent: say('plan_go'), onclick: write });
+    const { moves, done } = entry.plan.list;
+    return moves.every(([id]) => done.includes(id)) ? el('button', { type: 'button', className: 'go', id: 'f-cool', textContent: say('plan_cool', { a: nameOf(state.who).split(' ')[0] }), onclick: () => { dialog.close(); dialog.dispatchEvent(new Event('cool')); } }) : '';
   }
 
   /** Does it go on below the edge? Then it fades out there, so that nobody takes the third exercise for the last one. */
@@ -116,7 +127,10 @@ export function openPlan(changed = () => {}) {
 
   function draw(more) {
     inside.lang = pageLang();
-    inside.replaceChildren(el('h2', { className: 'hand', textContent: say('plan') }), ...[busy ? waiting() : entry?.plan.list && !editing ? written() : questions()].flat(), ...(more ? [el('p', { className: 'hand', role: 'status', textContent: more })] : []));
+    inside.replaceChildren(el('h2', { className: 'hand', textContent: say('plan') }), ...[busy ? waiting() : ill ? doctor() : entry?.plan.list && !editing ? written() : questions()].flat(), ...(more ? [el('p', { className: 'hand', role: 'status', textContent: more })] : []));
+    $('f-do').lang = pageLang();
+    $('f-do').replaceChildren(todo());
+    if (more) inside.scrollTop = inside.scrollHeight;
     goesOn();
   }
 
@@ -130,7 +144,7 @@ export function openPlan(changed = () => {}) {
     save({ ...list, done, counted: list.counted || all || undefined }, all && sameEvening(entry.plan.at) ? { ...entry.plan, went: true } : entry.plan);
     draw();
     inside.querySelectorAll('.moves button')[list.moves.findIndex(([m]) => m === id)]?.focus({ preventScroll: true });
-    if (all) $('f-cool').scrollIntoView({ block: 'end', behavior: still ? 'auto' : 'smooth' });
+    if (all) inside.querySelector('.done').scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
   }
 
   function save(list, plan) {
@@ -155,16 +169,18 @@ export function openPlan(changed = () => {}) {
       ok = r.ok;
     } catch {}
     busy = false;
-    if (j.mood === 'distress') { dialog.close(); stopEverything(); return; }
+    if (j.mood === 'distress') { dialog.close(); stopEverything(said); return; }
     if (ok && j.moves) {
       state.calls.push({ what: j.by ? 'An agent in Sarvam Cowork wrote your flight plan' : 'The agent for your flight plan did not answer, so it is the plain one from the list', ms: j.by ? performance.now() - t0 : 0 });
       if (j.by) count('plan');
-      save({ where: c.where, minutes: c.minutes, easy: c.easy, moves: j.moves, ...(j.why && { why: j.why }), ...(j.by && { by: j.by }), done: [] }, plan);
+      save({ where: c.where, minutes: c.minutes, easy: j.easy || c.easy, moves: j.moves, ...(j.why && { why: j.why }), ...(j.by && { by: j.by }), done: [] }, plan);
       draw();
       return;
     }
-    if (!entry.at) entry = undefined; // nothing was written, so there is no such workout yet
-    draw(say(ok && j.rest ? 'plan_rest' : 'plan_off'));
+    ill = Boolean(ok && j.doctor);
+    if (ill && plan.list) save(undefined, plan); // the old one is not a good idea any more
+    else if (!entry.at) entry = undefined; // nothing was written, so there is no such workout yet
+    draw(ill ? '' : say(ok && j.rest ? 'plan_rest' : 'plan_off'));
   }
 
   draw();

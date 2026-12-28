@@ -312,8 +312,10 @@ button.mark:hover svg { background: var(--paper2); }
 #plan .pick button { min-height: 40px; }
 #plan .hand { font-size: 18px; line-height: 1.3; }
 #plan h2.hand { font-size: 26px; }
-#f-go, #f-cool { width: 100%; margin-top: 16px; }
-#plan form .go { padding: 12px 16px 11px; font-size: 14.5px; color: var(--ink); background: none; border: 2px solid var(--ink); } /* the other one is the one to press */
+#plan form { display: flex; flex-wrap: wrap; gap: 8px; }
+#f-do { display: contents; }
+#f-do .go { flex: 1 1 150px; min-width: 0; padding: 13px 12px 12px; font-size: 15.5px; line-height: 1.2; text-wrap: balance; }
+#plan form > .go { padding: 12px 14px 11px; font-size: 14.5px; color: var(--ink); background: none; border: 2px solid var(--ink); } /* the other one is the one to press */
 @media (max-width: 430px) { #plan .pick[data-q=hurts] { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .moves { margin: 10px 0 12px; padding: 0; list-style: none; }
 .moves li { padding: 7px 0 6px; border-top: 2px dashed #cdbf9f; }
@@ -322,6 +324,7 @@ button.mark:hover svg { background: var(--paper2); }
 .moves .mark[aria-pressed=true] b { text-decoration: line-through; text-decoration-thickness: 2px; }
 #plan .moves .hand { margin: 0 0 0 35px; font-size: 16px; color: #4e4537; }
 #plan .links { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+#plan a { color: var(--red); }
 #plan .done { font-size: 22px; color: var(--red); text-align: center; }
 /* while the agent writes, a pen goes along the empty lines */
 .scribble { display: flex; align-items: center; gap: 10px; }

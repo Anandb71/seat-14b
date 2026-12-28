@@ -4,6 +4,7 @@ import { EAR, LEVEL, TONGUES } from './cast.js';
 import { count } from './count.js';
 import { ahead, backThen, eveningAfter, forget, howLongAgo, theDay } from './log.js';
 import { Mic, toBase64 } from './mic.js';
+import { bodily } from './doctor.js';
 import { develop } from './print.js';
 import { even, lift } from './sound.js';
 import { drawPhoto } from './ticket.js';
@@ -172,11 +173,11 @@ function progress(text) {
 /** Something typed or spoken, or a photo that somebody has put into words. The passenger says "hmm" at once, and the real
  *  answer lands on a later breath out. seen: the drawing of that photo, large and small. heavy: whoever looked at it was a little worried. */
 export async function tell(words, lang, en, seen, heavy = false) {
-  if (inTrouble(words)) return stopEverything(); // before anything is sent, so it works with no network at all
+  if (inTrouble(words)) return stopEverything(words); // before anything is sent, so it works with no network at all
   const d = state.director;
   if (!d?.open) return;
   const doubtful = maybeTrouble(words); // could be a joke. If nobody can tell us within four seconds, we do not guess
-  const unheard = doubtful && setTimeout(stopEverything, 4000);
+  const unheard = doubtful && setTimeout(() => stopEverything(words), 4000);
   // until someone has judged what you said, the only safe answer is that the engine is loud
   const reply = (state.reply = { fallback: 'what', ready: false, writing: !heavy && (!doubtful || state.winded) });
   const { calls } = state; // of this flight, also when an answer comes after the next one has left
@@ -191,7 +192,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
     const r = await post('/api/reply', { who: state.who, flight: state.n, tongue: state.tongue, said: words, ...(round > 1 && { round }), ...(((round === 2 && !state.winded) || state.said?.round > 2) && { first: state.said?.text }), ...(d.wondered && round !== 4 && { wondered: true }), ...(heavy && { heavy }), ...(state.winded && { worked: true }), ...(state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }), ...((round === 5 || (round === 4 && d.memory.back)) && { now: howLongAgo(Date.now()).slice(2) }) });
     const j = await r.json();
     if (r.ok) clearTimeout(unheard);
-    if (j.mood === 'distress') return stopEverything(); // even if they have just left the seat
+    if (j.mood === 'distress') return stopEverything(words); // even if they have just left the seat
     if (!r.ok) throw new Error(j.error);
     if (d !== state.director) return;
     if (j.english && bare(j.english) !== bare(words)) calls.push({ what: 'Mayura put your words into English, so that Prism could read them too', ms: j.ms.english, note: { english: j.english } });
@@ -231,7 +232,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
       calls.push({ what: 'The voice did not come this time, so you could only read that line', ms: performance.now() - t1, note: plainly(e) });
     }
   } catch (e) {
-    if (doubtful) { clearTimeout(unheard); return stopEverything(); }
+    if (doubtful) { clearTimeout(unheard); return stopEverything(words); }
     if (d !== state.director) return;
     progress('');
     reply.line = reply.fallback;
@@ -372,7 +373,7 @@ export async function recall(d, f, last) {
     const r = await post('/api/reply', { ...comingBack(f, last, Date.now(), state.winded), ...(state.winded && { panting: true }) });
     const j = await r.json();
     if (d !== state.director) return;
-    if (j.mood === 'distress') { if (last.said) forget(last.said); return stopEverything(); }
+    if (j.mood === 'distress') { if (last.said) forget(last.said); return stopEverything(last.said); }
     if (!r.ok) throw new Error(j.error);
     if (!j.answer) { calls.push({ what: 'Your last answer was read again, but the line about it was not good enough to say', ms: performance.now() - t0, note: j }); return; }
     d.memory = { ...(await perform(j.answer, 'answer')), by: j.by, asks: j.asks, back: over ? last.plan.at : 0 }; // once you have heard it, nobody asks about that workout again
@@ -389,7 +390,7 @@ export async function rehearse(id, n, last) {
   const { calls } = state;
   const r = await post('/api/reply', comingBack({ id, n }, last, eveningAfter(last.plan)));
   const j = await r.json();
-  if (j.mood === 'distress') { if (last.said) forget(last.said); stopEverything(); return null; }
+  if (j.mood === 'distress') { if (last.said) forget(last.said); stopEverything(last.said); return null; }
   if (!r.ok || !j.answer) throw new Error(j.error || 'no line was good enough');
   const line = await perform(j.answer, 'answer', id).catch(() => j.answer);
   calls.push({ what: `The question for that evening: Prism, ${j.by || 'the writers'}${line.buffer ? ' and the voice' : '. The voice did not come through'}`, ms: performance.now() - t0, note: j });
@@ -427,7 +428,7 @@ export async function speakUp() {
     const t0 = performance.now();
     const r = await post('/api/hear', { who: state.who, audio: await toBase64(blob) });
     const j = await r.json();
-    if (inTrouble(j.text)) return stopEverything();
+    if (inTrouble(j.text)) return stopEverything(j.text);
     if (state.director !== d || !d.open) return;
     if (!r.ok) throw new Error(j.error);
     state.calls.push({ what: 'Saaras v4 wrote down what you said', ms: performance.now() - t0, note: { heard: j.text, lang: j.lang } });
@@ -489,7 +490,8 @@ export function flyOn() {
 }
 
 /** Real life comes first. In the air the flight stands still at once. On the ground the card simply opens on top of the stub. */
-export function stopEverything() {
+/** words: what you have just said, if that is why. When it is the body, a doctor and 112 come first, and otherwise the helpline. */
+export function stopEverything(words = '') {
   const inTheAir = state.screen === 'flight' && state.director;
   if (inTheAir) hold(state.director);
   else {
@@ -505,11 +507,17 @@ export function stopEverything() {
   $('b-out').hidden = !inTheAir;
   if (inTheAir) { put($('b-ok'), 'ok', 'I am all right, fly on'); put($('b-out'), 'out', 'Leave the flight'); }
   else word($('b-ok'), 'ok_back', 'I am all right, go back');
-  const { lang } = state.tonight;
-  const local = theirs('h_title') ? '' : CLOSER[lang]; // the whole card is in the language of the page already
+  const { lang } = state.tonight, body = bodily(words);
+  const local = body || theirs('h_title') ? '' : CLOSER[lang]; // the whole card is in the language of the page already
   $('h-local').hidden = !local;
   $('h-local').lang = tag(lang);
   $('h-local').textContent = local || '';
+  $('h-doctor').hidden = !body;
+  $('h-breathe').hidden = body;
+  const [mind, emergency] = ['14416', '112'].map((n) => $('h-calls').querySelector(`[href="tel:${n}"]`));
+  mind.className = body ? 'box' : 'go';
+  emergency.className = body ? 'go' : 'box';
+  $('h-calls').append(...(body ? [emergency, mind] : [mind, emergency]));
   $('help').returnValue = '';
   if (!$('help').open) $('help').showModal();
   $('h-title').focus();

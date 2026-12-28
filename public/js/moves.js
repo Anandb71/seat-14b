@@ -83,30 +83,40 @@ export function sound(list, { where, minutes, easy }) {
   if (!middle.length) return null;
   const any = (k) => { const id = may.find((x) => MOVES[x].for === k); return id && [id, 1, MOVES[id].usual]; };
   out = [first || any('warm'), ...middle, last || any('calm')].filter(Boolean);
+  const half = (id) => Math.ceil(MOVES[id].usual / 2);
   const upTo = (m) => (kind(m) === 'warm' ? MOVES[m[0]].usual * 1.5 : most(m[0])); // nobody wants to warm up for ten minutes
-  while (long(out) < room * 0.75) { // a plan for forty minutes should not be over after twelve: a round more where there are fewest, then a little longer on your feet, then one move more
-    const least = middle.filter((m) => m[1] < 3 && !MOVES[m[0]].most).sort((a, b) => a[1] - b[1])[0];
-    const walk = out.filter((m) => MOVES[m[0]].most && m[2] < upTo(m)).sort((a, b) => (kind(b) === 'heart') - (kind(a) === 'heart'))[0];
-    const walks = (id) => Boolean(MOVES[id].most) === minutes > 20, known = (id) => middle.some((m) => kind(m) === MOVES[id].for); // for a long plan a long walk, for a short one something that is not in it yet
-    const more = middle.length < few && may.filter((id) => !out.some(([x]) => x === id) && !['warm', 'calm'].includes(MOVES[id].for)).sort((a, b) => walks(b) - walks(a) || known(a) - known(b))[0];
-    const fourth = middle.find((m) => m[1] < MOST && !MOVES[m[0]].most);
-    if (least) least[1]++;
-    else if (walk) walk[2] = Math.min(upTo(walk), Math.ceil((walk[2] * 1.25) / 30) * 30);
-    else if (more) {
-      const { usual, most: far } = MOVES[more], left = Math.round((room * 0.85 - long(out)) / 30) * 30;
-      const m = [more, 1, far ? Math.min(far, Math.max(Math.ceil(usual / 2), left)) : usual];
-      middle.push(m);
-      out.splice(out.length - (kind(out.at(-1)) === 'calm' ? 1 : 0), 0, m);
-    } else if (fourth) fourth[1]++; else break;
-  }
-  while (long(out) > room) { // too much for the time: a round less where there are most, then shorter, then one move less
-    const most = out.reduce((a, m) => (m[1] > a[1] ? m : a));
-    const longest = out.reduce((a, m) => (takes(m) > takes(a) ? m : a));
-    if (most[1] > 1) most[1]--;
-    else if (longest[2] > Math.ceil(MOVES[longest[0]].usual / 2)) longest[2] = Math.max(Math.ceil(MOVES[longest[0]].usual / 2), Math.floor(longest[2] * 0.75));
-    else if (out.length > 3) out.splice(-2, 1);
-    else break;
-  }
+  /** A plan for forty minutes should not be over after twelve: a round more where there are fewest, then a little longer on your feet, then one move more. */
+  const fill = () => {
+    while (long(out) < room * 0.75) {
+      const least = middle.filter((m) => m[1] < 3 && !MOVES[m[0]].most).sort((a, b) => a[1] - b[1])[0];
+      const walk = out.filter((m) => MOVES[m[0]].most && m[2] < upTo(m)).sort((a, b) => (kind(b) === 'heart') - (kind(a) === 'heart'))[0];
+      const walks = (id) => Boolean(MOVES[id].most) === minutes > 20, known = (id) => middle.some((m) => kind(m) === MOVES[id].for); // for a long plan a long walk, for a short one something that is not in it yet
+      const more = middle.length < few && may.filter((id) => !out.some(([x]) => x === id) && !['warm', 'calm'].includes(MOVES[id].for)).sort((a, b) => walks(b) - walks(a) || known(a) - known(b))[0];
+      const fourth = middle.find((m) => m[1] < MOST && !MOVES[m[0]].most);
+      if (least) least[1]++;
+      else if (walk) walk[2] = Math.min(upTo(walk), Math.ceil((walk[2] * 1.25) / 30) * 30);
+      else if (more) {
+        const { usual, most: far } = MOVES[more], left = Math.round((room * 0.85 - long(out)) / 30) * 30;
+        const m = [more, 1, far ? Math.min(far, Math.max(Math.ceil(usual / 2), left)) : usual];
+        middle.push(m);
+        out.splice(out.length - (kind(out.at(-1)) === 'calm' ? 1 : 0), 0, m);
+      } else if (fourth) fourth[1]++; else break;
+    }
+  };
+  /** Too much for the time: a round less where there are most, then whatever takes longest gets shorter, then one move less. */
+  const trim = () => {
+    while (long(out) > room) {
+      const most = out.reduce((a, m) => (m[1] > a[1] ? m : a));
+      const [longest] = out.filter((m) => m[2] > half(m[0])).sort((a, b) => takes(b) - takes(a));
+      if (most[1] > 1) most[1]--;
+      else if (longest) longest[2] = Math.max(half(longest[0]), Math.floor(longest[2] * 0.75));
+      else if (out.length > 3) middle.splice(middle.indexOf(out.splice(-2, 1)[0]), 1);
+      else break;
+    }
+  };
+  fill();
+  trim();
+  fill(); // a whole move less can be too much
   return out;
 }
 

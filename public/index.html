@@ -168,12 +168,15 @@
   <h2 id="h-title" class="hand" tabindex="-1" data-w="h_title">Let us stop the story here.</h2>
   <div id="h-body">
     <p id="h-local" class="hand"></p>
-    <p data-w="h_breathe">Breathe the way you normally do. Look around and name five things you can see. If someone is nearby, talk to them.</p>
+    <p id="h-doctor" data-w="h_doctor" hidden>Stop, and sit down. Chest pain, dizziness or fainting is for a doctor and not for a workout. Tell somebody who is near you. If it is bad, or does not pass in a few minutes, call 112.</p>
+    <p id="h-breathe" data-w="h_breathe">Breathe the way you normally do. Look around and name five things you can see. If someone is nearby, talk to them.</p>
     <p data-w="h_person">If it does not pass, or you want to talk to a person, Tele MANAS is free, day and night, in many Indian languages.</p>
     <p data-w="h_hurt" data-a="181" data-b="1098">If somebody is hurting you: <a href="tel:181">181</a> for women, <a href="tel:1098">1098</a> for children.</p>
   </div>
-  <a class="go" href="tel:14416" data-w="h_call">Call 14416, Tele MANAS</a>
-  <a class="box" href="tel:112" data-w="h_112">Call 112, emergency</a>
+  <div id="h-calls">
+    <a class="go" href="tel:14416" data-w="h_call">Call 14416, Tele MANAS</a>
+    <a class="box" href="tel:112" data-w="h_112">Call 112, emergency</a>
+  </div>
   <div class="after"><button id="b-ok" class="link">I am all right, go back</button><button id="b-out" class="link" hidden>Leave the flight</button></div>
 </dialog>
 
@@ -197,7 +200,7 @@
 
 <dialog id="plan" class="paper" aria-label="Your flight plan">
   <div class="inside" tabindex="0"></div>
-  <form method="dialog"><button class="go" data-w="shut">Close</button></form>
+  <form method="dialog"><span id="f-do"></span><button class="go" data-w="shut">Close</button></form>
 </dialog>
 
 <dialog id="ring" class="paper" aria-label="The telephone">

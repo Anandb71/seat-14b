@@ -75,4 +75,4 @@ export function show(screen) {
   requestAnimationFrame(() => document.dispatchEvent(new Event('screen')));
 }
 
-export const post = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+export const post = (path, body, more) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), ...more });

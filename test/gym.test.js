@@ -7,7 +7,7 @@ import { address, rings, start } from '../lib/ring.js';
 import planRoute from '../api/plan.js';
 import ringRoute from '../api/ring.js';
 import { LENGTHS, MOVES, PARTS, PLACES, allowed, long, plain, sound } from '../public/js/moves.js';
-import { ownWords, samples } from '../public/js/line.js';
+import { listener, ownWords, samples } from '../public/js/line.js';
 import { TONGUES } from '../public/js/cast.js';
 import { inTrouble } from '../public/js/care.js';
 
@@ -74,6 +74,8 @@ test('whatever the agent writes, only our own moves come out, once each, with nu
     assert.ok(long(short) >= minutes * 60 * (where === 'home' ? 0.5 : 0.75) && long(short) <= minutes * 60, `${where} ${minutes}: too little is filled up, ${long(short)} seconds`);
     assert.ok(short.every(([id]) => allowed(where, easy).includes(id)) && new Set(short.map(([id]) => id)).size === short.length);
   }
+  const ten = sound([{ id: 'march', rounds: 1, count: 90 }, { id: 'heels', rounds: 3, count: 15 }, { id: 'brisk', rounds: 1, count: 600 }, { id: 'slowdown', rounds: 1, count: 180 }], { where: 'outside', minutes: 10, easy: [] });
+  assert.ok(ten.length === 4 && long(ten) > 7.5 * 60 && long(ten) <= 10 * 60, `a long walk gets shorter, and nothing is thrown out for it: ${ten}`);
   const walk = sound([{ id: 'stroll', rounds: 3, count: 240 }, { id: 'brisk', rounds: 2, count: 600 }, { id: 'slowdown', rounds: 1, count: 180 }], { where: 'outside', minutes: 40, easy: [] });
   assert.ok(walk.every(([, rounds]) => rounds === 1), 'a walk is one walk, however many rounds the agent wanted');
 });
@@ -109,6 +111,11 @@ test('one conversation for each plan, and it is deleted afterwards, also when no
     assert.equal(sent.at(-1).method, 'DELETE');
   });
   await hiring(() => json({ error: 'no' }, 409), async (sent) => { assert.ok((await planned(wish())).moves.length); assert.equal(sent.length, 1); });
+  let no = 0;
+  await hiring((q) => (q.method === 'DELETE' && !no++ ? json({}, 500) : good(q)), async (sent) => {
+    await agentSays('hello');
+    assert.deepEqual(sent.slice(2).map((q) => q.method), ['DELETE', 'DELETE'], 'and when it does not work, once more');
+  });
 });
 
 test('the page gets a plan, and somebody in trouble gets no plan but the help card', async () => {
@@ -132,6 +139,41 @@ test('the page gets a plan, and somebody in trouble gets no plan but the help ca
     assert.doesNotMatch(brief_, /disappear/, 'whatever may be serious is not for the agent');
     assert.equal((await send(planRoute, { ...ask, where: 'moon' })).status, 400);
     assert.equal((await send(planRoute, { ...ask, minutes: 600 })).status, 400);
+  });
+});
+
+test('what hurts in your own words is spared like a part that you have tapped, and chest pain or fainting means a doctor and no plan', async () => {
+  let sore = {}, brief_ = null, asked = '';
+  const answer = (q) => {
+    if (q.url.endsWith('/v2/systemone')) { asked = q.body.state.they_say; return sore ? json({ answers: Object.fromEntries(Object.keys(q.body.questions).map((k) => [k, { noul: sore[k] ?? 0.02 }])) }) : json({ error: 'no' }, 400); }
+    if (q.body?.message) brief_ = JSON.parse(q.body.message.parts[0].text);
+    return q.url.endsWith('/v1/conversations') ? json({ id: 't' }) : q.url.endsWith('/v1/responses') ? stream({ type: 'text-delta', delta: '{"why":"","moves":[{"id":"march","rounds":1,"count":60},{"id":"wall","rounds":2,"count":8},{"id":"legsup","rounds":1,"count":60}]}' }) : json({});
+  };
+  const ask = { when: 'Monday 6 pm', where: 'home', minutes: 20, easy: [], said: 'tomorrow, but my knee hurts a lot, so nothing for the legs please', before: [] };
+  await hiring(answer, async (sent) => {
+    sore = { knee: 0.94 };
+    const got = await send(planRoute, ask);
+    assert.deepEqual([got.easy, brief_.hurts], [['knee'], ['knee']]);
+    assert.ok(got.moves.length > 3 && got.moves.every(([id]) => !MOVES[id].not.includes('knee')), 'also what we fill up with ourselves');
+    assert.deepEqual((await send(planRoute, { ...ask, easy: ['wrist'] })).easy, ['knee', 'wrist'], 'what was tapped and what was said, both');
+
+    await send(planRoute, { ...ask, before: [{ when: 'Friday', days: 2, went: true, said: 'my back hurt all night' }] });
+    assert.match(asked, /knee.* \/ my back hurt/, 'what they said after the last one counts as well');
+    await send(planRoute, { ...ask, before: [{ when: 'Friday', days: 9, went: true, said: 'my back hurt all night' }] });
+    assert.doesNotMatch(asked, /back/, 'but not for ever');
+
+    for (const k of ['chest', 'faint']) {
+      sore = { [k]: 0.8 };
+      const before = sent.length;
+      const none = await send(planRoute, { ...ask, said: 'my chest felt tight on the treadmill and then it all went dark' });
+      assert.deepEqual([none.rest, none.doctor, none.moves], [true, true, undefined]);
+      assert.equal(sent.length, before + 1, 'and no agent hears of it');
+    }
+
+    sore = null; // nobody can read it
+    const alone = await send(planRoute, ask);
+    assert.ok(alone.moves.length && !alone.easy.length, 'then there is a plan with what was tapped');
+    assert.equal((await send(planRoute, { ...ask, said: 'i am so tired of everything, i want to disappear' })).doctor, true, 'and none for words that may be serious');
   });
 });
 
@@ -163,7 +205,9 @@ test('whatever you say on the phone is read before the next word, and trouble ha
     assert.equal((await send(ringRoute, { heard: 'i want to end my life' })).mood, 'distress');
     assert.equal(sent.length, 0, 'the list of words is enough for that');
     assert.equal((await send(ringRoute, { heard: '  ' })).mood, 'ok');
+    assert.equal((await send(ringRoute, { heard: `${'and then the bus was late again. '.repeat(20)}i want to end my life` })).mood, 'distress', 'the end of a long sentence is what nobody has read yet');
   });
+  await hiring(() => json({ error: 'no' }, 500), async () => assert.ok((await send(ringRoute, { heard: 'no, the sofa is winning' })).status >= 500, 'and when nobody can read it, the page hears about that and hangs up'));
 });
 
 test('he says hello in every language of the page, and nothing that he says first is trouble', () => {
@@ -185,6 +229,15 @@ test('a command to hang up that is read out as text is not something he says', (
   assert.equal(ownWords('Good. Go, go!'), 'Good. Go, go!');
   assert.equal(ownWords('বাঃ, খুব ভালো। যান, তাড়াতাড়ি বেরোন! \n\n<call:end_interaction{end_message:টাটা!}'), 'বাঃ, খুব ভালো। যান, তাড়াতাড়ি বেরোন!');
   assert.equal(ownWords('<call:end_interaction{end_message:Bye!}'), '');
+});
+
+test('the page can tell when you begin to talk while he does not listen yet, and takes neither a fan nor a door for it', () => {
+  const piece = (loud) => Int16Array.from({ length: 640 }, (_, i) => Math.sin(i / 5) * loud * 32768 * Math.SQRT2);
+  const heard = (...parts) => { const hears = listener(); return parts.flatMap(([loud, n]) => Array(n).fill(loud)).findIndex((loud) => hears(piece(loud))); };
+  assert.ok(heard([0.002, 25], [0.05, 20]) >= 25, 'somebody says hello after a second');
+  assert.ok(heard([0.05, 20]) >= 0, 'or at once');
+  assert.ok(heard([0.02, 50], [0.09, 20]) >= 50, 'or next to a fan');
+  for (const quiet of [[[0, 100]], [[0.006, 200]], [[0.03, 200]], [[0.002, 25], [0.3, 2], [0.1, 1], [0.002, 25]]]) assert.equal(heard(...quiet), -1);
 });
 
 test('what the agents were told is in the repo, and it is what the code expects', () => {

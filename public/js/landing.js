@@ -413,7 +413,7 @@ function recorder(sum, who) {
 function keep(text) {
   const t = text.trim();
   if (!t) return;
-  if (inTrouble(t)) { stopEverything(); return; }
+  if (inTrouble(t)) { stopEverything(t); return; }
   markLast({ note: t.slice(0, 280) });
   $('note').hidden = true;
   $('kept').hidden = false;
@@ -435,7 +435,7 @@ async function speakNote() {
     const r = await post('/api/note', { audio: await toBase64(blob), ...(state.sum?.worked && { worked: true }) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
-    if (j.mood === 'distress' || inTrouble(j.text)) { stopEverything(); return; }
+    if (j.mood === 'distress' || inTrouble(j.text)) { stopEverything(j.text); return; }
     state.calls.push({ what: 'Dictate wrote down your line, and it was read with care', ms: performance.now() - t0 });
     if (j.gentle) $('l-care').hidden = false; // it sounded heavy, but nobody was sure
     recorder(state.sum, state.tonight);

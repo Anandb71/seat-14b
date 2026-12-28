@@ -86,6 +86,7 @@ export function openRing({ ringing = false } = {}) {
   const who = caller(), name = nameOf(who).split(' ')[0];
   const entry = theNext();
   let phase = ringing ? 'ringing' : 'before', line = null, quiet = null, note = '', heavy = false, late = 0, asked = '';
+  let unread = [], reading = false, helped = false, spoken = false; // your sentences that nobody has read yet
   const talk = el('div', { className: 'talk hand', role: 'log' });
   const face = portrait(who, () => line?.mouth(), () => phase === 'ringing');
 
@@ -104,6 +105,7 @@ export function openRing({ ringing = false } = {}) {
     after: () => [
       el('p', { className: 'hand', role: 'status', textContent: say('ring_over', { a: name }) }),
       heavy ? el('p', { className: 'person', innerHTML: (words('person') || 'Need a real person? Tele MANAS, free, any hour: 14416').replace('14416', '<a href="tel:14416">14416</a>') }) : '',
+      spoken ? '' : button('ring_now', () => ring()), // he has not heard a word of yours, so once more
       entry?.plan.list ? button('plan_mine', () => { dialog.close(); openPlan(); }) : '',
     ],
   };
@@ -147,7 +149,7 @@ export function openRing({ ringing = false } = {}) {
         ...(past && { last: { when: dayAndHour(past), went: past.went, said: past.said } }),
       }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error), { busy: r.status === 429 }); return j; });
       const [j] = await Promise.all([asked, mic]);
-      if (j.mood === 'distress') return trouble();
+      if (j.mood === 'distress') return trouble(entry?.said);
       state.calls.push({ what: 'Our server asked Sarvam Voice Agents for a line, and your browser called the agent itself', ms: performance.now() - t0 });
       count('ring');
       await mine.awake;
@@ -167,10 +169,37 @@ export function openRing({ ringing = false } = {}) {
     else { if (why === 'done') count('ring-done'); turn('after'); }
   }
 
-  const trouble = () => { phase = 'gone'; line?.end(); dialog.close(); stopEverything(); };
+  const trouble = (words) => { helped = true; phase = 'gone'; line?.end(); dialog.close(); stopEverything(words); };
+
+  /** Is somebody in trouble? Asked twice, and null when nobody could say. */
+  async function careful(sentence) {
+    for (const wait of [0, 800]) {
+      await new Promise((ok) => setTimeout(ok, wait));
+      try {
+        const r = await post('/api/ring', sentence, { signal: AbortSignal.timeout(6000) });
+        if (r.ok) return await r.json();
+        console.error('care', r.status);
+      } catch (e) { console.error('care', e.message); }
+    }
+    return null;
+  }
+
+  /** One sentence after another, each as long as it is by then. Nobody talks on a line that nobody reads, so when it does not work the call is over. */
+  async function readOn() {
+    if (reading) return;
+    reading = true;
+    while (unread.length && !helped) {
+      const { heard, asked } = unread.shift();
+      const care = await careful({ heard, asked });
+      if (care?.mood === 'distress') trouble(heard); // also when they have already hung up
+      else if (!care || care.gentle) heavy = true;
+      if (!care && phase === 'line') { note = say('ring_lost'); line?.end('failed'); } else if (heavy && phase === 'after') draw();
+    }
+    reading = false;
+  }
 
   /** Both of you, in writing. What you say is read with the same care as an answer on the plane: first here, then on the server. */
-  async function said(by, text) {
+  function said(by, text) {
     const last = talk.lastElementChild, more = by === 'you' && last?.className === 'you'; // your sentence has grown
     if (more && last.lastChild.textContent === text) return;
     if (more) last.lastChild.textContent = text;
@@ -178,12 +207,11 @@ export function openRing({ ringing = false } = {}) {
     while (talk.children.length > 8) talk.firstChild.remove();
     talk.scrollTop = talk.scrollHeight;
     if (by !== 'you') { asked = text; return; }
-    if (inTrouble(text)) { trouble(); return; }
-    try {
-      const j = await (await post('/api/ring', { heard: text, asked })).json();
-      if (j.mood === 'distress') trouble(); // also when they have already hung up
-      if (j.gentle) heavy = true;
-    } catch (e) { console.error('care', e.message); }
+    spoken = true;
+    if (inTrouble(text)) { trouble(text); return; }
+    const p = talk.lastElementChild;
+    unread = [...unread.filter((s) => s.p !== p), { p, heard: text.slice(-400), asked: asked.slice(-300) }];
+    readOn();
   }
 
   dialog.addEventListener('close', () => { stopBell(); if (phase !== 'gone') { phase = 'gone'; line?.end(); } }, { once: true });
