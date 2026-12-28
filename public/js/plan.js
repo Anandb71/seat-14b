@@ -2,7 +2,7 @@
 // see api/plan.js. You tick it off while you are there, and after the last box somebody has kept the seat next to them for you. What you have ticked
 // comes back the next time with a little more, and the sheet says what it was before.
 import { DAYS, LENGTHS, MOVES, PARTS, PLACES, daysAt, long } from './moves.js';
-import { asCalled, evening, everyWeek, fillWeek, finished, goWeekly, isWeekly, keepList, lastTime, moveList, pretending, theDay, theNext, theOneAt, workouts } from './log.js';
+import { asCalled, evening, everyWeek, fillWeek, finished, goWeekly, isWeekly, keepList, lastTime, lately, moveList, pretending, saidOf, theDay, theNext, theOneAt, workouts } from './log.js';
 import { count } from './count.js';
 import { drawnBox } from './went.js';
 import { dayName } from './nights.js';
@@ -13,7 +13,7 @@ import { $, post, state, still } from './state.js';
 const KEY = 'seat14b.gym'; // where you work out, how long, and what hurts, so that nobody has to say it twice. It stays in this browser
 const NOW = 'now', HOURS = [6, 7, 18, 19, 20];
 /** The hours you can pick. Today it is the next one, and those after work that are still to come. */
-const hoursOn = (day, next = new Date().getHours() + 1) => (day === 0 ? [...new Set([next, 7, 17, 18, 19, 20])].filter((h) => h >= next && h < 24) : HOURS);
+export const hoursOn = (day, next = new Date().getHours() + 1) => (day === 0 ? [...new Set([next, 7, 17, 18, 19, 20])].filter((h) => h >= next && h < 24) : HOURS);
 const ENGLISH = {
   kind: 'What kind of day?', day_all: 'A bit of everything', day_legs: 'Leg day', day_push: 'Chest day', day_pull: 'Back day',
   where: 'Where?', home: 'At home', gym: 'Gym', outside: 'Outside', length: 'How long?', min: '{a} min', hurts: 'Does anything hurt?', knee: 'Knee', back: 'Back', shoulder: 'Shoulder', wrist: 'Wrist', ankle: 'Ankle',
@@ -70,7 +70,7 @@ const KINDS = {
 const ACHES = /\b(hurt|pain|sore|ache|aching|injur|sprain|strain|pulled)/i;
 const noon = (at) => evening(at).setHours(12, 0, 0, 0);
 /** How many days from today, or from tonight as long as the night lasts. */
-const daysUntil = (at) => Math.round((noon(at) - noon(Date.now())) / 864e5);
+export const daysUntil = (at) => Math.round((noon(at) - noon(Date.now())) / 864e5);
 const two = (n) => String(n).padStart(2, '0');
 
 /** The sheet. changed: called when there is something new on it, so that whatever lies underneath can show it. small: ten easy minutes at home, for whoever says that they do not go to any gym. */
@@ -228,8 +228,8 @@ export function openPlan(changed = () => {}, small = false) {
     const done = list.done.includes(id) ? list.done.filter((x) => x !== id) : [...list.done, id];
     const all = list.moves.every(([m]) => done.includes(m));
     if (all && !list.counted) count('plan-done');
-    const early = entry.desk && entry.plan.at > Date.now() && !sameEvening(entry.plan.at); // all of it, and it was going to be on another day? Then it was today
-    if (all && early) { const to = { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true }; moveList(entry.plan.at, to); entry = theOneAt(to.at); }
+    const early = entry.plan.at > Date.now() && !sameEvening(entry.plan.at); // all of it, and it was going to be on another day? Then it was today
+    if (all && early) { const to = { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true }; moveList(entry.plan.at, to, true); fillWeek(state.who); entry = theOneAt(to.at); }
     save({ ...list, done, counted: list.counted || all || undefined }, all && sameEvening(entry.plan.at) ? { ...entry.plan, went: true } : finished(entry) ? { ...entry.plan, went: undefined } : entry.plan); // or one tick was too many
     draw();
     inside.querySelectorAll('.moves button')[list.moves.findIndex(([m]) => m === id)]?.focus({ preventScroll: true });
@@ -249,11 +249,12 @@ export function openPlan(changed = () => {}, small = false) {
     editing = false;
     remember(c);
     draw();
-    const { plan, said } = entry;
+    const { plan } = entry, said = saidOf(entry);
+    const also = [...new Set([entry, lately()].flatMap((f) => [f?.said, f?.also?.[0]]))].filter((x) => x && x !== said).join(' / ') || undefined; // and the rest is only read for what hurts
     const t0 = performance.now();
     let j = {}, ok = false;
     try {
-      const r = await post('/api/plan', { when: dayAndHour(plan), where: c.where, minutes: c.minutes, easy: c.easy, focus: kind, said, before: history(), last: before(plan.at), tongue: state.tongue });
+      const r = await post('/api/plan', { when: dayAndHour(plan), where: c.where, minutes: c.minutes, easy: c.easy, focus: kind, said, also, before: history(), last: before(plan.at), tongue: state.tongue });
       j = await r.json();
       ok = r.ok;
     } catch {}

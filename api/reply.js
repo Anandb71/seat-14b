@@ -138,7 +138,8 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   if (kept.by) out.by = kept.by; // whose line it was, for the flight recorder
   if (kept.asks) out.asks = true; // they want to know something, so there has to be a way to answer
   const when = slot && await Promise.race([slot, new Promise((ok) => setTimeout(ok, 400))]); // it began together with the writers, so it is mostly here long before them
-  if (when?.next) out.plan = when.next;
+  if (when?.sore && !(when.next?.days >= 0)) out.plan = { none: true }; // whoever is ill, hurt or in grief is not asked by the card either
+  else if (when?.next) out.plan = when.next;
   if (when?.went !== undefined) out.went = when.went;
   return json(res, 200, { ...out, ...written(who, dub, kept) });
 });

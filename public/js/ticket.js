@@ -2,7 +2,7 @@
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { ahead, calmAfter, comparable, evening, fillWeek, isWeekly, knownTo, paces, readLog, theNext, tonight, upcoming, workout, workouts } from './log.js';
+import { ahead, calmAfter, comparable, evening, fillWeek, heardOf, isWeekly, knownTo, paces, readLog, theNext, tonight, upcoming, workout, workouts } from './log.js';
 import { ALL, arc, arcWords, dayName, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { clock, dress, fetchWords, fixedDays, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, wants, word, words, yours } from './tongue.js';
@@ -179,6 +179,7 @@ async function hears(w) {
   choose(who, n, false);
   const { focus, moves, done } = w.list || {}, did = w.went && done?.length ? moves.filter(([id]) => done.includes(id) && !['warm', 'calm'].includes(MOVES[id].for)).slice(0, 2).map(([id]) => MOVES[id].name.toLowerCase()).join(' and ') : '';
   mine.line = await remark(who, n, w.went ? `Yes, I went.${DAY[focus] ? ` It was ${DAY[focus]}.` : ''}${did ? ` I did ${did}.` : ''}` : 'I skipped it. But I really want to go next time. What should I do?').catch((e) => { console.error('remark', e.message); });
+  if (mine.line) heardOf(w); // and then nobody asks on the plane whether it has happened
   if (state.ticked !== mine || state.cabin !== cabin || state.screen !== 'ticket') return; // you are on the plane by now, or you have ticked another one
   choose(who, n, false);
   if (!mine.line?.buffer) return;

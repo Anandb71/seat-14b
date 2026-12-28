@@ -420,6 +420,9 @@ button.mark:hover svg { background: var(--paper2); }
 #ring .inside:is([data-phase=ringing], [data-phase=wait], [data-phase=line]) { max-height: calc(100dvh - 60px); margin-bottom: 0; }
 #ring .inside:is([data-phase=ringing], [data-phase=wait], [data-phase=line]) ~ form { display: none; } /* a telephone is not closed, it is answered or hung up */
 #ring .links { display: flex; justify-content: center; gap: 2px 18px; }
+#ring .pick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 0 0 14px; }
+#ring .pick button { min-height: 40px; }
+#ring .tiny { margin: 0 0 4px; }
 #ring .talk { height: clamp(84px, 25dvh, 184px); overflow: auto; margin: 0 -8px 12px 0; padding-right: 8px; scrollbar-width: thin; text-align: left; } /* so high from the start, or the red button would move away from your finger */
 #ring .talk p { margin: 0 0 5px; text-wrap: wrap; }
 #ring .talk b { font: 700 11px var(--print); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; color: #6d6150; }

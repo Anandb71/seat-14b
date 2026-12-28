@@ -111,8 +111,9 @@ export function sound(list, { where, minutes, easy, last, said, before, focus })
   const [was, wasRounds] = [2, 1].map((i) => (id) => last?.find((m) => m[0] === id)?.[i] || 0);
   const half = (id) => Math.ceil(MOVES[id].usual / 2);
   /** How far you walk at most: outside that is what you have come for, and between four walls it is one thing of many. To warm up nobody needs ten minutes. */
-  const share = (id) => Math.floor((room * (MOVES[id].for === 'warm' ? 0.25 : MOVES[id].for === 'calm' || where === OUT ? 0.6 : 0.3)) / 30) * 30;
-  const far = (id) => Boolean(MOVES[id].most), cap = (id) => Math.min(most(id), far(id) ? share(id) : Infinity, MOVES[id].for === 'warm' ? MOVES[id].usual * 1.5 : Infinity);
+  const whole = (s) => Math.floor(s / 60) * 60; // nobody cycles for seven and a half minutes to get warm
+  const share = (id) => whole(room * (MOVES[id].for === 'warm' ? 0.25 : MOVES[id].for === 'calm' || where === OUT ? 0.6 : 0.3));
+  const far = (id) => Boolean(MOVES[id].most), cap = (id) => Math.min(most(id), far(id) ? share(id) : Infinity, MOVES[id].for === 'warm' ? Math.max(MOVES[id].usual, whole(MOVES[id].usual * 1.5)) : Infinity);
   const again = (id, n = next(id, last)) => n && Math.min(n, far(id) ? Math.max(cap(id), Math.min(was(id), room * 0.75)) : n); // but whoever has walked further than that does not have to turn round
   const seen = new Set();
   let out = (Array.isArray(list) ? list : []).flatMap((m) => {
@@ -120,7 +121,7 @@ export function sound(list, { where, minutes, easy, last, said, before, focus })
     if (!may.includes(id) || seen.has(id)) return [];
     seen.add(id);
     let count = Math.round(Number(m.count)) || usual, rounds = Math.min(MOST, Math.max(1, Math.round(Number(m.rounds)) || 1, wasRounds(id)));
-    if (far(id)) count *= rounds; // nobody walks for seven minutes three times
+    if (far(id)) count = Math.max(60, whole(count * rounds + 30)); // nobody walks for seven minutes three times
     if (far(id) || MOVES[id].for === 'warm' || MOVES[id].for === 'calm') rounds = 1;
     return [[id, rounds, again(id) ?? Math.min(cap(id), Math.max(half(id), count))]];
   });
@@ -168,7 +169,7 @@ export function sound(list, { where, minutes, easy, last, said, before, focus })
         const m = added(more), first = middle.filter((x) => kind(x) === focus).length;
         while (m[1] > 1 && long(out) + takes(m) > room) m[1]--;
         if (kind(m) === focus) { out.splice(out.indexOf(middle[0]) + first, 0, m); middle.splice(first, 0, m); } else { middle.push(m); out.splice(out.length - (kind(out.at(-1)) === 'calm' ? 1 : 0), 0, m); }
-      } else if (walk) walk[2] = Math.min(cap(walk[0]), Math.ceil((walk[2] * 1.25) / 30) * 30);
+      } else if (walk) walk[2] = Math.min(cap(walk[0]), Math.ceil((walk[2] * 1.25) / 60) * 60);
       else break;
     }
   };
@@ -179,7 +180,7 @@ export function sound(list, { where, minutes, easy, last, said, before, focus })
     const before = (id) => Math.max(least(id), Math.min(again(id) || 0, was(id)));
     const rounds = (least) => out.filter((m) => m[1] > least(m[0])).sort((a, b) => (kind(a) === focus) - (kind(b) === focus) || b[1] - least(b[0]) - (a[1] - least(a[0])))[0]; // what the day is about gives way last
     const longest = (least) => out.filter((m) => m[2] > least(m[0])).sort((a, b) => takes(b) - takes(a))[0];
-    const shorter = (m, least) => { m[2] = Math.max(least(m[0]), Math.floor(m[2] * 0.75)); };
+    const shorter = (m, least) => { const n = m[2] * 0.75; m[2] = Math.max(least(m[0]), far(m[0]) && n >= 120 ? whole(n) : Math.floor(n)); };
     while (long(out) > room) {
       const one = () => 1, asBefore = (id) => wasRounds(id) || (MOVES[id].for === focus ? 2 : 1);
       let m;

@@ -622,6 +622,8 @@ test('"every Tuesday and Friday at six" is read once more, and only when somebod
   assert.deepEqual(await read(four(both), { hour: 19, day: 2 }), { days: 3, time: '18:00', every: [2, 5] }, 'and in the evening it is Friday');
   assert.deepEqual(await read(four(['Tuesday, Friday', '06:00']), { hour: 9, day: 2 }), { days: 0, time: '06:00', either: true, every: [2, 5] }, 'at six can still be this evening');
   assert.deepEqual(await read(four(['Monday to Friday', '07:00', 'before noon']), { hour: 21, day: 5 }), { days: 3, time: '07:00', every: [1, 2, 3, 4, 5] });
+  assert.deepEqual(await read(four(['Monday, Wednesday, Friday', '07:00', 'before noon']), { hour: 0, day: 1 }), { days: 2, time: '07:00', every: [1, 3, 5] }, 'an hour after midnight it is still Monday evening, so the next one is Wednesday and not the morning that has just begun');
+  assert.deepEqual(await read(four(['every day', '07:00', 'before noon']), { hour: 1, day: 1 }), { days: 1, time: '07:00', every: [0, 1, 2, 3, 4, 5, 6] }, 'and whoever goes daily goes in that very morning');
   assert.deepEqual(await read(four(['Saturday - Monday']), { hour: 21, day: 3 }), { days: 3, every: [0, 1, 6] }, 'over the end of a week, and without an hour');
   assert.deepEqual(await read(four(['every day', '07:00', 'before noon'])), { days: 1, time: '07:00', every: [0, 1, 2, 3, 4, 5, 6] });
   assert.deepEqual(await read(four(['Tuesday']), { hour: 9, day: 2 }), { days: 7, every: [2] }, 'without an hour nobody knows whether today is over');
@@ -786,18 +788,19 @@ test('the question for the next workout can grow out of your answer, and never o
 
 test('the day of your next workout comes with the answer, and only when they had asked for it', async () => {
   const real = globalThis.fetch;
-  const send = async (body, danger = false) => {
+  const send = async (body, danger = false, when = 'tomorrow', sore = 0.02) => {
     let slots = 0, out = '';
     const facts = [];
     globalThis.fetch = async (url, o) => {
       const { messages, questions, state, response_format: form } = JSON.parse(o.body);
       if (form?.json_schema.name === 'reading') return allWell();
-      if (form?.json_schema.name === 'slot') { slots++; return chat({ when: 'tomorrow', time: '06:00', half: 'before noon' }); }
+      if (form?.json_schema.name === 'slot') { slots++; return chat(when === 'tomorrow' ? { when, time: '06:00', half: 'before noon' } : { when, time: '', half: 'not said' }); }
       if (form?.json_schema.name === 'week') { slots++; return chat({ every: 'Tuesday, Friday', time: '06:00', half: 'before noon' }); }
       if (form?.json_schema.name === 'plan') return chat({ what: 'your workout', when: 'tomorrow' });
       if (messages) return chat({ heard: 'tomorrow', answer: 'So? How was the workout?' });
       if (questions.soothing) return answers(danger ? { rude: 0.99 } : {});
       if (questions.retell) return answers({});
+      if (questions.grief) return new Response(JSON.stringify({ answers: { body: { noul: sore }, grief: { noul: 0.02 } } }));
       facts.push(state.the_calendar_says);
       return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: k.endsWith('sense') ? 0.9 : 0.02 }])) }));
     };
@@ -810,6 +813,10 @@ test('the day of your next workout comes with the answer, and only when they had
   for (const other of [{ round: 5, worked: true }, { round: 5, now: [24, 0] }, { round: 5, now: 'x' }, { round: 2, now: [19, 0] }, { round: 3, worked: true, now: [19, 0] }]) { const r = await send(other); assert.deepEqual([r.plan, r.slots], [undefined, 0], JSON.stringify(other)); }
   assert.equal((await send({ round: 5, now: [19, 0] }, true)).plan, undefined, 'whoever is rude gets no entry');
   assert.deepEqual((await send({ round: 5, only: true, now: [19, 0], said: 'every Tuesday and Friday at six in the morning' })).plan, { days: 2, time: '06:00', every: [2, 5] }, 'somebody who always goes on the same days says it once');
+  const said = 'my foot is in plaster';
+  assert.deepEqual((await send({ round: 5, only: true, now: [19, 0], said }, false, 'unknown', 0.95)).plan, { none: true }, 'whoever is hurt and names no day is not asked by the card either');
+  assert.equal((await send({ round: 5, only: true, now: [19, 0], said: 'no idea' }, false, 'unknown')).plan, undefined, 'and whoever does not know yet is');
+  assert.deepEqual((await send({ round: 5, only: true, now: [19, 0], said: `tomorrow at six, although ${said}` }, false, 'tomorrow', 0.95)).plan, { days: 1, time: '06:00' }, 'a day is a day');
   // at eleven in the morning nobody can know whether "tomorrow" is over. If you had named an hour, your browser does
   const again = [1, 5, 14, 1, 11, 1];
   assert.ok((await send({ flight: 2, again })).facts.every((f) => /is today, and nobody knows if it has happened yet/.test(f)));

@@ -282,6 +282,10 @@ test('what hurts in your own words is spared like a part that you have tapped, a
     assert.match(asked, /knee.* \/ my back hurt/, 'what they said after the last one counts as well');
     await send(planRoute, { ...ask, before: [{ when: 'Friday', days: 9, went: true, said: 'my back hurt all night' }] });
     assert.doesNotMatch(asked, /back/, 'but not for ever');
+    assert.deepEqual((await send(planRoute, { ...ask, said: undefined, also: 'not tomorrow, my knee hurts' })).easy, ['knee'], 'and what was said that evening without a day');
+    assert.match(asked, /^not tomorrow, my knee hurts$/);
+    assert.doesNotMatch(JSON.stringify(brief_), /not tomorrow/, 'which is only read for what hurts');
+    assert.equal((await send(planRoute, { ...ask, also: 'i want to end my life' })).mood, 'distress');
 
     for (const k of ['chest', 'faint']) {
       sore = { [k]: 0.8 };
@@ -313,6 +317,9 @@ test('the address for one call: a new number for every caller, and the key stays
     assert.equal(got.start.initial_language_name, TONGUES.hi.langName);
     assert.match(got.start.initial_bot_message, /मुरुगन/);
     assert.deepEqual(got.start.agent_variables, { workout: 'in about 30 minutes', place: 'at the gym', plan: `${moveIn('hi', 'bike')[0]}, then ${moveIn('hi', 'chest')[0]}`, said: 'leg day', last_time: 'Friday 6 pm: they did not go. They said: "the sofa won"' });
+    const plan = async (minutes) => (await send(ringRoute, { who: 'murugan', first: ['bike', 'chest'], minutes })).start.agent_variables.plan;
+    assert.match(await plan(19), /, light\. All of it takes about 19 minutes$/, 'whoever asks him how long it takes gets an answer');
+    for (const odd of [0, 61, 7.5, '19', undefined]) assert.doesNotMatch(await plan(odd), /minutes/);
     assert.match((await send(ringRoute, { who: 'murugan' })).start.initial_bot_message, /^Hello\?/, 'on the phone there is no English below his Tamil, so on the English page he begins in English');
     assert.equal((await send(ringRoute, { who: 'naina' })).status, 404);
     assert.equal((await send(ringRoute, { who: 'murugan', said: 'i want to end my life' })).mood, 'distress');

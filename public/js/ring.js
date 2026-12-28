@@ -7,8 +7,9 @@ import { inTrouble } from './care.js';
 import { count } from './count.js';
 import { beQuiet, canRing, letRing, ringing as allowed } from './bell.js';
 import { Line, samples } from './line.js';
-import { evening, googleRinging, keepList, pretending, rang, readLog, ringingCall, theNext, theOneAt, upcoming, workouts } from './log.js';
-import { openPlan, dayAndHour } from './plan.js';
+import { evening, googleRinging, keepList, moveList, pretending, rang, readLog, ringingCall, saidOf, theNext, theOneAt, upcoming, workouts } from './log.js';
+import { openPlan, dayAndHour, daysUntil, hoursOn } from './plan.js';
+import { long } from './moves.js';
 import { stopEverything } from './talk.js';
 import { clock, fixedDays, nameOf, onThatDay, pageLang, stop, tag, words } from './tongue.js';
 import { $, post, state, still } from './state.js';
@@ -25,7 +26,7 @@ const ENGLISH = {
   ring_fine: 'This is an AI voice, made with Sarvam Voice Agents. Sarvam records the call and deletes it after one day. Nothing of it stays here.',
   bell: 'Ring me at {b}, also when this page is closed', bell_on: 'Good. {a} rings half an hour before every workout and asks that evening how it went, also when this page is closed. The next time at {b}.', bell_off: 'Please do not ring',
   bell_try: 'Try it: {a} rings in one minute, with this page closed', bell_go: 'Now close this page. {a} rings in one minute.', bell_no: 'This browser does not allow that. Your calendar does.', bell_shoes: 'Your workout is at {b}. Are the shoes on?',
-  ring_today: 'I am going today', asks: '{a} will ask how it went.', plan_mine: 'My workout plan', plan_next: 'Plan my next workout', you: 'You',
+  ring_today: 'I am going today', when: 'When?', asks: '{a} will ask how it went.', plan_mine: 'My workout plan', plan_next: 'Plan my next workout', you: 'You',
 };
 export const say = (key, numbers = {}) => words(key, numbers) || ENGLISH[key].replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
 const el = (tag_, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag_), props); n.append(...kids.filter((k) => k != null && k !== '')); return n; };
@@ -124,9 +125,11 @@ export function openRing({ ringing = false, loud = false } = {}) {
       can && inTime() && allowed() ? '' : el('p', { className: 'hand', textContent: say('ring_what', { a: name }) }),
       el('p', { textContent: entry ? `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}${stop()}` : say('ring_none') }),
       entry && fixedDays() ? el('p', { className: 'fine', textContent: fixedDays() }) : '',
+      ...hours(),
       byItself(),
       answered ? el('p', { className: 'hand', role: 'status', textContent: answered }) : can ? el('p', {}, button('bell_try', () => allow(true), 'link', { a: name })) : '', // also when the browser has just said no, and then there is no button any more
       button('ring_now', () => ring(), can && inTime() && !allowed() ? 'go light' : 'go'),
+      entry || pretending() ? '' : el('p', {}, button('plan_next', () => { dialog.close(); openPlan(); }, 'link')),
       entry?.plan.hour && !(can && allowed()) ? calendar() : '',
       !can && inTime() ? el('p', { className: 'fine', textContent: say('ring_open') }) : '',
       el('p', { className: 'fine', textContent: say('ring_fine') }),
@@ -145,6 +148,13 @@ export function openRing({ ringing = false, loud = false } = {}) {
     ],
   };
   const inTime = () => entry?.plan.hour && entry.plan.at - Date.now() > EARLY;
+  /** You have named a day and no hour, and without one nobody knows when to ring. So here they are, and one tap is enough. */
+  function hours() {
+    if (!entry || entry.plan.hour || pretending()) return [];
+    const { at } = entry.plan, all = hoursOn(daysUntil(at)).map((h) => new Date(at).setHours(h, 0, 0, 0));
+    const pick = (to) => { moveList(at, { at: to, hour: true }); entry = theOneAt(to) || theNext(); draw(); inside.querySelector('button')?.focus({ preventScroll: true }); };
+    return all.length ? [el('p', { className: 'tiny', textContent: say('when') }), el('div', { className: 'pick', role: 'group', ariaLabel: say('when') }, ...all.map((to) => el('button', { type: 'button', textContent: clock(to).replace(/:00(?= )/, ''), onclick: () => pick(to) })))] : [];
+  }
   /** He rings by himself, also when this page is closed. That needs one yes from you, and it is easy to take back. */
   function byItself() {
     if (!can || !inTime()) return '';
@@ -218,11 +228,11 @@ export function openRing({ ringing = false, loud = false } = {}) {
       const type = () => { typing = true; instead = null; return mine.listen(false); };
       const mic = silent ? type() : new Promise((ok, no) => { mine.listen().catch(type).then(ok, no); setTimeout(() => { if (phase !== 'wait' || typing || mine.stream) return; instead = () => { type().then(ok, no); draw(); }; draw(); }, 2500); }); // no microphone, or it may not be used? Then you type. And the browser may still be asking you
       const asked = post('/api/ring', {
-        who, tongue: state.tongue, flew: readLog().some((f) => f.who === who && !f.short), when: entry ? when(entry.plan) : 'in twenty minutes', where: entry?.plan.list?.where, first: entry?.plan.list?.moves.map(([id]) => id), said: entry?.said,
+        who, tongue: state.tongue, flew: readLog().some((f) => f.who === who && !f.short), when: entry ? when(entry.plan) : 'in twenty minutes', where: entry?.plan.list?.where, first: entry?.plan.list?.moves.map(([id]) => id), ...(entry?.plan.list && { minutes: Math.max(1, Math.round(long(entry.plan.list.moves) / 60)) }), said: saidOf(entry),
         ...(past && { last: { when: dayAndHour(past), went: past.went, said: past.said } }),
       }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error), { busy: r.status === 429 }); return j; });
       const [j] = await Promise.all([asked, mic]);
-      if (j.mood === 'distress') return trouble(entry?.said);
+      if (j.mood === 'distress') return trouble(saidOf(entry));
       state.calls.push({ what: 'Our server asked Sarvam Voice Agents for a line, and your browser called the agent itself', ms: performance.now() - t0 });
       count('ring');
       await mine.awake;

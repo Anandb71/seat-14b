@@ -227,7 +227,7 @@ function whatNext(who, name, debut, said) {
     : open ? NEXT[open](name, who) : `${name} will keep your seat. Any night you like.`;
   const kept = said && open > 1 && !other;
   const knows = state.next.n > 1 || !pastWith(state.next.who).length; // see knownTo in log.js
-  const told = state.said?.plan ? readLog().at(-1) : !state.care && upcoming(Date.now(), state.sum?.worked); // the flight on which you spoke of your next workout: this one, or one of the evenings before
+  const told = state.said?.plan && !behind() ? readLog().at(-1) : !state.care && upcoming(Date.now(), state.sum?.worked); // the flight on which you spoke of your next workout: this one, or one of the evenings before
   const asks = told && knows ? state.next.who : null; // who wants to know how it went. Somebody else has heard of it at the gate
   state.next.plan = asks && told.plan;
   state.next.workout = told && told.plan;
@@ -256,6 +256,9 @@ const nextStep = (plan) => (!plan || pretending() ? '' : !plan.list ? 'plan' : p
 const HOURS = [6, 7, 18, 19, 20]; // when people go before work, and after it
 const narrow = () => matchMedia('(max-width: 430px)').matches; // there tomorrow is as short as the other days
 
+/** What you said tonight was about a workout that you have ticked off since, on a day before its own. Then the card is about the one after it. */
+const behind = () => typeof readLog().at(-1)?.plan?.went === 'boolean';
+
 /** Does nobody know yet when you go again? Then nobody has asked, or nobody could read a day in what you said. Not when you said that there will be no
  *  workout, not when the evening was a hard one, and not when a workout is still ahead of you. */
 const unasked = () => !state.care && !state.said?.none && !planned(Date.now(), state.sum?.worked);
@@ -270,7 +273,7 @@ const asking = (id) => { const { name, they } = CAST[id]; return words('call') ?
  *  When nobody has asked you, the card does, in their words. A tap on it is an answer like any other. told: the flight on which you spoke of it. Only tonight's can still be changed.
  *  asks: who wants to know how it went. from: who tells them about it. again: draws the card's end once more. */
 function nextWorkout(told, asks, from, again) {
-  const { said } = state, plan = told && told.plan, mine = Boolean(said?.plan), tapped = mine && said.tapped;
+  const { said } = state, plan = told && told.plan, mine = Boolean(said?.plan && plan), tapped = mine && said.tapped;
   const open = !plan && unasked(), no = !plan && saidNo();
   $('l-plan').hidden = !plan && !open && !no;
   if (!plan && !open && !no) return;
@@ -284,7 +287,7 @@ function nextWorkout(told, asks, from, again) {
       else notThisTime(plan.at);
       Object.assign(said, { plan: next, pick: said.pick || !plan.hour });
     } else state.said = { text: onThatDay(next), round: 5, plan: next, tapped: true };
-    if (!state.sum?.short) markLast({ plan: next, ...(!theirs && { tapped: true }) });
+    if (!state.sum?.short && !behind()) markLast({ plan: next, ...(!theirs && { tapped: true }) });
     else if (plan) moveList(plan.at, next); else keepList(undefined, next, state.who); // three breaths are no flight that anybody comes back to, but the workout is one
     again();
   };

@@ -79,6 +79,14 @@ export function markLast(more) {
   return last ? save(everything().map((f) => (f === last || (f.at === last.at && !f.desk) ? { ...f, ...more } : f))) : [];
 }
 
+/** The last flight, when it was this evening. "Not tomorrow, my knee hurts" has no day in it, so it stands next to no workout, and a plan has to know it all the same. */
+export function lately(now = Date.now()) {
+  const f = readLog().at(-1);
+  return f && evening(f.at).toDateString() === evening(now).toDateString() ? f : undefined;
+}
+/** What you have said about your next workout: when you named its day, or else this evening. */
+export const saidOf = (entry) => { const f = lately(); return entry?.said || (f?.round === 5 && f.said) || undefined; };
+
 /** Some words should not be repeated to anybody on another flight. */
 export function forget(said) {
   return save(everything().map((f) => { if (f.said !== said) return f; const { print, title, also, plan, ...rest } = f; return { ...rest, said: null, ...(f.tapped && { plan }) }; }));
@@ -132,9 +140,9 @@ export const upcoming = (now = Date.now(), worked = false) => everything().filte
 export const planned = (now, worked) => Boolean(upcoming(now, worked));
 
 const told = (f) => Boolean(f.said || (f.tapped && f.plan));
-/** Has somebody asked you how that workout went? back: on every flight the moment of the workout they came back to, or 0. A flight from before
- *  27 December 2026 does not have it. There it counts when you had told the same passenger something new by then. */
-const settled = (f, all) => all.some((g) => g.at > f.at && !g.desk && (Number.isFinite(g.back) ? g.back >= f.plan.at : g.who === f.who && told(g) && !ahead(f, g.at, g.winded)));
+/** Has somebody asked you how that workout went? heard: you have ticked it on the ticket, and they have said something to that. back: on every flight the moment of the workout they came
+ *  back to, or 0. Whoever has heard of one does not ask about those before it any more. A flight from before 27 December 2026 has no back. There it counts when you had told the same passenger something new by then. */
+const settled = (f, all) => all.some((g) => (g.plan?.heard && g.plan.at >= f.plan.at) || (g.at > f.at && !g.desk && (Number.isFinite(g.back) ? g.back >= f.plan.at : g.who === f.who && told(g) && !ahead(f, g.at, g.winded))));
 
 /** Your workouts, one for each evening, the oldest first: { at, hour, went, ahead, open, said, list }. went is true when you came straight from it or told them so, false when you told
  *  somebody that you had not gone, and undefined as long as nobody knows. A box you have ticked yourself counts more than anything they have understood. open: only you can tell.
@@ -162,6 +170,8 @@ export function tick(at, went) {
 
 /** Something about the workout at that very moment. */
 const about = (at, more) => save(everything().map((f) => (f.plan?.at === at ? { ...f, plan: { ...f.plan, ...more } } : f)));
+/** You have ticked it, and whoever sits there has said something to it. So nobody asks you half a minute later whether it has happened. w: one of workouts() */
+export const heardOf = ({ at }) => about(at, { heard: true });
 /** The telephone has rung for that workout, so it does not ring by itself again. */
 export const rang = (at) => about(at, { rang: true });
 /** You have put it into a calendar. how: 'google' or 'file'. With a fixed day all of them are in there now. */
@@ -258,10 +268,11 @@ export function notThisTime(at) {
   if (isWeekly({ at, hour: true })) { const w = everyWeek(); keepWeek({ ...w, off: [...w.off, at].slice(-9) }); }
 }
 
-/** Another day or another hour for a workout. What you have told somebody on a flight stays as you said it, and only the moment is a new one. No calendar knows about that yet. */
-export function moveList(from, { at, hour }) {
+/** Another day or another hour for a workout. What you have told somebody on a flight stays as you said it, and only the moment is a new one. No calendar knows about that yet.
+ *  extra: you have done it before its day. Whoever goes on fixed days goes on that day all the same. */
+export function moveList(from, { at, hour }, extra = false) {
   if (at === from && hour) return;
-  notThisTime(from);
+  if (!extra) notThisTime(from);
   save(everything().map(({ auto, ...f }) => (f.plan?.at === from ? { ...f, plan: { at, ...(hour && { hour, sure: true }), ...(f.plan.list && { list: f.plan.list }) } } : { ...f, ...(auto && { auto }) })));
 }
 
