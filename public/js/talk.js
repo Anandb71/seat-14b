@@ -205,7 +205,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
     else if (j.ms?.checked) calls.push(picked(j));
     if (j.gentle) state.care = true; // it sounded heavy, but nobody was sure. The story goes on without jokes about it, and the card has a number to call
     // only plain, calm words are kept for the boarding pass and for the next flight
-    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else { state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, none: j.plan?.none }; if (round === 4) { state.went = j.went; d.told = Boolean(state.said.plan); } if (!seen) follow(d, words, round); } talk.keep = true; } // "are you real?" is nothing that they have to remember
+    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else { state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, none: j.plan?.none }; if (round === 4) { state.went = j.went; d.told = Boolean(state.said.plan); } if (!seen) follow(d, words, round, j.answer); } talk.keep = true; } // "are you real?" is nothing that they have to remember
     if (j.mood !== 'ok') {
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());
@@ -241,13 +241,13 @@ export async function tell(words, lang, en, seen, heavy = false) {
 }
 
 /** Before long they will ask when you work out next. Whoever has heard them ask it on another evening gets a new question, one that follows from what they have just said.
- *  It has about half a minute. When it comes too late, or is not good enough, they ask it the way it was recorded. */
-async function follow(d, words, round) {
+ *  It has about half a minute. When it comes too late, or is not good enough, they ask it the way it was recorded. mine: what they are answering you just now, so that the two fit. */
+async function follow(d, words, round, mine) {
   if (state.n < 2 || d.following || d.told || !d.plan.includes('next', d.step)) return;
   const { calls } = state;
   const t0 = performance.now();
   try {
-    const r = await post('/api/next', { who: state.who, flight: state.n, tongue: state.tongue, said: words, round, ...(state.winded && { worked: true }), ...(round === 4 && state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }) });
+    const r = await post('/api/next', { who: state.who, flight: state.n, tongue: state.tongue, said: words, round, ...(state.winded && { worked: true }), ...(round === 4 && state.recalled && { recalled: [state.recalled.text, state.recalled.sig] }), ...(mine?.sig && { mine: [mine.text, mine.sig] }) });
     const j = await r.json();
     if (d !== state.director || !j.answer) return;
     const line = { ...(await perform(j.answer, 'answer')), by: j.by };

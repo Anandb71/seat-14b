@@ -17,7 +17,7 @@ The app is written in ten Indian languages, in hand lettered fonts, and nobody h
 | Tamil | 46 | 551 | 534 | 15 | 2 |
 | Malayalam | 44 | 557 | 511 | 39 | 7 |
 
-On 28 December the words for the plan, the telephone and the film went through the same: 874 new lines, 849 letter for letter, the other 25 with nine letters of ten or better, nothing to look at.
+On 28 December the words for the plan, the telephone, the film and that evening went through the same: 974 new lines, 947 letter for letter, the other 27 with nine letters of ten or better, nothing to look at.
 
 ## What it read differently
 
