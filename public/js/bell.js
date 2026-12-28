@@ -4,7 +4,7 @@ import { CAST } from './cast.js';
 import { bells, pretending, upcoming } from './log.js';
 import { count } from './count.js';
 import { clock, nameOf, pageLang, wants, words } from './tongue.js';
-import { caller, say } from './ring.js';
+import { caller, face, say } from './ring.js';
 import { post } from './state.js';
 import { waiting } from './ticket.js';
 
@@ -39,14 +39,18 @@ async function address() {
   return (await stillness(() => soon(pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes }), 30_000))).endpoint;
 }
 
+/** This browser gives its address back. Whoever knocks there after this finds nobody. */
+async function moveOut() { await (await (await soon(navigator.serviceWorker.ready)).pushManager.getSubscription())?.unsubscribe(); }
+
 /** What sw.js is going to show. ring: half an hour before a workout, otherwise the evening after it. trial: in a minute, to see that it works. */
 function note({ ring, trial, at, until, plan }) {
+  const who = ring || trial ? caller() : waiting() || caller();
   if (ring || trial) {
-    const a = nameOf(caller()).split(' ')[0];
-    return { at, until, trial, ring: true, title: say('ring_in', { a }), text: plan?.hour ? say('bell_shoes', { b: clock(plan.at) }) : say('ring_title', { a }), yes: say('ring_yes'), no: say('ring_no'), go: '/?call&bell', lang: pageLang() };
+    const a = nameOf(who).split(' ')[0];
+    return { who, at, until, trial, ring: true, title: say('ring_in', { a }), text: plan?.hour ? say('bell_shoes', { b: clock(plan.at) }) : say('ring_title', { a }), yes: say('ring_yes'), no: say('ring_no'), go: '/?call&bell', lang: pageLang() };
   }
-  const who = waiting() || caller(), [theirs, english] = wants(who, plan, at);
-  return { at, until, title: nameOf(who), text: theirs || english, go: '/?bell', lang: theirs ? pageLang() : 'en' };
+  const [theirs, english] = wants(who, plan, at);
+  return { who, at, until, title: nameOf(who), text: theirs || english, go: '/?bell', lang: theirs ? pageLang() : 'en' };
 }
 
 let told = '', again = 0, telling; // what lies in the box, when we may ask our server once more if it was not there, and the look that is still going on
@@ -59,8 +63,10 @@ async function tell() {
   const notes = all.map(note), box = JSON.stringify(notes);
   if (box === told) return true;
   try {
-    await (await caches.open(BOX)).put('/bell', new Response(box, { headers: { 'Content-Type': 'application/json' } }));
-    const ahead = notes.filter((n) => n.at > now), to = ahead.length ? await address() : before, known = to === before ? asked.filter((t) => t > now) : []; // a browser that was forbidden and allowed once more has a new address, and nobody has been asked to knock there
+    await (await caches.open(BOX)).put('/bell', new Response(JSON.stringify(notes.map((n) => ({ ...n, face: face(n.who, Boolean(n.ring)) }))), { headers: { 'Content-Type': 'application/json' } }));
+    const ahead = notes.filter((n) => n.at > now), old = asked.filter((t) => t > now);
+    if (old.some((t) => !ahead.some((n) => n.at === t))) await moveOut(); // you have told them already, or the day is another one, and nobody can take back a knock. At the old address it finds nobody
+    const to = ahead.length ? await address() : undefined, known = to === before ? old : []; // at a new address nobody has been asked to knock
     const fresh = ahead.filter((n) => !known.includes(n.at));
     if (fresh.length && !(await post('/api/bell', { to, times: fresh.map((n) => [n.at, n.until]) }, { keepalive: true })).ok) throw new Error('nobody can ring just now');
     keep({ to, asked: [...known, ...fresh.map((n) => n.at)] });
@@ -85,7 +91,7 @@ export async function letRing(trial) {
   return false;
 }
 
-/** And you do not want it any more. Whoever knocks at that address after this finds nobody. */
+/** And you do not want it any more. */
 export function beQuiet() {
   keep({ on: false, trial: 0 });
   return (telling = Promise.resolve(telling).then(hush, hush)); // after a look that is still going on, which would put everything back
@@ -96,6 +102,6 @@ async function hush() {
   told = '';
   try {
     await caches.delete(BOX);
-    await (await (await soon(navigator.serviceWorker.ready)).pushManager.getSubscription())?.unsubscribe();
+    await moveOut();
   } catch (e) { console.error('bell', e.message); }
 }

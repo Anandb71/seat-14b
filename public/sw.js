@@ -5,7 +5,7 @@ const VOICES = 'seat14b.voices'; // filled by js/pack.js
 const WORDS = 'seat14b.words'; // the dubs. Everybody only needs one of them, so each is kept the first time somebody picks it
 const BELL = 'seat14b.bell'; // what is said when somebody rings although the page is closed, filled by js/bell.js
 const FILES = [
-  '/', '/style.css', '/manifest.webmanifest', '/plane.svg', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-mask.png', '/apple-touch-icon.png',
+  '/', '/style.css', '/manifest.webmanifest', '/plane.svg', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-mask.png', '/apple-touch-icon.png', '/badge.png',
   '/fonts/b612mono.woff2', '/fonts/b612mono-bold.woff2', '/fonts/kalam.woff2', '/fonts/kalam-bold.woff2', '/fonts/kavivanar.woff2', '/fonts/chilanka.woff2',
   ...['ta', 'ml', 'bn', 'gu', 'pa', 'or', 'te', 'kn'].map((t) => `/fonts/name-${t}.woff2`),
   ...['bell', 'belly', 'breath', 'care', 'cast', 'count', 'director', 'doctor', 'ear', 'felt', 'ink', 'landing', 'line', 'log', 'logbook', 'main', 'mic', 'moves', 'nights', 'pack', 'paper', 'passenger', 'plan', 'print', 'ring', 'sample', 'scene', 'sound', 'state', 'stub', 'talk', 'ticket', 'tilt', 'tongue', 'way', 'went'].map((f) => `/js/${f}.js`),
@@ -15,7 +15,7 @@ const FILES = [
 const LATER = /^\/(js\/cast\/tongues\/\w+\.js|voice\/\w+\.\w+\.json|fonts\/(atma|farsan|baloo-paaji|baloo-bhaina|akaya-telivigala|akaya-kanadaka)\.woff2)$/;
 
 // changes with every file on the list, see scripts/stamp.js. A new stamp is how a browser learns that there is a new version
-const STAMP = '2d1fef1292';
+const STAMP = '41b2c85e32';
 const SHELL = `seat14b.shell.${STAMP}`;
 
 // All files of one version or none. Half an old app and half a new one is no app
@@ -82,7 +82,7 @@ addEventListener('push', (e) => e.waitUntil((async () => {
   n.said = true;
   await box.put('/bell', new Response(JSON.stringify(notes), { headers: { 'Content-Type': 'application/json' } }));
   await registration.showNotification(n.title, {
-    body: n.text, lang: n.lang, icon: '/icon-192.png', tag: n.ring ? 'ring' : 'asks', data: n.go, requireInteraction: Boolean(n.ring),
+    body: n.text, lang: n.lang, icon: n.face || '/icon-192.png', badge: '/badge.png', tag: n.ring ? 'ring' : 'asks', data: n.go, requireInteraction: Boolean(n.ring),
     ...(n.ring && { vibrate: [400, 200, 400, 1600, 400, 200, 400], actions: [{ action: 'yes', title: n.yes }, { action: 'no', title: n.no }] }),
   });
 })()));

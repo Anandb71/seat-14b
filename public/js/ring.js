@@ -50,29 +50,38 @@ function chime() {
   return () => { tones.forEach((o) => o.stop()); sound.close().catch(() => {}); };
 }
 
-/** The passenger with the receiver at one ear. mouth: 0 to 1, how far it is open just now. */
+const S = 168; // how wide a portrait is
+/** The passenger, down to the shoulders. phone: with the receiver at one ear */
+function paint(c, who, t, { lips = 0, shake = 0, phone = true, scale = 2 } = {}) {
+  const pen = new Pen(c);
+  c.setTransform(scale, 0, 0, scale, 0, 0);
+  c.fillStyle = '#cfc3d0';
+  c.fillRect(0, 0, S, S);
+  c.translate(S / 2 + shake, S * 0.55);
+  c.scale(0.42, 0.42);
+  pen.begin(0.05, still ? 5 : Math.floor(t * 4) % 97);
+  drawPassenger(pen, LOOKS[who], { fear: 0.12, look: [Math.sin(t * 0.4) * 0.3, 0.1], breath: 0.5 + 0.5 * Math.sin(t * 1.2), talk: lips, t, blink: t % 4.1 < 0.13 ? 1 : 0 });
+  if (phone) receiver(pen);
+}
+/** The same person while you look. mouth: 0 to 1, how far it is open just now. */
 function portrait(who, mouth, shaking) {
-  const S = 168, canvas = el('canvas', { width: S * 2, height: S * 2, ariaHidden: 'true' });
-  const c = canvas.getContext('2d'), pen = new Pen(c);
-  const t0 = performance.now();
+  const canvas = el('canvas', { width: S * 2, height: S * 2, ariaHidden: 'true' }), c = canvas.getContext('2d'), t0 = performance.now();
   let lips = 0;
   const draw = () => {
     if (!canvas.isConnected) return;
     const t = (performance.now() - t0) / 1000;
     lips += ((mouth() || 0) - lips) * 0.6;
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = '#cfc3d0';
-    c.fillRect(0, 0, S * 2, S * 2);
-    c.setTransform(2, 0, 0, 2, 0, 0);
-    c.translate(S / 2 + (shaking() && !still ? Math.sin(t * 60) * 1.2 * (t % 3 < 1 ? 1 : 0) : 0), S * 0.55);
-    c.scale(0.42, 0.42);
-    pen.begin(0.05, still ? 5 : Math.floor(t * 4) % 97);
-    drawPassenger(pen, LOOKS[who], { fear: 0.12, look: [Math.sin(t * 0.4) * 0.3, 0.1], breath: 0.5 + 0.5 * Math.sin(t * 1.2), talk: lips, t, blink: t % 4.1 < 0.13 ? 1 : 0 });
-    receiver(pen);
+    paint(c, who, t, { lips, shake: shaking() && !still ? Math.sin(t * 60) * 1.2 * (t % 3 < 1 ? 1 : 0) : 0 });
     setTimeout(() => requestAnimationFrame(draw), still ? 200 : 66);
   };
   requestAnimationFrame(draw);
   return canvas;
+}
+/** One picture of somebody, for the notification that sw.js shows. */
+export function face(who, phone) {
+  const canvas = el('canvas', { width: 192, height: 192 });
+  paint(canvas.getContext('2d'), who, 1, { phone, scale: 192 / S });
+  return canvas.toDataURL();
 }
 /** A black receiver from the time when telephones had a weight. */
 function receiver(pen) {
