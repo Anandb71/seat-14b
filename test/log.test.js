@@ -434,8 +434,8 @@ test('the book knows what you ticked the last time and the first time, and which
   assert.equal(lastTime().wall, undefined, 'what you have not ticked does not count');
   assert.deepEqual(lastTime(Infinity, true).squat.move, ['squat', 2, 8]);
   assert.deepEqual(workouts(day(5)).map((w) => Boolean(w.list)), [true, true, true]);
-  localStorage.setItem('seat14b.log', JSON.stringify([{ at: 1, seconds: 0, who: 'murugan', desk: true, plan: { at: day(0), list: 'torn' } }, { at: 2, seconds: 0, who: 'murugan', desk: true, plan: { at: day(1), list: { moves: null } } }]));
-  assert.deepEqual([lastTime(), workouts(day(5)).length], [{}, 2], 'a damaged plan is no plan');
+  localStorage.setItem('seat14b.log', JSON.stringify([{ at: 1, seconds: 0, who: 'murugan', desk: true, plan: { at: day(0), list: 'torn' } }, { at: 2, seconds: 0, who: 'murugan', desk: true, plan: { at: day(1), list: { moves: null } } }, { at: 3, seconds: 0, who: 'murugan', desk: true, plan: { at: day(2), hour: true, list: { moves: [['handstand', 2, 8]], done: ['handstand'] } } }]));
+  assert.deepEqual([lastTime(), workouts(day(5)).length, theOneAt(day(2)).plan], [{}, 3, { at: day(2), hour: true, list: undefined }], 'a damaged plan is no plan, and neither is one with a move that nobody knows');
   clearLog();
 });
 

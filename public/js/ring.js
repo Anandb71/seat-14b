@@ -2,10 +2,11 @@
 // The voice at the other end is an agent that was built in Sarvam Voice Agents, see agents/murugan-rings.md. This is the sheet with the telephone on it, line.js is the line.
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
+import { CAST } from './cast.js';
 import { inTrouble } from './care.js';
 import { count } from './count.js';
 import { Line } from './line.js';
-import { evening, googleRinging, pretending, rang, ringingCall, theNext, upcoming, workouts } from './log.js';
+import { evening, googleRinging, keepList, pretending, rang, readLog, ringingCall, theNext, theOneAt, upcoming, workouts } from './log.js';
 import { openPlan, dayAndHour } from './plan.js';
 import { stopEverything } from './talk.js';
 import { nameOf, onThatDay, pageLang, stop, tag, words } from './tongue.js';
@@ -21,7 +22,7 @@ const ENGLISH = {
   ring_in: '{a} is calling', ring_yes: 'Answer', ring_no: 'Not now', ring_wait: 'Connecting', ring_on: 'On the line. Just talk.', ring_off: 'Hang up', ring_over: 'The call is over. {a} will keep a seat for you afterwards.',
   ring_lost: 'The line went dead. Please try once more.', ring_busy: 'Too many calls at once. Please try again in a minute.', ring_mic: 'Without the microphone nobody can hear you. Please allow it and try once more.',
   ring_fine: 'This is an AI voice, made with Sarvam Voice Agents. Sarvam records the call and deletes it after one day. Nothing of it stays here.',
-  plan_mine: 'My workout plan', you: 'You',
+  ring_today: 'I am going today', asks: '{a} will ask how it went.', plan_mine: 'My workout plan', plan_next: 'Plan my next workout', you: 'You',
 };
 const say = (key, numbers = {}) => words(key, numbers) || ENGLISH[key].replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
 const el = (tag_, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag_), props); n.append(...kids.filter((k) => k != null && k !== '')); return n; };
@@ -80,10 +81,13 @@ function receiver(pen) {
 }
 
 const EARLY = 30 * 6e4;
-/** Is it time? While the page is open nobody needs a calendar: half an hour before a workout with an hour the phone rings by itself. Once for each, and never into a flight or another sheet. */
+const writing = () => document.activeElement?.matches('input[maxlength]') && document.activeElement.value; // a box that you have ticked has a value, too
+/** Nobody is rung in the middle of a flight, of another sheet or of a sentence, and whoever has just landed gets a minute to read the card. */
+const busy = () => state.screen === 'flight' || (state.screen === 'landed' && performance.now() - state.landedAt < 6e4) || document.querySelector('dialog[open]') || state.mic || writing();
+/** Is it time? While the page is open nobody needs a calendar: half an hour before a workout with an hour the phone rings by itself. Once for each. */
 export function ringInTime(now = Date.now()) {
   const next = pretending() ? null : upcoming(now), left = next?.plan.hour ? next.plan.at - now : 0;
-  if (left <= 0 || left > EARLY || next.plan.rang || !caller() || !Line.ok() || state.screen !== 'ticket' || document.querySelector('dialog[open]')) return;
+  if (left <= 0 || left > EARLY || next.plan.rang || !caller() || !Line.ok() || busy()) return;
   openRing({ ringing: true, loud: true });
 }
 
@@ -92,8 +96,8 @@ export function openRing({ ringing = false, loud = false } = {}) {
   if ($('ring').open || !caller()) return;
   const dialog = $('ring'), inside = dialog.querySelector('.inside');
   const who = caller(), name = nameOf(who).split(' ')[0];
-  const entry = theNext();
-  let phase = ringing ? 'ringing' : 'before', line = null, quiet = null, note = '', heavy = false, late = 0, asked = '', title = '';
+  let entry = theNext();
+  let phase = ringing ? 'ringing' : 'before', line = null, quiet = null, note = '', heavy = false, late = 0, asked = '', title = '', kept = false;
   let unread = [], reading = false, helped = false, spoken = false; // your sentences that nobody has read yet
   const talk = el('div', { className: 'talk hand', role: 'log' });
   const face = portrait(who, () => line?.mouth(), () => phase === 'ringing');
@@ -115,9 +119,19 @@ export function openRing({ ringing = false, loud = false } = {}) {
       el('p', { className: 'hand', role: 'status', textContent: say('ring_over', { a: name }) }),
       heavy ? el('p', { className: 'person', innerHTML: (words('person') || 'Need a real person? Tele MANAS, free, any hour: 14416').replace('14416', '<a href="tel:14416">14416</a>') }) : '',
       spoken ? '' : button('ring_now', () => ring()), // he has not heard a word of yours, so once more
-      entry?.plan.list ? button('plan_mine', () => { dialog.close(); openPlan(); }) : '',
+      spoken && !entry && !heavy && !pretending() ? button('ring_today', today) : '',
+      kept ? el('p', { textContent: `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}${stop()} ${words(`asks_${CAST[who].they}`, { a: name }) || say('asks', { a: name })}` }) : '',
+      entry && !heavy ? button(entry.plan.list ? 'plan_mine' : 'plan_next', () => { dialog.close(); openPlan(); }) : '',
     ],
   };
+  /** "Tonight I want to hear how it went." Then somebody has to write down that you are going, and one tap is enough for that. */
+  function today() {
+    const at = Math.ceil((Date.now() + 20 * 6e4) / 3e5) * 3e5; // that is what he was told as well
+    keepList(undefined, { at, hour: true, rang: true }, who);
+    entry = theOneAt(at);
+    kept = true;
+    draw();
+  }
 
   function draw() {
     inside.lang = pageLang();
@@ -159,7 +173,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
     try {
       const mic = mine.listen().catch((e) => { throw Object.assign(e, { deaf: true }); });
       const asked = post('/api/ring', {
-        who, tongue: state.tongue, when: entry ? when(entry.plan) : 'in twenty minutes', where: entry?.plan.list?.where, first: entry?.plan.list?.moves.map(([id]) => id), said: entry?.said,
+        who, tongue: state.tongue, flew: readLog().some((f) => f.who === who && !f.short), when: entry ? when(entry.plan) : 'in twenty minutes', where: entry?.plan.list?.where, first: entry?.plan.list?.moves.map(([id]) => id), said: entry?.said,
         ...(past && { last: { when: dayAndHour(past), went: past.went, said: past.said } }),
       }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error), { busy: r.status === 429 }); return j; });
       const [j] = await Promise.all([asked, mic]);

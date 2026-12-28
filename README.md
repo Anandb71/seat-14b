@@ -8,6 +8,8 @@ A workout has an app, a plan and a playlist. The evening you skip has nobody who
 
 No login, nothing to install, everything is switched on. Laptop or phone, sound on. **[Or watch the film first](https://seat-14b.vercel.app/film/)**, under three minutes, in eleven languages.
 
+https://github.com/user-attachments/assets/dccfa7f5-ee18-4bcc-8944-9721be4700f9
+
 | | What happens | See it now |
 |---|---|---|
 | **Before your workout** | You say where, how long and what hurts, and **an agent writes you a small plan** that you tick off while you are there. What you ticked comes back the next time with a little more. Half an hour before you go **Murugan rings**, by himself while the page is open, or from a link in your calendar: one minute, only about getting your shoes on. | [Get a plan](https://seat-14b.vercel.app/?plan) · [Let it ring](https://seat-14b.vercel.app/?call) |
@@ -24,10 +26,11 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 
 1. Do twenty squats and take *I just worked out*. Hold the space bar or the screen to breathe in, let go to breathe out. The water starts as fast as you do and slows down with you.
 2. He asks what you did today. Speak, type or hold up a photo, in English or any of the 22 Indian languages that Saaras knows. Try `leg day. the stairs won`.
-3. He asks when you go again. Say `tomorrow at six`. When he sleeps, the card has it ready for your calendar.
-4. Tap *Plan my next workout* on the card. Pick a place and a length, and an agent writes the plan, mostly in under fifteen seconds. Tick everything, plan the one after it, and see what it remembers.
-5. Tap *Let Murugan ring me*, pick up, and tell him that the sofa is winning.
-6. Open the [link that makes it tomorrow](https://seat-14b.vercel.app/?tomorrow). He asks how six o'clock went. Say that you did not go. He takes it well, and then he asks when you will.
+3. He asks when you go again. Say `tomorrow at six`. When he sleeps, the card has it, and the next thing to do is the dark button.
+4. That is *Plan my next workout*. Pick a place and a length, and an agent writes the plan, mostly in under ten seconds.
+5. Tap *Let Murugan ring me before it*, pick up, and tell him that the sofa is winning.
+6. Tap *See that evening now*. He asks how it went. Say that you did not go. He takes it well, and then he asks when you will. Nothing of that evening is kept, and *Back to today* takes you back.
+7. Open your plan again, tick everything, plan the one after it, and see what it remembers.
 
 **Then be difficult.** Say nothing at all. Ask whether he is real. Tell him that your knee hurts and look at the next plan. Interrupt him on the phone, and go on in Hindi in the middle of the call. Or let everybody speak [Bengali](https://seat-14b.vercel.app/?speak=bn), [Marathi](https://seat-14b.vercel.app/?speak=mr) or [Telugu](https://seat-14b.vercel.app/?speak=te).
 

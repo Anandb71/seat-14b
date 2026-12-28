@@ -3,7 +3,7 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, askingCall, beats, boardingCall, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, km, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
+import { addFlight, askingCall, beats, boardingCall, book, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, km, looking, markLast, minutes, nextEvening, nights, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, nightsBlock, tomorrow, unflown, weekDay } from './nights.js';
@@ -48,7 +48,8 @@ function paceLine(sum, name, who) {
   }
   if (sum.tried && sum.listened) return 'The phone could not feel your breath tonight, so you listened. That counts. Next time try a spot a little lower, and nothing thick in between.';
   if (sum.listened) return 'You listened tonight. That counts.';
-  if (!sum.paceStart) return sum.presses > 12 ? 'Those were too quick to count as breaths. Try about four seconds in, and a little longer out.' : 'Too few breaths tonight to say anything about your pace.';
+  if (!sum.paceStart && sum.presses > 12 && sum.took < 5) return 'Those were too quick to count as breaths. Try about four seconds in, and a little longer out.';
+  if (!sum.paceStart) return sum.took ? `You took ${few(sum.took)} with ${them} tonight. That counts.${sum.passengerAsleep ? '' : ` A few more next time, and ${name} falls asleep.`}` : 'Too few breaths tonight to say anything about your pace.';
   const words = paceWords(sum.paceStart, sum.paceEnd);
   const [first, last] = [sum.paceStart, sum.paceEnd].map(Math.round);
   const slow = sum.paceEnd < 10 ? ' Most people at rest take twelve to twenty, so that was nice and slow.' : ''; // a number means nothing without another one next to it, and somebody has to say that this is good
@@ -67,7 +68,7 @@ function paceTheirs(sum) {
   const pace = sum.paceStart && !sum.alone ? words(cooled(sum) ? 'cooled' : 'pace', two(paces(sum.paceStart, sum.paceEnd))) : '';
   const before = sum.was && calmAfter(sum.was.beats);
   const last = sum.calm && before ? words('under_last', { a: before }) : sum.was ? words('last_pace', two(paces(sum.was.start, sum.was.end))) : '';
-  return [pace || words(sum.alone ? 'watched' : sum.listened ? 'listened' : 'longer'), pace && sum.paceEnd < 10 && words('rest'), pace && sum.paceEnd < 10 && words('slow'), pace && sum.calm && words('under', { a: sum.calm }), pace && last, pace && !sum.passengerAsleep && words('longer')].filter(Boolean).join(' ');
+  return [pace || words(sum.alone ? 'watched' : sum.listened ? 'listened' : sum.took ? 'few' : 'longer', { a: sum.took, b: nameOf(state.tonight.id) }), !pace && sum.took > 0 && !sum.passengerAsleep && words('longer'), pace && sum.paceEnd < 10 && words('rest'), pace && sum.paceEnd < 10 && words('slow'), pace && sum.calm && words('under', { a: sum.calm }), pace && last, pace && !sum.passengerAsleep && words('longer')].filter(Boolean).join(' ');
 }
 
 /** You really said nothing. What the help card has stopped is not in the list any more, but it was said. */
@@ -84,6 +85,7 @@ export function land() {
   const own = all.filter((x) => !x.quiet), live = (x) => x.them.by || x.honest;
   const talked = all.filter((x) => x.quiet || !own.some(live) || live(x)); // what was written for you comes first
   view.sign = true;
+  state.choosing = false;
   $('landed').classList.toggle('short', d.short);
   if (d.short) return landShort(d, who, sum);
   if (!d.soft) state.cabin.chime(); // nobody rings a bell next to somebody who may be asleep
@@ -117,7 +119,7 @@ export function land() {
     threeWays(sum, who);
     $('b-long').hidden = state.long;
     const week = minutes(log, Date.now(), 7);
-    $('l-facts').innerHTML = `<div><dt>${words('tonight') || 'Tonight'}</dt><dd>${sum.worked ? `${Math.floor(sum.seconds / 60)}:${String(sum.seconds % 60).padStart(2, '0')}` : `${km(sum.seconds)} km`}</dd></div><div><dt>${words('week') || 'This week'}</dt><dd>${words('minutes', { a: week }) || many(week, 'minute', 'minutes')}</dd></div><div><dt>${words('flown') || 'Nights flown'}</dt><dd>${nights(log)}</dd></div>`;
+    $('l-facts').innerHTML = `<div><dt>${words('tonight') || 'Tonight'}</dt><dd>${sum.worked ? `${Math.floor(sum.seconds / 60)}:${String(sum.seconds % 60).padStart(2, '0')}` : `${km(sum.seconds)} km`}</dd></div><div><dt>${words('week') || 'This week'}</dt><dd>${words('minutes', { a: week }) || many(week, 'minute', 'minutes')}</dd></div>${nights(log) ? `<div><dt>${words('flown') || 'Nights flown'}</dt><dd>${nights(log)}</dd></div>` : ''}`; // whoever has only watched reads nothing about zero nights
     $('note').hidden = false;
     $('kept').hidden = true;
     $('n-text').value = '';
@@ -145,6 +147,7 @@ const secondNight = (log) => { if (!log.some((f) => f.moved) && nights(log) > Ma
 
 const PRESSED = 'Pace is counted from your presses, not measured from your lungs.';
 const NUMBER = ['', 'One breath', 'Two breaths', 'Three breaths', 'Four breaths', 'Five breaths', 'Six breaths'];
+const few = (n) => NUMBER[n]?.toLowerCase() || `${n} breaths`;
 
 /** After three breaths: the same sentence once more, and the door to a whole flight. */
 function landShort(d, who, sum) {
@@ -172,7 +175,7 @@ function landShort(d, who, sum) {
     $('b-again').classList.add('go');
     $('b-cal').classList.remove('go');
     $('b-night').hidden = $('b-long').hidden = true;
-    $('b-other').hidden = false;
+    $('b-other').hidden = $('b-cal').hidden = false;
     $('l-nights').replaceChildren(nightsBlock(log, undefined, page()));
     threeWays(sum, who);
     if (new Set(sum.spoken.map((x) => x.mood)).size === 3) word($('three-why'), 'changed', 'Same words, same Sarvam voice, recorded three ways. You have heard all three.');
@@ -224,16 +227,20 @@ function whatNext(who, name, debut, said) {
   buttons();
   $('b-other').hidden = !!other;
   // late in the evening the best next step is sleep, and everything else can wait
-  const hour = new Date().getHours();
-  const late = hour >= 21 || hour < 5;
+  const late = isLate(), todo = nextStep(told && told.plan);
   $('b-night').hidden = !late;
-  $('b-again').classList.toggle('go', !late && debut);
-  $('b-cal').classList.toggle('go', !late && !debut);
+  $('b-again').classList.toggle('go', !late && !todo && (debut || Boolean(told)));
+  $('b-cal').classList.toggle('go', !late && !debut && !told);
+  $('b-cal').hidden = Boolean(told) && told.plan.booked !== 'google'; // the evening after a workout is in the file already, but no link can bring two entries
   if (!pretending()) return; // nothing of a made up evening is kept, so there is nothing to be reminded of
-  put($('b-again'), 'own', 'Begin your own');
+  put($('b-again'), ...(looking() ? ['back_today', 'Back to today'] : ['own', 'Begin your own']));
   $('b-again').classList.add('go');
   for (const id of ['b-cal', 'b-night', 'b-other', 'p-take']) $(id).hidden = true;
 }
+
+const isLate = () => { const hour = new Date().getHours(); return hour >= 21 || hour < 5; };
+/** What to do with your next workout, one thing after the other: first the plan for it, then your calendar. Only one button at a time is black. */
+const nextStep = (plan) => (!plan || pretending() ? '' : !plan.list ? 'plan' : !plan.booked ? 'book' : '');
 
 const HOURS = [6, 7, 18, 19, 20]; // when people go before work, and after it
 const narrow = () => matchMedia('(max-width: 430px)').matches; // there tomorrow is as short as the other days
@@ -254,31 +261,35 @@ function nextWorkout(told, asks, from, again) {
   $('l-plan').hidden = !plan && !open;
   if (!plan && !open) return;
   const lang = pageLang();
-  const take = (next) => {
+  const take = (next, done) => { // done: that was the hour, so there is nothing left to choose
     if (plan?.list) next = { ...next, list: plan.list };
+    if (done) { state.choosing = false; state.foldedAt = performance.now(); }
     const theirs = mine && !tapped; // you said the day, and only the hour changes. Else the card has asked, and what you said tonight stays as it is
     if (theirs) Object.assign(said, { plan: next, pick: said.pick || !plan.hour });
     else state.said = { text: onThatDay(next), round: 5, plan: next, tapped: true };
     markLast({ plan: next, ...(!theirs && { tapped: true }) });
     again();
   };
-  const row = (box, list, chosen, label) => {
+  const row = (box, list, chosen, label, done) => {
     const had = $(box).contains(document.activeElement);
     $(box).replaceChildren(...list.map((x, i) => {
       const b = document.createElement('button');
-      Object.assign(b, { type: 'button', lang, textContent: label(x.at, i), onclick: () => take(x) });
+      Object.assign(b, { type: 'button', lang, textContent: label(x.at, i), onclick: () => take(x, done) });
       b.setAttribute('aria-pressed', chosen(x));
       return b;
     }));
-    if (had) $(box).querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
+    if (had) ($(box).querySelector('[aria-pressed=true]') || $('p-edit')).focus({ preventScroll: true });
   };
+  const folded = mine && Boolean(plan.hour) && (tapped || said.pick) && !state.choosing; // a day and an hour, so the ten buttons can go
+  $('p-edit').hidden = !folded;
+  $('p-edit').onclick = () => { state.choosing = true; again(); $('l-plan').querySelector('.pick [aria-pressed=true]')?.focus({ preventScroll: true }); };
   const day = (x) => new Date(x.at).toDateString();
   const q = state.tonight.lines.next;
   $('p-ask').textContent = plan ? '' : state.tongue ? q.text : q.en || q.text;
   $('p-ask').lang = state.tongue ? lang : 'en';
   const sameHour = (x) => (plan?.hour ? { at: new Date(x.at).setHours(new Date(plan.at).getHours(), 0, 0, 0), hour: true } : x);
-  row('p-days', open || tapped ? [1, 2, 3, 4, 5].map((days) => theDay({ days })).filter(Boolean).map(sameHour) : [], (x) => Boolean(plan) && day(x) === day(plan), (at, i) => (i || narrow() ? weekDay : tomorrow)(new Date(at), lang));
-  row('p-hours', mine && (tapped || said.pick || !plan.hour) ? HOURS.map((h) => ({ at: new Date(plan.at).setHours(h, 0, 0, 0), hour: true })) : [], (x) => Boolean(plan.hour) && x.at === plan.at, (at) => clock(at).replace(/:00(?= )/, ''));
+  row('p-days', (open || tapped) && !folded ? [1, 2, 3, 4, 5].map((days) => theDay({ days })).filter(Boolean).map(sameHour) : [], (x) => Boolean(plan) && day(x) === day(plan), (at, i) => (i || narrow() ? weekDay : tomorrow)(new Date(at), lang));
+  row('p-hours', mine && (tapped || said.pick || !plan.hour) && !folded ? HOURS.map((h) => ({ at: new Date(plan.at).setHours(h, 0, 0, 0), hour: true })) : [], (x) => Boolean(plan.hour) && x.at === plan.at, (at) => clock(at).replace(/:00(?= )/, ''), true);
   $('p-when').textContent = plan ? onThatDay(plan) : '';
   $('p-when').lang = lang;
   const other = mine && plan.either && otherHalf(plan); // "at six" can be both
@@ -289,9 +300,13 @@ function nextWorkout(told, asks, from, again) {
   $('p-who').hidden = !asks;
   if (asks) { const { name, they } = CAST[asks]; word($('p-who').firstElementChild, `asks_${they}`, from ? `${from} tells ${name} about it, and ${they} will ask how it went.` : `${name} will ask how it went.`, { a: nameOf(asks) }); }
   hearThem(asks, told);
+  $('b-eve').hidden = pretending() || navigator.onLine === false || !planned(); // all ticked already? Then that evening is not ahead of you any more
+  $('b-eve').onclick = () => { location.href = `${home()}${home().endsWith('/') ? '?' : '&'}evening`; }; // see thatEvening in log.js
   $('p-list').hidden = !plan;
   if (!plan) return;
+  const step = isLate() ? '' : nextStep(plan); // the next thing to do is black, and the others wait
   word($('b-list'), plan.list ? 'plan_mine' : 'plan_next', plan.list ? 'My workout plan' : 'Plan my next workout');
+  $('b-list').className = step === 'plan' ? 'go' : 'tear';
   $('b-list').onclick = () => openPlan(again);
   $('b-ring2').hidden = !caller();
   if (caller()) word($('b-ring2'), 'ring', 'Let {a} ring me before it', { a: nameOf(caller()).split(' ')[0] });
@@ -303,14 +318,17 @@ function nextWorkout(told, asks, from, again) {
   const todo = plan.list ? `${inShort(plan.list)}.` : '';
   const entry = theirs ? [theirs, [todo, quote, asks && words(`asks_${CAST[asks].they}`, { a: nameOf(asks) })].filter(Boolean).join(' ')] : [`Workout.${asks ? ` ${CAST[asks].name} will ask how it went.` : ''}`, [todo, quote ? `You said: ${quote}` : 'Two slow minutes afterwards:'].filter(Boolean).join(' ')];
   $('p-google').href = googleWorkout(plan, home(), entry);
-  $('p-google').onclick = () => count('booked');
-  $('p-file').onclick = () => { count('booked'); download(new Blob([workoutEntry(plan, home(), entry, asks && asking(asks))], { type: 'text/calendar' }), 'workout.ics'); }; // with the evening after it, too
+  const booked = (how) => { count('booked'); book(plan.at, how); setTimeout(again); }; // after the click has done what it is there for
+  $('p-google').onclick = () => booked('google');
+  $('p-file').onclick = () => { download(new Blob([workoutEntry(plan, home(), entry, asks && asking(asks))], { type: 'text/calendar' }), 'workout.ics'); booked('file'); }; // with the evening after it, too
+  const first = step === 'book' ? 'go' : step === 'plan' ? 'link' : 'tear';
+  $(APPLE ? 'p-file' : 'p-google').className = first;
   if (APPLE) { // there the file opens by itself, so it goes first
     word($('p-file'), 'reminded', 'Save it in your calendar');
-    $('p-file').className = 'tear';
     $('p-google').className = 'link';
     $('p-file').after(' ', $('p-google'));
   }
+  $(APPLE ? 'p-google' : 'p-file').hidden = step === 'plan'; // one calendar is enough while there is something else to do
 }
 
 /** "He will ask how it went." One tap, and you hear him do it. who: whoever is going to ask, or nobody. told: the flight that they are going to come back to. */
@@ -396,7 +414,7 @@ function recorder(sum, who) {
   ol.replaceChildren();
   const li = (html) => { const x = document.createElement('li'); x.innerHTML = html; ol.append(x); };
   const heard = sum.spoken.map((x) => `<q>${safe(who.lines[x.line].en || who.lines[x.line].text)}</q> ${WAYS[x.mood]}`).join(', ');
-  li(`${sum.alone ? 'You heard these recordings.' : 'Your breathing picked the recordings.'} ${heard}.${!sum.breaths ? '' : sum.winded ? ` On ${sum.calmBreaths} of your ${sum.breaths} breaths you kept your pace or got slower.` : ` ${sum.calmBreaths} of your ${sum.breaths} breaths were calm ones.`}`); // after a workout nobody has to be slow, only slower
+  li(`${sum.alone ? 'You heard these recordings.' : 'Your breathing picked the recordings.'} ${heard}.${!sum.paceStart ? (sum.took && !sum.short ? ` You took ${few(sum.took)}.` : '') : sum.winded ? ` On ${sum.calmBreaths} of your ${sum.breaths} breaths you kept your pace or got slower.` : ` ${sum.calmBreaths} of your ${sum.breaths} breaths were calm ones.`}`); // after a workout nobody has to be slow, only slower
   for (const c of state.calls) {
     let note = '';
     if (c.note?.heard) note = ` It heard <q>${safe(c.note.heard)}</q>${/[.!?।]$/.test(c.note.heard) ? '' : '.'}`;
@@ -493,7 +511,7 @@ export function landingButtons() {
     $('l-cal').hidden = false;
     word($('b-cal'), 'reminded', 'Now save it in your calendar'); // it is not in there yet, and only you can do that
   };
-  $('landed').addEventListener('click', (e) => { if (performance.now() - state.landedAt < 1200) { e.preventDefault(); e.stopPropagation(); } }, true);
+  $('landed').addEventListener('click', (e) => { if (performance.now() - state.landedAt < 1200 || performance.now() - state.foldedAt < 400) { e.preventDefault(); e.stopPropagation(); } }, true); // also when the hours have just gone away under your finger
 }
 
 /** The last thing you said that got an answer, for the picture. */

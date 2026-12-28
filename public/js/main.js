@@ -14,7 +14,7 @@ import { openPlan } from './plan.js';
 import { openRing, ringInTime } from './ring.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
-import { ahead, dayBack, knownTo, planned, pretend, pretending } from './log.js';
+import { ahead, dayBack, knownTo, planned, pretend, pretending, thatEvening } from './log.js';
 import { sample } from './sample.js';
 import { drawWay } from './way.js';
 import { both, put, tag, word, words, whole } from './tongue.js';
@@ -112,7 +112,7 @@ function noBelly() {
 const NTH = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'];
 const HEARD_BACK = new Set(['kind', 'funny', 'honest', 'rude', 'alarm', 'what', 'here']);
 /** Under a line that is only for you: who wrote it, who picked it and who speaks it. Three of the four writers have another name than the house they work in. */
-const writtenBy = ({ by, crowded, buffer }, a = whole(by)) => (/^Sarvam/.test(a) ? words('by', { a }) : words('by_on', { a })) || `Written just now by ${a}, picked by Prism${crowded ? '' : ' and Clef'}${buffer ? ', spoken by Sarvam' : ''}`;
+const writtenBy = ({ by, crowded, buffer }, a = whole(by)) => (/^Sarvam/.test(a) ? words('by', { a }) : words('by_on', { a })) || `Written just now ${/^Sarvam/.test(a) ? '' : 'on Sarvam '}by ${a}, picked by Prism${crowded ? '' : ' and Clef'}${buffer ? ', spoken by Sarvam' : ''}`;
 
 function say(clip, meta) {
   const L = state.director.lines;
@@ -439,7 +439,7 @@ $('b-belly').onclick = async (e) => {
   board(cabin, awake, feel);
 };
 $('b-hold').onclick = () => { state.lying = false; noBelly(); state.director?.letGo(now(), true); };
-$('b-own').onclick = () => location.reload(); // the made up evening ends with the page
+$('b-own').onclick = () => location.reload(); // the made up evening ends with the page, and so does the one that was only for looking
 $('b-again').onclick = () => (pretending() ? location.reload() : nextFlight(state.short && $('s-long').checked)); // the three breaths were only in between
 $('b-long').onclick = () => nextFlight(true);
 $('s-long').onchange = flightTime;
@@ -458,6 +458,7 @@ $('logbook').addEventListener('wiped', () => toGate(1));
 $('b-plan').onclick = () => openPlan(planButton);
 $('b-ring').onclick = () => openRing();
 setInterval(ringInTime, 10_000);
+$('ring').addEventListener('close', () => { if (state.screen === 'ticket') choose(state.who, state.n, false); }); // you may have told him that you are going today
 $('plan').addEventListener('cool', () => { if (state.screen !== 'ticket') toGate(); takeSeat({ winded: true }); }); // every box is ticked, and now the breath may come down
 // a finger or a space bar that was still breathing must not wipe the card away before anybody has read it
 const tooSoon = () => performance.now() - state.helpAt < 1500;
@@ -676,14 +677,20 @@ function paint(t) {
 const BELLY = true; // false hides the button for lying down, and what the help says about it
 if (BELLY && canTilt()) $('b-belly').hidden = $('t-belly').hidden = false;
 $('a-belly').hidden = !BELLY;
-if (params.has('tomorrow')) { // for people who want to see now what they say on the evening after a workout. Once, and not again when the page is loaded anew
+/** A word in the address that is meant for this one time, and not again when the page is loaded anew. */
+const once = (k) => { const yes = params.has(k); params.delete(k); if (yes) history.replaceState(null, '', `${location.pathname}${String(params) && `?${params}`}`); return yes; };
+if (once('tomorrow')) { // for people who want to see now what they say on the evening after a workout
   const yours = dayBack().length > 0;
   if (!yours) { count('sample'); pretend(sample()); $('t-moved').dataset.w = 'sample'; } // nothing to come back to yet, so they get a logbook that somebody has made up
   $('t-moved').textContent = yours ? 'It is tomorrow evening now.' : 'This logbook is made up, so that you can see the evening after a workout. Nothing of it is kept.';
   $('t-moved').hidden = false;
   $('b-own').hidden = yours;
-  params.delete('tomorrow');
-  history.replaceState(null, '', `${location.pathname}${String(params) && `?${params}`}`);
+}
+if (once('evening') && planned()) { // from the card after a flight, to see it with your own workout
+  count('looked');
+  thatEvening();
+  Object.assign($('t-moved'), { hidden: false, textContent: 'It is that evening now, only to have a look. Nothing of it is kept.' }).dataset.w = 'is_evening';
+  Object.assign($('b-own'), { hidden: false, textContent: 'Back to today' }).dataset.w = 'back_today';
 }
 const wanted = params.get('with');
 const nth = Math.trunc(Number(params.get('flight')));
@@ -703,10 +710,6 @@ addEventListener('resize', fitAll);
 document.addEventListener('screen', fitAll);
 fitAll();
 requestAnimationFrame(frame);
-for (const [k, open] of [['plan', () => openPlan(planButton)], ['call', () => openRing({ ringing: true })]]) if (params.has(k)) { // from your calendar, or because somebody has sent you here to see it
-  params.delete(k);
-  history.replaceState(null, '', `${location.pathname}${String(params) && `?${params}`}`);
-  open();
-}
+for (const [k, open] of [['plan', () => openPlan(planButton)], ['call', () => openRing({ ringing: true })]]) if (once(k)) open(); // from your calendar, or because somebody has sent you here to see it
 navigator.serviceWorker?.register('/sw.js').catch(() => {}); // it still works without, only not in airplane mode
 window.__seat = { state, view, now, stopEverything }; // for the browser test

@@ -117,6 +117,7 @@ export class Director {
     this.spoken = []; // which take of each story line you heard
     this.pressed = false;
     this.presses = 0;
+    this.took = 0; // breaths that you began and let go of yourself, also the last one, of which nobody can know how long it was
     this.reply = null;
     this.round = 1; // they ask you something twice
     this.turns = 0; // how often they have done so
@@ -350,12 +351,18 @@ export class Director {
     else if (this.jolts.has(this.plan[this.step])) this.jolt(this.plan[this.step], t);
   }
 
+  /** One more that was yours. A tap is no breath. */
+  credit() {
+    if (this.breath.byHand && this.breath.inFor >= 1) this.took++;
+  }
+
   release(t) {
     this.t = t;
     this.quietSince = t;
-    if (this.quietly()) { this.breath.release(t); return; }
+    if (this.quietly()) { if (this.breath.release(t)) this.credit(); return; }
     if (this.stage !== 'breathing') return;
     if (!this.breath.release(t)) return;
+    this.credit();
     this.outs++;
     const quiet = this.queue.find((q) => q.clip === 'quiet');
     if (quiet && !this.reply) { quiet.at = t + 0.3; return; } // you have breathed in before they could say it, so this breath out is for that
@@ -702,8 +709,9 @@ export class Director {
       worked: this.worked, // straight from a workout, they said
       belly: !!this.belly?.found, // these are breaths and not presses
       tried: this.tried, // the phone was on your belly, whether it felt anything or not
-      listened: this.listened && n < 5,
-      alone: this.listened && !this.tried && this.alone(), // nobody breathed with them or talked to them, and nobody said they would only listen
+      listened: this.listened && n < 5 && !this.took,
+      alone: this.listened && !this.took && !this.tried && this.alone(), // nobody breathed with them or talked to them, and nobody said they would only listen
+      took: this.took,
       presses: this.presses,
       breaths: n,
       seconds: Math.round(this.t - this.t0),

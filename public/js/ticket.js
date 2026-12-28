@@ -217,12 +217,14 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   const on = n > 1 && readLog().length > 0; // the story goes on, so the ticket begins with what is new
   const due = wonders(f);
   $('t-goal').classList.toggle('told', on || Boolean(due));
-  if (due) pair($('t-goal'), ...due); else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else put($('t-goal'), `${id}.goal`, goal);
+  const fresh = !readLog().length && !due; // you have never been here, so the big words say what this is for, and the question comes last
+  $('t-what').hidden = fresh;
+  if (due) pair($('t-goal'), ...due); else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) put($('t-goal'), 'whom', 'Seat 14B, so you really go to the gym'); else put($('t-goal'), `${id}.goal`, goal);
   const [theyDo, english] = knows(f);
-  if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && `${yours(note)} ${note === f.note ? english : theyDo}`); // the buttons come right after that, so that a phone shows all three of them at once
+  if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && (fresh ? [note === f.note ? english.replace(/^\w+/, f.name) : theyDo, yours(note), note === f.note ? goal : words(`${id}.goal`)] : [yours(note), note === f.note ? english : theyDo]).join(' ')); // the buttons come right after that, so that a phone shows all three of them at once
   const story = on && !due ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
   put($('t-story'), `${id}.note${n}`, f.note, {}, story);
-  boxes($('t-went'));
+  boxes($('t-went'), { change: () => choose(state.who, state.n, false) }); // one tap is enough for whoever only wants to say that they went
   planButton();
   const next = upcoming();
   $('t-calm').textContent = `${next ? `${words('workout') || 'Your next workout'}: ${onThatDay(next.plan)}. ` : ''}${welcome()}`;

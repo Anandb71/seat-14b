@@ -2,7 +2,7 @@
 
 This is the voice agent that calls you before your workout, word for word. It was built in Sarvam Voice Agents. The browser talks to it over the line in [public/js/line.js](../public/js/line.js), and [api/ring.js](../api/ring.js) hands out one address for each call.
 
-It is the same Murugan who sits in 14A, only this time he is the calm one. On the flight he asks when your next workout is. Half an hour before it he rings, by himself while the page is open, or from a link that waits in your calendar. He asks whether the shoes are on, and makes the first step smaller until it is small enough.
+It is the same Murugan who sits in 14A, only this time he is the calm one. On the flight he asks when your next workout is. Half an hour before it he rings, by himself while the page is open, or from a link that waits in your calendar. Never into a flight or into a sentence that you are writing, and not in the first minute after you have landed. He asks whether the shoes are on, and makes the first step smaller until it is small enough. When he says that he wants to hear tonight how it went, he means it: if nobody knew of a workout yet, one tap after the call, *I am going today*, writes it into your logbook.
 
 | Setting | What it is |
 |---|---|
@@ -10,9 +10,10 @@ It is the same Murugan who sits in 14A, only this time he is the calm one. On th
 | Languages | all eleven of the app. The call begins in the one you have picked, otherwise in English, and he follows when you change it |
 | Longest call | two minutes |
 | Interrupting | allowed, eagerness balanced. He stops in the middle of the word. Only while he says hello he hears nothing, and many people say "Hello? Who is this?" right into that. So the page keeps your words and plays them to him as soon as he has finished |
-| Silence | after seven seconds he asks whether you are still there, and then he hangs up |
+| Silence | after eight seconds he asks whether you are still there. After nine more he says "I hear nothing, so I let you go. Only the shoes first, then we will see. Bye bye." and hangs up. Whoever answers in between is heard |
 | Recording | Sarvam records every call. We found no way around it: four calls that asked for no recording were recorded as well. The data policy deletes it after one day, which is the shortest there is |
 | What he knows | `workout`, `place`, `plan`, `said`, `last_time`, and nothing that sounded like trouble. No name, no number |
+| Your very first call | If you have never flown with him, he does not say that he knows you from the plane. The page tells him so in `said`, and the end of his hello is left out |
 
 Every sentence that you say is also read the way an answer on a flight is read: by a list of words in your browser, by Prism, and by Sarvam 105B. If it sounds like real trouble the call ends at once and the help card opens. If nobody can read a sentence, because our server does not answer twice in a row, the call ends as well. What stands under "If somebody is in trouble" is only the last net.
 

@@ -1,15 +1,19 @@
 // The flight log lives in this browser. Only what you told them on the last flight ever leaves it, see recall() in talk.js.
+import { MOVES } from './moves.js';
+
 const KEY = 'seat14b.log';
 let spare = null; // private windows may refuse storage, so then the log lasts until the page is closed
 
 export const KM_PER_SECOND = 0.225; // about 810 km an hour, an ordinary airliner
 
+/** A plan with a move that nobody knows is no plan. */
+const tidy = (f) => { const l = f.plan?.list; return !l || (Array.isArray(l.moves) && Array.isArray(l.done) && l.moves.every((m) => Object.hasOwn(MOVES, m?.[0]))) ? f : { ...f, plan: { ...f.plan, list: undefined } }; };
 /** Whatever is in storage, this returns a clean list. Browsers, extensions and curious people all edit it. */
 function everything() {
   if (spare) return spare;
   try {
     const l = JSON.parse(localStorage.getItem(KEY));
-    return Array.isArray(l) ? l.filter((f) => f && typeof f === 'object' && Number.isFinite(f.at) && Number.isFinite(f.seconds) && typeof f.who === 'string') : [];
+    return Array.isArray(l) ? l.filter((f) => f && typeof f === 'object' && Number.isFinite(f.at) && Number.isFinite(f.seconds) && typeof f.who === 'string').map(tidy) : [];
   } catch { return []; }
 }
 /** Your flights. A workout that you have planned at the counter, without flying, is in the same book, see keepList, but it is not a flight. */
@@ -33,6 +37,14 @@ function save(all) {
 let made = false;
 export function pretend(log) { spare = log; made = true; }
 export const pretending = () => made;
+/** And your own one on the evening after your next workout, only to have a look. Nothing that happens there is kept either. False when no workout is ahead of you. */
+export function thatEvening(now = Date.now()) {
+  const next = upcoming(now), noon = (at) => evening(at).setHours(12, 0, 0, 0);
+  if (next) { pretend(earlier(Math.round((noon(next.plan.at) - noon(now)) / 864e5))); made = 'own'; }
+  return Boolean(next);
+}
+/** It is your own logbook, and only the day is not today. */
+export const looking = () => made === 'own';
 
 export function clearLog() {
   spare = null;
@@ -55,8 +67,10 @@ export function forget(said) {
   return save(everything().map((f) => { if (f.said !== said) return f; const { print, title, also, plan, ...rest } = f; return { ...rest, said: null, ...(f.tapped && { plan }) }; }));
 }
 
-/** For somebody who wants to see the next evening now, see /?tomorrow in main.js: every flight was a day earlier. moved: how many days. */
-export const dayBack = () => save(everything().map((f) => ({ ...f, at: f.at - 864e5, moved: Number(f.moved || 0) + 1, ...(f.plan && { plan: { ...f.plan, at: f.plan.at - 864e5 } }), ...(f.back && { back: f.back - 864e5 }) })));
+/** Every flight was a day earlier, or a few of them. moved: how many days. */
+const earlier = (days, ms = days * 864e5) => everything().map((f) => ({ ...f, at: f.at - ms, moved: Number(f.moved || 0) + days, ...(f.plan && { plan: { ...f.plan, at: f.plan.at - ms } }), ...(f.back && { back: f.back - ms }) }));
+/** For somebody who wants to see the next evening now, see /?tomorrow in main.js */
+export const dayBack = () => save(earlier(1));
 
 export const km = (seconds) => Math.round(seconds * KM_PER_SECOND);
 
@@ -129,10 +143,14 @@ export function tick(at, went) {
   return save(everything().map((f) => (Number.isFinite(f.plan?.at) && evening(f.plan.at).toDateString() === day ? { ...f, plan: { ...f.plan, went } } : f)));
 }
 
+/** Something about the workout at that very moment. */
+const about = (at, more) => save(everything().map((f) => (f.plan?.at === at ? { ...f, plan: { ...f.plan, ...more } } : f)));
 /** The telephone has rung for that workout, so it does not ring by itself again. */
-export const rang = (at) => save(everything().map((f) => (f.plan?.at === at ? { ...f, plan: { ...f.plan, rang: true } } : f)));
+export const rang = (at) => about(at, { rang: true });
+/** You have put it into a calendar. how: 'google' or 'file' */
+export const book = (at, how) => about(at, { booked: how });
 
-const listOf = (f) => (Array.isArray(f.plan?.list?.moves) && Array.isArray(f.plan.list.done) ? f.plan.list : null);
+const listOf = (f) => f.plan?.list || null;
 /** Is every box of it ticked? */
 export const finished = (f) => Boolean(listOf(f)) && f.plan.list.moves.every(([id]) => f.plan.list.done.includes(id));
 /** The line in the book that your flight plan belongs to: the next workout that is not over. In the middle of it the plan has to stay in reach, so it is over
@@ -152,7 +170,7 @@ export function lastTime(before = Infinity, first = false) {
 }
 
 /** What you will do there: { where, minutes, easy, moves, why, by, done }, see plan.js. It goes to the workout at that moment, or becomes a line of its own when you had
- *  told nobody about one. who: whoever sits at the gate with you, and is going to ask how it went. */
+ *  told nobody about one. who: whoever sits at the gate with you, and is going to ask how it went. No list: you only said that you are going, see ring.js */
 export function keepList(list, plan, who) {
   const all = everything();
   if (all.some((f) => f.plan?.at === plan.at)) return save(all.map((f) => (f.plan?.at === plan.at ? { ...f, plan: { ...f.plan, ...plan, list } } : f)));

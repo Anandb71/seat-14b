@@ -77,7 +77,30 @@ test('whatever the agent writes, only our own moves come out, once each, with nu
   const ten = sound([{ id: 'march', rounds: 1, count: 90 }, { id: 'heels', rounds: 3, count: 15 }, { id: 'brisk', rounds: 1, count: 600 }, { id: 'slowdown', rounds: 1, count: 180 }], { where: 'outside', minutes: 10, easy: [] });
   assert.ok(ten.length === 4 && long(ten) > 7.5 * 60 && long(ten) <= 10 * 60, `a long walk gets shorter, and nothing is thrown out for it: ${ten}`);
   const walk = sound([{ id: 'stroll', rounds: 3, count: 240 }, { id: 'brisk', rounds: 2, count: 600 }, { id: 'slowdown', rounds: 1, count: 180 }], { where: 'outside', minutes: 40, easy: [] });
-  assert.ok(walk.every(([, rounds]) => rounds === 1), 'a walk is one walk, however many rounds the agent wanted');
+  assert.ok(walk.filter(([id]) => MOVES[id].most).length > 1 && walk.every(([id, rounds]) => !MOVES[id].most || rounds === 1), 'a walk is one walk, however many rounds the agent wanted');
+});
+
+test('forty minutes are forty minutes with many small things in them, and not one long walk', () => {
+  const thin = [{ id: 'march', rounds: 2, count: 90 }, { id: 'brisk', rounds: 2, count: 600 }, { id: 'chest', rounds: 2, count: 12 }, { id: 'row', rounds: 2, count: 12 }, { id: 'legsup', rounds: 1, count: 90 }];
+  const middle = (list) => list.filter(([id]) => !['warm', 'calm'].includes(MOVES[id].for));
+  for (const where of ['gym', 'home']) for (const easy of [[], ...PARTS.map((p) => [p])]) for (const list of [sound(thin, { where, minutes: 40, easy }), ...Array.from({ length: 7 }, (_, day) => plain({ where, minutes: 40, easy, day }))]) {
+    if (!list) { assert.equal(where, 'home', 'nothing of what the agent wrote was possible there'); continue; }
+    assert.ok(long(list) >= 32 * 60 && long(list) <= 40 * 60, `${where} ${easy}: ${Math.round(long(list) / 60)} minutes, ${list}`);
+    assert.ok(middle(list).length >= (easy.length ? 4 : 6), `${where} ${easy}: ${list}`);
+    assert.ok(list.every(([id, , n]) => !MOVES[id].most || n <= 12 * 60), `${where} ${easy}: ${list}`);
+  }
+  assert.ok(sound(thin, { where: 'outside', minutes: 40, easy: [] }).find(([id]) => id === 'brisk')[2] >= 15 * 60, 'only outside a long walk is what you have come for');
+  const count = (before) => middle(sound(thin, { where: 'gym', minutes: 40, easy: [], before })).length;
+  assert.ok(count([{ went: false }]) < count([{ went: true }]), 'after a workout that did not happen there are fewer things to do');
+});
+
+test('a knee that hurts gets no marching and no brisk walk, as long as there is something else to begin with', () => {
+  const soft = Object.keys(MOVES).filter((id) => MOVES[id].soft?.includes('knee'));
+  assert.deepEqual(soft, ['march', 'brisk']);
+  for (const where of ['gym', 'home']) assert.ok(!allowed(where, ['knee']).some((id) => soft.includes(id)), where);
+  assert.ok(allowed('home', ['knee', 'shoulder']).includes('march'), 'marching as high as is comfortable is still better than beginning cold');
+  assert.ok(allowed('outside', ['knee']).includes('brisk'), 'and outside there is nothing but walking');
+  assert.ok(allowed('gym').includes('march'));
 });
 
 test('what you ticked the last time comes back with a little more, never with a jump, and never with more than is a good idea', () => {
@@ -88,7 +111,8 @@ test('what you ticked the last time comes back with a little more, never with a 
   const wish = { where: 'gym', minutes: 20, easy: [], last }, got = Object.fromEntries(sound([{ id: 'march', rounds: 1, count: 90 }, { id: 'squat', rounds: 2, count: 20 }, { id: 'press', rounds: 2, count: 6 }, { id: 'wall', rounds: 2, count: 9 }, { id: 'legsup', rounds: 1, count: 60 }], wish).map(([id, , n]) => [id, n]));
   assert.deepEqual([got.squat, got.press, got.wall], [11, 13, 9], 'however far the agent would like to jump, or to fall back');
   assert.ok(sound([{ id: 'brisk', rounds: 1, count: 1500 }, { id: 'squat', rounds: 2, count: 10 }], { ...wish, minutes: 10, last: [['brisk', 1, 1500, 1]] }).find(([id]) => id === 'brisk')[2] <= 450, 'a long walk does not eat up a short plan');
-  assert.deepEqual(plain({ ...wish, last: [], day: 1 }).map(([id]) => id), plain({ ...wish, day: 1 }).map(([id]) => id));
+  const fresh = plain({ ...wish, last: [], day: 1 }).map(([id]) => id);
+  assert.ok(plain({ ...wish, day: 1 }).every(([id]) => fresh.includes(id)), 'the plan without an agent does not depend on what you did, only its numbers do');
   const before = [['squat', 3, 10, 2], ['chest', 3, 12, 2], ['row', 3, 12, 2]];
   const again = sound([{ id: 'squat', rounds: 2, count: 10 }, { id: 'chest', rounds: 2, count: 12 }, { id: 'row', rounds: 1, count: 12 }, { id: 'beetle', rounds: 4, count: 8 }], { ...wish, last: before });
   assert.deepEqual(before.map(([id]) => again.find((m) => m[0] === id)[1]), [3, 3, 3], 'and no round less than the last time, as long as there is time. What is new gives way first');
@@ -118,10 +142,10 @@ test('the sentence of the agent is left out when it praises, heals or counts kil
 test('the agent sees what it needs and nothing else, and a move that would hurt is not even on its list', () => {
   const b = JSON.parse(brief(wish({ easy: ['knee'], said: 'leg day' })));
   assert.deepEqual(Object.keys(b), ['our_rule', 'when', 'where', 'minutes', 'said', 'hurts', 'language', 'moves']);
-  assert.match(b.our_rule, /hard on the knee is gone from the list.*three or four moves/, 'it does not have to look for the reason');
+  assert.match(b.our_rule, /hard on the knee is gone from the list.*four moves of different kinds/, 'it does not have to look for the reason');
   const after = (went) => JSON.parse(brief(wish({ minutes: 40, before: [{ when: 'Tuesday', went, said: '' }] })));
-  assert.match(after(false).our_rule, /four moves, one of them long.*less on purpose/, 'after an evening that did not happen it is smaller');
-  assert.ok(after(true).our_rule.includes('five or six moves') && !after(true).our_rule.includes('on purpose') && after(true).moves.every((m) => !m.not_with), 'and nobody has to check what nobody has said');
+  assert.match(after(false).our_rule, /four or five moves of different kinds.*less on purpose/, 'after an evening that did not happen it is smaller');
+  assert.ok(after(true).our_rule.includes('six or seven moves') && !after(true).our_rule.includes('on purpose') && after(true).moves.every((m) => !m.not_with), 'and nobody has to check what nobody has said');
   assert.ok(b.moves.length > 8 && b.moves.every(({ id }) => !MOVES[id].not.includes('knee') && MOVES[id].at.includes('home')));
   assert.deepEqual(object('Here you are:\n```json\n{"why":"x","moves":[]}\n```'), { why: 'x', moves: [] });
   assert.equal(object('no plan today'), null);
