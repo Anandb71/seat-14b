@@ -21,6 +21,11 @@ const question = () => {
 };
 const ROUND = { ask: 1, ask2: 2, did: 3, memory: 4, next: 5 }; // how the server calls them
 
+/** What you have told them on this flight, all of it calm, the last one at the end. The page still knows it when you have got up in the middle. */
+export const kept = () => state.talk.filter((x) => x.keep && !x.honest && !x.quiet);
+/** They ask you twice, and the first answer may have been your race or your knee. As it stands in the logbook: [words, round], or nothing. */
+export const firstWords = (said) => { const x = said && kept().filter((x) => x.you.text !== said).at(-1); return x ? [x.you.text, x.round] : undefined; };
+
 export function ask(open) {
   $('ask').hidden = !open;
   document.body.classList.toggle('asking', open);
@@ -44,7 +49,7 @@ export function ask(open) {
       b.blur();
       if (!recorded) { tell(r.text, tag(who.lang), r.en); return; }
       state.said = { ...r, round: 1 };
-      state.talk.push({ you: r, keep: true, round: 1 });
+      state.talk.push({ at: Date.now(), you: r, keep: true, round: 1 });
       count('answered');
       bubble(mine(r).text, mine(r).lang);
       state.director.answer({ line: r.id }, now());
@@ -184,7 +189,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
   const reply = (state.reply = { fallback: 'what', ready: false, writing: !heavy && (!doubtful || state.winded) });
   const { calls } = state; // of this flight, also when an answer comes after the next one has left
   const round = ROUND[d.question];
-  const talk = { you: { text: words, en, ...seen }, keep: false, round, ...(round === 4 && { asked: d.memory.en || d.memory.text }) }; // on the stub only once somebody has read it with care
+  const talk = { at: Date.now(), you: { text: words, en, ...seen }, keep: false, round, ...(round === 4 && { asked: d.memory.en || d.memory.text }) }; // on the stub only once somebody has read it with care
   state.talk.push(talk);
   if (state.talk.filter((x) => !x.quiet).length === 1) count('answered');
   if (!seen) bubble(words, lang);
@@ -207,7 +212,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
     else if (j.ms?.checked) calls.push(picked(j));
     if (j.gentle) state.care = true; // it sounded heavy, but nobody was sure. The story goes on without jokes about it, and the card has a number to call
     // only plain, calm words are kept for the boarding pass and for the next flight
-    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else { state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, every: j.plan?.every, none: j.plan?.none && !j.asks }; if (state.said.plan) { if (state.said.every && state.said.plan.hour) goWeekly(state.said.every, state.said.plan.at); jot(state.said.plan, state.who); bubble(seen ? '' : words, lang, state.said.plan); } else if (state.said.none) jot(null); if (round === 4) { state.went = j.went; d.told = Boolean(state.said.plan); } if (!seen) follow(d, words, round, j.answer); } talk.keep = true; } // "are you real?" is nothing that they have to remember
+    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else { state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, every: j.plan?.every, none: j.plan?.none && !j.asks, home: Boolean(j.plan?.none) }; if (state.said.plan) { if (state.said.every && state.said.plan.hour) goWeekly(state.said.every, state.said.plan.at); jot(state.said.plan, state.who, undefined, { said: words, round, title: seen?.title, also: firstWords(words) }); bubble(seen ? '' : words, lang, state.said.plan); } else if (state.said.none) jot(null); if (round === 4) { state.went = j.went; d.told = Boolean(state.said.plan); } if (!seen) follow(d, words, round, j.answer); } talk.keep = true; } // "are you real?" is nothing that they have to remember
     if (j.mood !== 'ok') {
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());

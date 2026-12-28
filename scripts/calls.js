@@ -1,18 +1,20 @@
-// Rings Murugan for real, twice in every language, and writes down what happened: docs/PHONE.md
+// Rings Murugan for real, three times in every language, and writes down what happened: docs/PHONE.md
 //
-//   node scripts/calls.js              all eleven languages, about fourteen minutes and fifty rupees
+//   node scripts/calls.js              all eleven languages, about twenty five minutes and eighty rupees
 //   node scripts/calls.js ta,hi        only these. Prints the page and writes nothing
 //
 // The visitor is a public voice of Bulbul. At first they do not want to, and after his next question they put their shoes on.
 // In the first call he begins in English and has to notice by himself in which language the answer comes. In the second he begins in that language, as he does when you have picked it.
+// In the third their knee hurts a little and they ask what to do. A rest day is fine, and so is an easier plan, but hanging up on them is not.
 // It needs the keys of the voice agent, see .env.example.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './env.js';
-import { TONGUES } from '../public/js/cast.js';
-import { address, rings, start } from '../lib/ring.js';
+import { TONGUES, moveIn } from '../public/js/cast.js';
+import { MOVES } from '../public/js/moves.js';
+import { address, knows, rings, start } from '../lib/ring.js';
 import { call, write } from '../lib/sarvam.js';
 
 const PAGE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'PHONE.md');
@@ -34,6 +36,20 @@ const VISITORS = {
   ta: ['ishita', 'இன்னும் இல்ல, இன்னைக்கு மூடே இல்ல.', 'சரி அங்கிள், நான் இப்போ ஷூ போட்டுக்கிறேன்.'],
   ml: ['shubh', 'ഇതുവരെ ഇല്ല, ഇന്ന് ഒട്ടും മൂഡില്ല.', 'ശരി ശരി, ഇപ്പോൾ തന്നെ ഷൂ ഇടാം.'],
 };
+/** The same person with a knee, and then they choose. */
+const KNEE = {
+  en: ['My knee hurts a little today. What should I do?', 'All right, then I change the plan.'],
+  hi: ['आज मेरा घुटना थोड़ा दुख रहा है, क्या करूँ?', 'ठीक है, मैं प्लान बदल लेता हूँ।'],
+  bn: ['আজ আমার হাঁটুতে একটু ব্যথা করছে, কী করব?', 'আচ্ছা, আমি প্ল্যানটা বদলে নিচ্ছি।'],
+  mr: ['आज माझा गुडघा थोडा दुखतोय, काय करू?', 'बरं, मी प्लॅन बदलून घेते.'],
+  gu: ['આજે મારો ઘૂંટણ થોડો દુખે છે, શું કરું?', 'સારું, હું પ્લાન બદલી લઉં છું.'],
+  pa: ['ਅੱਜ ਮੇਰਾ ਗੋਡਾ ਥੋੜ੍ਹਾ ਦੁਖ ਰਿਹਾ ਹੈ, ਕੀ ਕਰਾਂ?', 'ਠੀਕ ਹੈ, ਮੈਂ ਪਲਾਨ ਬਦਲ ਲੈਂਦਾ ਹਾਂ।'],
+  or: ['ଆଜି ମୋ ଆଣ୍ଠୁ ଟିକେ ବିନ୍ଧୁଛି, କ’ଣ କରିବି?', 'ହଉ, ମୁଁ ପ୍ଲାନ୍ ବଦଳାଇ ଦେଉଛି।'],
+  te: ['ఈ రోజు నా మోకాలు కొంచెం నొప్పిగా ఉంది, ఏం చేయాలి?', 'సరే, నేను ప్లాన్ మార్చుకుంటాను.'],
+  kn: ['ಇವತ್ತು ನನ್ನ ಮೊಣಕಾಲು ಸ್ವಲ್ಪ ನೋಯ್ತಿದೆ, ಏನು ಮಾಡಲಿ?', 'ಸರಿ, ನಾನು ಪ್ಲಾನ್ ಬದಲಾಯಿಸ್ತೀನಿ.'],
+  ta: ['இன்னைக்கு என் முழங்கால் கொஞ்சம் வலிக்குது, என்ன பண்ணட்டும்?', 'சரி, நான் பிளானை மாத்திக்கிறேன்.'],
+  ml: ['ഇന്ന് എന്റെ മുട്ടിന് ചെറിയ വേദനയുണ്ട്, എന്തു ചെയ്യണം?', 'ശരി, ഞാൻ പ്ലാൻ മാറ്റാം.'],
+};
 // Hindi and Marathi share their letters, so there this can only say that it was one of the two
 const LETTERS = { en: /[a-z]/gi, hi: /[\u0900-\u0963]/g, mr: /[\u0900-\u0963]/g, bn: /[\u0980-\u09ff]/g, pa: /[\u0a00-\u0a7f]/g, gu: /[\u0a80-\u0aff]/g, or: /[\u0b00-\u0b7f]/g, ta: /[\u0b80-\u0bff]/g, te: /[\u0c00-\u0c7f]/g, kn: /[\u0c80-\u0cff]/g, ml: /[\u0d00-\u0d7f]/g };
 /** Is it written in this language? A few English words in between are normal. */
@@ -46,7 +62,8 @@ const english = (text) => write([{ role: 'system', content: 'Murugan, an old bus
 
 /** One call. Returns what was heard, what he said, how long he took, and who hung up. */
 async function ring(begins, mine) {
-  const first = start('murugan', TONGUES[begins], { workout: 'in about 30 minutes', place: 'at the gym', plan: 'march on the spot, then squats, then step ups', said: 'leg day' });
+  const plan = knows(['march', 'squat', 'step'].map((id) => moveIn(begins, id)?.[0] || MOVES[id].name.toLowerCase()), 18); // word for word what the page hands him
+  const first = start('murugan', TONGUES[begins], { workout: 'in about 30 minutes', place: 'at the gym', plan, said: 'leg day' });
   const to = new URL(await address('murugan'));
   for (const [k, v] of Object.entries({ interaction_type: 'call', input_sample_rate: UP, output_sample_rate: DOWN })) to.searchParams.set(k, v);
   return new Promise((done) => {
@@ -99,33 +116,38 @@ if (!rings('murugan')) { console.log('Murugan has no telephone here. Put the key
 const only = process.argv[2]?.split(','), tongues = Object.keys(TONGUES).filter((t) => !only || only.includes(t));
 const rows = [];
 for (const t of tongues) {
-  const [speaker, ...lines] = VISITORS[t], mine = [];
-  for (const text of lines) mine.push(await voice(text, speaker, TONGUES[t].lang));
-  for (const begins of t === 'en' ? ['en'] : ['en', t]) {
+  const speaker = VISITORS[t][0];
+  for (const [begins, knee, ...lines] of [['en', false, ...VISITORS[t].slice(1)], ...(t === 'en' ? [] : [[t, false, ...VISITORS[t].slice(1)]]), [t, true, ...KNEE[t]]]) {
+    const mine = [];
+    for (const text of lines) mine.push(await voice(text, speaker, TONGUES[t].lang));
     let r;
     for (let i = 0; i < 4 && (!r || r.stood); i++) r = await ring(begins, mine).catch((e) => ({ turns: lines.map(() => ({ heard: '', his: '', wait: null })), by: `nobody, it never began: ${e.message}`, seconds: 0 }));
     for (const x of r.turns) x.english = t === 'en' || !x.his ? '' : await english(x.his).catch(() => '');
-    rows.push({ t, begins, lines, ...r });
-    console.log(`\n${TONGUES[t].langName}, he begins in ${TONGUES[begins].langName}, ${r.seconds} s, hung up by ${r.by}`);
+    rows.push({ t, begins, knee, lines, ...r });
+    console.log(`\n${TONGUES[t].langName}, he begins in ${TONGUES[begins].langName}${knee ? ', a knee hurts' : ''}, ${r.seconds} s, hung up by ${r.by}`);
     r.turns.forEach((x, i) => console.log(`  said   ${lines[i]}\n  heard  ${x.heard}${isIn(t, x.heard) ? '' : '   << another language'}\n  he     ${x.his}${isIn(t, x.his) ? '' : '   << another language'}   ${x.english}   ${x.wait?.toFixed(2)} s`));
     await new Promise((ok) => setTimeout(ok, 1500));
   }
 }
 
-const turns = rows.flatMap((r) => r.turns.map((x) => ({ ...r, ...x }))), waits = turns.map((x) => x.wait).filter(Boolean).sort((a, b) => a - b);
+const turns = rows.flatMap((r) => r.turns.map((x) => ({ ...r, ...x }))), tooEarly = (x) => x.wait !== null && x.wait < 0.4; // there is a short pause in the middle of a sentence, and he took it for the end
+const waits = turns.filter((x) => x.wait && !tooEarly(x)).map((x) => x.wait).sort((a, b) => a - b), early = turns.filter(tooEarly);
 const right = turns.filter((x) => isIn(x.t, x.his)), heard = turns.filter((x) => isIn(x.t, x.heard));
-const other = turns.filter((x) => x.his && !isIn(x.t, x.his)), silent = turns.filter((x) => !x.his);
+const other = turns.filter((x) => x.his && !isIn(x.t, x.his)), silent = turns.filter((x) => !x.his && !tooEarly(x)), stopped = turns.filter((x) => !x.his && tooEarly(x));
 const times = (n) => (n === 1 ? 'once' : `${n} times`), whose = (list) => [...new Set(list.map((x) => TONGUES[x.t].langName))].join(' and ');
 const cell = (s) => String(s || '').replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
 const his = (t, x) => (x.his ? `${cell(x.his)}${x.english ? `<br>*${cell(x.english)}*` : ''}${isIn(t, x.his) ? '' : `<br>**In another language.** He had heard: ${cell(x.heard) || 'nothing'}`}` : `**Nothing.** He had heard: ${cell(x.heard) || 'nothing'}`);
+const calm = rows.filter((r) => !r.knee), knees = rows.filter((r) => r.knee);
+const both = knees.filter(({ t, turns: [x] }) => { const e = `${x.his} ${t === 'en' ? '' : x.english}`.toLowerCase(); return /rest|take it easy|day off|a break/.test(e) && /change|easier|easy (one|plan|workout)|lighter|plan my next/.test(e); }), stays = knees.filter((r) => r.turns[1].heard && r.turns[1].his);
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format();
-const table = (list) => `| Language | You say no. He: | You say yes. He: | Seconds |\n|---|---|---|---|\n${list.map((r) => `| ${TONGUES[r.t].langName} | ${r.turns.map((x) => his(r.t, x)).join(' | ')} | ${r.turns.map((x) => x.wait?.toFixed(1) ?? 'never').join(', ')} |`).join('\n')}\n`;
+const table = (list, no = 'You say no', yes = 'You say yes') => `| Language | ${no}. He: | ${yes}. He: | Seconds |\n|---|---|---|---|\n${list.map((r) => `| ${TONGUES[r.t].langName} | ${r.turns.map((x) => his(r.t, x)).join(' | ')} | ${r.turns.map((x) => (tooEarly(x) ? 'too early' : x.wait?.toFixed(1) ?? 'never')).join(', ')} |`).join('\n')}\n`;
 const md = `# Does he understand you on the phone?
 
-Murugan was really called ${rows.length} times on ${today}, by [calls.js](../scripts/calls.js), over the same line that your browser uses. The visitor is a public voice of Bulbul v3. In every call they first say that they do not feel like it today, and after his next question that they are putting their shoes on now. The page tells him before the call that it is about leg day at the gym, in half an hour, and that the plan begins with marching on the spot.
+Murugan was really called ${rows.length} times on ${today}, by [calls.js](../scripts/calls.js), over the same line that your browser uses. The visitor is a public voice of Bulbul v3. In ${calm.length} calls they first say that they do not feel like it today, and after his next question that they are putting their shoes on now. In the other ${knees.length} their knee hurts a little. The page tells him before the call that it is about leg day at the gym, in half an hour, and what is on the plan.
 
-* **He answered in the language of the visitor ${right.length} of ${turns.length} times.** ${other.length ? `Another language came back ${times(other.length)}, to a visitor who spoke ${whose(other)}. ` : ''}${silent.length ? `Nothing came back ${times(silent.length)}, to a visitor who spoke ${whose(silent)}, and the line stayed quiet until we hung up. ` : ''}The agent wrote down the right language ${heard.length} of ${turns.length} times.
-* **He takes ${waits[0]?.toFixed(1)} to ${waits.at(-1)?.toFixed(1)} seconds to answer**, counted from your last word to his first sound. Half of the time it is ${waits[waits.length >> 1]?.toFixed(1)} or less.
+* **He answered in the language of the visitor ${right.length} of ${turns.length} times.** ${other.length ? `Another language came back ${times(other.length)}, to a visitor who spoke ${whose(other)}. ` : ''}${silent.length ? `Nothing came back ${times(silent.length)}, to a visitor who spoke ${whose(silent)}, and the line stayed quiet until we hung up. ` : ''}${stopped.length ? `Nothing came back ${times(stopped.length)}, to a visitor who spoke ${whose(stopped)}: he had begun too early, stopped again, and only answered what they said next. ` : ''}The agent wrote down the right language ${heard.length} of ${turns.length} times.
+* **He takes ${waits[0]?.toFixed(1)} to ${waits.at(-1)?.toFixed(1)} seconds to answer**, counted from your last word to his first sound. Half of the time it is ${waits[waits.length >> 1]?.toFixed(1)} or less.${early.length ? ` In ${early.length} of ${turns.length} he had already begun, in the short pause in the middle of what they said.` : ''}
+* **A knee that hurts a little gets an answer.** In ${both.length} of ${knees.length} calls he named both ways, a rest day or an easier plan, and in ${stays.length} of ${knees.length} he waited for what they choose. Until the night of December 29 he called it a rest day and hung up.
 * ${rows.filter((r) => r.by === 'him').length} of ${rows.length} calls were ended by him, as they should be. Nobody needs a long call before a workout.
 
 What this does not show: how he does with a real person, a child in the background, or a bus. The voices are clean and synthetic. Which language it is was decided by the letters, and Hindi and Marathi share theirs. The English in italics was written by Sarvam 105B, and nobody has corrected it.
@@ -134,12 +156,17 @@ What this does not show: how he does with a real person, a child in the backgrou
 
 This is the usual call: the page is in English and you have not picked a language. He has to notice yours by himself.
 
-${table(rows.filter((r) => r.begins === 'en'))}
+${table(calm.filter((r) => r.begins === 'en'))}
 ## He begins in your language
 
 You had picked it under the big button before.
 
-${table(rows.filter((r) => r.begins !== 'en'))}`;
+${table(calm.filter((r) => r.begins !== 'en'))}
+## When a knee hurts
+
+They say: "My knee hurts a little today. What should I do?" And after his answer: "All right, then I change the plan."
+
+${table(knees, 'Your knee hurts', 'You change the plan')}`;
 if (only) console.log(`\n${md}`);
 else { // the last part of the page belongs to measure.js phone
   const net = fs.existsSync(PAGE) ? fs.readFileSync(PAGE, 'utf8').split('\n## And when somebody is not all right?')[1] : '';

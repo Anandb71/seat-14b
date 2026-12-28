@@ -210,8 +210,10 @@ export function show(c, id, who, { play = false, calm = false, forever = false, 
   [c.width, c.height] = [Math.round(wide * px), Math.round((wide * px * HIGH) / WIDE)];
   drawFigure(c.getContext('2d'), id, who, moment(id, 0));
   if (calm) return;
-  c.onclick = () => start(c, { id, who, from: performance.now(), forever });
+  let wait = play, eye; // those that you see at once begin one after the other. The ones that you scroll to do not keep you waiting
+  const go = (later = 0) => { eye?.disconnect(); seen(); start(c, { id, who, from: performance.now() + later, forever }); };
+  c.onclick = () => go();
   if (play === false) return;
-  const eye = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; eye.disconnect(); seen(); start(c, { id, who, from: performance.now() + play, forever }); }, { threshold: 0.7 });
+  eye = new IntersectionObserver(([e]) => { if (e.isIntersecting) go(wait); wait = 0; }, { threshold: 0.7 });
   eye.observe(c);
 }

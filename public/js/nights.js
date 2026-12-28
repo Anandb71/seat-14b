@@ -42,8 +42,8 @@ const dayAndMonth = (date, lang) => { const month = ours(lang, 1, date.getMonth(
 /** Tuesday, 6 January */
 export const longDay = (at, lang = 'en-IN') => { const date = asCalled(at), day = ours(lang, 0, date.getDay()); return day ? `${day}, ${dayAndMonth(date, lang)}` : date.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', numberingSystem: 'latn' }); };
 
-/** Tue, as short as the language has it. */
-export const weekDay = (date, lang = 'en-IN') => ours(lang, 0, date.getDay()) || date.toLocaleDateString(lang, { weekday: 'short' });
+/** Tue, as short as the language has it. In the two that we write ourselves it is what stands before the word for day, and Saturday has a short name of its own in Punjabi. */
+export const weekDay = (date, lang = 'en-IN') => ours(lang, 0, date.getDay())?.replace(/(ਵਾਰ|ବାର)$/, '').replace('ਸ਼ਨਿੱਚਰ', 'ਸ਼ਨੀ') || date.toLocaleDateString(lang, { weekday: 'short' });
 /** Yesterday, today, tomorrow: -1, 0, 1. Chrome says that it can write them in Punjabi, and then it writes them in English. */
 const NEAR = { or: ['ଗତକାଲି', 'ଆଜି', 'କାଲି'], pa: ['ਕੱਲ੍ਹ', 'ਅੱਜ', 'ਕੱਲ੍ਹ'] };
 export const near = (days, lang = 'en-IN') => NEAR[lang.slice(0, 2)]?.[days + 1] || new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(days, 'day').replace(/^./, (c) => c.toUpperCase());

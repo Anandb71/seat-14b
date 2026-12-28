@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { agentSays, brief, fair, object, planned } from '../lib/cowork.js';
-import { address, rings, spokenIn, start } from '../lib/ring.js';
+import { address, knows, rings, spokenIn, start } from '../lib/ring.js';
 import planRoute from '../api/plan.js';
 import ringRoute from '../api/ring.js';
 import { DAYS, LENGTHS, MOVES, PARTS, PLACES, WEIGHTS, about, allowed, daysAt, long, next, plain, sound, ticked } from '../public/js/moves.js';
@@ -317,10 +317,14 @@ test('the address for one call: a new number for every caller, and the key stays
     assert.ok(!JSON.stringify(got).includes('voice-key'));
     assert.equal(got.start.initial_language_name, TONGUES.hi.langName);
     assert.match(got.start.initial_bot_message, /मुरुगन/);
-    assert.deepEqual(got.start.agent_variables, { workout: 'in about 30 minutes', place: 'at the gym', plan: `${moveIn('hi', 'bike')[0]}, then ${moveIn('hi', 'chest')[0]}`, said: 'leg day', last_time: 'Friday 6 pm: they did not go. They said: "the sofa won"' });
+    const { plan: todo, ...rest } = got.start.agent_variables, list = `${moveIn('hi', 'bike')[0]}, then ${moveIn('hi', 'chest')[0]}`;
+    assert.ok(todo.startsWith(`${list}. If they ask`) && /knee.*"Change it"/.test(todo), 'the list, and how he stays on the line when somebody asks him something');
+    assert.deepEqual(rest, { workout: 'in about 30 minutes', place: 'at the gym', said: 'leg day', last_time: 'Friday 6 pm: they did not go. They said: "the sofa won"' });
     const plan = async (minutes) => (await send(ringRoute, { who: 'murugan', first: ['bike', 'chest'], minutes })).start.agent_variables.plan;
-    assert.match(await plan(19), /, light\. All of it takes about 19 minutes$/, 'whoever asks him how long it takes gets an answer');
+    assert.match(await plan(19), /, light\. All of it takes about 19 minutes\. If they ask/, 'whoever asks him how long it takes gets an answer');
     for (const odd of [0, 61, 7.5, '19', undefined]) assert.doesNotMatch(await plan(odd), /minutes/);
+    const none = (await send(ringRoute, { who: 'murugan', minutes: 19 })).start.agent_variables.plan;
+    assert.ok(/^nothing yet\./.test(none) && /knee.*"Plan my next workout"/.test(none) && !/Change it|minutes/.test(none), 'and whoever has no plan hears where to get one');
     assert.match((await send(ringRoute, { who: 'murugan' })).start.initial_bot_message, /^Hello\?/, 'on the phone there is no English below his Tamil, so on the English page he begins in English');
     assert.equal((await send(ringRoute, { who: 'naina' })).status, 404);
     assert.equal((await send(ringRoute, { who: 'murugan', said: 'i want to end my life' })).mood, 'distress');
@@ -399,6 +403,7 @@ test('what the agents were told is in the repo, and it is what the code expects'
   const plan = readFileSync(new URL('../agents/flight-plan.md', import.meta.url), 'utf8'), phone = readFileSync(new URL('../agents/murugan-rings.md', import.meta.url), 'utf8');
   for (const k of ['when', 'where', 'minutes', 'said', 'before', 'language', 'moves', 'hurts', 'our_rule']) assert.ok(plan.includes(k), `flight-plan.md: ${k}`);
   for (const k of Object.keys(start('murugan', TONGUES.en, {}).agent_variables)) assert.ok(phone.includes(k), `murugan-rings.md: ${k}`);
+  for (const words of [knows(['march']).slice('march. '.length), knows().split('. If they ask something')[0]]) assert.ok(phone.includes(words), `murugan-rings.md does not say "${words.slice(0, 60)}"`);
 });
 
 test('every move has a picture, nobody grows longer arms on the way, and everybody stays inside the frame', () => {

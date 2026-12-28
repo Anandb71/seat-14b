@@ -1,5 +1,5 @@
 // Your workouts as a row of small boxes: done, skipped, still to come, and the ones nobody knows about. What you tell a passenger fills them in, and so does your finger.
-import { evening, tick, workouts } from './log.js';
+import { tick, workouts } from './log.js';
 import { dayName } from './nights.js';
 import { onThatDay, pageLang, words } from './tongue.js';
 import { cap } from './state.js';
@@ -30,7 +30,7 @@ function box(w, name, again) {
   return b;
 }
 
-const name = (w) => dayName(evening(w.at), pageLang(), true);
+const name = (w) => dayName(w.at, pageLang(), true);
 /** The last one that nobody knows about. One word is enough for that, and here are the two that there are. */
 const tell = (w, again) => el('li', { className: 'tell' }, ...[[true, 'yes'], [false, 'no']].map(([went, is]) => {
   const [, key, english] = KINDS[is], it = cap(words(key) || english);

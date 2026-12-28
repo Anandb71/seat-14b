@@ -706,3 +706,33 @@ test('what you tell them about your next workout is in the book at once, and onl
   assert.equal(upcoming(now + 7e4)?.plan.at, at);
   clearLog();
 });
+
+test('leg day, and a knee that hurts: that stays in the book when you get up before they land', () => {
+  clearLog();
+  const now = Date.now(), at = now + 20 * 36e5, plan = { at, hour: true }, words = { said: 'leg day tomorrow, but my knee hurts', round: 5, also: ['too much work', 1] };
+  jot(plan, 'murugan', now, words);
+  keepJotted(); // you are gone
+  const entry = upcoming(now + 1000);
+  assert.deepEqual([entry.said, entry.round, entry.also, entry.tapped], [words.said, 5, words.also, undefined]);
+  keepList({ where: 'gym', minutes: 20, easy: ['knee'], moves: [['bridge', 2, 8]], by: '', done: [] }, plan, 'murugan');
+  assert.equal(saidOf(theOneAt(at)), words.said, 'and it is still there when the plan is written');
+  assert.equal(readLog().length, 0, 'but that was no flight');
+  clearLog();
+  jot(plan, 'murugan', now, words);
+  addFlight({ at: now + 6e4, who: 'murugan', n: 1, seconds: 100, breaths: 12, said: words.said, round: 5, plan });
+  assert.equal(workouts(now + 7e4).length, 1, 'they have landed, so it stands with the flight, and only once');
+  clearLog();
+  jot(plan, 'murugan', now); // a finger on a button says nothing
+  assert.deepEqual([upcoming(now + 1000).said, upcoming(now + 1000).tapped], [undefined, true]);
+  clearLog();
+});
+
+test('a day without an hour stands at noon in the book, and twelve o\'clock is an hour all the same', () => {
+  clearLog();
+  const noon = new Date(Date.now() + 2 * 864e5).setHours(12, 0, 0, 0);
+  jot({ at: noon, hour: false }, 'murugan');
+  keepJotted();
+  moveList(noon, { at: noon, hour: true });
+  assert.deepEqual([theOneAt(noon).plan.hour, theOneAt(noon).plan.sure], [true, true]);
+  clearLog();
+});

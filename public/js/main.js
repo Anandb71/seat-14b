@@ -392,7 +392,7 @@ document.addEventListener('screen', () => { if (state.screen === 'flight' && !hi
 addEventListener('popstate', () => { if (state.held) $('help').close(); else if (state.screen !== 'ticket') toGate(state.n, soFar()); });
 
 const toGate = (n = state.n, line = null) => {
-  const told = state.screen === 'flight' && !state.care && state.said?.plan, no = state.screen === 'flight' && !state.care && state.said?.none;
+  const told = state.screen === 'flight' && !state.care && state.said?.plan, no = state.screen === 'flight' && !state.care && (state.said?.none || state.said?.home);
   keepJotted(); // it is in the book, also when they never landed
   const early = state.screen === 'flight' && !line && !told && !no; // whoever gets up after a moment may like somebody else better, so on a phone the four faces come first
   clearCabin();

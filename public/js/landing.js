@@ -11,7 +11,7 @@ import { Mic, toBase64 } from './mic.js';
 import { fetchVoices, knows, nextFlight, nextSteps, pastWith, somebodyNew } from './ticket.js';
 import { inShort, openPlan } from './plan.js';
 import { polaroid } from './print.js';
-import { rehearse, stopEverything } from './talk.js';
+import { firstWords, rehearse, stopEverything } from './talk.js';
 import { clock, fixedDays, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
 import { couldRing, ringing } from './bell.js';
 import { openRing, caller } from './ring.js';
@@ -91,10 +91,9 @@ export function land() {
   if (d.short) return landShort(d, who, sum);
   if (!d.soft) state.cabin.chime(); // nobody rings a bell next to somebody who may be asleep
   const held = state.talk.filter((x) => x.keep && x.you.small).at(-1)?.you;
-  const before = said && state.talk.filter((x) => x.keep && !x.honest && !x.quiet && x.you.text !== said).at(-1); // they ask twice, and your race may have been the first answer
   Object.assign(sum, { was: sum.paceStart ? comparable(readLog(), sum.worked) : undefined, beats: beats(sum.cycles) });
   sum.calm = Math.round(sum.paceEnd) < 12 ? calmAfter(sum.beats) : null;
-  const log = addFlight({ at: Date.now(), beats: sum.paceStart && !sum.listened ? sum.beats : undefined, belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, plan: state.said?.plan, also: before ? [before.you.text, before.round] : undefined, asked: state.talk.find((x) => x.keep && x.asked)?.asked, back: state.recalled?.back || 0, went: state.went, print: held?.small, title: held?.title });
+  const log = addFlight({ at: Date.now(), beats: sum.paceStart && !sum.listened ? sum.beats : undefined, belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, plan: state.said?.plan, also: firstWords(said), asked: state.talk.find((x) => x.keep && x.asked)?.asked, back: state.recalled?.back || 0, went: state.went, print: held?.small, title: held?.title });
   count(sum.alone ? 'watched' : sum.belly ? 'landed-belly' : sum.worked ? 'landed-worked' : 'landed');
   secondNight(log);
 
@@ -326,8 +325,9 @@ function nextWorkout(told, asks, from, again) {
   $('p-who').hidden = !asks;
   $('p-who').firstElementChild.textContent = asks && from && !words('cal') ? `${from} tells ${CAST[asks].name} about it.` : ''; // so that nobody wonders how she knows
   hearThem(asks, told);
-  $('p-steps').hidden = !plan && !no;
-  if (no) small(again);
+  const door = no || (open && state.said?.home); // they have asked you once more, and you said nothing to that. Then both are there, the days and the ten minutes
+  $('p-steps').hidden = !plan && !door;
+  if (door) small(again);
   if (!plan) return;
   const todo = nextStep(plan), step = isLate() || state.sum?.short ? '' : todo; // the next thing to do is black, and the others wait
   const id = asks || state.who, rows = nextSteps({ id, they: CAST[id].they }, plan);
@@ -435,6 +435,9 @@ function felt(key) {
   p.hidden = false;
 }
 
+/** Your breath has picked the recordings, and not the story that went on by itself. */
+const byBreath = (sum) => !sum.alone && !sum.listened;
+
 /** The same sentence from the studio, three times. You heard one of them. */
 function threeWays(sum, who) {
   const heard = sum.spoken.at(-1);
@@ -447,7 +450,7 @@ function threeWays(sum, who) {
   line.textContent = l.text;
   if (l.en) { const s = document.createElement('small'); s.lang = 'en'; s.textContent = l.en; line.append(s); }
   const way = { shaky: 'shaky', plain: 'plain', hush: 'hushed' }[heard.mood];
-  word($('three-why'), sum.alone ? '' : 'picked_way', `Same words, same Sarvam voice. ${sum.alone ? `Nobody was breathing with ${who.they === 'he' ? 'him' : 'her'} tonight, so you heard the ${WAYS[heard.mood]} one.` : `Tonight your breathing picked the ${WAYS[heard.mood]} one.`}`, { a: words(way) });
+  word($('three-why'), byBreath(sum) ? 'picked_way' : 'heard_way', `Same words, same Sarvam voice. ${byBreath(sum) ? `Tonight your breathing picked the ${WAYS[heard.mood]} one.` : sum.alone ? `Nobody was breathing with ${who.they === 'he' ? 'him' : 'her'} tonight, so you heard the ${WAYS[heard.mood]} one.` : `You listened tonight, and you heard the ${WAYS[heard.mood]} one.`}`, { a: words(way) });
   for (const b of $('three').querySelectorAll('button')) b.onclick = async () => { await state.cabin.wake(); state.cabin.mute(false); state.cabin.speak(clip(b.dataset.mood)); }; // asked for, so heard even if the flight was silent
 }
 
@@ -460,7 +463,7 @@ function recorder(sum, who) {
   ol.replaceChildren();
   const li = (html) => { const x = document.createElement('li'); x.innerHTML = html; ol.append(x); };
   const heard = sum.spoken.map((x) => `<q>${safe(who.lines[x.line].en || who.lines[x.line].text)}</q> ${WAYS[x.mood]}`).join(', ');
-  li(`${sum.alone ? 'You heard these recordings.' : 'Your breathing picked the recordings.'} ${heard}.${!sum.paceStart ? (sum.took && !sum.short ? ` You took ${few(sum.took)}.` : '') : sum.winded ? ` On ${sum.calmBreaths} of your ${sum.breaths} breaths you kept your pace or got slower.` : ` ${sum.calmBreaths} of your ${sum.breaths} breaths were calm ones.`}`); // after a workout nobody has to be slow, only slower
+  li(`${byBreath(sum) ? 'Your breathing picked the recordings.' : 'You heard these recordings.'} ${heard}.${!sum.paceStart ? (sum.took && !sum.short ? ` You took ${few(sum.took)}.` : '') : sum.winded ? ` On ${sum.calmBreaths} of your ${sum.breaths} breaths you kept your pace or got slower.` : ` ${sum.calmBreaths} of your ${sum.breaths} breaths were calm ones.`}`); // after a workout nobody has to be slow, only slower
   for (const c of state.calls) {
     let note = '';
     if (c.note?.heard) note = ` It heard <q>${safe(c.note.heard)}</q>${/[.!?।]$/.test(c.note.heard) ? '' : '.'}`;

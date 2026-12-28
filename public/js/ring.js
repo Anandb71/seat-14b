@@ -7,7 +7,7 @@ import { inTrouble } from './care.js';
 import { count } from './count.js';
 import { beQuiet, canRing, letRing, ringing as allowed } from './bell.js';
 import { Line, samples } from './line.js';
-import { evening, googleRinging, keepList, moveList, pretending, rang, readLog, ringingCall, saidOf, theNext, theOneAt, upcoming, workouts } from './log.js';
+import { asCalled, googleRinging, keepList, moveList, pretending, rang, readLog, ringingCall, saidOf, theNext, theOneAt, upcoming, workouts } from './log.js';
 import { openPlan, dayAndHour, daysUntil, hoursOn } from './plan.js';
 import { long } from './moves.js';
 import { stopEverything } from './talk.js';
@@ -35,9 +35,9 @@ const el = (tag_, props = {}, ...kids) => { const n = Object.assign(document.cre
 function when({ at, hour }) {
   const minutes = Math.round((at - Date.now()) / 6e4);
   if (hour && minutes < 100) return minutes > 1 ? `in about ${minutes > 25 ? Math.round(minutes / 10) * 10 : Math.round(minutes / 5) * 5 || 5} minutes` : 'right now';
-  const days = Math.round((evening(at).setHours(12, 0, 0, 0) - evening(Date.now()).setHours(12, 0, 0, 0)) / 864e5);
+  const noon = (t) => new Date(t).setHours(12, 0, 0, 0), days = Math.round((noon(at) - noon(Date.now())) / 864e5); // he has a calendar of his own, so for him the day changes at midnight, and not when the night is over
   const [day, ...rest] = dayAndHour({ at, hour }).split(' ');
-  return [days < 1 ? 'today' : days < 2 ? 'tomorrow' : `on ${day}`, rest.length && `at ${rest.join(' ')}`].filter(Boolean).join(' ');
+  return `${[days < 1 ? 'today' : days < 2 ? 'tomorrow' : '', day, asCalled(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })].filter(Boolean).join(', ').replace(/, (?=\d)/, ' ')}${rest.length ? `, at ${rest.join(' ')}` : ''}`;
 }
 
 /** An old telephone, twice short and then a pause. Returns what makes it stop. */

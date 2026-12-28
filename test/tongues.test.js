@@ -95,18 +95,18 @@ const ON_PAGE = ['easy', 'easy_go', 'whom', 'deal_he', 'deal_she', 'eve_he', 'ev
   'loud', 'no_mic', 'failed', 'photo_again', 'offline', 'ways', 'dinner', 'treadmill', // in the air
   'rest', 'watched', 'listened', 'few', 'longer', 'pressed', 'next1', 'next2', 'next3', 'next_other', 'remembers', 'asks_he', 'asks_she', 'workout', 'sit', 'cal',
   'cal1', 'google', 'ics', 'call', 'call_why', 'reminded', 'other', 'save', 'send', 'note', 'note_how', 'keep', 'kept', 'noted',
-  'thanks', 'three_ways', 'shaky', 'plain', 'hushed', 'picked_way', 'tonight', 'week', 'flown', 'fiction', 'still_shaky',
+  'thanks', 'three_ways', 'shaky', 'plain', 'hushed', 'picked_way', 'heard_way', 'tonight', 'week', 'flown', 'fiction', 'still_shaky',
   'still_plain', 'slower', // the card once more
   'h_title', 'h_breathe', 'h_doctor', 'h_person', 'h_hurt', 'h_call', 'h_112', 'ok_back', // when somebody needs help
   'last_pace', 'under', 'under_last', 'today', 'unvoiced', 'knows_he', 'knows_she', 'log', 'film', 'tear', 'tear_sure', 'log_fine', 'shut', // coming back
   'keep_touch', 'slow', 'stub', 'recorder', 'workouts', 'went_yes', 'went_no', 'went_open', 'went_ahead', 'sample', 'own', 'is_evening', 'back_today', // your workouts, the evening that is made up, and the one that you only have a look at
   'plan', 'plan_next', 'plan_mine', 'plan_what', 'plan_go', 'plan_wait', 'when', 'now', 'where', 'home', 'gym', 'outside', 'length', 'min', 'hurts', 'knee', 'back', 'shoulder', 'wrist', 'ankle', 'about', 'seconds', 'each',
-  'plan_by', 'plan_late', 'plan_stop', 'plan_rest', 'plan_spared', 'plan_doctor', 'plan_kg', 'grown', 'cal_other', 'plan_off', 'plan_new', 'plan_edit', 'plan_done', 'plan_cool', 'weekly', 'done_nth', 'no_matter', 'instead', 'kind', 'day_all', 'day_legs', 'day_push', 'day_pull', // the plan for your next workout
+  'plan_by', 'plan_late', 'plan_stop', 'plan_sets', 'plan_first', 'plan_rest', 'plan_spared', 'plan_doctor', 'plan_kg', 'grown', 'cal_other', 'plan_off', 'plan_new', 'plan_edit', 'plan_done', 'plan_cool', 'weekly', 'done_nth', 'no_matter', 'instead', 'kind', 'day_all', 'day_legs', 'day_push', 'day_pull', // the plan for your next workout
   'ring', 'ring_title', 'ring_what', 'ring_none', 'ring_now', 'ring_then', 'ring_open', 'ring_in', 'ring_yes', 'ring_no', 'ring_wait', 'ring_on', 'ring_off', 'ring_over', 'ring_today', 'ring_lost', 'ring_busy', 'ring_mic', 'ring_type', 'ring_fine', 'bell', 'bell_on', 'bell_off', 'bell_try', 'bell_go', 'bell_no', 'bell_shoes', // the telephone
 ]; // the card
 
 // what is filled in later: a number, a name, a date
-const FILLED = { done_nth: 'a', eve_he: 'a', eve_she: 'a', packing: 'ab', bell: 'b', bell_on: 'ab', bell_try: 'a', bell_go: 'a', bell_shoes: 'b', c_fear: 'a', few: 'ab', pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', by: 'a', by_on: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', h_hurt: 'ab', last_pace: 'ab', under: 'a', under_last: 'a', call: 'a', asks_he: 'a', asks_she: 'a', min: 'a', about: 'a', seconds: 'a', plan_by: 'a', plan_cool: 'a', plan_spared: 'a', ring: 'a', ring_title: 'a', ring_in: 'a', ring_over: 'a' };
+const FILLED = { done_nth: 'a', eve_he: 'a', eve_she: 'a', packing: 'ab', bell: 'b', bell_on: 'ab', bell_try: 'a', bell_go: 'a', bell_shoes: 'b', c_fear: 'a', few: 'ab', pace: 'ab', cooled: 'ab', nth: 'a', minutes: 'a', twelve: 'a', last_time: 'a', arc: 'ab', so_far: 'abc', by: 'a', by_on: 'a', next_other: 'a', sit: 'a', cal: 'ab', cal1: 'b', picked_way: 'a', heard_way: 'a', h_hurt: 'ab', last_pace: 'ab', under: 'a', under_last: 'a', call: 'a', asks_he: 'a', asks_she: 'a', min: 'a', about: 'a', seconds: 'a', plan_by: 'a', plan_cool: 'a', plan_spared: 'a', plan_sets: 'aabb', ring: 'a', ring_title: 'a', ring_in: 'a', ring_over: 'a' };
 
 test('every move in a plan has a name and a how-to in every language, and no two moves have the same name', () => {
   for (const tongue of DUBS) {

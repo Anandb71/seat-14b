@@ -2,10 +2,10 @@
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { ahead, calmAfter, comparable, evening, fillWeek, heardOf, isWeekly, knownTo, paces, readLog, theNext, tonight, upcoming, workout, workouts } from './log.js';
+import { ahead, calmAfter, comparable, evening, fillWeek, heardOf, isWeekly, keepList, knownTo, paces, readLog, theDay, theNext, tonight, upcoming, workout, workouts } from './log.js';
 import { ALL, arc, arcWords, dayName, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
-import { clock, dress, fetchWords, fixedDays, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, wants, word, words, yours } from './tongue.js';
+import { clock, dress, fetchWords, fixedDays, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, stop, tag, usual, theirs, wants, word, words, yours } from './tongue.js';
 import { boxes } from './went.js';
 import { ringing } from './bell.js';
 import { caller } from './ring.js';
@@ -173,13 +173,30 @@ const doneSoFar = () => workouts().filter((w) => w.went).length;
 function ticked({ went }) {
   const n = doneSoFar();
   if (went) return [words('done_nth', { a: n }), `Workout number ${n} is done!`];
-  return upcoming() ? [words('no_matter'), 'It happens.'] : [words('no_matter') && `${words('no_matter')} ${words('instead')}`, 'It happens. When do you go instead?'];
+  const next = upcoming()?.plan, mine = words('no_matter'), day = next && `${onThatDay(next)}${stop()}`;
+  if (next) return [mine && `${mine} ${day}`, mine ? 'It happens.' : `It happens. ${day}`];
+  return [mine && `${mine} ${words('instead')}`, 'It happens. When do you go instead?'];
+}
+/** And here are the days for it. One tap, and it is in the book, at the hour that you had. w: the one you have skipped */
+function otherDays({ at, hour }) {
+  const d = new Date(at), two = (x) => String(x).padStart(2, '0'), lang = pageLang();
+  const box = Object.assign(document.createElement('span'), { className: 'pick' });
+  box.setAttribute('role', 'group');
+  box.append(...[1, 2, 3, 4, 5].map((days) => theDay({ days, ...(hour && { time: `${two(d.getHours())}:${two(d.getMinutes())}` }) })).filter(Boolean).map((plan) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', lang, textContent: dayName(plan.at, lang, true) });
+    b.setAttribute('aria-label', onThatDay(plan));
+    b.onclick = () => { keepList(undefined, plan, state.who); choose(state.who, state.n, false); $('b-plan').focus({ preventScroll: true }); };
+    return b;
+  }));
+  return box;
 }
 
 const DAY = { legs: 'leg day', push: 'chest day', pull: 'back day' };
+/** What a tap on "Skipped" says for you. To "What should I do?" they only ever said "Just go." */
+const SKIPPED = 'I skipped my workout today. I want to try again on another day.';
 /** And whoever sits there says something to it: a laugh at once, and then a line of their own. w: the workout, see workouts() in log.js */
 async function hears(w) {
-  const { who, n } = state, mine = (state.ticked = { who, went: w.went });
+  const { who, n } = state, mine = (state.ticked = { who, went: w.went, at: w.at, hour: w.hour });
   if (w.went) view.grin = view.ease = 1;
   view.lookTo = [0.75, 0.05]; // at you
   if (navigator.onLine === false) return choose(who, n, false);
@@ -188,7 +205,7 @@ async function hears(w) {
   mine.line = { text: '\u2026' };
   choose(who, n, false);
   const { focus, moves, done } = w.list || {}, did = w.went && done?.length ? moves.filter(([id]) => done.includes(id) && !['warm', 'calm'].includes(MOVES[id].for)).slice(0, 2).map(([id]) => MOVES[id].name.toLowerCase()).join(' and ') : '';
-  mine.line = await remark(who, n, w.went ? `Yes, I went.${DAY[focus] ? ` It was ${DAY[focus]}.` : ''}${did ? ` I did ${did}.` : ''}` : 'I skipped it. But I really want to go next time. What should I do?').catch((e) => { console.error('remark', e.message); });
+  mine.line = await remark(who, n, w.went ? `Yes, I went.${DAY[focus] ? ` It was ${DAY[focus]}.` : ''}${did ? ` I did ${did}.` : ''}` : SKIPPED).catch((e) => { console.error('remark', e.message); });
   if (mine.line) heardOf(w); // and then nobody asks on the plane whether it has happened
   if (state.ticked !== mine || state.cabin !== cabin || state.screen !== 'ticket') return; // you are on the plane by now, or you have ticked another one
   choose(who, n, false);
@@ -294,6 +311,7 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   gym(fresh && id);
   $('t-what').hidden = fresh;
   if (just || day || due) pair($('t-goal'), ...(just || day || due)); else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) deal($('t-goal'), f); else put($('t-goal'), `${id}.goal`, goal);
+  if (just && !state.ticked.went && !upcoming()) $('t-goal').append(otherDays(state.ticked));
   $('t-lead').hidden = Boolean(day); // the fourth step says it already
   if (state.ticked?.line) said($('t-line'), state.ticked.line); else if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && [yours(note), fresh && (note === f.note ? goal : words(`${id}.goal`))].filter(Boolean).join(' '));
   const story = on && !due && !day ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
@@ -340,7 +358,7 @@ function steps(f, { day, due, just }) {
     if (!three[i]) return;
     pair($(k).children[1], theirs, english);
     if (k === 'b-plan' && isWeekly(plan)) $(k).children[1].append(Object.assign(document.createElement('small'), { className: 'week', lang: pageLang(), textContent: fixedDays() }));
-    Object.assign($(k).lastElementChild, { textContent: note, lang: pageLang() });
+    Object.assign($(k).lastElementChild, { textContent: note.replace(/ (?=[ap]m$)/, '\u00a0'), lang: pageLang() }); // 6:30 pm stays in one piece
     done[k] = is;
   });
   const early = ['b-plan', 'b-ring'].map($), at = $(day ? 't-first' : 't-then');

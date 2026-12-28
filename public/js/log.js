@@ -58,11 +58,12 @@ export function clearLog() {
 
 let jotted = 0; // the line in the book that waits for them to land
 const others = () => everything().filter((f) => !(jotted && f.desk && f.at === jotted));
-/** You have just told them when you go next. It is in the book at once, so it is not lost when you leave in the middle. Once they have landed it stands with that flight. No plan: you have changed your mind. */
-export function jot(plan, who, now = Date.now()) {
+/** You have just told them when you go next. It is in the book at once, so it is not lost when you leave in the middle. Once they have landed it stands with that flight. No plan: you have changed your mind.
+ *  words: { said, round, also } as on a flight. Whoever writes the plan and whoever asks that evening should know that it was leg day and that your knee hurts, also when you got up before they landed. */
+export function jot(plan, who, now = Date.now(), words = {}) {
   const rest = others(), add = Boolean(plan) && !rest.some((f) => f.plan?.at === plan.at);
   jotted = add ? now : 0;
-  return save(add ? [...rest, { at: now, who, n: 0, desk: true, seconds: 0, breaths: 0, tapped: true, plan }] : rest);
+  return save(add ? [...rest, { at: now, who, n: 0, desk: true, seconds: 0, breaths: 0, ...(words.said ? words : { tapped: true }), plan }] : rest);
 }
 /** They will not land any more, or they have, and then it stays as it is. */
 export const keepJotted = () => { jotted = 0; };
@@ -271,7 +272,7 @@ export function notThisTime(at) {
 /** Another day or another hour for a workout. What you have told somebody on a flight stays as you said it, and only the moment is a new one. No calendar knows about that yet.
  *  extra: you have done it before its day. Whoever goes on fixed days goes on that day all the same. */
 export function moveList(from, { at, hour }, extra = false) {
-  if (at === from && hour) return;
+  if (at === from && hour && theOneAt(from)?.plan.hour) return; // a whole day stands at noon, and twelve o'clock is an hour
   if (!extra) notThisTime(from);
   save(everything().map(({ auto, ...f }) => (f.plan?.at === from ? { ...f, plan: { at, ...(hour && { hour, sure: true }), ...(f.plan.list && { list: f.plan.list }) } } : { ...f, ...(auto && { auto }) })));
 }

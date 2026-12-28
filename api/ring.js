@@ -2,12 +2,12 @@
 // POST { heard, asked } -> { mood, gentle }: every sentence that you say on the phone is read with the same care as an answer on a flight. mood 'distress' hangs up and opens the help card
 // POST { speak, tongue } -> { audio }: for whoever types instead of talking. It is said by a voice, a wav with 16,000 samples a second, and your browser sends it up the line, see line.js
 //   asked: what they had said before it. "I am at the door" is good news here, and in another place it may be a goodbye
-//   flew: false when the two of them have never sat next to each other. when "today at 6 pm", in English. where: home, gym or outside. first: the moves of your flight plan, by their ids, and minutes: how long they take together. said: what you said about that workout
+//   flew: false when the two of them have never sat next to each other. when "today, Tuesday 29 December, at 6 pm", in English. where: home, gym or outside. first: the moves of your flight plan, by their ids, and minutes: how long they take together. said: what you said about that workout
 //   last: { when, went, said }, how the one before it went
 import { allow, json, route, spend, stillCares } from '../lib/guard.js';
 import { SarvamError } from '../lib/sarvam.js';
 import { hurting } from '../lib/reply.js';
-import { address, aloud, onThePhone, rings, start } from '../lib/ring.js';
+import { address, aloud, knows, onThePhone, rings, start } from '../lib/ring.js';
 import { CAST, TONGUES, moveIn } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { MOVES, PLACES } from '../public/js/moves.js';
@@ -44,6 +44,6 @@ export default route({ name: 'ring', perMinute: 240, perDay: 4000, max: 5000 }, 
   const speaks = Object.hasOwn(TONGUES, tongue) ? TONGUES[tongue] : TONGUES.en; // on the plane there is English below their own language, on the phone there is not. They follow you into any other one
   return json(res, 200, {
     url: await address(who),
-    start: start(who, speaks, { workout: line(when, 40), place: { home: 'at home', gym: 'at the gym', outside: 'outside' }[PLACES.includes(where) ? where : ''], plan: todo.length ? `${todo.join(', then ')}${Number.isInteger(minutes) && minutes > 0 && minutes < 61 ? `. All of it takes about ${minutes} minutes` : ''}` : '', said: calm(said), last: went, flew: flew !== false }),
+    start: start(who, speaks, { workout: line(when, 60), place: { home: 'at home', gym: 'at the gym', outside: 'outside' }[PLACES.includes(where) ? where : ''], plan: knows(todo, minutes), said: calm(said), last: went, flew: flew !== false }),
   });
 });

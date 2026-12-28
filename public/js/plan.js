@@ -6,7 +6,7 @@ import { asCalled, evening, everyWeek, fillWeek, finished, goWeekly, isWeekly, k
 import { count } from './count.js';
 import { drawnBox } from './went.js';
 import { dayName } from './nights.js';
-import { stopEverything } from './talk.js';
+import { kept, stopEverything } from './talk.js';
 import { clock, fixedDays, moveWords, nameOf, nameOfDay, onThatDay, pageLang, stop, word, words, WEEKDAYS } from './tongue.js';
 import { $, post, state, still } from './state.js';
 
@@ -22,6 +22,7 @@ const ENGLISH = {
   plan_stop: 'Stop when something hurts. This is not medical advice.', plan_rest: 'Everything on our list would be hard on what hurts. So this one is a rest day, and that is a good plan too.', plan_off: 'That did not work. Please try once more.',
   plan_spared: 'Nothing here is hard on what hurts: {a}', plan_doctor: 'Chest pain, fainting or dizziness belongs to a doctor first. So there is no plan today. If it is bad right now, call 112.',
   last_time: 'Last time: {a}', plan_kg: 'Weight',
+  plan_sets: '{a} × {b} means: {b} times, then a minute of rest, and {a} sets like that.', plan_first: 'First time at a machine? Set the seat to your height, begin with the lightest weight, and ask a trainer there to show you once.',
   plan_new: 'Write another one', plan_edit: 'Change it', plan_next: 'Plan my next workout', plan_done: 'That was all of it.', plan_cool: 'Now two slow minutes with {a}',
 };
 const say = (key, numbers = {}) => words(key, numbers) || ENGLISH[key].replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
@@ -31,7 +32,7 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
 function choice() {
   let kept = {};
   try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-  return { where: PLACES.includes(kept.where) ? kept.where : PLACES[0], minutes: LENGTHS.includes(kept.minutes) ? kept.minutes : 20, easy: PARTS.filter((p) => Array.isArray(kept.easy) && kept.easy.includes(p)) };
+  return { where: PLACES.includes(kept.where) ? kept.where : PLACES[0], minutes: LENGTHS.includes(kept.minutes) ? kept.minutes : 20, easy: PARTS.filter((p) => Array.isArray(kept.easy) && kept.easy.includes(p)), kept: PLACES.includes(kept.where) };
 }
 const remember = (c) => { if (!pretending()) try { localStorage.setItem(KEY, JSON.stringify({ where: c.where, minutes: c.minutes, easy: c.easy })); } catch {} };
 
@@ -60,6 +61,8 @@ const history = () => workouts().filter((w) => !w.ahead).slice(-3).reverse().map
 const before = (at) => Object.values(lastTime(at)).map(({ move, at: then }) => [...move, Math.max(0, Math.round((Date.now() - then) / 864e5))]);
 
 const sameEvening = (at) => evening(at).toDateString() === evening(Date.now()).toDateString();
+/** Something on it is ticked, or a weight stands next to it. */
+const begun = (list) => list.done.length > 0 || Object.keys(list.kg || {}).length > 0;
 
 /** What people call a day like that. Not when something hurts, and then the agent reads it anyway. */
 const KINDS = {
@@ -76,8 +79,9 @@ const two = (n) => String(n).padStart(2, '0');
 /** The sheet. changed: called when there is something new on it, so that whatever lies underneath can show it. small: ten easy minutes at home, for whoever says that they do not go to any gym. */
 export function openPlan(changed = () => {}, small = false) {
   const dialog = $('plan'), inside = dialog.querySelector('.inside');
-  const c = { ...choice(), ...(small && { where: 'home', minutes: LENGTHS[0] }) };
   let entry = theNext(); // the workout it is for, if you have told anybody about one
+  const c = choice();
+  if (small || (state.said?.home && !entry && !c.kept)) Object.assign(c, { where: 'home', minutes: LENGTHS[0] }); // "I do not go to any gym"
   let days = workouts().some((w) => w.went && daysUntil(w.at) === 0) ? 2 : 1; // a day in between is a good idea
   const shown = new Set(); // the moves that somebody has shown you already
   let oclock = null, busy = false, editing = false, ill = false; // oclock: 18.5 is half past six
@@ -153,7 +157,7 @@ export function openPlan(changed = () => {}, small = false) {
   function waiting() {
     const lines = [58, 74, 46, 66].map((w) => { const li = el('li', { className: 'scribble' }, drawnBox('')); li.style.setProperty('--w', `${w}%`); li.append(el('i')); return li; });
     const p = el('p', { className: 'hand', role: 'status', textContent: say('plan_wait') });
-    return [p, picture('march', 0, { play: 0, forever: true }), el('ol', { className: 'moves', ariaHidden: 'true' }, ...lines)];
+    return [p, picture('march', 0, { play: 0, forever: true, seen: () => {} }), el('ol', { className: 'moves', ariaHidden: 'true' }, ...lines)];
   }
 
   /** Chest pain, or somebody has fainted: no list of moves today, and no way around it. */
@@ -162,31 +166,47 @@ export function openPlan(changed = () => {}, small = false) {
   /** How heavy? You know that better than any list. It stays in your browser, and the next time it stands there again. */
   function weight(id, was) {
     const input = el('input', { type: 'text', inputMode: 'decimal', maxLength: 5, value: entry.plan.list.kg?.[id] ?? '', placeholder: was ?? '' });
-    input.onchange = () => {
-      const { [id]: old, ...kg } = entry.plan.list.kg || {}, n = Number(input.value.replace(',', '.'));
-      if (n > 0 && n < 500) kg[id] = n; else input.value = '';
+    const keep = (whole) => {
+      again();
+      const before = begun(entry.plan.list), { [id]: old, ...kg } = entry.plan.list.kg || {}, n = Number(input.value.replace(',', '.'));
+      if (n > 0 && n < 500) kg[id] = n; else if (whole) input.value = '';
       save({ ...entry.plan.list, kg }, entry.plan);
+      if (begun(entry.plan.list) !== before) inside.querySelector('.links').replaceWith(onwards());
     };
+    input.oninput = () => keep(); // with every digit, because a phone is put away in the middle of it
+    input.onchange = () => keep(true);
     return el('label', {}, `${say('plan_kg')} `, input, ' kg');
   }
 
-  /** Whoever sits next to you shows you every move, once when you get to see it, and the next one again after every tick. The words next to it say the same, so nobody has to see it. */
+  /** Whoever sits next to you shows you every move, once when you get to see it, one after the other in the beginning, and the next one again after every tick. The words next to it say the same, so nobody has to see it. */
   function picture(id, i, more = {}) {
     const c = el('canvas', { className: 'fig' });
     c.setAttribute('aria-hidden', 'true');
-    import('./figures.js').then((f) => f.show(c, id, state.who, { calm: still, play: !shown.has(id) && i * 350, seen: () => shown.add(id), ...more })).catch(() => c.remove());
+    import('./figures.js').then((f) => f.show(c, id, state.who, { calm: still, play: !shown.has(id) && (shown.size ? 0 : i * 350), seen: () => shown.add(id), ...more })).catch(() => c.remove());
     return c;
   }
 
+  /** What comes after the list. Nothing on it is ticked yet? Then it may become another one. From the first tick or the first weight on it is what you have done, and that stays in the book. */
+  function onwards() {
+    const link = (key, id, onclick) => el('button', { type: 'button', className: 'link', id, textContent: say(key), onclick });
+    return el('p', { className: 'links' }, ...(begun(entry.plan.list) ? [link('plan_next', 'f-next', another)] : [link('plan_new', 'f-new', write), link('plan_edit', 'f-edit', edit)]));
+  }
+
+  /** Nothing was ever ticked before this one? Then somebody has to say what the numbers mean, and what to do at a machine that you have never sat at: each of them once, where you need it first. */
+  function tips(moves) {
+    const sets = moves.find(([id, rounds]) => rounds > 1 && MOVES[id].unit === 'x'), machine = moves.find(([id]) => MOVES[id].kg);
+    return (m) => [m === sets && say('plan_sets', { a: m[1], b: m[2] }), m === machine && say('plan_first')].filter(Boolean).map((textContent) => el('p', { className: 'tip', textContent }));
+  }
+
   function written() {
-    const { plan } = entry, { list } = plan, done = new Set(list.done), hurts = PARTS.filter((p) => list.easy?.includes?.(p)), last = lastTime(plan.at);
+    const { plan } = entry, { list } = plan, done = new Set(list.done), hurts = PARTS.filter((p) => list.easy?.includes?.(p)), last = lastTime(plan.at), help = Object.keys(last).length ? () => [] : tips(list.moves);
     const row = (m, i) => {
       const [id] = m, [name, how] = moveWords(id);
       const b = el('button', { type: 'button', className: 'mark', onclick: () => tickOff(id) }, drawnBox(done.has(id) ? 'yes' : ''), el('b', { textContent: name }), el('span', { textContent: amount(m) }));
       b.setAttribute('aria-pressed', done.has(id));
       const was = !['warm', 'calm'].includes(MOVES[id].for) && last[id];
       const more = [MOVES[id].kg && weight(id, was?.kg), was && el('span', { textContent: say('last_time', { a: `${amount(was.move)}${was.kg ? `, ${was.kg} kg` : ''}` }) })].filter(Boolean);
-      return el('li', { className: done.has(id) ? 'ticked' : '' }, b, picture(id, i), el('p', { className: 'hand', textContent: how }), more.length ? el('p', { className: 'was' }, ...more) : '');
+      return el('li', { className: done.has(id) ? 'ticked' : '' }, b, picture(id, i), el('p', { className: 'hand', textContent: how }), ...help(m), more.length ? el('p', { className: 'was' }, ...more) : '');
     };
     const all = list.moves.every(([id]) => done.has(id));
     return [
@@ -196,13 +216,23 @@ export function openPlan(changed = () => {}, small = false) {
       hurts.length ? el('p', { className: 'tiny', id: 'f-spared', textContent: say('plan_spared', { a: hurts.map((p) => say(p).toLowerCase()).join(', ') }) }) : '',
       el('ol', { className: 'moves' }, ...list.moves.map(row)),
       all ? el('p', { className: 'hand done', role: 'status', textContent: say('plan_done') }) : '',
-      el('p', { className: 'links' }, all ? el('button', { type: 'button', className: 'link', id: 'f-next', textContent: say('plan_next'), onclick: another }) : el('button', { type: 'button', className: 'link', textContent: say('plan_new'), onclick: write }), el('button', { type: 'button', className: 'link', id: 'f-edit', textContent: say('plan_edit'), onclick: edit })),
+      onwards(),
       el('p', { className: 'fine', textContent: `${list.by ? say('plan_by', { a: Object.keys(MOVES).length }) : say('plan_late')} ${say('plan_stop')}` }),
     ];
   }
 
-  /** This one is done, so on to the next. A day in between is a good idea. */
+  /** You were there. Was it going to be on another day? Then it was today, and the day it had is free again. */
+  function wasToday() {
+    if (entry.plan.at <= Date.now() || sameEvening(entry.plan.at)) return;
+    const to = { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true };
+    moveList(entry.plan.at, to, true);
+    fillWeek(state.who);
+    entry = theOneAt(to.at);
+  }
+
+  /** This one is done, all of it or as far as you came, so on to the next. A day in between is a good idea. */
   function another() {
+    if (!finished(entry)) { again(); const { list } = entry.plan; wasToday(); save(list, { ...entry.plan, went: true }); }
     fillWeek(state.who);
     const to = theNext(), then = Math.max(0, daysUntil(entry.plan.at)); // whoever wants to see how this works ticks off tomorrow's already today
     entry = to && !finished(to) ? to : undefined; // or the one that you have already told somebody about
@@ -232,14 +262,17 @@ export function openPlan(changed = () => {}, small = false) {
     goesOn();
   }
 
+  /** The same plan may lie open twice, and the other one has a tick that this one does not know. */
+  const again = () => { const now = theOneAt(entry.plan.at); if (now?.plan.list) entry = now; };
+
   function tickOff(id) {
+    again();
     const { list } = entry.plan;
     const done = list.done.includes(id) ? list.done.filter((x) => x !== id) : [...list.done, id];
     const all = list.moves.every(([m]) => done.includes(m)), next = list.moves.find(([m]) => !done.includes(m));
     if (next && done.includes(id)) shown.delete(next[0]);
     if (all && !list.counted) count('plan-done');
-    const early = entry.plan.at > Date.now() && !sameEvening(entry.plan.at); // all of it, and it was going to be on another day? Then it was today
-    if (all && early) { const to = { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true }; moveList(entry.plan.at, to, true); fillWeek(state.who); entry = theOneAt(to.at); }
+    if (all) wasToday();
     save({ ...list, done, counted: list.counted || all || undefined }, all && sameEvening(entry.plan.at) ? { ...entry.plan, went: true } : finished(entry) ? { ...entry.plan, went: undefined } : entry.plan); // or one tick was too many
     draw();
     inside.querySelectorAll('.moves button')[list.moves.findIndex(([m]) => m === id)]?.focus({ preventScroll: true });
@@ -260,8 +293,9 @@ export function openPlan(changed = () => {}, small = false) {
     editing = false;
     remember(c);
     draw();
-    const { plan } = entry, said = saidOf(entry);
-    const also = [...new Set([entry, lately()].flatMap((f) => [f?.said, f?.also?.[0]]))].filter((x) => x && x !== said).join(' / ') || undefined; // and the rest is only read for what hurts
+    const tonight = kept().filter((x) => sameEvening(x.at)); // you may have got up before they landed, and then it is in no flight
+    const { plan } = entry, said = saidOf(entry) || tonight.findLast((x) => x.round === 5)?.you.text;
+    const also = [...new Set([...[entry, lately()].flatMap((f) => [f?.said, f?.also?.[0]]), ...tonight.map((x) => x.you.text)])].filter((x) => x && x !== said).join(' / ') || undefined; // and the rest is only read for what hurts
     const t0 = performance.now();
     let j = {}, ok = false;
     try {
