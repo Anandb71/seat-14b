@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, ahead, askingCall, backThen, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, eveningAfter, forget, googleAsking, googleCall, googleWorkout, howLongAgo, km, knownTo, markLast, minutes, nextEvening, nights, otherHalf, paceWords, planned, pretend, pretending, readLog, theDay, tick, tonight, upcoming, workout, workoutEntry, workouts } = await import('../public/js/log.js');
+const { addFlight, ahead, askingCall, backThen, beats, boardingCall, calmAfter, clearLog, comparable, dayBack, eveningAfter, finished, forget, googleAsking, googleCall, googleWorkout, howLongAgo, keepList, km, knownTo, lastTime, markLast, minutes, nextEvening, nights, otherHalf, paceWords, planned, pretend, pretending, rang, readLog, theDay, theNext, theOneAt, tick, tonight, upcoming, workout, workoutEntry, workouts } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -421,4 +421,47 @@ test('a made up evening is only there until the page is closed, and your own log
   assert.equal(store.get('seat14b.log'), kept, 'nothing of it is written anywhere');
   clearLog();
   assert.equal(pretending(), false);
+});
+
+test('the book knows what you ticked the last time and the first time, and which weight it was', () => {
+  clearLog();
+  const day = (n, h = 18) => new Date(2026, 11, 20 + n, h).getTime(), list = (moves, done, kg) => ({ where: 'gym', minutes: 20, easy: [], moves, done, ...(kg && { kg }) });
+  keepList(list([['march', 1, 90], ['squat', 2, 8], ['press', 2, 12]], ['march', 'squat', 'press'], { press: 20 }), { at: day(0), hour: true }, 'murugan');
+  keepList(list([['march', 1, 90], ['squat', 2, 9], ['press', 2, 13]], ['squat', 'press']), { at: day(2), hour: true }, 'murugan');
+  keepList(list([['squat', 2, 10], ['wall', 2, 8]], []), { at: day(4), hour: true }, 'murugan');
+  assert.deepEqual(lastTime(day(4)), { march: { move: ['march', 1, 90], kg: undefined, at: day(0) }, squat: { move: ['squat', 2, 9], kg: undefined, at: day(2) }, press: { move: ['press', 2, 13], kg: 20, at: day(2) } }, 'a weight stays until you write down another one');
+  assert.deepEqual(lastTime(day(2)).squat.move, ['squat', 2, 8], 'a plan is compared with the ones before it');
+  assert.equal(lastTime().wall, undefined, 'what you have not ticked does not count');
+  assert.deepEqual(lastTime(Infinity, true).squat.move, ['squat', 2, 8]);
+  assert.deepEqual(workouts(day(5)).map((w) => Boolean(w.list)), [true, true, true]);
+  localStorage.setItem('seat14b.log', JSON.stringify([{ at: 1, seconds: 0, who: 'murugan', desk: true, plan: { at: day(0), list: 'torn' } }, { at: 2, seconds: 0, who: 'murugan', desk: true, plan: { at: day(1), list: { moves: null } } }]));
+  assert.deepEqual([lastTime(), workouts(day(5)).length], [{}, 2], 'a damaged plan is no plan');
+  clearLog();
+});
+
+test('when a plan is all ticked the next workout goes first, but the one you are looking at stays', () => {
+  clearLog();
+  const now = new Date(2026, 11, 28, 18, 30).getTime(), today = now - 18e5, later = now + 2 * 864e5;
+  const moves = [['march', 1, 90], ['squat', 2, 8]];
+  keepList({ moves, done: ['march'] }, { at: today, hour: true }, 'murugan');
+  assert.deepEqual([theNext(now).plan.at, finished(theNext(now))], [today, false]);
+  keepList({ moves, done: ['march', 'squat'] }, { at: today, hour: true }, 'murugan');
+  assert.deepEqual([theNext(now).plan.at, finished(theNext(now))], [today, true], 'with nothing else to come it is still there to look at');
+  keepList({ moves, done: [] }, { at: later, hour: true }, 'murugan');
+  assert.equal(theNext(now).plan.at, later);
+  tick(today, true);
+  assert.equal(upcoming(now).plan.at, later, 'what is ticked is behind you, also when its hour is not over');
+  assert.equal(theOneAt(today).plan.list.done.length, 2);
+  clearLog();
+});
+
+test('the telephone rings once for a workout: that it has is written down with it, and only there', () => {
+  clearLog();
+  const now = Date.now(), at = now + 25 * 6e4, later = now + 2 * 864e5;
+  addFlight({ at: now - 864e5, who: 'murugan', n: 1, seconds: 100, said: 'at six', plan: { at, hour: true } });
+  addFlight({ at: now - 7e7, who: 'leela', n: 1, seconds: 100, said: 'on Wednesday', plan: { at: later, hour: true } });
+  assert.equal(upcoming().plan.at, at);
+  rang(at);
+  assert.deepEqual(readLog().map((f) => f.plan), [{ at, hour: true, rang: true }, { at: later, hour: true }]);
+  assert.equal(upcoming().plan.at, at, 'it is still the next one');
 });

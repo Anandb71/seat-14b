@@ -1,8 +1,9 @@
 // The logbook: every flight you have taken, with the line you left for yourself.
 import { CAST, FLIGHTS, flight } from './cast.js';
-import { calmAfter, clearLog, count, km, minutes, nights, paces, paceWords, readLog } from './log.js';
+import { calmAfter, clearLog, count, km, minutes, nights, paces, paceWords, readLog, workouts } from './log.js';
 import { FELT } from './felt.js';
 import { dayInShort, nightsBlock } from './nights.js';
+import { grown, inShort } from './plan.js';
 import { polaroid } from './print.js';
 import { nameOf, onThatDay, pageLang, word, words } from './tongue.js';
 import { wentList } from './went.js';
@@ -54,12 +55,14 @@ function sum(log) {
 
 /** The boxes at the top. One that you tick is drawn anew, and the rest of the page stays where it is. */
 function workoutsBlock() {
-  const block = wentList(() => { const i = [...block.querySelectorAll('button')].indexOf(document.activeElement), now = workoutsBlock(); block.replaceWith(now); now.querySelectorAll('button')[i]?.focus({ preventScroll: true }); });
+  const block = wentList(() => { const i = [...block.querySelectorAll('button')].indexOf(document.activeElement), now = workoutsBlock(); block.replaceWith(now); now.querySelectorAll('button')[i]?.focus({ preventScroll: true }); }, (list) => inShort(list, true));
+  const more = block && grown();
+  if (more?.length) block.append(say('h3', 'grown', 'Since your first plan', { className: 'tiny' }), el('p', { className: 'grown' }, ...more.map((x) => el('span', { textContent: x }))));
   return block;
 }
 
 export function openLogbook(dialog) {
-  const log = readLog();
+  const log = readLog(), done = workouts().length > 0;
   const soon = recovery(log);
   const wipe = say('button', 'tear', 'Tear up the logbook', { type: 'button', className: 'link' });
   wipe.onclick = () => {
@@ -72,12 +75,12 @@ export function openLogbook(dialog) {
   inside.lang = pageLang();
   inside.replaceChildren(
     say('h2', 'log', 'Your logbook', { className: 'hand' }),
-    el('p', { textContent: log.length ? sum(log) : 'Nothing here yet. Your first flight will be the first line.' }),
-    soon.length > 1 ? el('p', { className: 'soon', textContent: words('under', { a: soon.join(', ') }) || `After a workout your breath was below twelve a minute after ${soon.slice(0, -1).join(', ')} and then ${soon.at(-1)} seconds.` }) : '',
     workoutsBlock(),
+    log.length || !done ? el('p', { textContent: log.length ? sum(log) : 'Nothing here yet. Your first flight will be the first line.' }) : '',
+    soon.length > 1 ? el('p', { className: 'soon', textContent: words('under', { a: soon.join(', ') }) || `After a workout your breath was below twelve a minute after ${soon.slice(0, -1).join(', ')} and then ${soon.at(-1)} seconds.` }) : '',
     nightsBlock(log, undefined, { words, name: nameOf, lang: pageLang() }),
     log.length ? el('ol', { className: 'log' }, ...log.slice().reverse().map(row)) : '',
-    el('p', { className: 'fine' }, fine, ' ', log.length ? wipe : ''),
+    el('p', { className: 'fine' }, fine, ' ', log.length || done ? wipe : ''),
   );
   dialog.showModal();
 }

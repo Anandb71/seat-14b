@@ -291,7 +291,7 @@ function nextWorkout(told, asks, from, again) {
   hearThem(asks, told);
   $('p-list').hidden = !plan;
   if (!plan) return;
-  word($('b-list'), plan.list ? 'plan_mine' : 'plan_what', plan.list ? 'My workout plan' : 'What will you do there?');
+  word($('b-list'), plan.list ? 'plan_mine' : 'plan_next', plan.list ? 'My workout plan' : 'Plan my next workout');
   $('b-list').onclick = () => openPlan(again);
   $('b-ring2').hidden = !caller();
   if (caller()) word($('b-ring2'), 'ring', 'Let {a} ring me before it', { a: nameOf(caller()).split(' ')[0] });

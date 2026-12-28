@@ -1,7 +1,8 @@
 // Your flight plan: what you will do at your next workout. An agent that was made in Sarvam Cowork writes it, and it may only choose from the list in moves.js,
-// see api/plan.js. You tick it off while you are there, and after the last box somebody has kept the seat next to them for you.
+// see api/plan.js. You tick it off while you are there, and after the last box somebody has kept the seat next to them for you. What you have ticked
+// comes back the next time with a little more, and the sheet says what it was before.
 import { LENGTHS, MOVES, PARTS, PLACES, long } from './moves.js';
-import { evening, keepList, moveList, pretending, theDay, theNext, workouts } from './log.js';
+import { evening, finished, keepList, lastTime, moveList, pretending, theDay, theNext, theOneAt, workouts } from './log.js';
 import { count } from './count.js';
 import { drawnBox } from './went.js';
 import { tomorrow, weekDay } from './nights.js';
@@ -17,7 +18,8 @@ const ENGLISH = {
   plan_by: 'Written by an agent in Sarvam Cowork, only from our list of {a} moves. We check it, and fill it up when it is too short.', plan_late: 'The agent did not answer in time, so this is the plain plan from the same list.',
   plan_stop: 'Stop when something hurts. This is not medical advice.', plan_rest: 'Everything on our list would be hard on what hurts. So this one is a rest day, and that is a good plan too.', plan_off: 'That did not work. Please try once more.',
   plan_spared: 'Nothing here is hard on what hurts: {a}', plan_doctor: 'Chest pain, fainting or dizziness belongs to a doctor first. So there is no plan today. If it is bad right now, call 112.',
-  plan_new: 'Write another one', plan_edit: 'Change it', plan_done: 'That was all of it.', plan_cool: 'Now two slow minutes with {a}',
+  last_time: 'Last time: {a}', plan_kg: 'Weight',
+  plan_new: 'Write another one', plan_edit: 'Change it', plan_next: 'Plan my next workout', plan_done: 'That was all of it.', plan_cool: 'Now two slow minutes with {a}',
 };
 const say = (key, numbers = {}) => words(key, numbers) || ENGLISH[key].replace(/\{(\w)\}/g, (_, k) => numbers[k] ?? '');
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null && k !== '')); return n; };
@@ -33,16 +35,26 @@ const remember = (c) => { if (!pretending()) try { localStorage.setItem(KEY, JSO
 /** "2 × 8, each side", "45 seconds" or "5 minutes" */
 function amount([id, rounds, n]) {
   const m = MOVES[id];
-  const once = m.unit === 'x' ? String(n) : n < 100 ? say('seconds', { a: n }) : say('minutes', { a: Math.round(n / 30) / 2 });
+  const once = m.unit === 'x' ? String(n) : n < 120 ? say('seconds', { a: n }) : say('minutes', { a: Math.round(n / 30) / 2 });
   return `${rounds > 1 ? `${rounds} × ` : ''}${once}${m.each ? `, ${say('each')}` : ''}`;
 }
-/** A plan on one line, for the card and for your calendar. */
-export const inShort = (list) => list.moves.map((m) => `${moveWords(m[0])[0]} ${amount(m)}`).join(', ');
+const heavy = (kg) => (kg ? ` (${kg} kg)` : '');
+/** A plan on one line, for the card and for your calendar. done: only what you have ticked, for the logbook. */
+export const inShort = (list, done = false) => list.moves.filter(([id]) => !done || list.done.includes(id)).map((m) => `${moveWords(m[0])[0]} ${amount(m)}${heavy(done && list.kg?.[m[0]])}`).join(', ');
+/** How far you have come since the first time, move by move, for the logbook. Only what has grown. */
+export function grown(most = 6) {
+  const first = lastTime(Infinity, true), now = Object.entries(lastTime());
+  return now.filter(([id, { move, kg }]) => MOVES[id] && (move[2] > first[id].move[2] || kg > first[id].kg)).slice(0, most)
+    .map(([id, { move, kg }]) => `${moveWords(id)[0]}: ${amount(first[id].move)}${heavy(first[id].kg)} → ${amount(move)}${heavy(kg)}`);
+}
 export const lasting = (list) => say('about', { a: Math.max(1, Math.round(long(list.moves) / 60)) });
 
 /** What we know about you, for the agent: the day in English, what you said about it, and how the last few went. */
 export const dayAndHour = ({ at, hour }) => `${new Date(at).toLocaleDateString('en-GB', { weekday: 'long' })}${hour ? ` ${new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '').toLowerCase()}` : ''}`;
 const history = () => workouts().filter((w) => !w.ahead).slice(-3).reverse().map((w) => ({ when: dayAndHour(w), days: Math.round((Date.now() - w.at) / 864e5), went: w.went, said: w.said }));
+
+/** What you ticked the last time, for the server: every move with its numbers, and how many days ago that was. */
+const before = (at) => Object.values(lastTime(at)).map(({ move, at: then }) => [...move, Math.max(0, Math.round((Date.now() - then) / 864e5))]);
 
 const sameEvening = (at) => evening(at).toDateString() === evening(Date.now()).toDateString();
 
@@ -93,13 +105,26 @@ export function openPlan(changed = () => {}) {
   /** Chest pain, or somebody has fainted: no list of moves today, and no way around it. */
   const doctor = () => [el('p', { className: 'hand', role: 'status', innerHTML: say('plan_doctor').replace('112', '<a href="tel:112">112</a>') })];
 
+  /** How heavy? You know that better than any list. It stays in your browser, and the next time it stands there again. */
+  function weight(id, was) {
+    const input = el('input', { type: 'text', inputMode: 'decimal', maxLength: 5, value: entry.plan.list.kg?.[id] ?? '', placeholder: was ?? '' });
+    input.onchange = () => {
+      const { [id]: old, ...kg } = entry.plan.list.kg || {}, n = Number(input.value.replace(',', '.'));
+      if (n > 0 && n < 500) kg[id] = n; else input.value = '';
+      save({ ...entry.plan.list, kg }, entry.plan);
+    };
+    return el('label', {}, `${say('plan_kg')} `, input, ' kg');
+  }
+
   function written() {
-    const { plan } = entry, { list } = plan, done = new Set(list.done), hurts = PARTS.filter((p) => list.easy?.includes?.(p));
+    const { plan } = entry, { list } = plan, done = new Set(list.done), hurts = PARTS.filter((p) => list.easy?.includes?.(p)), last = lastTime(plan.at);
     const row = (m) => {
       const [id] = m, [name, how] = moveWords(id);
       const b = el('button', { type: 'button', className: 'mark', onclick: () => tickOff(id) }, drawnBox(done.has(id) ? 'yes' : ''), el('b', { textContent: name }), el('span', { textContent: amount(m) }));
       b.setAttribute('aria-pressed', done.has(id));
-      return el('li', {}, b, el('p', { className: 'hand', textContent: how }));
+      const was = !['warm', 'calm'].includes(MOVES[id].for) && last[id];
+      const more = [MOVES[id].kg && weight(id, was?.kg), was && el('span', { textContent: say('last_time', { a: `${amount(was.move)}${was.kg ? `, ${was.kg} kg` : ''}` }) })].filter(Boolean);
+      return el('li', {}, b, el('p', { className: 'hand', textContent: how }), more.length ? el('p', { className: 'was' }, ...more) : '');
     };
     const all = list.moves.every(([id]) => done.has(id));
     return [
@@ -108,9 +133,19 @@ export function openPlan(changed = () => {}) {
       hurts.length ? el('p', { className: 'tiny', id: 'f-spared', textContent: say('plan_spared', { a: hurts.map((p) => say(p).toLowerCase()).join(', ') }) }) : '',
       el('ol', { className: 'moves' }, ...list.moves.map(row)),
       all ? el('p', { className: 'hand done', role: 'status', textContent: say('plan_done') }) : '',
-      el('p', { className: 'links' }, el('button', { type: 'button', className: 'link', textContent: say('plan_new'), onclick: write }), el('button', { type: 'button', className: 'link', id: 'f-edit', textContent: say('plan_edit'), onclick: () => { editing = true; draw(); } })),
+      el('p', { className: 'links' }, all ? el('button', { type: 'button', className: 'link', id: 'f-next', textContent: say('plan_next'), onclick: another }) : el('button', { type: 'button', className: 'link', textContent: say('plan_new'), onclick: write }), el('button', { type: 'button', className: 'link', id: 'f-edit', textContent: say('plan_edit'), onclick: () => { editing = true; draw(); } })),
       el('p', { className: 'fine', textContent: `${list.by ? say('plan_by', { a: Object.keys(MOVES).length }) : say('plan_late')} ${say('plan_stop')}` }),
     ];
+  }
+
+  /** This one is done, so on to the next. A day in between is a good idea. */
+  function another() {
+    const to = theNext(), noon = (at) => evening(at).setHours(12, 0, 0, 0);
+    const then = Math.max(0, Math.round((noon(entry.plan.at) - noon(Date.now())) / 864e5)); // whoever wants to see how this works ticks off tomorrow's already today
+    entry = to && !finished(to) ? to : undefined; // or the one that you have already told somebody about
+    [days, oclock, editing] = [Math.min(4, then + 2), null, false];
+    draw();
+    inside.scrollTop = 0;
   }
 
   /** The one button that this sheet is about. It stands next to "Close", so that it is there however small the screen is. */
@@ -140,7 +175,7 @@ export function openPlan(changed = () => {}) {
     const all = list.moves.every(([m]) => done.includes(m));
     if (all && !list.counted) count('plan-done');
     const early = entry.desk && entry.plan.at > Date.now() && !sameEvening(entry.plan.at); // all of it, and it was going to be on another day? Then it was today
-    if (all && early) { const to = { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true }; moveList(entry.plan.at, to); entry = theNext(); }
+    if (all && early) { const to = { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true }; moveList(entry.plan.at, to); entry = theOneAt(to.at); }
     save({ ...list, done, counted: list.counted || all || undefined }, all && sameEvening(entry.plan.at) ? { ...entry.plan, went: true } : entry.plan);
     draw();
     inside.querySelectorAll('.moves button')[list.moves.findIndex(([m]) => m === id)]?.focus({ preventScroll: true });
@@ -149,13 +184,13 @@ export function openPlan(changed = () => {}) {
 
   function save(list, plan) {
     keepList(list, plan, state.who);
-    entry = theNext();
+    entry = theOneAt(plan.at) || theNext();
     changed();
   }
 
   async function write() {
     if (busy) return;
-    if (own()) { const to = picked(); if (entry) { moveList(entry.plan.at, to); entry = theNext(); } else entry = { plan: to }; }
+    if (own()) { const to = picked(); if (entry) { moveList(entry.plan.at, to); entry = theOneAt(to.at) || entry; } else entry = { plan: to }; }
     busy = true;
     editing = false;
     remember(c);
@@ -164,7 +199,7 @@ export function openPlan(changed = () => {}) {
     const t0 = performance.now();
     let j = {}, ok = false;
     try {
-      const r = await post('/api/plan', { when: dayAndHour(plan), where: c.where, minutes: c.minutes, easy: c.easy, said, before: history(), tongue: state.tongue });
+      const r = await post('/api/plan', { when: dayAndHour(plan), where: c.where, minutes: c.minutes, easy: c.easy, said, before: history(), last: before(plan.at), tongue: state.tongue });
       j = await r.json();
       ok = r.ok;
     } catch {}

@@ -2,7 +2,7 @@
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { ahead, calmAfter, comparable, evening, knownTo, paces, readLog, theNext, tonight, upcoming, workout } from './log.js';
+import { ahead, calmAfter, comparable, evening, knownTo, paces, readLog, theNext, tonight, upcoming, workout, workouts } from './log.js';
 import { ALL, arc, arcWords, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { dress, fetchWords, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, tag, usual, theirs, word, words, yours } from './tongue.js';
@@ -237,7 +237,7 @@ export async function choose(id, n = nextFlight(id), voices = true) {
     b.onclick = () => { choose(id, i + 1); $('t-n').children[i].focus(); };
     return b;
   }));
-  $('b-log').hidden = !readLog().length;
+  $('b-log').hidden = !readLog().length && !workouts().some((w) => w.list?.done.length); // whoever has only ticked off a plan has something in it, too
   return voices ? fetchVoices(f) : undefined;
 }
 

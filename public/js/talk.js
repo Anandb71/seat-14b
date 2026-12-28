@@ -407,9 +407,9 @@ function sorry(key, english) {
 
 export async function speakUp() {
   const b = $('b-mic');
-  if (state.mic) { state.mic.stop(); return; }
+  if (state.mic) { if (performance.now() - state.mic.since > 1200) state.mic.stop(); return; } // sometimes it has just begun to listen by itself, and then your tap means "yes, listen" and not "stop"
   const d = state.director;
-  const mic = (state.mic = new Mic());
+  const mic = (state.mic = Object.assign(new Mic(), { since: performance.now() }));
   const { cabin } = state;
   let waiting;
   try {

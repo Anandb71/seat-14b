@@ -2,7 +2,7 @@
 
 This is the voice agent that calls you before your workout, word for word. It was built in Sarvam Voice Agents. The browser talks to it over the line in [public/js/line.js](../public/js/line.js), and [api/ring.js](../api/ring.js) hands out one address for each call.
 
-It is the same Murugan who sits in 14A, only this time he is the calm one. On the flight he asks when your next workout is. The call waits in your calendar for half an hour before it, and when you open it he rings, asks whether the shoes are on, and makes the first step smaller until it is small enough.
+It is the same Murugan who sits in 14A, only this time he is the calm one. On the flight he asks when your next workout is. Half an hour before it he rings, by himself while the page is open, or from a link that waits in your calendar. He asks whether the shoes are on, and makes the first step smaller until it is small enough.
 
 | Setting | What it is |
 |---|---|

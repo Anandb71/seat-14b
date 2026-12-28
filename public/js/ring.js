@@ -5,7 +5,7 @@ import { drawPassenger, LOOKS } from './passenger.js';
 import { inTrouble } from './care.js';
 import { count } from './count.js';
 import { Line } from './line.js';
-import { evening, googleRinging, ringingCall, theNext, workouts } from './log.js';
+import { evening, googleRinging, pretending, rang, ringingCall, theNext, upcoming, workouts } from './log.js';
 import { openPlan, dayAndHour } from './plan.js';
 import { stopEverything } from './talk.js';
 import { nameOf, onThatDay, pageLang, stop, tag, words } from './tongue.js';
@@ -17,7 +17,7 @@ export const caller = () => (PHONES.includes(state.who) ? state.who : PHONES[0])
 
 const ENGLISH = {
   ring: 'Let {a} ring me before it', ring_title: '{a} rings you before your workout', ring_what: 'One minute on the phone. Are the shoes on, what is in the way, and what is the smallest first step? Talk in any of eleven languages, {a} follows.',
-  ring_none: 'Nobody knows about a workout of yours yet, so in this call we pretend that there is one in twenty minutes.', ring_now: 'Let it ring now', ring_then: 'Put it into my calendar, half an hour before',
+  ring_none: 'Nobody knows about a workout of yours yet, so in this call we pretend that there is one in twenty minutes.', cal_other: 'Another calendar', ring_now: 'Let it ring now', ring_then: 'Put it into my calendar, half an hour before', ring_open: 'Or leave this page open. Then the phone rings by itself, half an hour before.',
   ring_in: '{a} is calling', ring_yes: 'Answer', ring_no: 'Not now', ring_wait: 'Connecting', ring_on: 'On the line. Just talk.', ring_off: 'Hang up', ring_over: 'The call is over. {a} will keep a seat for you afterwards.',
   ring_lost: 'The line went dead. Please try once more.', ring_busy: 'Too many calls at once. Please try again in a minute.', ring_mic: 'Without the microphone nobody can hear you. Please allow it and try once more.',
   ring_fine: 'This is an AI voice, made with Sarvam Voice Agents. Sarvam records the call and deletes it after one day. Nothing of it stays here.',
@@ -79,13 +79,21 @@ function receiver(pen) {
   pen.line([[-152, -18], [-160, 34], [-150, 84]], 3, { raw: true, amp: 0.5, taper: 0.4, color: '#7a7168' });
 }
 
-/** The sheet. ringing: it is already ringing when the page opens, because you have come from your calendar. */
-export function openRing({ ringing = false } = {}) {
+const EARLY = 30 * 6e4;
+/** Is it time? While the page is open nobody needs a calendar: half an hour before a workout with an hour the phone rings by itself. Once for each, and never into a flight or another sheet. */
+export function ringInTime(now = Date.now()) {
+  const next = pretending() ? null : upcoming(now), left = next?.plan.hour ? next.plan.at - now : 0;
+  if (left <= 0 || left > EARLY || next.plan.rang || !caller() || !Line.ok() || state.screen !== 'ticket' || document.querySelector('dialog[open]')) return;
+  openRing({ ringing: true, loud: true });
+}
+
+/** The sheet. ringing: it is already ringing when it opens, because you have come from your calendar, or because it is time. loud: nobody has touched anything just now, so it has to be heard. */
+export function openRing({ ringing = false, loud = false } = {}) {
   if ($('ring').open || !caller()) return;
   const dialog = $('ring'), inside = dialog.querySelector('.inside');
   const who = caller(), name = nameOf(who).split(' ')[0];
   const entry = theNext();
-  let phase = ringing ? 'ringing' : 'before', line = null, quiet = null, note = '', heavy = false, late = 0, asked = '';
+  let phase = ringing ? 'ringing' : 'before', line = null, quiet = null, note = '', heavy = false, late = 0, asked = '', title = '';
   let unread = [], reading = false, helped = false, spoken = false; // your sentences that nobody has read yet
   const talk = el('div', { className: 'talk hand', role: 'log' });
   const face = portrait(who, () => line?.mouth(), () => phase === 'ringing');
@@ -97,6 +105,7 @@ export function openRing({ ringing = false } = {}) {
       el('p', { textContent: entry ? `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}${stop()}` : say('ring_none') }),
       button('ring_now', () => ring()),
       entry?.plan.hour ? calendar() : '',
+      entry?.plan.hour && entry.plan.at - Date.now() > EARLY ? el('p', { className: 'fine', textContent: say('ring_open') }) : '',
       el('p', { className: 'fine', textContent: say('ring_fine') }),
     ],
     ringing: () => [el('div', { className: 'two' }, button('ring_yes', answer, 'go yes'), button('ring_no', () => { stopBell(); dialog.close(); }, 'go no')), el('p', { className: 'fine', textContent: say('ring_fine') })],
@@ -122,13 +131,18 @@ export function openRing({ ringing = false } = {}) {
   function calendar() {
     const link = `${location.origin}/?call${state.tongue ? `&speak=${state.tongue}` : ''}`;
     const text = [`Seat 14B. ${say('ring_in', { a: name })}`, say('ring_title', { a: name })];
-    const file = el('button', { type: 'button', className: 'link', textContent: '.ics', title: 'call.ics', onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([ringingCall(entry.plan, link, text)], { type: 'text/calendar' })), download: 'call.ics' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } });
+    const file = el('button', { type: 'button', className: 'link', textContent: say('cal_other'), title: 'call.ics', onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([ringingCall(entry.plan, link, text)], { type: 'text/calendar' })), download: 'call.ics' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } });
     return el('p', { className: 'links' }, el('a', { className: 'link', target: '_blank', rel: 'noopener', href: googleRinging(entry.plan, link, text), textContent: say('ring_then') }), file);
   }
 
-  const stopBell = () => { quiet?.(); quiet = null; clearTimeout(late); if (!still) navigator.vibrate?.(0); };
+  /** Half an hour before it one ringing is enough, wherever it came from. A call that you only try out the day before does not count. */
+  const once = () => { if (entry?.plan.hour && entry.plan.at - Date.now() <= EARLY) rang(entry.plan.at); };
+  const stopBell = () => { quiet?.(); quiet = null; clearTimeout(late); if (!still) navigator.vibrate?.(0); if (title) document.title = title; title = ''; };
   function ring() {
+    once();
     quiet = bell();
+    title ||= document.title;
+    document.title = say('ring_in', { a: name }); // you may be looking at another tab
     if (!still) navigator.vibrate?.([400, 200, 400, 1600, 400, 200, 400]);
     late = setTimeout(() => { stopBell(); if (phase === 'ringing') turn('before'); }, 27_000); // nobody has picked up
     turn('ringing');
@@ -217,4 +231,5 @@ export function openRing({ ringing = false } = {}) {
   dialog.addEventListener('close', () => { stopBell(); if (phase !== 'gone') { phase = 'gone'; line?.end(); } }, { once: true });
   draw();
   dialog.showModal();
+  if (loud) ring(); else if (ringing) once();
 }

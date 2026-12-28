@@ -43,10 +43,10 @@ export function boxes(list, { worked = false, most = 6, change } = {}) {
   list.replaceChildren(...all.map((w) => el('li', {}, box(w, name(w), again))));
 }
 
-/** All of them, the last one first, with what you said about it. For the logbook. */
-export function wentList(again) {
+/** All of them, the last one first, with what you said about it and what you did there. For the logbook. did: a plan in short, see plan.js */
+export function wentList(again, did) {
   const all = workouts().reverse();
   if (!all.length) return '';
-  const row = (w) => el('li', {}, box(w, onThatDay(w), again), w.said ? el('span', { className: 'hand', textContent: `\u201c${w.said}\u201d` }) : '');
+  const row = (w) => el('li', {}, box(w, onThatDay(w), again), w.said ? el('span', { className: 'hand', textContent: `\u201c${w.said}\u201d` }) : '', w.list?.done.length ? el('small', { textContent: did(w.list) }) : '');
   return el('section', { className: 'workouts' }, el('h3', { className: 'tiny', textContent: words('workouts') || 'Your workouts' }), el('ol', { className: 'went' }, ...all.slice(0, 40).map(row)));
 }

@@ -95,8 +95,8 @@ const clockFor = (f, now) => (f.moved || made ? Math.max(now, evening(now).setHo
  *  worked: you come straight from one. Then today's is behind you, whatever the clock says. */
 export const ahead = (f, now = Date.now(), worked = false) => Boolean(f?.plan) && f.plan.at + (f.plan.hour ? 1 : 7) * 36e5 > clockFor(f, now)
   && !(worked && evening(f.plan.at).toDateString() === evening(clockFor(f, now)).toDateString());
-/** The flight on which you spoke of your next workout, if it is still ahead of you. With two of them the one that comes first. */
-export const upcoming = (now = Date.now(), worked = false) => everything().filter((f) => ahead(f, now, worked)).sort((a, b) => a.plan.at - b.plan.at)[0];
+/** The flight on which you spoke of your next workout, if it is still ahead of you. With two of them the one that comes first. One that is ticked is behind you, whatever the clock says. */
+export const upcoming = (now = Date.now(), worked = false) => everything().filter((f) => ahead(f, now, worked) && typeof f.plan.went !== 'boolean').sort((a, b) => a.plan.at - b.plan.at)[0];
 /** Have you told anybody about one that is still ahead? Then nobody has to ask when you go again. */
 export const planned = (now, worked) => Boolean(upcoming(now, worked));
 
@@ -105,15 +105,16 @@ const told = (f) => Boolean(f.said || (f.tapped && f.plan));
  *  27 December 2026 does not have it. There it counts when you had told the same passenger something new by then. */
 const settled = (f, all) => all.some((g) => g.at > f.at && !g.desk && (Number.isFinite(g.back) ? g.back >= f.plan.at : g.who === f.who && told(g) && !ahead(f, g.at, g.winded)));
 
-/** Your workouts, one for each evening, the oldest first: { at, hour, went, ahead, open, said }. went is true when you came straight from it or told them so, false when you told
+/** Your workouts, one for each evening, the oldest first: { at, hour, went, ahead, open, said, list }. went is true when you came straight from it or told them so, false when you told
  *  somebody that you had not gone, and undefined as long as nobody knows. A box you have ticked yourself counts more than anything they have understood. open: only you can tell.
- *  said: your own words about it. worked: you come straight from one. */
+ *  said: your own words about it. list: the plan for it. worked: you come straight from one. */
 export function workouts(now = Date.now(), worked = false) {
   const days = {};
   const on = (at) => (days[evening(at).toDateString()] ??= { at });
   for (const f of everything()) {
     if (Number.isFinite(f.plan?.at)) {
       const d = Object.assign(on(f.plan.at), { at: f.plan.at, hour: f.plan.hour, ahead: ahead(f, now, worked), told: true });
+      if (listOf(f)) d.list = f.plan.list;
       if (typeof f.plan.went === 'boolean') d.sure = f.plan.went;
     }
     if (f.winded) Object.assign(on(f.at), { went: true, said: workout(f) || undefined });
@@ -128,10 +129,27 @@ export function tick(at, went) {
   return save(everything().map((f) => (Number.isFinite(f.plan?.at) && evening(f.plan.at).toDateString() === day ? { ...f, plan: { ...f.plan, went } } : f)));
 }
 
+/** The telephone has rung for that workout, so it does not ring by itself again. */
+export const rang = (at) => save(everything().map((f) => (f.plan?.at === at ? { ...f, plan: { ...f.plan, rang: true } } : f)));
+
+const listOf = (f) => (Array.isArray(f.plan?.list?.moves) && Array.isArray(f.plan.list.done) ? f.plan.list : null);
+/** Is every box of it ticked? */
+export const finished = (f) => Boolean(listOf(f)) && f.plan.list.moves.every(([id]) => f.plan.list.done.includes(id));
 /** The line in the book that your flight plan belongs to: the next workout that is not over. In the middle of it the plan has to stay in reach, so it is over
- *  after three hours, or when you have sat down next to somebody afterwards. */
+ *  after three hours, or when you have sat down next to somebody afterwards. One that is all ticked lets the one after it go first. */
 export const theNext = (now = Date.now()) => everything().filter((f) => Number.isFinite(f.plan?.at) && f.plan.at + (f.plan.hour ? 3 : 14) * 36e5 > clockFor(f, now)
-  && !readLog().some((g) => g.winded && g.at > f.plan.at)).sort((a, b) => a.plan.at - b.plan.at)[0];
+  && !readLog().some((g) => g.winded && g.at > f.plan.at)).sort((a, b) => finished(a) - finished(b) || a.plan.at - b.plan.at)[0];
+/** The one at that very moment, when you are just looking at it. */
+export const theOneAt = (at) => everything().find((f) => f.plan?.at === at);
+
+/** What you did the last time you ticked a move: { squat: { move: ['squat', 2, 8], kg: undefined, at }, ... }. before: only workouts before that moment.
+ *  A weight stays until you write down another one. first: the first time instead, to see how far you have come. */
+export function lastTime(before = Infinity, first = false) {
+  const out = {};
+  const all = everything().filter((f) => listOf(f) && f.plan.at < before).sort((a, b) => (first ? b.plan.at - a.plan.at : a.plan.at - b.plan.at));
+  for (const { plan: { at, list } } of all) for (const m of list.moves) if (list.done.includes(m[0])) out[m[0]] = { move: m, kg: list.kg?.[m[0]] ?? out[m[0]]?.kg, at };
+  return out;
+}
 
 /** What you will do there: { where, minutes, easy, moves, why, by, done }, see plan.js. It goes to the workout at that moment, or becomes a line of its own when you had
  *  told nobody about one. who: whoever sits at the gate with you, and is going to ask how it went. */

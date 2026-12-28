@@ -11,7 +11,7 @@ import { ask, backToIt, clearCabin, flyOn, lower, moreWays, notice, onCard, pick
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { openPlan } from './plan.js';
-import { openRing } from './ring.js';
+import { openRing, ringInTime } from './ring.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
 import { ahead, dayBack, knownTo, planned, pretend, pretending } from './log.js';
@@ -457,6 +457,7 @@ for (const b of ['b-log', 'b-log2']) $(b).onclick = () => openLogbook($('logbook
 $('logbook').addEventListener('wiped', () => toGate(1));
 $('b-plan').onclick = () => openPlan(planButton);
 $('b-ring').onclick = () => openRing();
+setInterval(ringInTime, 10_000);
 $('plan').addEventListener('cool', () => { if (state.screen !== 'ticket') toGate(); takeSeat({ winded: true }); }); // every box is ticked, and now the breath may come down
 // a finger or a space bar that was still breathing must not wipe the card away before anybody has read it
 const tooSoon = () => performance.now() - state.helpAt < 1500;

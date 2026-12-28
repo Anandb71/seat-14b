@@ -6,7 +6,7 @@ import { agentSays, brief, fair, object, planned } from '../lib/cowork.js';
 import { address, rings, start } from '../lib/ring.js';
 import planRoute from '../api/plan.js';
 import ringRoute from '../api/ring.js';
-import { LENGTHS, MOVES, PARTS, PLACES, allowed, long, plain, sound } from '../public/js/moves.js';
+import { LENGTHS, MOVES, PARTS, PLACES, allowed, long, next, plain, sound, ticked } from '../public/js/moves.js';
 import { listener, ownWords, samples } from '../public/js/line.js';
 import { TONGUES } from '../public/js/cast.js';
 import { inTrouble } from '../public/js/care.js';
@@ -80,6 +80,25 @@ test('whatever the agent writes, only our own moves come out, once each, with nu
   assert.ok(walk.every(([, rounds]) => rounds === 1), 'a walk is one walk, however many rounds the agent wanted');
 });
 
+test('what you ticked the last time comes back with a little more, never with a jump, and never with more than is a good idea', () => {
+  const last = [['march', 1, 90, 2], ['squat', 2, 10, 2], ['press', 2, 12, 2], ['plank', 1, 20, 2], ['brisk', 1, 600, 2]];
+  assert.deepEqual(['march', 'squat', 'press', 'plank', 'brisk', 'wall'].map((id) => next(id, last)), [null, 11, 13, 25, 660, null], 'nobody has to get better at warming up, and what is new begins the usual way');
+  assert.equal(next('squat', [['squat', 2, 10, 20]]), 10, 'after two weeks it is the same again and not more');
+  assert.deepEqual([next('squat', [['squat', 3, 20, 1]]), next('press', [['press', 3, 15, 1]])], [20, 15], 'and then it is enough. On a machine it is the weight that may grow');
+  const wish = { where: 'gym', minutes: 20, easy: [], last }, got = Object.fromEntries(sound([{ id: 'march', rounds: 1, count: 90 }, { id: 'squat', rounds: 2, count: 20 }, { id: 'press', rounds: 2, count: 6 }, { id: 'wall', rounds: 2, count: 9 }, { id: 'legsup', rounds: 1, count: 60 }], wish).map(([id, , n]) => [id, n]));
+  assert.deepEqual([got.squat, got.press, got.wall], [11, 13, 9], 'however far the agent would like to jump, or to fall back');
+  assert.ok(sound([{ id: 'brisk', rounds: 1, count: 1500 }, { id: 'squat', rounds: 2, count: 10 }], { ...wish, minutes: 10, last: [['brisk', 1, 1500, 1]] }).find(([id]) => id === 'brisk')[2] <= 450, 'a long walk does not eat up a short plan');
+  assert.deepEqual(plain({ ...wish, last: [], day: 1 }).map(([id]) => id), plain({ ...wish, day: 1 }).map(([id]) => id));
+  const before = [['squat', 3, 10, 2], ['chest', 3, 12, 2], ['row', 3, 12, 2]];
+  const again = sound([{ id: 'squat', rounds: 2, count: 10 }, { id: 'chest', rounds: 2, count: 12 }, { id: 'row', rounds: 1, count: 12 }, { id: 'beetle', rounds: 4, count: 8 }], { ...wish, last: before });
+  assert.deepEqual(before.map(([id]) => again.find((m) => m[0] === id)[1]), [3, 3, 3], 'and no round less than the last time, as long as there is time. What is new gives way first');
+  assert.deepEqual(ticked([['squat', 2, 8, 1, 'more'], ['burpees', 2, 8, 1], ['squat', 2, 900, 1], ['squat', 2, -8, 1], ['wall', '2', 8, 1], null, 'plank', ['__proto__', 1, 1, 1]]), [['squat', 2, 8, 1]], 'whatever a browser sends');
+  assert.deepEqual([ticked(), ticked('no'), ticked({})], [[], [], []]);
+  const b = JSON.parse(brief({ when: 'Monday', where: 'gym', minutes: 20, easy: [], said: '', before: [], language: 'English', last }));
+  assert.deepEqual(b.done_last_time, ['march', 'squat', 'press', 'plank', 'brisk']);
+  assert.match(b.our_rule, /done_last_time/);
+});
+
 test('the sentence of the agent is left out when it praises, heals or counts kilos, or when it is in the wrong script', () => {
   assert.equal(fair('"Slowly up and down — and the stairs at home will feel shorter."', 'en-IN'), 'Slowly up and down, and the stairs at home will feel shorter.');
   assert.equal(fair('One slow start, and your knee gets the evening off.', 'en-IN'), 'One slow start, and your knee gets the evening off.');
@@ -131,6 +150,9 @@ test('the page gets a plan, and somebody in trouble gets no plan but the help ca
     assert.ok(long(got.moves) >= 15 * 60, 'the rest of the twenty minutes is filled up');
     assert.equal(got.why, 'The bench is only a chair that went to the gym.');
     assert.match(brief_, /chest day.*the sofa won/);
+    const stronger = await send(planRoute, { ...ask, easy: ['back'], last: [['chest', 2, 12, 3], ['row', 2, 12, 3], ['nonsense', 1, 1, 1]] });
+    assert.equal(stronger.moves.find(([id]) => id === 'chest')[2], 13);
+    assert.deepEqual(JSON.parse(brief_).done_last_time, ['chest'], 'a move that is hard on what hurts today is not worth mentioning');
     const before = sent.length;
     assert.equal((await send(planRoute, { ...ask, said: 'i want to end my life' })).mood, 'distress');
     assert.equal((await send(planRoute, { ...ask, before: [{ said: 'i want to kill myself' }] })).mood, 'distress');
