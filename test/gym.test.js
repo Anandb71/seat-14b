@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { agentSays, brief, fair, object, planned } from '../lib/cowork.js';
-import { address, knows, rings, spokenIn, start } from '../lib/ring.js';
+import { address, knows, rings, soFar, spokenIn, start } from '../lib/ring.js';
 import planRoute from '../api/plan.js';
 import ringRoute from '../api/ring.js';
 import { DAYS, LENGTHS, MOVES, PARTS, PLACES, WEIGHTS, about, allowed, daysAt, heavy, long, next, others, plain, repeat, sound, ticked } from '../public/js/moves.js';
@@ -495,6 +495,12 @@ test('his voice comes as bare numbers or as a small sound file, and both sound t
   const want = [0, 0.5, -1, 32767 / 32768];
   assert.deepEqual([...samples(raw.toString('base64'))], want.map(Math.fround));
   assert.deepEqual([...samples(Buffer.concat([head, raw]).toString('base64'))], want.map(Math.fround));
+});
+
+test('whoever stops to think has only said "I do not feel" so far, and that is not an emergency', () => {
+  // as the real line sent the first one on December 30, and "like going today" came 1.5 seconds later
+  for (const [said, read] of [['Honestly, I do not feel.', 'Honestly, I do not feel like it.'], ['Not yet. I am not feeling', 'Not yet. I am not feeling like it.'], ["Hmm, no uncle, today i don't really feel\u2026", "Hmm, no uncle, today i don't really feel like it."], ["I'm just not feeling.", "I'm just not feeling like it."]]) assert.equal(soFar(said), read);
+  for (const all of ['I do not feel anything.', 'I do not feel safe.', 'I am not feeling well.', 'I feel.', 'I feel nothing.', 'No.', 'मन नहीं है।', 'I drink so I do not feel.', 'I just want to sleep and not feel.', 'My left hand is not feeling.', 'goli kha li, i do not feel', 'He locked me in, and I do not feel.', 'I do not feel. I want to stop everything.']) assert.equal(soFar(all), all);
 });
 
 test('a command to hang up that is read out as text is not something he says', () => {
