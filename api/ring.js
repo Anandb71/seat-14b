@@ -29,14 +29,14 @@ export default route({ name: 'ring', perMinute: 240, perDay: 4000, max: 5000 }, 
     const text = line(ask.speak);
     if (!/[\p{L}\p{N}]/u.test(text)) throw new SarvamError(400, 'Nobody can say that');
     if (inTrouble(text)) return json(res, 200, { mood: 'distress' });
-    if (!allow(req, 'speak', 60) || !allow(req, 'speak today', 600, 864e5)) return json(res, 429, { error: 'Too many calls at once' });
+    if (!allow(req, 'speak', 60) || !allow(req, 'speak today', 2000, 864e5)) return json(res, 429, { error: 'Too many calls at once' });
     spend();
     return json(res, 200, { audio: (await aloud(text, Object.hasOwn(TONGUES, ask.tongue) ? TONGUES[ask.tongue].lang : undefined)).toString('base64') });
   }
   const { who, tongue, when, where, first, minutes, easy, said, last, flew } = ask;
   if (!Object.hasOwn(CAST, who) || !rings(who)) throw new SarvamError(404, 'This passenger has no phone');
   if ([said, last?.said].some((s) => inTrouble(line(s)))) return json(res, 200, { mood: 'distress' });
-  if (!allow(req, 'dial', 6) || !allow(req, 'dial today', 60, 864e5)) return json(res, 429, { error: 'Too many calls at once' });
+  if (!allow(req, 'dial', 12) || !allow(req, 'dial today', 300, 864e5)) return json(res, 429, { error: 'Too many calls at once' });
   stillCares(); // nobody is rung who could not be listened to
   spend();
   const todo = (Array.isArray(first) ? first : []).filter((id) => Object.hasOwn(MOVES, id)).slice(0, 8).map((id) => moveIn(tongue, id)?.[0] || MOVES[id].name.toLowerCase()); // by the names that stand on their list

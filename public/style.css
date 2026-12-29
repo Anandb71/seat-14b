@@ -22,7 +22,7 @@
 @font-face { font-family: Names; src: url(/fonts/name-te.woff2) format("woff2"); font-display: swap; unicode-range: U+0C00-0C7F; }
 @font-face { font-family: Names; src: url(/fonts/name-kn.woff2) format("woff2"); font-display: swap; unicode-range: U+0C80-0CFF; }
 
-:root { --ink: #17130f; --paper: #f7eedb; --paper2: #efe2c6; --red: #b63a26; --blue: #2f5673; --print: "B612 Mono", Kavivanar, Chilanka, Farsan, "Baloo Paaji", "Baloo Bhaina", "Akaya Telivigala", "Akaya Kanadaka", Atma, Kalam, ui-monospace, monospace; --hand: Kalam, Kavivanar, Chilanka, Farsan, "Baloo Paaji", "Baloo Bhaina", "Akaya Telivigala", "Akaya Kanadaka", Atma, "Noto Sans Tamil", "Noto Sans Malayalam", "Noto Sans Devanagari", cursive; }
+:root { color-scheme: only light; /* some phones paint every light page black, and this is paper */ --ink: #17130f; --paper: #f7eedb; --paper2: #efe2c6; --red: #b63a26; --blue: #2f5673; --print: "B612 Mono", Kavivanar, Chilanka, Farsan, "Baloo Paaji", "Baloo Bhaina", "Akaya Telivigala", "Akaya Kanadaka", Atma, Kalam, ui-monospace, monospace; --hand: Kalam, Kavivanar, Chilanka, Farsan, "Baloo Paaji", "Baloo Bhaina", "Akaya Telivigala", "Akaya Kanadaka", Atma, "Noto Sans Tamil", "Noto Sans Malayalam", "Noto Sans Devanagari", cursive; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { background: #5b7682; color: var(--ink); font: 15px/1.5 var(--print); overflow: hidden; touch-action: manipulation; -webkit-tap-highlight-color: transparent; font-synthesis-weight: none; } /* a smeared letter is not a bold one */

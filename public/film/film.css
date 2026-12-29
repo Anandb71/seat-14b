@@ -11,6 +11,7 @@
 @font-face { font-family: Names; src: url(/fonts/name-te.woff2) format("woff2"); font-display: swap; unicode-range: U+0C00-0C7F; }
 @font-face { font-family: Names; src: url(/fonts/name-kn.woff2) format("woff2"); font-display: swap; unicode-range: U+0C80-0CFF; }
 * { box-sizing: border-box; }
+:root { color-scheme: only light; }
 body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #efe2c6; color: #17130f; font: 22px/1.4 Kalam, cursive; }
 main { width: min(1120px, 100%, calc((100vh - 300px) * 16 / 9)); padding: 18px; }
 h1 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 12px; font: 700 26px/1 "B612 Mono", ui-monospace, monospace; }

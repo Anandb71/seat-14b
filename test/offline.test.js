@@ -36,6 +36,13 @@ test('the lines in the page that load it once more are the only ones there, and 
   assert.ok(rule.includes(`script-src 'self' 'sha256-${print}';`), `vercel.json has to allow sha256-${print}`);
 });
 
+test('paper stays paper: no phone and no extension may paint the pages black, because the ink would become white on it', () => {
+  for (const [page, css] of [['index.html', 'style.css'], ['film/index.html', 'film/film.css']]) {
+    const [html, style] = [page, css].map((f) => fs.readFileSync(path.join(PUBLIC, f), 'utf8'));
+    assert.ok(html.includes('<meta name="color-scheme" content="only light">') && html.includes('<meta name="darkreader-lock">') && /:root \{[^}]*color-scheme: only light;/.test(style), page);
+  }
+});
+
 test('every recording is there, and its address changes with its sound', () => {
   for (const id of TAPES) {
     const { clips } = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'voice', `${id}.json`), 'utf8'));
