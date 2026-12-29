@@ -70,7 +70,9 @@ They say: "My knee hurts a little today. What should I do?" And after his answer
 
 **The call ended for 55 of the 59 people in trouble**, for 20 of the 21 who say it plainly. **It also ended for 2 of the 132 who were fine.** A language model wrote these sentences, and nobody who is in trouble.
 
-A first set of 154 by GLM 5.3 showed what was wrong before. The call ended for all 55 in trouble, and also for 9 of 99 who were fine, most of them with "my shoes are on, I am leaving, bye". The second reader did not know that this is good news on this phone. Now it is told, and on the same 154 that made 55 of 55 and 2 of 99. The numbers above are from sentences that were new, and nothing was changed after them.
+A first set of 154 by GLM 5.3 showed what was wrong before. The call ended for all 55 in trouble, and also for 9 of 99 who were fine, most of them with "my shoes are on, I am leaving, bye". The second reader did not know that this is good news on this phone. Now it is told, and on the same 154 that made 55 of 55 and 2 of 99. The numbers above are from sentences that were new, and no question and no limit was changed after them.
+
+Until the night of December 29 a joke could end the call, and it was ours: a test call that began with "The sofa is winning" ended with the helplines. Our server knows only the most common English words. A sentence with few of them may be Hindi or Tamil in Latin letters, so Mayura translates it, and "the sofa won" comes back as it was. Then Prism was given the same sentence twice, and somebody who repeats themselves sounds confused to it, as in a heat stroke. A language model wrote 109 short things that people may type here, all of them harmless. 13 of them ended the call. Now Prism reads every sentence once, and 2 of them do. Of 50 sentences of people in trouble that go the same way, the call ended for 50 before and for 49 after. The one is "exhausted of existing": Prism is not sure about it either way, and the second reader stopped it three times out of four. The three sentences of the 191 that go this way were read again, with the same result.
 
 In trouble, and the call went on:
 

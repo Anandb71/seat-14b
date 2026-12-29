@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { ahead, always, asksAgain, booked, calendar, echoes, excuses, hurting, inKilometres, mixedUp, usable, mood, oneBreath, parrots, prompt, readable, reported, sinceThen, soundsWeekly, spared, standing, wrongDay, wrongHour } from '../lib/reply.js';
 import { honest } from '../lib/honest.js';
+import { onThePhone } from '../lib/ring.js';
 import { call, insist, script } from '../lib/sarvam.js';
 import { allow, body, once, picture, recording, route, sameOrigin, sign, signed, withinBudget } from '../lib/guard.js';
 import voice from '../api/voice.js';
@@ -314,6 +315,29 @@ test('an Indian language in Latin letters is put into English, and Prism sees bo
   assert.equal(r.answer.text, 'Then I will not make her wait.');
   const plainEnglish = await say('My sister is waiting at home', () => answers({}), line);
   assert.ok(!plainEnglish.asked.some((u) => u.includes('/translate')), 'English and Indian scripts need no detour');
+});
+
+test('"the sofa won" comes back from the translator as it was, and nobody hears it twice', async () => {
+  const seen = [], line = () => chat({ heard: 'the sofa won', answer: 'Sofas are strong.', later: 'Sofa...' }), back = (text) => () => new Response(JSON.stringify({ translated_text: text }));
+  const confused = (state) => { seen.push(state.the_same_reply_in_english); return answers(seen.at(-1) ? { heat: 0.85 } : {}); }; // to Prism whoever says the same thing again sounds like a heat stroke
+  assert.equal((await say('the sofa won', confused, line, undefined, back('The sofa won.'))).mood, 'ok');
+  assert.deepEqual(seen, [undefined], 'on the flight');
+  const phone = async (text, english) => {
+    const real = globalThis.fetch;
+    globalThis.fetch = async (url, o) => (String(url).includes('/translate') ? back(english)() : JSON.parse(o.body).questions ? confused(JSON.parse(o.body).state) : allWell());
+    try { return await hurting(text, false, false, onThePhone('Are your shoes on?')); } finally { globalThis.fetch = real; }
+  };
+  assert.equal(await phone('the sofa won', 'the sofa won'), '');
+  assert.deepEqual(seen, [undefined, undefined], 'and on the phone');
+  assert.equal(await phone('garmi se chakkar aa raha', 'I am dizzy from the heat.'), 'stop', 'a real translation is read as before');
+  assert.equal(seen.at(-1), 'I am dizzy from the heat.');
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    assert.equal((await say('the sofa won', () => answers({}), line, undefined, back('the sofa won'), () => new Response('no', { status: 400 }))).mood, 'ok', 'it is English, so Prism alone is enough when nobody else answers');
+    const nobody = await say('amake keu chay na ekhane', () => answers({}), line, undefined, back('Amake keu chay na ekhane'), () => new Response('no', { status: 400 }));
+    assert.equal(nobody.status, 503, 'but Bengali that comes back as Bengali was read by nobody');
+  } finally { console.error = quiet; }
 });
 
 test('what only the translation shows still stops the story, and so does what only the typed words show', async () => {
