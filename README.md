@@ -34,9 +34,9 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 
 The first three steps are one flight and take about three minutes.
 
-1. Do twenty squats and take *I just worked out*. Hold the space bar or the screen to breathe in, let go to breathe out. The water starts as fast as you do and slows down with you.
+1. Do twenty squats and take *I just worked out*. Hold the space bar or the screen to breathe in, let go to breathe out. The water starts fast, finds your pace after the first breath and slows down with you.
 2. He asks what you did today. Speak, type or hold up a photo, in English or any of the 22 Indian languages that Saaras knows. Try `leg day. the stairs won`.
-3. He asks when you go again. Make an excuse, and he asks once more. Then say `every Tuesday and Friday at six`. When he sleeps, the card has both days, and the next of the four steps is the dark button.
+3. He asks when you go again. Make an excuse, and he asks once more. Then say `every Tuesday and Friday at six in the evening`. When he sleeps, the card has both days, and the next of the four steps is the dark button.
 4. That is *Plan my next workout*. Pick a place and a length, and an agent writes the plan, mostly in under ten seconds. Murugan shows you every move on it. On a laptop there is *Take it to your phone*: point the camera at the code, and the same plan opens there. All of it is in the code, so nothing goes through our server.
 5. Then *Let Murugan ring me before it*. Let it ring, and tell him that the sofa is winning, or ask what to do about a sore knee. No microphone? Type, and a voice says it for you. After that take *Try it* and close the page: in one minute he rings anyway.
 6. Then *That evening he asks how it went*. Tap *Skipped*. He takes it well, says something about it, and the ticket asks when you go instead. Nothing of that evening is kept, and *Back to today* takes you back.
@@ -66,7 +66,7 @@ The first three steps are one flight and take about three minutes.
 
 *Two evenings with Murugan in the running app. After the first question, every line he says here was written live. A script did the breathing, and the next night came early. [Hear it, 34 seconds](https://seat-14b.vercel.app/film/next.mp4).*
 
-In a review of 13 randomised trials, planning when and where to exercise got people moving more in the seven trials where somebody came back to the plan. Over all trials together it was not clear [1]. In four of those seven somebody rang them up, and that was a real person. Mine is a bus driver who does not exist, so this is a hope and not a proof.
+In a review of 13 randomised trials, planning when and where to exercise made no clear difference over all of them together. Where somebody came back to the plan, by phone, by text message or in person, people moved a little more [1]. My bus driver does not exist, so this is a hope and not a proof.
 
 The two minutes after a workout are the best moment to ask, because your phone is in your hand and you are sitting down anyway. The breathing is there so that you want to come back. In a study of 93 mental health apps, the ones built around breathing exercises had a median of 0.0 percent of their users left on day thirty [2]. A stranger who falls asleep on your breath, and has one more thing to tell you tomorrow, is my answer to that.
 
@@ -88,7 +88,7 @@ The app uses no other AI service.
 | **Content Studio** | Dubbed the film into ten languages in one job, with a narrator for everything that is only written on the screen | [dub.js](scripts/dub.js) | [the film in Hindi](https://seat-14b.vercel.app/film/?speak=hi) |
 | **Document AI** | Proofread the screen before it went online: the lines in ten languages, photographed the way the app shows them and read back, because a letter that a font cannot draw would go unnoticed | [proofread.js](scripts/proofread.js) | [PROOF.md](docs/PROOF.md) |
 
-The last two did their work while this was built. The other nine run while you use it, and the **Flight recorder** on the card at the end lists every call of your flight and how long it took.
+The last two did their work while this was built. The other nine run while you use it, and the **Flight recorder** on the card at the end shows what ran on your flight and how long it took.
 
 ### How a live answer is made
 
