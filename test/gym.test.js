@@ -405,10 +405,10 @@ test('the address for one call: a new number for every caller, and the key stays
     assert.equal(got.start.initial_language_name, TONGUES.hi.langName);
     assert.match(got.start.initial_bot_message, /मुरुगन/);
     const { plan: todo, ...rest } = got.start.agent_variables, list = `${moveIn('hi', 'bike')[0]}, then ${moveIn('hi', 'chest')[0]}`;
-    assert.ok(todo.startsWith(`${list}. If they ask`) && /knee.*"इसे बदलिए"/.test(todo), 'the list, how he stays on the line when somebody asks him something, and the button by the name that it has on this page');
+    assert.ok(todo.startsWith(`${list}. Step 3 of the call`) && /never ask what is in the way.*If they ask something.*knee.*"इसे बदलिए"/.test(todo), 'the list, that the sofa is a reason already, how he stays on the line when somebody asks him something, and the button by the name that it has on this page');
     assert.deepEqual(rest, { workout: 'in about 30 minutes', place: 'at the gym', said: 'leg day', last_time: 'Friday 6 pm: they did not go. They said: "the sofa won"' });
     const plan = async (minutes) => (await send(ringRoute, { who: 'murugan', first: ['bike', 'chest'], minutes })).start.agent_variables.plan;
-    assert.match(await plan(19), /, light\. All of it takes about 19 minutes\. If they ask/, 'whoever asks him how long it takes gets an answer');
+    assert.match(await plan(19), /, light\. All of it takes about 19 minutes\. Step 3 of the call/, 'whoever asks him how long it takes gets an answer');
     for (const odd of [0, 61, 7.5, '19', undefined]) assert.doesNotMatch(await plan(odd), /minutes/);
     const spared = (await send(ringRoute, { who: 'murugan', first: ['bike', 'chest'], easy: ['knee', 'nose', 'ankle'] })).start.agent_variables.plan;
     assert.ok(/the knee and the ankle hurts, so nothing on this plan is hard on that.*easy on it already.*a rest day.*If anything else hurts a little/.test(spared) && !/nose/.test(spared), 'he knows what the plan spares already');
@@ -517,7 +517,7 @@ test('what the agents were told is in the repo, and it is what the code expects'
   for (const k of ['when', 'where', 'minutes', 'said', 'before', 'language', 'moves', 'hurts', 'our_rule']) assert.ok(plan.includes(k), `flight-plan.md: ${k}`);
   for (const k of Object.keys(start('murugan', TONGUES.en, {}).agent_variables)) assert.ok(phone.includes(k), `murugan-rings.md: ${k}`);
   assert.ok(knows(['march'], 18, [], 'hi').includes('"इसे बदलिए"') && knows([], 0, [], 'hi').includes('"अगली कसरत का प्लान बनाइए"'), 'he calls a button what is written on it');
-  for (const words of [knows(['march']).slice('march. '.length), knows().split('. If they ask something')[0]]) assert.ok(phone.includes(words), `murugan-rings.md does not say "${words.slice(0, 60)}"`);
+  for (const words of [knows(['march']).slice('march. '.length), knows().split('. Step 3 of the call')[0]]) assert.ok(phone.includes(words), `murugan-rings.md does not say "${words.slice(0, 60)}"`);
 });
 
 test('every move has a picture, nobody grows longer arms on the way, and everybody stays inside the frame', () => {
