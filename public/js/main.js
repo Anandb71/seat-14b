@@ -15,7 +15,7 @@ import { canRing, tellBell } from './bell.js';
 import { openRing, ringInTime } from './ring.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { count } from './count.js';
-import { ahead, everyWeek, fillWeek, goWeekly, isWeekly, keepJotted, knownTo, moveList, otherHalf, planned, pretend, pretending, readLog, thatEvening } from './log.js';
+import { ahead, cameFromIt, everyWeek, fillWeek, goWeekly, isWeekly, keepJotted, knownTo, moveList, otherHalf, planned, pretend, pretending, readLog, thatEvening } from './log.js';
 import { sample } from './sample.js';
 import { drawWay } from './way.js';
 import { both, clock, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
@@ -394,6 +394,7 @@ addEventListener('popstate', () => { if (state.held) $('help').close(); else if 
 const toGate = (n = state.n, line = null) => {
   const told = state.screen === 'flight' && !state.care && state.said?.plan, no = state.screen === 'flight' && !state.care && (state.said?.none || state.said?.home);
   keepJotted(); // it is in the book, also when they never landed
+  if (state.screen === 'flight' && state.winded && !state.care && (state.said || state.director?.breath.cycles.length > 2)) cameFromIt(); // three breaths or an answer, so it was no slip of the finger
   const early = state.screen === 'flight' && !line && !told && !no; // whoever gets up after a moment may like somebody else better, so on a phone the four faces come first
   clearCabin();
   show('ticket');

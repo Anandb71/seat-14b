@@ -169,6 +169,12 @@ export function tick(at, went) {
   return save(everything().map((f) => (Number.isFinite(f.plan?.at) && evening(f.plan.at).toDateString() === day ? { ...f, plan: { ...f.plan, went } } : f)));
 }
 
+/** You said that you come straight from it, and got up before the landing. The box of today is ticked all the same, so nobody asks whether the shoes are on. */
+export function cameFromIt(now = Date.now()) {
+  const today = workouts(now, true).find((w) => w.open && w.went === undefined && evening(w.at).toDateString() === evening(now).toDateString());
+  if (today) tick(today.at, true);
+}
+
 /** Something about the workout at that very moment. */
 const about = (at, more) => save(everything().map((f) => (f.plan?.at === at ? { ...f, plan: { ...f.plan, ...more } } : f)));
 /** You have ticked it, and whoever sits there has said something to it. So nobody asks you half a minute later whether it has happened. w: one of workouts() */
@@ -190,7 +196,7 @@ export const theNext = (now = Date.now()) => everything().filter((f) => Number.i
  *  for two weeks, also when they do not come by in between, and after that he is quiet. */
 export function bells(now = Date.now()) {
   const all = everything().filter((f) => !f.short), next = upcoming(now), w = everyWeek(), full = taken(all), soonest = (a, b) => a.at - b.at;
-  const week = w ? slots(w, now - HOUR, now + TWO_WEEKS).filter((at) => !full(at)).map((at) => ({ at, hour: true })) : [];
+  const week = w ? slots(w, begun(w, now), now + TWO_WEEKS).filter((at) => !full(at)).map((at) => ({ at, hour: true })) : [];
   const awake = (t) => { const d = new Date(t), h = d.getHours(); if (h > 5 && h < 23) return t; d.setDate(d.getDate() + (h > 5 ? 1 : 0)); return d.setHours(9, 0, 0, 0); };
   const open = all.filter((f) => f.plan && told(f) && typeof f.plan.went !== 'boolean' && !settled(f, all)).map((f) => f.plan);
   const ask = [...open, ...week].map((plan) => ({ at: awake(eveningAfter(plan)), plan })).map((x) => ({ ...x, until: x.at + 108e5 })).filter((x) => x.until > now).sort(soonest);
@@ -246,6 +252,8 @@ function slots(w, from, to) {
   for (; d < to; d.setDate(d.getDate() + 1)) if (d >= from && w.days.includes(asCalled(d).getDay()) && !w.off.includes(+d)) out.push(+d);
   return out;
 }
+/** A workout that began less than an hour ago is still the one of today. But not when you said only after that on which days you go. */
+const begun = (w, now) => Math.max(w.since, now - HOUR);
 /** Is this workout one of those that you do every week? */
 export const isWeekly = (plan) => { const w = plan?.hour && everyWeek(); return Boolean(w) && slots(w, plan.at, plan.at + 1).length > 0; };
 /** Evenings that have a workout in the book already. */
@@ -258,7 +266,7 @@ export function fillWeek(who, now = Date.now()) {
   if (!w) return false;
   const all = everything(), full = taken(all), first = upcoming(now)?.plan.at ?? Infinity;
   const last = slots(w, Math.max(w.since, now - SOON), now - HOUR).at(-1);
-  const next = slots(w, now - HOUR, now + SOON).find((at) => !full(at) && at < first);
+  const next = slots(w, begun(w, now), now + SOON).find((at) => !full(at) && at < first);
   const fresh = [last && !full(last) && !all.some((f) => f.plan?.at > last && f.plan.at < now) ? last : 0, next].filter(Boolean);
   if (fresh.length) save([...all, ...fresh.map((at) => ({ at: Math.min(now, at - 864e5), who, n: 0, desk: true, auto: true, seconds: 0, breaths: 0, tapped: true, plan: { at, hour: true, ...(w.booked && { booked: w.booked }) } }))]);
   return fresh.length > 0;

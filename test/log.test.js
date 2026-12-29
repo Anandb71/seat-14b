@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, ahead, asCalled, askingCall, backThen, beats, bells, boardingCall, book, calmAfter, clearLog, comparable, eveningAfter, everyWeek, fillWeek, finished, forget, googleAsking, googleCall, googleWorkout, goWeekly, heardOf, howLongAgo, isWeekly, jot, keepJotted, keepList, km, knownTo, lastTime, lately, markLast, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paceWords, planned, pretend, pretending, rang, readLog, ringingCall, saidOf, thatEvening, theDay, theNext, theOneAt, tick, today, tonight, upcoming, workout, workoutEntry, workouts } = await import('../public/js/log.js');
+const { addFlight, ahead, asCalled, askingCall, backThen, beats, bells, boardingCall, book, calmAfter, cameFromIt, clearLog, comparable, eveningAfter, everyWeek, fillWeek, finished, forget, googleAsking, googleCall, googleWorkout, goWeekly, heardOf, howLongAgo, isWeekly, jot, keepJotted, keepList, km, knownTo, lastTime, lately, markLast, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paceWords, planned, pretend, pretending, rang, readLog, ringingCall, saidOf, thatEvening, theDay, theNext, theOneAt, tick, today, tonight, upcoming, workout, workoutEntry, workouts } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -552,6 +552,36 @@ test('fixed days: a workout that has begun is still the one of today, and one th
   addFlight({ at: when(12, 28, 17), who: 'murugan', n: 1, seconds: 100, winded: true });
   fillWeek('murugan', when(12, 28, 17, 30));
   assert.equal(upcoming(when(12, 28, 17, 30)).plan.at, when(12, 31, 18), 'nobody has to go twice on one day');
+  clearLog();
+});
+
+test('fixed days: whoever says it in the hour after six has not missed that one', () => {
+  clearLog();
+  const now = when(12, 29, 18, 40), friday = when(1, 1, 18); // a Tuesday
+  goWeekly([2, 5], friday, now);
+  assert.equal(fillWeek('murugan', now), true);
+  assert.deepEqual(workouts(now).map((w) => w.at), [friday], 'nobody had planned the one of today');
+  assert.deepEqual([bells(now).find((b) => b.ring), bells(now).find((b) => !b.ring)].map((b) => b.plan.at), [friday, friday], 'so nobody asks about it tonight either');
+  assert.equal(fillWeek('murugan', when(12, 29, 21)), false);
+  clearLog();
+});
+
+test('whoever comes straight from it and gets up before the landing has the box of today ticked, and no other', () => {
+  clearLog();
+  const now = when(12, 29, 18, 40), six = when(12, 29, 18), friday = when(1, 1, 18);
+  goWeekly([2, 5], six, when(12, 27, 20));
+  fillWeek('murugan', now);
+  assert.equal(upcoming(now).plan.at, six, 'without that he would ask whether the shoes are on');
+  cameFromIt(now);
+  fillWeek('murugan', now);
+  assert.deepEqual(workouts(now).map((w) => [w.at, w.went]), [[six, true], [friday, undefined]]);
+  assert.equal(upcoming(now).plan.at, friday);
+  assert.ok(!bells(now).some((b) => b.plan.at < friday), 'and tonight nobody asks whether it has happened');
+  cameFromIt(when(12, 30, 18));
+  assert.equal(workouts(now)[1].went, undefined, 'nothing was planned for Wednesday, and Friday stays open');
+  tick(six, false);
+  cameFromIt(now);
+  assert.equal(workouts(now)[0].went, false, 'what you have ticked yourself counts more');
   clearLog();
 });
 
