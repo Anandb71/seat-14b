@@ -28,6 +28,14 @@ test('the stamp in sw.js belongs to these files, so that browsers notice the new
   assert.ok(fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8').includes(`const STAMP = '${stamp()}'`), 'run npm run stamp');
 });
 
+test('the lines in the page that load it once more are the only ones there, and the browser is allowed to run them', () => {
+  const inline = (f) => [...fs.readFileSync(path.join(PUBLIC, f), 'utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const [watch, ...more] = inline('index.html'), rule = JSON.parse(fs.readFileSync(path.join(PUBLIC, '../vercel.json'), 'utf8')).headers[0].headers[0].value;
+  assert.ok(watch && !more.length && !inline('film/index.html').length);
+  const print = crypto.createHash('sha256').update(watch).digest('base64');
+  assert.ok(rule.includes(`script-src 'self' 'sha256-${print}';`), `vercel.json has to allow sha256-${print}`);
+});
+
 test('every recording is there, and its address changes with its sound', () => {
   for (const id of TAPES) {
     const { clips } = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'voice', `${id}.json`), 'utf8'));

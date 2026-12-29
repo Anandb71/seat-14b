@@ -15,6 +15,32 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="An ink drawing of a frightened old man in an aeroplane seat at night. His hand and yours are on the armrest. Beside him it says: You calm him down. He gets you to the gym. He rings before your workout, breathes with you after it, and asks that evening how it went.">
 <meta name="twitter:card" content="summary_large_image">
+<script>
+// Now and then a browser restarts our sw.js while the page is still loading, or a phone loses a file on the way, and then no button here works.
+// So the page notices and loads once more, three times at most. This stands here and not in a file, because that one could get lost, too.
+(() => {
+  const tries = /^lost\d$/.test(name) ? Number(name[4]) : 0; // the name of a window survives a reload
+  const $ = (id) => document.getElementById(id);
+  let going = false;
+  const again = () => {
+    if (going) return;
+    going = true;
+    if (tries < 3) { name = `lost${tries + 1}`; setTimeout(() => location.reload(), 300 * 3 ** tries); return; }
+    name = '';
+    if (document.readyState === 'complete') tell(); else addEventListener('load', tell);
+  };
+  const tell = () => {
+    if ($('b-board').onclick) return; // it is only the clothes that are missing
+    $('t-goal').textContent = 'Part of this page got lost on the way.';
+    $('t-line').textContent = 'If it happens again, please try another browser.';
+    $('b-board').textContent = 'Load it again';
+    $('b-board').onclick = () => location.reload();
+    document.querySelectorAll('#ticket .or, #ticket .steps').forEach((x) => { x.hidden = true; });
+  };
+  addEventListener('error', ({ target }) => { if (target.type === 'module' || target.rel === 'stylesheet') again(); }, true);
+  addEventListener('load', () => { if (!$('b-board').onclick) again(); else if (tries && !going) name = ''; });
+})();
+</script>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
