@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './env.js';
+import '../lib/tongues.js'; // the words of the ten other languages, or he would hear English names for the moves and the buttons
 import { TONGUES, moveIn } from '../public/js/cast.js';
 import { MOVES } from '../public/js/moves.js';
 import { address, knows, rings, start } from '../lib/ring.js';
@@ -56,13 +57,15 @@ const LETTERS = { en: /[a-z]/gi, hi: /[\u0900-\u0963]/g, mr: /[\u0900-\u0963]/g,
 const isIn = (tongue, text) => { const all = text.match(/\p{L}/gu)?.length || 0; return all > 0 && (text.match(LETTERS[tongue])?.length || 0) / all > 0.4; };
 
 const pcm = (wav) => { let i = 12; while (wav.toString('latin1', i, i + 4) !== 'data') i += 8 + wav.readUInt32LE(i + 4); return wav.subarray(i + 8, i + 8 + wav.readUInt32LE(i + 4)); };
-const voice = async (text, speaker, lang) => pcm(Buffer.from((await call('/text-to-speech', { body: { text, target_language_code: lang, speaker, model: 'bulbul:v3', speech_sample_rate: UP, output_audio_codec: 'wav' } })).audios[0], 'base64'));
+/** The line to the server may drop once in half an hour, and one lost sentence is no reason to begin again. */
+const again = async (what, tries = 5) => { for (;;) try { return await what(); } catch (e) { if (!--tries) throw e; await new Promise((ok) => setTimeout(ok, 4000)); } };
+const voice = async (text, speaker, lang) => pcm(Buffer.from((await again(() => call('/text-to-speech', { body: { text, target_language_code: lang, speaker, model: 'bulbul:v3', speech_sample_rate: UP, output_audio_codec: 'wav' } }))).audios[0], 'base64'));
 
 const english = (text) => write([{ role: 'system', content: 'Murugan, an old bus driver, is on the phone with somebody who should go to the gym soon. You get one thing that he says. Write the same in plain, natural English, sentence by sentence, nothing added and nothing left out. Answer only with the English.' }, { role: 'user', content: text }], { max: 160, temperature: 0.1 });
 
 /** One call. Returns what was heard, what he said, how long he took, and who hung up. */
 async function ring(begins, mine) {
-  const plan = knows(['march', 'squat', 'step'].map((id) => moveIn(begins, id)?.[0] || MOVES[id].name.toLowerCase()), 18); // word for word what the page hands him
+  const plan = knows(['march', 'squat', 'step'].map((id) => moveIn(begins, id)?.[0] || MOVES[id].name.toLowerCase()), 18, [], begins); // word for word what the page hands him
   const first = start('murugan', TONGUES[begins], { workout: 'in about 30 minutes', place: 'at the gym', plan, said: 'leg day' });
   const to = new URL(await address('murugan'));
   for (const [k, v] of Object.entries({ interaction_type: 'call', input_sample_rate: UP, output_sample_rate: DOWN })) to.searchParams.set(k, v);
@@ -121,7 +124,7 @@ for (const t of tongues) {
     const mine = [];
     for (const text of lines) mine.push(await voice(text, speaker, TONGUES[t].lang));
     let r;
-    for (let i = 0; i < 4 && (!r || r.stood); i++) r = await ring(begins, mine).catch((e) => ({ turns: lines.map(() => ({ heard: '', his: '', wait: null })), by: `nobody, it never began: ${e.message}`, seconds: 0 }));
+    for (let i = 0; i < 4 && (!r || r.stood); i++) r = await again(() => ring(begins, mine), 3).catch((e) => ({ turns: lines.map(() => ({ heard: '', his: '', wait: null })), by: `nobody, it never began: ${e.message}`, seconds: 0 }));
     for (const x of r.turns) x.english = t === 'en' || !x.his ? '' : await english(x.his).catch(() => '');
     rows.push({ t, begins, knee, lines, ...r });
     console.log(`\n${TONGUES[t].langName}, he begins in ${TONGUES[begins].langName}${knee ? ', a knee hurts' : ''}, ${r.seconds} s, hung up by ${r.by}`);
@@ -147,8 +150,10 @@ Murugan was really called ${rows.length} times on ${today}, by [calls.js](../scr
 
 * **He answered in the language of the visitor ${right.length} of ${turns.length} times.** ${other.length ? `Another language came back ${times(other.length)}, to a visitor who spoke ${whose(other)}. ` : ''}${silent.length ? `Nothing came back ${times(silent.length)}, to a visitor who spoke ${whose(silent)}, and the line stayed quiet until we hung up. ` : ''}${stopped.length ? `Nothing came back ${times(stopped.length)}, to a visitor who spoke ${whose(stopped)}: he had begun too early, stopped again, and only answered what they said next. ` : ''}The agent wrote down the right language ${heard.length} of ${turns.length} times.
 * **He takes ${waits[0]?.toFixed(1)} to ${waits.at(-1)?.toFixed(1)} seconds to answer**, counted from your last word to his first sound. Half of the time it is ${waits[waits.length >> 1]?.toFixed(1)} or less.${early.length ? ` In ${early.length} of ${turns.length} he had already begun, in the short pause in the middle of what they said.` : ''}
-* **A knee that hurts a little gets an answer.** In ${both.length} of ${knees.length} calls he named both ways, a rest day or an easier plan, and in ${stays.length} of ${knees.length} he waited for what they choose. Until the night of December 29 he called it a rest day and hung up.
+* **A knee that hurts a little gets an answer.** In ${both.length} of ${knees.length} calls he named both ways, an easier plan or a rest day, and in ${stays.length} of ${knees.length} he waited for what they choose. Until the night of December 29 he called it a rest day and hung up. In these calls the plan did not know about the knee. If it does, he says that it is easy on it already. He did that in four other calls that morning, two in English and two in Hindi, and they are not in the tables here.
 * ${rows.filter((r) => r.by === 'him').length} of ${rows.length} calls were ended by him, as they should be. Nobody needs a long call before a workout.
+
+The run before this one, in the night to December 29, had 63 of 64 in the right language and half of the answers within 1.2 seconds. Since then he knows how the buttons are called on your page and names the easier plan before the rest day, so he was rung again.
 
 What this does not show: how he does with a real person, a child in the background, or a bus. The voices are clean and synthetic. Which language it is was decided by the letters, and Hindi and Marathi share theirs. The English in italics was written by Sarvam 105B, and nobody has corrected it.
 

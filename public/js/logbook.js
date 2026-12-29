@@ -14,7 +14,7 @@ const day = (at) => dayInShort(at, pageLang());
 const text = (x) => (typeof x === 'string' ? x : '');
 
 /** What you told them that evening. A photo has its picture next to it. */
-const told = (f) => [Array.isArray(f.also) ? f.also[0] : '', f.said].map(text).filter((x) => x && !x.startsWith('('));
+const told = (f) => [f.also, ...(Array.isArray(f.more) ? f.more : []), [f.said, f.round]].filter(Array.isArray).sort((a, b) => a[1] - b[1]).map(([x]) => text(x)).filter((x) => x && !x.startsWith('('));
 
 /** After how many seconds your breath was slow again, workout by workout. The same number that is on the card and on the ticket. */
 const recovery = (log) => log.filter((f) => f.winded).map((f) => calmAfter(f.beats)).filter(Boolean).slice(-7);

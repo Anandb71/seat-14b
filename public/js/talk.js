@@ -10,7 +10,7 @@ import { even, lift } from './sound.js';
 import { drawPhoto } from './ticket.js';
 import { fixedDays, onThatDay, pageLang, put, tag, word, words as theirs } from './tongue.js';
 import { drawnBox } from './went.js';
-import { $, cap, now, pause, post, show, state, view } from './state.js';
+import { $, cap, now, online, pause, post, show, state, view } from './state.js';
 
 const small = (en) => { const x = document.createElement('small'); x.lang = 'en'; x.textContent = en; return x; };
 
@@ -23,8 +23,14 @@ const ROUND = { ask: 1, ask2: 2, did: 3, memory: 4, next: 5 }; // how the server
 
 /** What you have told them on this flight, all of it calm, the last one at the end. The page still knows it when you have got up in the middle. */
 export const kept = () => state.talk.filter((x) => x.keep && !x.honest && !x.quiet);
-/** They ask you twice, and the first answer may have been your race or your knee. As it stands in the logbook: [words, round], or nothing. */
-export const firstWords = (said) => { const x = said && kept().filter((x) => x.you.text !== said).at(-1); return x ? [x.you.text, x.round] : undefined; };
+/** They ask you more than once, and an earlier answer may have been your leg day, your race or your knee. For the logbook, each as [words, round]. also: the one that matters most, so what you did before the flight,
+ *  or else the last answer to another question, because "the sofa is winning" is over as soon as you have named a day. more: the rest of them. */
+export function otherWords(said) {
+  const all = kept(), others = said ? all.filter((x) => x.you.text !== said) : [], round = all.findLast((x) => x.you.text === said)?.round;
+  const first = others.findLast((x) => x.round === 3) || others.findLast((x) => x.round !== round) || others.at(-1), rest = others.filter((x) => x !== first).slice(-3);
+  const pair = (x) => [x.you.text, x.round];
+  return { also: first && pair(first), more: rest.length ? rest.map(pair) : undefined };
+}
 
 export function ask(open) {
   $('ask').hidden = !open;
@@ -56,7 +62,7 @@ export function ask(open) {
     };
     return b;
   }));
-  const reach = navigator.onLine !== false; // in airplane mode nobody can write a new answer, but the borrowed lines are recorded
+  const reach = online(); // in airplane mode nobody can write a new answer, but the borrowed lines are recorded
   $('ask').classList.toggle('brief', reach); // first only what they ask, and two ways to answer
   $('ask').classList.toggle('slim', reach && state.director.round === 2 && !state.director.first); // whoever has said nothing so far gets a smaller one, so that the story stays in sight
   $('ask').classList.remove('sorry');
@@ -124,7 +130,7 @@ export function backToIt() {
   onCard(q.text, q.en, tag(state.tonight.lang));
   howTo();
 }
-const howTo = (reach = navigator.onLine !== false) => put($('ask-how'), reach ? 'ask_how' : 'offline', reach ? 'Say what comes to mind, or just breathe' : 'No network up here. Pick a line, or just breathe');
+const howTo = (reach = online()) => put($('ask-how'), reach ? 'ask_how' : 'offline', reach ? 'Say what comes to mind, or just breathe' : 'No network up here. Pick a line, or just breathe');
 
 /** Your own words, for a moment, next to your own hand. plan: the day that somebody has read in them, with the box that you are going to tick. */
 function bubble(text, lang = '', plan = null) {
@@ -212,7 +218,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
     else if (j.ms?.checked) calls.push(picked(j));
     if (j.gentle) state.care = true; // it sounded heavy, but nobody was sure. The story goes on without jokes about it, and the card has a number to call
     // only plain, calm words are kept for the boarding pass and for the next flight
-    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else { state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, every: j.plan?.every, none: j.plan?.none && !j.asks, home: Boolean(j.plan?.none) }; if (state.said.plan) { if (state.said.every) { state.said.plan = asAlways(state.said.plan); goWeekly(state.said.every, state.said.plan, undefined, state.winded); } jot(state.said.plan, state.who, undefined, { said: words, round, title: seen?.title, also: firstWords(words) }); bubble(seen ? '' : words, lang, state.said.plan); } else if (state.said.none) jot(null); if (round === 4) { state.went = j.went; d.told = Boolean(state.said.plan); } if (!seen) follow(d, words, round, j.answer); } talk.keep = true; } // "are you real?" is nothing that they have to remember
+    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else { state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, every: j.plan?.every, none: j.plan?.none && !j.asks, home: Boolean(j.plan?.none) }; if (state.said.plan) { if (state.said.every) { state.said.plan = asAlways(state.said.plan); goWeekly(state.said.every, state.said.plan, undefined, state.winded); } jot(state.said.plan, state.who, undefined, { said: words, round, title: seen?.title, ...otherWords(words) }); bubble(seen ? '' : words, lang, state.said.plan); } else if (state.said.none) jot(null); if (round === 4) { state.went = j.went; d.told = Boolean(state.said.plan); } if (!seen) follow(d, words, round, j.answer); } talk.keep = true; } // "are you real?" is nothing that they have to remember
     if (j.mood !== 'ok') {
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());

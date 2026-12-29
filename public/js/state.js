@@ -22,6 +22,7 @@ export const state = {
   winded: false, // you come from a workout
   begun: false, // you took three breaths with them first, so nobody has to explain anything again
   deaf: false, // there is no microphone here, or this page may not use it
+  bare: [], // what this copy of the app has no key for, see api/bell.js. On the site that is nothing
   sound: true,
   words: true,
   calls: [], // what the flight recorder shows
@@ -55,6 +56,9 @@ export function step() {
   away += dt - GAP;
   return 0.05;
 }
+
+/** Can anybody write you an answer? Not in airplane mode, and not in a copy without a key. Then you pick a line, and they answer with one that is recorded. */
+export const online = () => navigator.onLine !== false && !state.bare.includes('answers');
 
 export const cap = (s) => s[0].toUpperCase() + s.slice(1);
 export const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));

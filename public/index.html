@@ -41,6 +41,18 @@
   };
   addEventListener('error', ({ target }) => { if (target.type === 'module' || target.rel === 'stylesheet') again(); }, true);
   addEventListener('load', () => { if (!$('b-board').onclick) again(); else if (tries && !going) name = ''; });
+  // On a slow line the buttons stand here before the program behind them. A tap on one is not lost: it shows that it has heard you, and main.js presses it as soon as it can.
+  addEventListener('click', ({ target }) => {
+    const b = target.closest('#ticket button');
+    if (!b || $('b-board').onclick) return;
+    document.querySelector('[aria-busy]')?.removeAttribute('aria-busy');
+    b.setAttribute('aria-busy', 'true');
+  });
+  // And the words of your language travel next to the program and not after it. Which one that is: usual() in tongue.js
+  let kept = null;
+  try { kept = localStorage.getItem('seat14b.tongue'); } catch {}
+  const theirs = new URLSearchParams(location.search).get('speak') || (kept ?? navigator.language.slice(0, 2).toLowerCase());
+  if (/^(hi|bn|mr|gu|pa|or|te|kn|ta|ml)$/.test(theirs)) document.head.append(Object.assign(document.createElement('link'), { rel: 'modulepreload', href: `/js/cast/tongues/${theirs}.js` }));
 })();
 </script>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">

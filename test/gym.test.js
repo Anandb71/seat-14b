@@ -6,7 +6,7 @@ import { agentSays, brief, fair, object, planned } from '../lib/cowork.js';
 import { address, knows, rings, spokenIn, start } from '../lib/ring.js';
 import planRoute from '../api/plan.js';
 import ringRoute from '../api/ring.js';
-import { DAYS, LENGTHS, MOVES, PARTS, PLACES, WEIGHTS, about, allowed, daysAt, long, next, plain, repeat, sound, ticked } from '../public/js/moves.js';
+import { DAYS, LENGTHS, MOVES, PARTS, PLACES, WEIGHTS, about, allowed, daysAt, long, next, others, plain, repeat, sound, ticked } from '../public/js/moves.js';
 import { Line, listener, ownWords, samples } from '../public/js/line.js';
 import { TONGUES, moveIn } from '../public/js/cast.js';
 import { inTrouble } from '../public/js/care.js';
@@ -172,6 +172,35 @@ test('on a leg day the legs have something to do, whoever has written the plan, 
   assert.doesNotMatch(rule(), /leg day, so|"said"/);
 });
 
+test('the day after a leg day the legs get one easy thing at most, whoever has written the plan, and the same goes for the chest and the back', () => {
+  for (const spent of DAYS) for (const where of PLACES) for (const minutes of LENGTHS) for (const easy of [[], ['knee'], ['shoulder', 'back']]) {
+    const wish = { where, minutes, easy, spent, last: [] }, all = allowed(where, easy).map((id) => ({ id, rounds: 4, count: MOVES[id].usual })), name = `${spent} ${where} ${minutes} ${easy}`;
+    for (const list of [plain(wish), sound(all, wish), sound([...all].reverse(), wish), sound([], wish) || plain(wish)]) {
+      if (!list) continue;
+      const theirs = list.filter(([id]) => MOVES[id].for === spent);
+      assert.ok(theirs.length < 2 && !theirs.some(([, rounds]) => rounds > 2), `${name}: ${theirs}`);
+      assert.ok(long(list) <= minutes * 60, name);
+      if (where === 'gym' && !easy.length) assert.ok(list.filter(([id]) => MOVES[id].kg).length >= WEIGHTS[minutes] && long(list) > minutes * 60 * 0.8, `${name}: ${long(list)}`);
+    }
+  }
+  const rule = (wish) => JSON.parse(brief({ when: 'Tuesday 6 pm', where: 'gym', minutes: 20, easy: [], before: [], language: 'English', ...wish })).our_rule;
+  assert.match(rule({ spent: 'legs' }), /last workout was a leg day.*at most one of those in between is for legs/);
+  assert.ok(!/last workout was/.test(rule({})));
+});
+
+test('another plan is really another one, as long as the place has something else for the same part of you', () => {
+  for (const where of PLACES) for (const minutes of LENGTHS) for (const easy of [[], ['knee'], ['shoulder', 'wrist']]) for (const focus of ['', ...daysAt(where, easy)]) {
+    const wish = { where, minutes, easy, focus: focus || undefined, last: [] }, first = plain(wish), gone = others(first, wish), then = plain({ ...wish, gone }), name = `${where} ${minutes} ${easy} ${focus}`;
+    assert.ok(then && long(then) <= minutes * 60, name);
+    assert.ok(!then.some(([id]) => gone.includes(id)), name);
+    for (const [id] of first) if (!gone.includes(id)) assert.ok(!allowed(where, easy).some((x) => x !== id && !gone.includes(x) && MOVES[x].for === MOVES[id].for) || where === 'gym' || MOVES[id].for === focus, `${name}: ${id} could have stayed away`);
+    if (where === 'gym' && !easy.length) { assert.ok(then.filter(([id]) => MOVES[id].kg).length >= WEIGHTS[minutes], name); if (!focus) assert.equal(gone.length, first.length, name); }
+  }
+  const last = [['press', 2, 12, 2], ['chest', 2, 12, 2], ['row', 2, 12, 2]], wish = { where: 'gym', minutes: 20, easy: [], last };
+  assert.deepEqual(['press', 'chest', 'row', 'march'].map((id) => others([['march', 1, 90], ['press', 2, 13], ['chest', 2, 13], ['row', 2, 13]], wish).includes(id)), [false, false, true, true], 'two that you are getting better at may come back');
+  assert.deepEqual(others('nonsense', wish), []);
+});
+
 test('nobody does squats twice, once with a dumbbell and once without', () => {
   const both = (list) => list.filter(([id]) => ['squat', 'goblet'].includes(id)).map(([id]) => id), all = ['march', 'squat', 'goblet', 'press', 'row', 'legsup'].map((id) => ({ id, rounds: 2, count: MOVES[id].usual }));
   const gym = { where: 'gym', minutes: 40, easy: [], focus: 'legs' }, home = { ...gym, where: 'home' }, knew = [['squat', 2, 10, 2]];
@@ -220,6 +249,8 @@ test('the sentence of the agent is left out when it praises, heals or counts kil
   assert.equal(fair('"Slowly up and down — and the stairs at home will feel shorter."', 'en-IN'), 'Slowly up and down, and the stairs at home will feel shorter.');
   assert.equal(fair('One slow start, and your knee gets the evening off.', 'en-IN'), 'One slow start, and your knee gets the evening off.');
   assert.equal(fair('மெதுவா ஆரம்பிங்க, மாடிப்படி அங்கேயே இருக்கும்.', 'ta-IN'), 'மெதுவா ஆரம்பிங்க, மாடிப்படி அங்கேயே இருக்கும்.');
+  assert.equal(fair('घर पर एक शांत वर्कआउट, जो पैरों को जगाता है।', 'hi-IN', 'home'), 'घर पर एक शांत वर्कआउट, जो पैरों को जगाता है।');
+  assert.equal(fair('घर पर एक शांत वर्कआउट, जो पैरों को जगाता है।', 'hi-IN', 'gym'), '', 'nobody reads about home who is going to the gym');
   for (const bad of ['You can do this!', 'This will cure your back.', 'You will lose weight in a week.', 'Burn 300 calories today.', 'So these six gym moves stay gentle on it.', 'Two rounds each, and done in twenty.', 'Slowly at first.', '', null, 'x '.repeat(200)]) assert.equal(fair(bad, bad === 'Slowly at first.' ? 'ta-IN' : 'en-IN'), '', String(bad));
 });
 
@@ -353,7 +384,7 @@ test('the address for one call: a new number for every caller, and the key stays
     assert.equal(got.start.initial_language_name, TONGUES.hi.langName);
     assert.match(got.start.initial_bot_message, /मुरुगन/);
     const { plan: todo, ...rest } = got.start.agent_variables, list = `${moveIn('hi', 'bike')[0]}, then ${moveIn('hi', 'chest')[0]}`;
-    assert.ok(todo.startsWith(`${list}. If they ask`) && /knee.*"Change it"/.test(todo), 'the list, and how he stays on the line when somebody asks him something');
+    assert.ok(todo.startsWith(`${list}. If they ask`) && /knee.*"इसे बदलिए"/.test(todo), 'the list, how he stays on the line when somebody asks him something, and the button by the name that it has on this page');
     assert.deepEqual(rest, { workout: 'in about 30 minutes', place: 'at the gym', said: 'leg day', last_time: 'Friday 6 pm: they did not go. They said: "the sofa won"' });
     const plan = async (minutes) => (await send(ringRoute, { who: 'murugan', first: ['bike', 'chest'], minutes })).start.agent_variables.plan;
     assert.match(await plan(19), /, light\. All of it takes about 19 minutes\. If they ask/, 'whoever asks him how long it takes gets an answer');
@@ -456,6 +487,7 @@ test('what the agents were told is in the repo, and it is what the code expects'
   const plan = readFileSync(new URL('../agents/flight-plan.md', import.meta.url), 'utf8'), phone = readFileSync(new URL('../agents/murugan-rings.md', import.meta.url), 'utf8');
   for (const k of ['when', 'where', 'minutes', 'said', 'before', 'language', 'moves', 'hurts', 'our_rule']) assert.ok(plan.includes(k), `flight-plan.md: ${k}`);
   for (const k of Object.keys(start('murugan', TONGUES.en, {}).agent_variables)) assert.ok(phone.includes(k), `murugan-rings.md: ${k}`);
+  assert.ok(knows(['march'], 18, [], 'hi').includes('"इसे बदलिए"') && knows([], 0, [], 'hi').includes('"अगली कसरत का प्लान बनाइए"'), 'he calls a button what is written on it');
   for (const words of [knows(['march']).slice('march. '.length), knows().split('. If they ask something')[0]]) assert.ok(phone.includes(words), `murugan-rings.md does not say "${words.slice(0, 60)}"`);
 });
 

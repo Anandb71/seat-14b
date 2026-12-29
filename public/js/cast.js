@@ -27,6 +27,9 @@ export const TONGUES = {
   ml: { lang: 'ml-IN', langName: 'Malayalam', langNative: 'മലയാളം' },
 };
 
+/** What a tap on "Skipped" says for you. To "What should I do?" they only ever said "Just go.", and to "I want to try again on another day" that a bus rests, too. */
+export const SKIPPED = 'I skipped my workout today. But I am not giving up. Next time I will go.';
+
 const words = { en: {} }; // code to { key: text }. English is already written under every line, so it needs no file
 /** The words of a dub come from cast/tongues/. The server knows all of them, a browser fetches the one it needs. */
 export const learn = (tongue, lines) => { words[tongue] = lines; };

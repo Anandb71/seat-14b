@@ -5,18 +5,23 @@ import { bells, pretending, upcoming } from './log.js';
 import { count } from './count.js';
 import { clock, nameOf, pageLang, wants, words } from './tongue.js';
 import { caller, face, say } from './ring.js';
-import { post } from './state.js';
+import { post, state } from './state.js';
 import { waiting } from './ticket.js';
+import { worker } from './pack.js';
 
 const KEY = 'seat14b.bell', BOX = 'seat14b.bell'; // what you have allowed, and what sw.js looks into
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const keep = (more) => { try { localStorage.setItem(KEY, JSON.stringify({ ...read(), ...more })); } catch {} };
 
+let met;
+/** What our server has a key for. */
+export const meet = () => (met ??= post('/api/bell', {}).then((r) => r.json()).then((j) => { if (Array.isArray(j.bare)) state.bare = j.bare; return j; }).catch((e) => { met = undefined; throw e; }));
+
 let open, able = false; // the open half of our server's key, and whether there is one
 /** Can this browser be woken, and has our server a key? On an iPhone only when this page lives on the home screen. */
 export const canRing = () => (open ??= (async () => {
   if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && 'caches' in window) || Notification.permission === 'denied') return '';
-  const { key = '' } = await (await post('/api/bell', {})).json();
+  const { key = '' } = await meet();
   able = Boolean(key);
   return key;
 })().catch(() => { open = undefined; return ''; }));
@@ -26,6 +31,8 @@ export const ringing = () => Boolean(read().on) && 'Notification' in window && N
 /** It would work, as far as we know by now, and nobody has asked you yet. */
 export const couldRing = () => able && !ringing() && Notification.permission !== 'denied';
 
+/** sw.js, and you may be faster here than the page has asked for it. */
+const atWork = () => { worker(); return soon(navigator.serviceWorker.ready); };
 const soon = (promise, ms = 9000) => Promise.race([promise, new Promise((_, no) => { setTimeout(no, ms, new Error('the browser does not answer')); })]);
 /** A browser that nobody has ever woken introduces itself to its maker first, and Chrome puts that off for as long as anything moves on the page. So for these few seconds nothing does. */
 async function stillness(doing) {
@@ -35,7 +42,7 @@ async function stillness(doing) {
 }
 /** The address of this browser, a new one if our key has changed. */
 async function address() {
-  const key = await canRing(), { pushManager } = await soon(navigator.serviceWorker.ready);
+  const key = await canRing(), { pushManager } = await atWork();
   const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
   const old = await pushManager.getSubscription();
   if (old && String(new Uint8Array(old.options.applicationServerKey)) === String(bytes)) return old.endpoint;
@@ -44,7 +51,7 @@ async function address() {
 }
 
 /** This browser gives its address back. Whoever knocks there after this finds nobody. */
-async function moveOut() { await (await (await soon(navigator.serviceWorker.ready)).pushManager.getSubscription())?.unsubscribe(); }
+async function moveOut() { await (await (await atWork()).pushManager.getSubscription())?.unsubscribe(); }
 
 /** What sw.js is going to show. ring: half an hour before a workout, otherwise the evening after it. trial: in a minute, to see that it works. */
 function note({ ring, trial, at, until, plan }) {

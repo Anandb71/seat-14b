@@ -1,8 +1,8 @@
 // The boarding pass: who sits next to you, and which of their three flights this is.
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
-import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { ahead, calmAfter, comparable, evening, fillWeek, heardOf, isWeekly, keepList, knownTo, paces, readLog, theDay, toCome, tonight, upcoming, workout, workouts } from './log.js';
+import { CAST, CAST_IDS, FLIGHTS, SKIPPED, TONGUES, clipList, flight, tape, tapes } from './cast.js';
+import { ahead, calmAfter, comparable, evening, fillWeek, heardOf, isWeekly, keepList, knownTo, paces, readLog, theDay, theOneAt, toCome, tonight, upcoming, workout, workouts } from './log.js';
 import { ALL, arc, arcWords, dayName, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { clock, dress, fetchWords, fixedDays, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, stop, tag, usual, theirs, wants, word, words, yours } from './tongue.js';
@@ -12,7 +12,7 @@ import { caller } from './ring.js';
 import { Cabin } from './sound.js';
 import { remark } from './talk.js';
 import { MOVES } from './moves.js';
-import { $, cap, state, still, view } from './state.js';
+import { $, cap, online, state, still, view } from './state.js';
 
 /** Your flights with somebody. Three breaths at the gate are not a flight. */
 export const pastWith = (id) => readLog().filter((f) => f.who === id && !f.short);
@@ -158,7 +158,7 @@ function halves(el, end = /(?<=[,.]) /) {
 
 /** Your workout is over, and whoever sits next to you tonight has heard of it. Then that is the first thing on the ticket, until you have ticked it. [theirs, english], or nothing */
 function wonders({ id, n }) {
-  const f = navigator.onLine !== false && knownTo(id, n);
+  const f = online() && knownTo(id, n);
   return f?.plan && !ahead(f) && typeof f.plan.went !== 'boolean' ? wants(id, f.plan) : null;
 }
 
@@ -183,32 +183,31 @@ function ticked({ went }) {
 }
 /** And here are the days for it. One tap, and it is in the book, at the hour that you had. w: the one you have skipped */
 function otherDays({ at, hour }) {
+  const list = theOneAt(at)?.plan.list, untouched = list && !list.done.length ? list : undefined; // what was written for that evening is still good for another one
   const d = new Date(at), two = (x) => String(x).padStart(2, '0'), lang = pageLang();
   const box = Object.assign(document.createElement('span'), { className: 'pick' });
   box.setAttribute('role', 'group');
   box.append(...[1, 2, 3, 4, 5].map((days) => theDay({ days, ...(hour && { time: `${two(d.getHours())}:${two(d.getMinutes())}` }) })).filter(Boolean).map((plan) => {
     const b = Object.assign(document.createElement('button'), { type: 'button', lang, textContent: dayName(plan.at, lang, true) });
     b.setAttribute('aria-label', onThatDay(plan));
-    b.onclick = () => { keepList(undefined, plan, state.who); choose(state.who, state.n, false); $('b-plan').focus({ preventScroll: true }); };
+    b.onclick = () => { keepList(untouched, plan, state.who); choose(state.who, state.n, false); $('b-plan').focus({ preventScroll: true }); };
     return b;
   }));
   return box;
 }
 
 const DAY = { legs: 'leg day', push: 'chest day', pull: 'back day' };
-/** What a tap on "Skipped" says for you. To "What should I do?" they only ever said "Just go." */
-const SKIPPED = 'I skipped my workout today. I want to try again on another day.';
 /** And whoever sits there says something to it: a laugh at once, and then a line of their own. w: the workout, see workouts() in log.js */
 async function hears(w) {
   const { who, n } = state, mine = (state.ticked = { who, went: w.went, at: w.at, hour: w.hour });
   if (w.went) view.grin = view.ease = 1;
   view.lookTo = [0.75, 0.05]; // at you
-  if (navigator.onLine === false) return choose(who, n, false);
+  if (!online()) return choose(who, n, false);
   state.cabin?.close();
   const cabin = (state.cabin = new Cabin()), awake = cabin.wake(); // while the finger is still on it, or a phone stays silent
   mine.line = { text: '\u2026' };
   choose(who, n, false);
-  const { focus, moves, done } = w.list || {}, did = w.went && done?.length ? moves.filter(([id]) => done.includes(id) && !['warm', 'calm'].includes(MOVES[id].for)).slice(0, 2).map(([id]) => MOVES[id].name.toLowerCase()).join(' and ') : '';
+  const { focus, moves, done } = workouts().find((x) => x.at === w.at)?.list || {}, did = w.went && done?.length ? moves.filter(([id]) => done.includes(id) && !['warm', 'calm'].includes(MOVES[id].for)).slice(0, 2).map(([id]) => MOVES[id].name.toLowerCase().replace(/,.*/, '')).join(' and ') : '';
   mine.line = await remark(who, n, w.went ? `Yes, I went.${DAY[focus] ? ` It was ${DAY[focus]}.` : ''}${did ? ` I did ${did}.` : ''}` : SKIPPED).catch((e) => { console.error('remark', e.message); });
   if (mine.line) heardOf(w); // and then nobody asks on the plane whether it has happened
   if (state.ticked !== mine || state.cabin !== cabin || state.screen !== 'ticket') return; // you are on the plane by now, or you have ticked another one
@@ -236,6 +235,11 @@ function workday(due) {
   const day = (lang, english) => `${dayName(plan.at, lang)}${plan.hour ? `, ${clock(plan.at, english)}` : ''}`;
   return plan.hour && left < HOUR ? [words('bell_shoes', { b: clock(plan.at) }), `Your workout is at ${clock(plan.at, true)}. Are the shoes on?`] : [words('workout') && `${words('workout')}: ${day(pageLang())}`, `Your next workout: ${day('en-IN', true).toLowerCase()}`];
 }
+
+/** Everything on the ticket that comes from the clock: which day it is, how long until your next workout, and which of them are over. */
+const theHour = (now) => { const left = (upcoming(now)?.plan.at ?? Infinity) - now; return [evening(now).toDateString(), left < HOUR, left < 3 * HOUR, ...workouts(now).map((w) => w.ahead)].join(); };
+/** Would the ticket say something else now than it did then, although nothing in the book has changed? */
+export const outdated = (then, now = Date.now()) => theHour(then) !== theHour(now);
 
 /** The small line further down: what this is for the first time, and where the twelve nights end every time after. */
 function welcome() {
@@ -278,10 +282,11 @@ function place(f) {
   const all = twelve(log);
   const flown = all.filter((x) => x.flown).length;
   const again = all.find((x) => x.who === f.id && x.n === f.n).flown;
-  word($('t-when'), 'night_no', again ? 'Flight' : tonight(log) === flown + 1 ? 'Night' : 'In all');
+  const second = !again && tonight(log) !== flown + 1; // somebody has landed tonight already
+  word($('t-when'), 'night_no', again ? 'Flight' : second ? 'Flown' : 'Night');
   const did = doneSoFar(); // how long it takes stands on the button, too, and this is the number that counts
   if (did) { word($('t-time').previousElementSibling, 'workouts', 'Your workouts'); $('t-time').textContent = did; }
-  word($('t-of'), 'nth', again ? 'once more' : `${flown + 1} of ${ALL}`, { a: again ? flown : flown + 1 });
+  word($('t-of'), 'nth', again ? 'once more' : `${flown + !second} of ${ALL}`, { a: again ? flown : flown + 1 });
 }
 
 function voiceList(id) {
@@ -350,7 +355,7 @@ export async function choose(id, n = nextFlight(id), voices = true) {
 /** What comes after the flight: the plan for your next workout, the call before it, and the question on that evening. Each of them is [theirs, english, what stands at the end of the row, is it done?].
  *  who: whoever is going to ask. The first page and the card after a flight have the same three rows, see landing.js */
 export function nextSteps({ id, they }, plan) {
-  const a = nameOf(id), he = caller(), first = he && nameOf(he).split(' ')[0], call = plan?.hour ? plan.at - 18e5 : 0, rings = Boolean(plan?.booked) || ringing();
+  const a = nameOf(id), he = caller(), first = he && nameOf(he).split(' ')[0], call = plan?.hour ? plan.at - 18e5 : 0, rings = plan?.booked === 'call' || ringing(); // a calendar can remind you, and he only rings from the entry that was made for it
   return [
     [words(plan?.list ? 'plan_mine' : 'plan_next'), plan?.list ? 'My workout plan' : 'Plan my next workout', '', Boolean(plan?.list)],
     he && [words('ring', { a: first }), `Let ${CAST[he].name.split(' ')[0]} ring me before it`, rings && call > Date.now() ? clock(call) : '', rings],
@@ -370,7 +375,7 @@ function steps(f, { day, due, just, asks }) {
     if (!three[i]) return;
     pair($(k).children[1], theirs, english);
     if (k === 'b-plan' && isWeekly(plan)) $(k).children[1].append(Object.assign(document.createElement('small'), { className: 'week', lang: pageLang(), textContent: fixedDays() }));
-    Object.assign($(k).lastElementChild, { textContent: note.replace(/ (?=[ap]m$)/, '\u00a0'), lang: pageLang() }); // 6:30 pm stays in one piece
+    Object.assign($(k).lastElementChild, { textContent: note.replace(/ (?=[ap]m$|\d+:\d\d$)/, '\u00a0'), lang: pageLang() }); // 6:30 pm stays in one piece
     done[k] = is;
   });
   const early = ['b-plan', 'b-ring'].map($), at = $(day ? 't-first' : 't-then');

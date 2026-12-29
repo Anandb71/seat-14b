@@ -7,17 +7,17 @@ import { inTrouble } from './care.js';
 import { count } from './count.js';
 import { beQuiet, canRing, letRing, ringing as allowed } from './bell.js';
 import { Line, samples } from './line.js';
-import { asCalled, everyWeek, googleRinging, goWeekly, isWeekly, keepList, moveList, pretending, rang, readLog, ringingCall, saidOf, theNext, theOneAt, toCome, upcoming, workouts } from './log.js';
+import { asCalled, book, everyWeek, googleRinging, goWeekly, isWeekly, keepList, moveList, pretending, rang, readLog, ringingCall, saidOf, theNext, theOneAt, toCome, upcoming, workouts } from './log.js';
 import { linkTo } from './carry.js';
 import { openPlan, dayAndHour, daysUntil, hoursOn } from './plan.js';
 import { long } from './moves.js';
 import { stopEverything } from './talk.js';
-import { clock, fixedDays, nameOf, onThatDay, pageLang, stop, tag, words } from './tongue.js';
+import { clock, fixedDays, hourOf, nameOf, onThatDay, pageLang, stop, tag, words } from './tongue.js';
 import { $, post, state, still } from './state.js';
 
 export const PHONES = ['murugan']; // who has one. The others have to be asked on the plane
 /** Whoever is on the ticket, if they have a telephone. Undefined when nobody has one. */
-export const caller = () => (PHONES.includes(state.who) ? state.who : PHONES[0]);
+export const caller = () => (state.bare.includes('phone') ? undefined : PHONES.includes(state.who) ? state.who : PHONES[0]);
 
 const ENGLISH = {
   ring: 'Let {a} ring me before it', ring_title: '{a} rings you before your workout', ring_what: 'One minute on the phone. Are the shoes on, what is in the way, and what is the smallest first step? Talk in any of eleven languages, {a} follows.',
@@ -96,25 +96,28 @@ function receiver(pen) {
 
 const EARLY = 30 * 6e4;
 const writing = () => document.activeElement?.matches('input[maxlength]') && document.activeElement.value; // a box that you have ticked has a value, too
+let sheet = null; // this one, while it is open. It can ring as well, or whoever leaves it open would wait for nothing
 /** Nobody is rung in the middle of a flight, of another sheet or of a sentence, and whoever has just landed gets a minute to read the card. */
-const busy = () => state.screen === 'flight' || (state.screen === 'landed' && performance.now() - state.landedAt < 6e4) || document.querySelector('dialog[open]') || state.mic || writing();
+const busy = () => state.screen === 'flight' || (state.screen === 'landed' && performance.now() - state.landedAt < 6e4) || document.querySelector('dialog[open]:not(#ring)') || state.mic || writing();
 /** Is it time? While the page is open nobody needs a calendar: half an hour before a workout with an hour the phone rings by itself. Once for each. */
 export function ringInTime(now = Date.now()) {
   const next = pretending() ? null : upcoming(now), left = next?.plan.hour ? next.plan.at - now : 0;
   if (left <= 0 || left > EARLY || next.plan.rang || !caller() || !Line.ok() || busy()) return;
-  openRing({ ringing: true, loud: true });
+  if (sheet) sheet(); else openRing({ ringing: true, loud: true });
 }
 
-/** The sheet. ringing: it is already ringing when it opens, because you have come from your calendar, or because it is time. loud: nobody has touched anything just now, so it has to be heard. */
-export function openRing({ ringing = false, loud = false } = {}) {
+/** The sheet. ringing: it is already ringing when it opens, because you have come from your calendar, or because it is time. loud: nobody has touched anything just now, so it has to be heard. about: the workout on the card that you come from, which may not be the next one in the book. */
+export function openRing({ ringing = false, loud = false, about = 0 } = {}) {
   if ($('ring').open || !caller()) return;
   const dialog = $('ring'), inside = dialog.querySelector('.inside');
   const who = caller(), name = nameOf(who).split(' ')[0];
-  let entry = toCome();
+  let entry = (about && theOneAt(about)) || toCome();
   let phase = ringing ? 'ringing' : 'before', line = null, quiet = null, note = '', heavy = false, late = 0, asked = '', title = '', kept = false;
   let unread = [], reading = false, helped = false, spoken = false; // your sentences that nobody has read yet
-  let can = false, answered = ''; // may somebody ring although this page is closed, and what came of it when you tried
+  let can = false, answered = '', agreed = false; // may somebody ring although this page is closed, and what came of it when you tried. agreed: you have said yes just now, and then you want to read that it is so
   const talk = el('div', { className: 'talk hand', role: 'log' });
+  let ended = -Infinity, byYou = false; // when the last call was over, and whether it was you who hung up
+  const hangUp = () => { byYou = true; line?.end(); };
   let typing = false, typed = false, instead = null; // is there no microphone, was your last sentence a typed one, and what to do when you would rather type than say yes to your browser
   const field = el('input', { className: 'hand', maxLength: 160, placeholder: words('type') || 'or type it', ariaLabel: words('type') || 'or type it', enterKeyHint: 'send', autocomplete: 'off', spellcheck: false });
   const form = el('form', { className: 'type', onsubmit: (e) => { e.preventDefault(); write(); } }, field, el('button', { className: 'go', textContent: words('say') || 'Say it' }));
@@ -136,14 +139,16 @@ export function openRing({ ringing = false, loud = false } = {}) {
       el('p', { className: 'fine', textContent: say('ring_fine') }),
     ],
     ringing: () => [el('div', { className: 'two' }, button('ring_yes', () => answer(), 'go yes'), button('ring_no', () => { stopBell(); dialog.close(); }, 'go no')), el('p', {}, button('ring_type', () => answer(true), 'link')), el('p', { className: 'fine', textContent: say('ring_fine') })],
-    wait: () => [el('p', { className: 'hand', role: 'status', textContent: say('ring_wait') }), instead ? el('p', {}, button('ring_type', instead, 'link')) : '', button('ring_off', () => line?.end(), 'go off')],
-    line: () => [el('p', { className: 'tiny', textContent: typing ? say('ring_mic') : say('ring_on') }), talk, form, button('ring_off', () => line?.end(), 'go off')],
+    wait: () => [el('p', { className: 'hand', role: 'status', textContent: say('ring_wait') }), instead ? el('p', {}, button('ring_type', instead, 'link')) : '', button('ring_off', hangUp, 'go off')],
+    line: () => [el('p', { className: 'tiny', textContent: typing ? say('ring_mic') : say('ring_on') }), talk, form, button('ring_off', hangUp, 'go off')],
     after: () => [
       el('p', { className: 'hand', role: 'status', textContent: say('ring_over', { a: name }) }),
       heavy ? el('p', { className: 'person', innerHTML: (words('person') || 'Need a real person? Tele MANAS, free, any hour: 14416').replace('14416', '<a href="tel:14416">14416</a>') }) : '',
+      talk.children.length ? talk : '', // what the two of you have said, until you close this
       spoken ? '' : button('ring_now', () => ring()), // he has not heard a word of yours, so once more
       spoken && !entry && !heavy && !pretending() ? button('ring_today', today) : '',
-      spoken && !heavy && can && !allowed() ? byItself() : '',
+      ...(spoken && !heavy && can && inTime() && (!allowed() || agreed) ? [el('p', { textContent: `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}${stop()}` }), byItself()] : []),
+      spoken && !heavy && !byYou && talk.lastElementChild?.className === 'you' ? button('ring_now', () => ring(), 'go light') : '', // he had hung up before he heard your last sentence
       kept ? el('p', { textContent: `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}${stop()} ${words(`asks_${CAST[who].they}`, { a: name }) || say('asks', { a: name })}` }) : '',
       entry && !heavy ? button(entry.plan.list ? 'plan_mine' : 'plan_next', () => { dialog.close(); openPlan(); }) : '',
     ],
@@ -154,7 +159,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
     if (!entry || entry.plan.hour || pretending()) return [];
     const { at } = entry.plan, all = hoursOn(daysUntil(at)).map((h) => new Date(at).setHours(h, 0, 0, 0));
     const pick = (to) => { const all = isWeekly(entry.plan); moveList(at, { at: to, hour: true }); if (all) goWeekly(everyWeek().days, { at: to, hour: true }); entry = theOneAt(to) || theNext(); draw(); inside.querySelector('button')?.focus({ preventScroll: true }); };
-    return all.length ? [el('p', { className: 'tiny', textContent: say('when') }), el('div', { className: 'pick', role: 'group', ariaLabel: say('when') }, ...all.map((to) => el('button', { type: 'button', textContent: clock(to).replace(/:00(?= )/, ''), onclick: () => pick(to) })))] : [];
+    return all.length ? [el('p', { className: 'tiny', textContent: say('when') }), el('div', { className: 'pick', role: 'group', ariaLabel: say('when') }, ...all.map((to) => el('button', { type: 'button', textContent: hourOf(to), onclick: () => pick(to) })))] : [];
   }
   /** He rings by himself, also when this page is closed. That needs one yes from you, and it is easy to take back. */
   function byItself() {
@@ -167,6 +172,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
     if (b?.matches('#ring button')) Object.assign(b, { disabled: true, textContent: words('wait') || 'One moment' });
     const slow = setTimeout(() => { if (['before', 'after'].includes(phase)) draw(); }, 15_000); // nobody has said yes or no yet, and the button may be pressed again
     const yes = await letRing(trial);
+    agreed ||= yes && !trial;
     clearTimeout(slow);
     can = Boolean(await canRing()) && Notification.permission !== 'denied';
     answered = yes ? (trial ? say('bell_go', { a: name }) : '') : say('bell_no');
@@ -189,15 +195,21 @@ export function openRing({ ringing = false, loud = false } = {}) {
     inside.replaceChildren(el('h2', { className: 'hand', textContent: { before: say('ring_title', { a: name }), ringing: say('ring_in', { a: name }) }[phase] || name }), face, ...(note ? [el('p', { className: 'hand', role: 'status', textContent: note })] : []), ...PHASES[phase]().filter(Boolean)); // what went wrong stands above the buttons, where you see it
     note = '';
     if (phase === 'line' && typing) { field.placeholder = ''; field.focus(); }
+    if (phase === 'after') talk.scrollTop = talk.scrollHeight;
+    goesOn();
   }
+  /** Is there more below the edge? Then it fades out there, like the plan. */
+  const goesOn = () => inside.classList.toggle('more', inside.scrollHeight - inside.clientHeight - inside.scrollTop > 8);
+  inside.onscroll = goesOn;
   const turn = (to, more = '') => { phase = to; note = more; draw(); };
 
   /** Half an hour before it, in your own calendar, with a link that lets the telephone ring. */
   function calendar() {
+    const inThere = () => book(entry.plan.at, 'call');
     const here = `${location.origin}/?call${state.tongue ? `&speak=${state.tongue}` : ''}`, link = entry.plan.list ? linkTo(entry.plan, here, true) : here; // he should know what is on the plan, also when it is another phone that he rings
     const text = [`Seat 14B. ${say('ring_in', { a: name })}`, say('ring_title', { a: name })];
-    const file = el('button', { type: 'button', className: 'link', textContent: say('cal_other'), title: 'call.ics', onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([ringingCall(entry.plan, link, text)], { type: 'text/calendar' })), download: 'call.ics' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } });
-    return el('p', { className: 'links' }, el('a', { className: 'link', target: '_blank', rel: 'noopener', href: googleRinging(entry.plan, link, text), textContent: say('ring_then') }), file);
+    const file = el('button', { type: 'button', className: 'link', textContent: say('cal_other'), title: 'call.ics', onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([ringingCall(entry.plan, link, text)], { type: 'text/calendar' })), download: 'call.ics' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); inThere(); } });
+    return el('p', { className: 'links' }, el('a', { className: 'link', target: '_blank', rel: 'noopener', href: googleRinging(entry.plan, link, text), textContent: say('ring_then'), onclick: inThere }), file);
   }
 
   /** Half an hour before it one ringing is enough, wherever it came from. A call that you only try out the day before does not count. */
@@ -217,7 +229,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
     stopBell();
     if (!Line.ok()) { turn('before', say('ring_lost')); return; }
     typing = silent;
-    typed = false;
+    typed = byYou = false;
     instead = null;
     const heard = (by, text) => { if (by !== 'you') typed = false; if (!(typed && typing)) said(by, text, typed); }; // of a typed sentence the line sends back what they have heard. You know what you have typed, and without a microphone there is nothing else
     const mine = (line = new Line({ said: heard, up: () => turn('line'), over })); // here, while your finger is still on the button, or a phone stays silent
@@ -247,10 +259,11 @@ export function openRing({ ringing = false, loud = false } = {}) {
 
   function over(why) {
     if (phase === 'gone') return;
+    soon(false);
     if (why === 'failed') turn('before', note);
     else if (why === 'lost') turn('before', say('ring_lost'));
     else if (phase === 'wait') turn('before');
-    else { if (why === 'done') count('ring-done'); turn('after'); }
+    else { if (why === 'done') count('ring-done'); ended = performance.now(); turn('after'); }
   }
 
   const trouble = (words) => { helped = true; phase = 'gone'; line?.end(); dialog.close(); stopEverything(words); };
@@ -285,6 +298,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
   /** Both of you, in writing. What you say is read with the same care as an answer on the plane: first here, then on the server. echo: that is only what they have understood of a sentence you have typed, or you have said something as well. It is read, and not shown */
   function said(by, text, echo = false, fresh = false) {
     if (by === 'you' && echo) { if (inTrouble(text)) trouble(text); else { unread = [...unread.filter((s) => s.p !== 'echo'), { p: 'echo', heard: text.slice(-400), asked: asked.slice(-300) }]; readOn(); } return; }
+    talk.querySelector('.soon')?.remove();
     const last = talk.lastElementChild, more = by === 'you' && !fresh && last?.className === 'you'; // your sentence has grown
     if (more && last.lastChild.textContent === text) return;
     if (more) last.lastChild.textContent = text;
@@ -299,6 +313,13 @@ export function openRing({ ringing = false, loud = false } = {}) {
     readOn();
   }
 
+  /** Your sentence is on its way, and it takes him a few seconds. Without a sign of that it looks as if nobody were on the line. */
+  function soon(yes) {
+    talk.querySelector('.soon')?.remove();
+    if (yes) talk.append(el('p', { className: 'soon', ariaHidden: 'true' }, el('b', { textContent: name }), el('i', { textContent: '\u2026' })));
+    talk.scrollTop = talk.scrollHeight;
+  }
+
   /** You type, and a voice says it for you. What you have typed is read with the same care as what you say. */
   async function write() {
     const text = field.value.replace(/\s+/g, ' ').trim(), mine = line;
@@ -307,6 +328,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
     typed = true;
     said('you', text, false, true);
     if (phase !== 'line') return;
+    soon(true);
     try {
       const r = await post('/api/ring', { speak: text, tongue: state.tongue }, { signal: AbortSignal.timeout(9000) });
       const j = await r.json();
@@ -315,12 +337,19 @@ export function openRing({ ringing = false, loud = false } = {}) {
       else if (mine === line && phase === 'line') mine.tell(samples(j.audio));
     } catch (e) {
       console.error('typed', e.message);
+      soon(false);
       if (mine === line && phase === 'line' && !field.value) field.value = text; // so that you can send it once more
     }
   }
 
-  dialog.addEventListener('close', () => { stopBell(); if (phase !== 'gone') { phase = 'gone'; line?.end(); } }, { once: true });
+  sheet = () => {
+    if (!['before', 'after'].includes(phase)) return;
+    entry = toCome();
+    if (performance.now() - ended < 6e5) once(); else ring(); // you have only just hung up, and that was the call
+  };
+  dialog.addEventListener('close', () => { sheet = null; stopBell(); if (phase !== 'gone') { phase = 'gone'; line?.end(); } }, { once: true });
   draw();
   dialog.showModal();
+  goesOn();
   if (loud) ring(); else if (ringing) once();
 }

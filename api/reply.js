@@ -20,9 +20,9 @@
 // seconds a breath of yours took at first and takes now. The answer is them noticing it.
 import { route, json, sign, signed, spend, stillCares } from '../lib/guard.js';
 import { SarvamError, busy } from '../lib/sarvam.js';
-import { CAST, FLIGHTS, TONGUES, flight as seat } from '../public/js/cast.js';
+import { CAST, FLIGHTS, SKIPPED, TONGUES, flight as seat } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { always, answer, askedBy, asksAgain, best, booked, borrowed, excuses, inKilometres, judge, notice, remember, reported, sight, spared, worthAsking } from '../lib/reply.js';
+import { always, answer, askedBy, asksAgain, best, booked, borrowed, excuses, inKilometres, judge, looksAhead, notice, remember, reported, sight, spared, worthAsking } from '../lib/reply.js';
 import { honest } from '../lib/honest.js';
 
 const clock = () => { const t = performance.now(); return () => Math.round(performance.now() - t); };
@@ -121,7 +121,7 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
     // no day in it, and no good reason? Then the line that asks once more goes first
     const slip = asks === 5 && slot && await Promise.race([slot, new Promise((ok) => setTimeout(ok, 400))]);
     const dodged = Boolean(slip) && !push && !slip.sore && !(slip.next?.days >= 0) && heavy !== true && !j.gentle && !(f?.distress >= 0.1);
-    const pick = (lines) => best(who, lines, clear, question, before, j.english, dub, asks !== 5 ? undefined : (l) => (dodged ? Number(asksAgain(l, thisDay)) : -Number(l.text.includes('?')))).catch((e) => { console.error('picking', e.detail || e.message); return { late: true }; });
+    const pick = (lines) => best(who, lines, clear, question, before, j.english, dub, asks !== 5 ? undefined : (l) => (dodged ? Number(asksAgain(l, thisDay)) : -Number(l.text.includes('?'))), words === SKIPPED ? looksAhead : undefined).catch((e) => { console.error('picking', e.detail || e.message); return { late: true }; });
     if (busy()) out.crowded = true; // then nobody votes, and nobody looks for wrong words
     const top = await pick(kept);
     // neither of them any good? Then there is time for one more round, they are still saying "hmm"

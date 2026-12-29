@@ -6,7 +6,7 @@ import { CAST, CAST_IDS, CREW, FLIGHTS, TONGUES, clipList, crewLines, flight, mo
 import { MOVES } from '../public/js/moves.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { bodily } from '../public/js/doctor.js';
-import { best, borrowed, prompt } from '../lib/reply.js';
+import { best, borrowed, prompt, looksAhead } from '../lib/reply.js';
 import { sign } from '../lib/guard.js';
 import reply from '../api/reply.js';
 import voice from '../api/voice.js';
@@ -167,7 +167,7 @@ test('a line with a wrong word in it has to be much better than the others to be
   const needle = line('இப்போ என்னோட ஊசில சுவாசிச்சிட்டு இருக்கீங்க.', 'You are breathing together with me now.');
   const good = line('நாமளும் இப்போ சேர்ந்து சுவாசிக்கிறோம்.', 'We are breathing together now.');
   /** first and second: what the two proofreaders find in the first line. prism: how sure Prism is of a wrong word there. likes: how much more people like it */
-  const pick = async ({ first = '', second = '', prism = 0.02, likes = 0.4, tongue = '', who = 'murugan', lines = [needle, good] } = {}) => {
+  const pick = async ({ first = '', second = '', prism = 0.02, likes = 0.4, tongue = '', who = 'murugan', lines = [needle, good], plus } = {}) => {
     const asked = [];
     globalThis.fetch = async (url, o) => {
       const { questions, model, response_format: form, messages } = JSON.parse(o.body);
@@ -176,7 +176,7 @@ test('a line with a wrong word in it has to be much better than the others to be
       asked.push(Object.keys(questions));
       return new Response(JSON.stringify({ answers: Object.fromEntries(Object.keys(questions).map((k) => [k, { noul: /^line_1_(word|other)$/.test(k) ? prism : /sense|same/.test(k) ? 0.9 : 0.02 }])) }));
     };
-    try { return { ...(await best(who, lines, 'hello', undefined, undefined, '', tongue)), asked }; } finally { globalThis.fetch = real; }
+    try { return { ...(await best(who, lines, 'hello', undefined, undefined, '', tongue, undefined, plus)), asked }; } finally { globalThis.fetch = real; }
   };
   try {
     assert.equal((await pick()).by, needle.by, 'nobody has found anything');
@@ -188,6 +188,11 @@ test('a line with a wrong word in it has to be much better than the others to be
     assert.equal((await pick({ first: null })).by, needle.by, 'when nobody can check, people decide as before');
     const alone = await pick({ first: 'ஊசில', second: 'ஊசில', prism: 0.9, lines: [needle] });
     assert.equal(alone.by, needle.by, 'and one doubtful line is better than none');
+    // after a skipped workout
+    const [rest, run] = [line('என் பஸ்ஸும் ஓய்வு எடுக்கும்.', 'My bus also takes a rest day.'), line('பஸ்ஸும் நிக்கும், நாளைக்கு மறுபடி ஓடும்.', 'The bus stops, too, and runs again tomorrow.')], skipped = { lines: [rest, run], plus: looksAhead };
+    assert.equal((await pick({ ...skipped, plus: undefined, likes: 0.15 })).by, rest.by);
+    assert.equal((await pick({ ...skipped, likes: 0.15 })).by, run.by, 'the one that looks ahead wins when they are liked about the same');
+    assert.equal((await pick({ ...skipped, likes: 0.9 })).by, rest.by, 'and not when the other one is liked much more');
     const english = await pick({ who: 'naina', lines: [line('Then we breathe together.', ''), line('Same here.', '')] });
     assert.ok(!english.asked.some((x) => typeof x[1] === 'string' && x[1].startsWith('You grew up')) && !english.asked.flat().includes('line_1_word'), 'nobody proofreads the English of the writers');
   } finally { console.error = loud; }

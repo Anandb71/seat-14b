@@ -3,7 +3,7 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, asCalled, askingCall, beats, boardingCall, book, calmAfter, cameFromIt, comparable, count as many, eveningAfter, everyWeek, fillWeek, googleAsking, googleCall, googleWorkout, goWeekly, isWeekly, keepList, looking, markLast, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
+import { addFlight, asCalled, askingCall, beats, boardingCall, book, calmAfter, cameFromIt, comparable, count as many, eveningAfter, everyWeek, fillWeek, googleAsking, googleCall, googleWorkout, goWeekly, isWeekly, keepList, km, looking, markLast, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, dayName, nightsBlock, unflown } from './nights.js';
@@ -12,12 +12,12 @@ import { fetchVoices, knows, nextFlight, nextSteps, pastWith, somebodyNew } from
 import { linkTo } from './carry.js';
 import { inShort, openPlan } from './plan.js';
 import { polaroid } from './print.js';
-import { firstWords, rehearse, stopEverything } from './talk.js';
-import { clock, fixedDays, home, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
+import { otherWords, rehearse, stopEverything } from './talk.js';
+import { clock, fixedDays, home, hourOf, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
 import { couldRing, ringing } from './bell.js';
 import { openRing, caller } from './ring.js';
 import { boxes } from './went.js';
-import { $, cap, later, post, show, state, still, view } from './state.js';
+import { $, cap, later, online, post, show, state, still, view } from './state.js';
 
 const firstName = (f = state.tonight) => f.name.split(' ')[0];
 const touch = () => matchMedia('(pointer: coarse)').matches;
@@ -95,7 +95,7 @@ export function land() {
   Object.assign(sum, { was: sum.paceStart ? comparable(readLog(), sum.worked) : undefined, beats: beats(sum.cycles) });
   sum.calm = Math.round(sum.paceEnd) < 12 ? calmAfter(sum.beats) : null;
   if (sum.worked) { cameFromIt(); fillWeek(who.id); } // today's is behind you, so everything from here on is about the next one
-  const log = addFlight({ at: Date.now(), beats: sum.paceStart && !sum.listened ? sum.beats : undefined, belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, plan: state.said?.plan, also: firstWords(said), asked: state.talk.find((x) => x.keep && x.asked)?.asked, back: state.recalled?.back || 0, went: state.went, print: held?.small, title: held?.title });
+  const log = addFlight({ at: Date.now(), beats: sum.paceStart && !sum.listened ? sum.beats : undefined, belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, plan: state.said?.plan, ...otherWords(said), asked: state.talk.find((x) => x.keep && x.asked)?.asked, back: state.recalled?.back || 0, went: state.went, print: held?.small, title: held?.title });
   count(sum.alone ? 'watched' : sum.belly ? 'landed-belly' : sum.worked ? 'landed-worked' : 'landed');
   secondNight(log);
 
@@ -327,7 +327,7 @@ function nextWorkout(told, asks, from, again) {
   $('p-ask').lang = state.tongue ? lang : 'en';
   const sameHour = (x) => (plan?.hour ? { at: new Date(x.at).setHours(new Date(plan.at).getHours(), new Date(plan.at).getMinutes(), 0, 0), hour: true } : x);
   row('p-days', (open || tapped) && !folded ? [1, 2, 3, 4, 5].map((days) => theDay({ days })).filter(Boolean).map(sameHour) : [], (x) => Boolean(plan) && day(x) === day(plan), (at) => dayName(at, lang, narrow()));
-  row('p-hours', mine && (tapped || said.pick || !plan.hour) && !folded ? HOURS.map((h) => ({ at: new Date(plan.at).setHours(h, 0, 0, 0), hour: true })) : [], (x) => Boolean(plan.hour) && x.at === plan.at, (at) => clock(at).replace(/:00(?= )/, ''), true);
+  row('p-hours', mine && (tapped || said.pick || !plan.hour) && !folded ? HOURS.map((h) => ({ at: new Date(plan.at).setHours(h, 0, 0, 0), hour: true })) : [], (x) => Boolean(plan.hour) && x.at === plan.at, hourOf, true);
   anyHour(plan, $('p-hours').hasChildNodes(), take);
   $('p-when').textContent = plan ? onThatDay(plan) : '';
   $('p-week').textContent = isWeekly(plan) ? fixedDays() : '';
@@ -361,10 +361,10 @@ function nextWorkout(told, asks, from, again) {
     b.classList.toggle('go', what === step);
   }
   if (plan.list) $('b-list').children[1].append(Object.assign(document.createElement('small'), { textContent: inShort(plan.list) }));
-  $('b-eve').hidden = !asks || pretending() || navigator.onLine === false || !planned(); // all ticked already? Then that evening is not ahead of you any more
+  $('b-eve').hidden = !asks || pretending() || !online() || !planned(); // all ticked already? Then that evening is not ahead of you any more
   $('b-eve').onclick = () => { location.href = `${home()}${home().endsWith('/') ? '?' : '&'}evening`; }; // see thatEvening in log.js
-  $('b-list').onclick = () => openPlan(again);
-  $('b-ring2').onclick = () => { state.offered = true; openRing(); $('ring').addEventListener('close', () => again(), { once: true }); }; // you may have let him ring by himself, and then nobody needs the calendar
+  $('b-list').onclick = () => openPlan(again, false, 0, plan.at);
+  $('b-ring2').onclick = () => { state.offered = true; openRing({ about: plan.at }); $('ring').addEventListener('close', () => again(), { once: true }); }; // you may have let him ring by himself, and then nobody needs the calendar
   const quote = told.tapped || !told.said ? '' : `\u201c${told.said}\u201d`;
   const theirs = words('workout');
   const listed = plan.list ? `${inShort(plan.list)}.` : '';
@@ -401,7 +401,7 @@ function small(again) {
 function hearThem(who, told) {
   const b = $('b-hear'), box = $('p-heard');
   const mine = (state.rehearsal = {}); // another day, and it is another question
-  b.hidden = !who || navigator.onLine === false;
+  b.hidden = !who || !online();
   box.replaceChildren();
   if (!who) return;
   const { they } = CAST[who];
@@ -549,7 +549,9 @@ export function landingButtons() {
   $('note').onsubmit = (e) => { e.preventDefault(); keep($('n-text').value); };
   $('n-mic').onclick = speakNote;
   $('b-save').onclick = async () => {
-    const blob = await stubImage({ id: state.who, who: state.tonight, sum: state.sum, title: state.title, ...lastWords() });
+    const { sum } = state, [first, last] = [Math.round(sum.paceStart), Math.round(sum.paceEnd)];
+    const theirs = labels() && { ...labels(), stub: words('stub'), me: words('you'), quiet: words('silent'), facts: sum.paceStart && first - last > 1 ? words('cooled', { a: first, b: last }) : `${km(sum.seconds)} km` };
+    const blob = await stubImage({ id: state.who, who: state.tonight, name: nameOf(state.who).split(' ')[0], sum, title: state.title, ...lastWords(), theirs });
     if (!CAN_SEND) { download(blob, 'seat-14b.png'); return; }
     // the picture says how it went for you. The words are for whoever gets it, and the link takes them there
     const goal = words(`${state.who}.goal`) || `Can you get ${state.tonight.they === 'he' ? 'him' : 'her'} to sleep before you land?`;
@@ -591,4 +593,4 @@ function lastWords() {
 
 export const redrawChart = () => state.sum && chart($('chart'), state.sum, firstName(), labels());
 /** What stands on the chart, in the language of the page. */
-const labels = () => words('c_fear') && { fear: words('c_fear', { a: nameOf(state.tonight.id) }), you: words('c_you'), off: words('c_off'), last: words('last_time').replace(/[:\s]+$/, '') };
+const labels = () => words('c_fear') && { fear: words('c_fear', { a: nameOf(state.tonight.id) }), you: words('c_you'), off: words('c_off'), last: words('last_time').replace(/[:\s]+$/, ''), long: words('seconds', { a: state.sum.seconds }) };

@@ -67,7 +67,7 @@ function room(lines, plan) {
   return [lines.filter((f) => f !== old), { ...now, ...(list && { list }), ...(booked && now.at === at && { booked }) }, old];
 }
 /** You have just told them when you go next. It is in the book at once, so it is not lost when you leave in the middle. Once they have landed it stands with that flight. No plan: you have changed your mind.
- *  words: { said, round, also } as on a flight. Whoever writes the plan and whoever asks that evening should know that it was leg day and that your knee hurts, also when you got up before they landed. */
+ *  words: { said, round, also, more } as on a flight. Whoever writes the plan and whoever asks that evening should know that it was leg day and that your knee hurts, also when you got up before they landed. */
 export function jot(told, who, now = Date.now(), words = {}) {
   const [rest, plan, old] = room(others(), told), add = Boolean(plan) && !rest.some((f) => f.plan?.at === plan.at);
   jotted = add ? now : 0;
@@ -101,7 +101,7 @@ export const saidOf = (entry) => { const f = lately(); return entry?.said || (f?
 
 /** Some words should not be repeated to anybody on another flight. */
 export function forget(said) {
-  return save(everything().map((f) => { if (f.said !== said) return f; const { print, title, also, plan, ...rest } = f; return { ...rest, said: null, ...(f.tapped && { plan }) }; }));
+  return save(everything().map((f) => { if (f.said !== said) return f; const { print, title, also, more, plan, ...rest } = f; return { ...rest, said: null, ...(f.tapped && { plan }) }; }));
 }
 
 /** Every flight was a day earlier, or a few of them. moved: how many days. */
@@ -177,7 +177,7 @@ export function workouts(now = Date.now(), worked = false) {
   for (const f of all) {
     if (Number.isFinite(f.plan?.at)) {
       const d = Object.assign(on(line(f.plan), f.plan.at), { at: f.plan.at, hour: f.plan.hour, ahead: ahead(f, now, worked && !(f.plan.hour && (f.plan.at - now > 3 * HOUR || f.at >= came))), told: true });
-      if (listOf(f)) d.list = f.plan.list;
+      if (listOf(f)) d.list = { ...f.plan.list, done: did(f, all) };
       if (typeof f.plan.went === 'boolean') d.sure = f.plan.went;
     }
     const it = f.back && all.find((g) => g.plan?.at === f.back)?.plan; // the one that they have asked you about
@@ -206,12 +206,16 @@ const about = (at, more) => save(everything().map((f) => (f.plan?.at === at ? { 
 export const heardOf = ({ at }) => about(at, { heard: true });
 /** The telephone has rung for that workout, so it does not ring by itself again. */
 export const rang = (at) => about(at, { rang: true });
-/** You have put it into a calendar. how: 'google' or 'file'. With a fixed day all of them are in there now. */
+/** You have put it into a calendar. how: 'google' or 'file', or 'call' when it is the entry that lets the telephone ring. With a fixed day all of them are in there now. */
 export const book = (at, how) => { if (fixed(at)) keepWeek({ ...everyWeek(), booked: how }); return about(at, { booked: how }); };
 
 const listOf = (f) => f.plan?.list || null;
-/** Is every box of it ticked? */
-export const finished = (f) => Boolean(listOf(f)) && f.plan.list.moves.every(([id]) => f.plan.list.done.includes(id));
+/** You have said how it went, on the ticket or on a flight. */
+const been = (f, all) => f.plan.went ?? all.find((g) => g.back === f.plan.at && typeof g.went === 'boolean')?.went;
+/** What you did of it: the boxes you have ticked. Whoever has been there and has not touched any box did all of it, as far as anybody knows. own: you have touched one. */
+export const did = (f, all = everything()) => { const l = listOf(f); return !l ? [] : l.done.length || l.own || !been(f, all) ? l.done : l.moves.map(([id]) => id); };
+/** Is all of it done? */
+export const finished = (f) => { const l = listOf(f); if (!l) return false; const done = did(f); return l.moves.every(([id]) => done.includes(id)); };
 /** The line in the book that your flight plan belongs to: the next workout that is not over. In the middle of it the plan has to stay in reach, so it is over
  *  after three hours, or when you have sat down next to somebody afterwards, or when you have said yourself that it is. One that is all ticked lets the one after it go first. */
 export const theNext = (now = Date.now()) => everything().filter((f) => Number.isFinite(f.plan?.at) && f.plan.at + (f.plan.hour ? 3 : 14) * 36e5 > clockFor(f, now) && ((typeof f.plan.went !== 'boolean' && !readLog().some((g) => g.back === f.plan.at && typeof g.went === 'boolean')) || finished(f))
@@ -234,12 +238,12 @@ export function bells(now = Date.now()) {
 /** The one at that very moment, when you are just looking at it. */
 export const theOneAt = (at) => everything().find((f) => f.plan?.at === at);
 
-/** What you did the last time you ticked a move: { squat: { move: ['squat', 2, 8], kg: undefined, at }, ... }. before: only workouts before that moment.
+/** What you did the last time, see did: { squat: { move: ['squat', 2, 8], kg: undefined, at }, ... }. before: only workouts before that moment.
  *  A weight stays until you write down another one. first: the first time instead, to see how far you have come. */
 export function lastTime(before = Infinity, first = false) {
   const out = {};
-  const all = everything().filter((f) => listOf(f) && f.plan.at < before).sort((a, b) => (first ? b.plan.at - a.plan.at : a.plan.at - b.plan.at));
-  for (const { plan: { at, list } } of all) for (const m of list.moves) if (list.done.includes(m[0])) out[m[0]] = { move: m, kg: list.kg?.[m[0]] ?? out[m[0]]?.kg, at };
+  const book = everything(), all = book.filter((f) => listOf(f) && f.plan.at < before).sort((a, b) => (first ? b.plan.at - a.plan.at : a.plan.at - b.plan.at));
+  for (const f of all) { const { at, list } = f.plan, done = did(f, book); for (const m of list.moves) if (done.includes(m[0])) out[m[0]] = { move: m, kg: list.kg?.[m[0]] ?? out[m[0]]?.kg, at }; }
   return out;
 }
 
@@ -264,8 +268,8 @@ export function everyWeek() {
 }
 function keepWeek(w) {
   if (made) return;
-  days = w;
-  try { if (w) localStorage.setItem(WEEK, JSON.stringify(w)); else localStorage.removeItem(WEEK); } catch {}
+  days = null; // only where nothing can be kept. Otherwise this page would bring back what you have changed in another one
+  try { if (w) localStorage.setItem(WEEK, JSON.stringify(w)); else localStorage.removeItem(WEEK); } catch { days = w; }
 }
 /** The next morning, when the evening that goes on now is over. */
 const morning = (now) => { const d = evening(now); d.setDate(d.getDate() + 1); return d.setHours(5, 0, 0, 0); };

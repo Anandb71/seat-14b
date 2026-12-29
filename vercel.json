@@ -13,7 +13,7 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'sha256-ejexcHsypLPdSdsYpqyUGBO6yFNh5Q+hGMhM8N7Ookk='; connect-src 'self' wss://apps.sarvam.ai; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'sha256-ptR+6Nc5qVLtHzmzIMaTEAFceIYPyVoA9Nvq7xGaeXE='; connect-src 'self' wss://apps.sarvam.ai; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "same-origin" },
         { "key": "Permissions-Policy", "value": "microphone=(self), camera=(), geolocation=()" }

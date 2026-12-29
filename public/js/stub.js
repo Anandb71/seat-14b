@@ -88,7 +88,7 @@ function drawChart(c, w, h, sum, name, note, theirs) {
   c.font = `${theirs ? 12.5 : 11}px "B612 Mono", ${HAND}, monospace`;
   c.fillText(theirs?.off || 'take off', L, h - 7);
   c.textAlign = 'right';
-  c.fillText(`${sum.seconds} s`, R, h - 7);
+  c.fillText(theirs?.long || `${sum.seconds} s`, R, h - 7);
   c.textAlign = 'left';
   if (!before) return;
   const wide = c.measureText(before).width; // in the middle, where there is room on every phone
@@ -169,9 +169,9 @@ export function facts(sum) {
   return `${km(sum.seconds)} km flown${sum.breaths ? `, ${sum.breaths} breaths` : ''}`;
 }
 
-/** The stub as a picture, 1080 by 1350, drawn from scratch. */
-export async function stubImage({ id, who, sum, title, quote, quiet, answer, english, print, caption }) {
-  const sample = `${title} ${quote || ''} ${answer || ''}`;
+/** The stub as a picture, 1080 by 1350, drawn from scratch. name: whoever sat next to you, in the letters of the page. theirs: the words on it, when it is not an English one. */
+export async function stubImage({ id, who, name, sum, title, quote, quiet, answer, english, print, caption, theirs }) {
+  const sample = `${title} ${name} ${quote || ''} ${answer || ''} ${Object.values(theirs || {}).join(' ')}`;
   await Promise.all(['700 66px "B612 Mono"', '22px "B612 Mono"', '700 40px Kalam', '32px Kalam', ...SCRIPTS.map((x) => `32px ${x}`)].map((f) => document.fonts.load(f, sample)));
   const cv = document.createElement('canvas');
   cv.width = 1080;
@@ -202,8 +202,8 @@ export async function stubImage({ id, who, sum, title, quote, quiet, answer, eng
   pen.wash(p, '#f7eedb');
   pen.line(p, 6, { closed: true });
   c.fillStyle = '#6d6150';
-  c.font = '22px "B612 Mono"';
-  c.fillText('BOARDING PASS, PASSENGER COPY', 44, 56);
+  c.font = theirs ? `27px ${HAND}` : '22px "B612 Mono"';
+  c.fillText(theirs?.stub || 'BOARDING PASS, PASSENGER COPY', 44, 56);
   c.fillStyle = '#17130f';
   c.font = '700 66px "B612 Mono"';
   c.fillText(who.from[0], 42, 128);
@@ -218,19 +218,18 @@ export async function stubImage({ id, who, sum, title, quote, quiet, answer, eng
   c.save();
   c.translate(40, y - 14);
   c.scale(1.62, 1.62);
-  drawChart(c, (W - 84) / 1.62, 132, sum, who.name.split(' ')[0], 'your pace, from your presses');
+  drawChart(c, (W - 84) / 1.62, 132, sum, name, 'your pace, from your presses', theirs);
   c.restore();
   y += 226;
   if (quote || print || quiet) {
     c.fillStyle = '#17130f';
-    fit(c, print ? 'You held up a photo.' : quiet ? 'You said nothing.' : `You: ${quote}`, 44, y, W - 88, 32);
-    if (answer) fit(c, `${who.name.split(' ')[0]}: ${answer}`, 44, y + 40, W - 88, 32);
+    fit(c, print ? (theirs ? '' : 'You held up a photo.') : quiet ? theirs?.quiet || 'You said nothing.' : `${theirs?.me || 'You'}: ${quote}`, 44, y, W - 88, 32); // the photo itself is pinned above
+    if (answer) fit(c, `${name}: ${answer}`, 44, y + 40, W - 88, 32);
     c.fillStyle = '#6d6150';
     if (answer && english && english !== answer && y < H - 120) fit(c, english, 44, y + 69, W - 88, 22); // so that whoever gets the picture gets the joke
   }
-  c.font = '20px "B612 Mono"';
   c.fillStyle = '#6d6150';
-  c.fillText(facts(sum), 44, H - 30);
+  fit(c, theirs?.facts || facts(sum), 44, H - 30, 560, theirs ? 25 : 20, theirs ? HAND : '"B612 Mono"');
   c.textAlign = 'right';
   c.font = '700 27px "B612 Mono"'; // this is all that somebody has who gets the picture without a word
   c.fillStyle = RED;

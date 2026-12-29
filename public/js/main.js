@@ -6,21 +6,22 @@ import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, crewLines, tape } from './c
 import { atTheGate, Director, onlyOne, START_FEAR } from './director.js';
 import { Cabin } from './sound.js';
 import { paper } from './paper.js';
-import { castPicker, choose, drawAsks, drawBelly, drawPlan, drawRing, drawThree, drawWorked, fetchCrew, flightTime, somebodyNew, tonguePicker, waiting } from './ticket.js';
+import { castPicker, choose, drawAsks, drawBelly, drawPlan, drawRing, drawThree, drawWorked, fetchCrew, flightTime, nextFlight as nextOne, outdated, somebodyNew, tonguePicker, waiting } from './ticket.js';
 import { ask, backToIt, clearCabin, flyOn, lower, moreWays, notice, onCard, pickPhoto, recall, showPhoto, speakUp, stopEverything, tell } from './talk.js';
 import { land, landingButtons, redrawChart } from './landing.js';
 import { openLogbook } from './logbook.js';
 import { openPlan } from './plan.js';
-import { canRing, tellBell } from './bell.js';
+import { canRing, meet, tellBell } from './bell.js';
 import { openRing, ringInTime } from './ring.js';
 import { canTilt, feelBelly } from './tilt.js';
 import { seen, take, unpacked } from './carry.js';
 import { count } from './count.js';
-import { ahead, cameFromIt, everyWeek, fillWeek, goWeekly, isWeekly, keepJotted, knownTo, moveList, otherHalf, planned, pretend, pretending, readLog, thatEvening } from './log.js';
+import { worker } from './pack.js';
+import { ahead, cameFromIt, evening, everyWeek, fillWeek, goWeekly, heardOf, isWeekly, keepJotted, knownTo, moveList, otherHalf, planned, pretend, pretending, readLog, thatEvening, tick, workouts } from './log.js';
 import { sample } from './sample.js';
 import { drawWay } from './way.js';
 import { both, clock, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
-import { $, cap, later, now, pause, show, state, step, still, view } from './state.js';
+import { $, cap, later, now, online, pause, show, state, step, still, view } from './state.js';
 
 const stage = new Stage($('cabin'));
 const pen = new Pen(stage.ctx);
@@ -87,9 +88,9 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
     fear: state.begun || $('s-calm').checked ? Math.min(f.fear, 58) : state.short ? START_FEAR : f.fear,
     listen: !feel && $('s-listen').checked,
     long: state.long && !state.short ? 320 : 0, // five minutes of breathing, and a little small talk before it
-    talks: navigator.onLine !== false,
-    did: state.winded && navigator.onLine !== false, // the answers to that one are all written live
-    goes: !planned(Date.now(), state.winded) && !everyWeek() && navigator.onLine !== false, // when is your next workout? That is what this is for, so everybody is asked, unless they know already
+    talks: online(),
+    did: state.winded && online(), // the answers to that one are all written live
+    goes: !planned(Date.now(), state.winded) && !everyWeek() && online(), // when is your next workout? That is what this is for, so everybody is asked, unless they know already
     on: { say, hint, ask, bump, stage: onStage },
   }));
   later(() => cabin.bump(0.7), 700);
@@ -143,7 +144,7 @@ function say(clip, meta) {
   // small print: what is being written for you at this moment, and then who wrote it. The last whisper of the night has none.
   // With only three breaths it is the same sentence every time, and the small print counts them
   const { reply, short, spoken } = state.director;
-  const byline = short && L[line]?.moods ? `${NTH[spoken.length - 1]} breath` : live ? (!live.by ? '' : `${writtenBy(live)}${buffer ? '' : `. ${words('unvoiced') || 'This time the voice did not come through.'}`}`) : line === 'hm' && reply?.writing && !reply.line && !reply.ready ? words('writing') || 'Four models are writing, just for you' : '';
+  const byline = short && L[line]?.moods ? (words('c_you') ? `${words('c_you')} ${spoken.length}` : `${NTH[spoken.length - 1]} breath`) : live ? (!live.by ? '' : `${writtenBy(live)}${buffer ? '' : `. ${words('unvoiced') || 'This time the voice did not come through.'}`}`) : line === 'hm' && reply?.writing && !reply.line && !reply.ready ? words('writing') || 'Four models are writing, just for you' : '';
   caption(text, en, tag(state.tonight.lang), drowsy, byline);
   // small acting: where they look, and the ease that goes through a face with a good sigh
   const helping = state.n === 3 && line !== 'tale4';
@@ -390,11 +391,13 @@ $('b-words').onclick = (e) => { state.words = !state.words; document.body.classL
 
 // the back button of a phone leads to the gate, and only from there out of the app
 document.addEventListener('screen', () => { if (state.screen === 'flight' && !history.state?.air) history.pushState({ air: true }, ''); });
-addEventListener('popstate', () => { if (state.held) $('help').close(); else if (state.screen !== 'ticket') toGate(state.n, soFar()); });
+addEventListener('popstate', () => { if (state.held) $('help').close(); else if (state.screen !== 'ticket') toGate(undefined, soFar()); });
 
-const toGate = (n = state.n, line = null) => {
+const toGate = (n = state.screen === 'landed' ? nextOne(state.who) : state.n, line = null) => {
   const told = state.screen === 'flight' && !state.care && state.said?.plan, no = state.screen === 'flight' && !state.care && (state.said?.none || state.said?.home);
   keepJotted(); // it is in the book, also when they never landed
+  const about = state.screen === 'flight' && !state.care && typeof state.went === 'boolean' && state.recalled?.back; // the workout they have asked about, and you have answered
+  if (about) { tick(about, state.went); heardOf({ at: about }); }
   if (state.screen === 'flight' && state.winded && !state.care && (state.said || state.director?.breath.cycles.length > 2)) cameFromIt(); // three breaths or an answer, so it was no slip of the finger
   const early = state.screen === 'flight' && !line && !told && !no; // whoever gets up after a moment may like somebody else better, so on a phone the four faces come first
   clearCabin();
@@ -486,13 +489,21 @@ for (const k of ['input', 'focus']) $('said').addEventListener(k, () => { wrote 
 $('b-ways').onclick = moreWays;
 $('b-notes').onclick = () => $('notes').showModal();
 for (const b of ['b-log', 'b-log2']) $(b).onclick = () => openLogbook($('logbook'));
-$('logbook').addEventListener('wiped', () => toGate(1));
+$('logbook').addEventListener('wiped', () => { state.ticked = null; toGate(1); });
 $('b-plan').onclick = () => openPlan();
 $('plan').addEventListener('close', () => { if (state.screen === 'ticket') choose(state.who, state.n, false); }); // there is a plan now, or it is done, and then the ticket says something else
 $('b-ring').onclick = () => openRing();
 $('b-asks').onclick = () => { const q = new URLSearchParams(location.search); q.set('evening', ''); location.search = q; }; // see below
-setInterval(() => { if (state.screen === 'ticket' && !document.querySelector('dialog[open]') && fillWeek(state.who)) choose(state.who, state.n, false); ringInTime(); tellBell(); }, 10_000); // a fixed day may have begun while the page was open
-document.addEventListener('visibilitychange', () => { if (document.hidden) tellBell(); });
+let lookedAt = Date.now();
+/** A page that stays open over night, or in a pocket: a fixed day may have begun, tomorrow has become today, and the workout of this evening is over by now. */
+function inTime() {
+  if (state.screen !== 'ticket' || document.querySelector('dialog[open]')) return;
+  const then = lookedAt;
+  lookedAt = Date.now();
+  if (fillWeek(state.who) || outdated(then)) choose(state.who, state.n, false);
+}
+setInterval(() => { inTime(); ringInTime(); tellBell(); }, 10_000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) tellBell(); else inTime(); });
 $('ring').addEventListener('close', () => { if (state.screen === 'ticket') choose(state.who, state.n, false); }); // you may have told him that you are going today
 $('plan').addEventListener('cool', () => { if (state.screen !== 'ticket') toGate(); takeSeat({ winded: true }); }); // every box is ticked, and now the breath may come down
 // a finger or a space bar that was still breathing must not wipe the card away before anybody has read it
@@ -532,7 +543,7 @@ function sheet(c) {
 }
 
 /** From where to where, how far your breaths have brought you, and how long it still takes. */
-const map = () => ({ from: state.tonight.from[0], to: state.tonight.to[0], far: view.way, wait: state.director?.left(now()) ?? null });
+const map = () => ({ from: state.tonight.from[0], to: state.tonight.to[0], far: view.way, wait: state.director?.left(now()) ?? null, hand: words('cal') && HAND });
 
 /** On a laptop the map hangs next to the seat sign. */
 function drawPlate() {
@@ -745,11 +756,20 @@ addEventListener('resize', fitAll);
 document.addEventListener('screen', fitAll);
 fitAll();
 requestAnimationFrame(frame);
-const opens = [['plan', () => openPlan()], ['call', () => openRing({ ringing: true })]].filter(([k]) => once(k)); // from your calendar, or because somebody has sent you here to see it
+const own = /^(localhost|127\.)/.test(location.hostname), known = own && meet().catch(() => {}); // a copy on your own computer may have no key, and then the page offers only what is there
+const belled = once('bell'); // you have come because somebody has rung
+if (belled) count('bell-tap');
+/** You touch the call only in the evening, and the workout was at six. Then nobody asks about shoes, and the ticket asks how it went. */
+const tooLate = () => Boolean(belled || carried) && !planned() && workouts().some((w) => w.open && evening(w.at).toDateString() === evening(Date.now()).toDateString());
+const opens = [['plan', () => openPlan()], ['call', () => { if (!tooLate()) openRing({ ringing: true }); }]].filter(([k]) => once(k)); // from your calendar, or because somebody has sent you here to see it
 if (brought) opens.push(['', () => openPlan(undefined, false, brought)]); // but the telephone goes first
-if (opens.length) Promise.race([dressed, pause(4000)]).then(() => { if (state.screen === 'ticket' && !document.querySelector('dialog[open]')) opens[0][1](); }); // in your language, and that may still be on its way
-if (once('bell')) count('bell-tap'); // you have come because somebody has rung
-navigator.serviceWorker?.register('/sw.js').catch(() => {}); // it still works without, only not in airplane mode
+Promise.race([Promise.all([dressed, known]), pause(4000)]).then(() => { // in your language, and that may still be on its way
+  const free = () => state.screen === 'ticket' && !document.querySelector('dialog[open]'), b = document.querySelector('#ticket [aria-busy]');
+  if (free()) opens[0]?.[1]();
+  b?.removeAttribute('aria-busy');
+  if (free()) b?.click(); // you were faster than the line, see index.html. A link that has opened something counts more
+});
+setTimeout(worker, 5000); // a browser that is only just starting likes to restart it, and whatever is on its way through it then is lost, the page itself as well. Without it everything still works, only not in airplane mode
 navigator.serviceWorker?.addEventListener('message', ({ data }) => { if (data?.go && state.screen !== 'flight' && !document.querySelector('dialog[open]')) location.assign(data.go); }); // the page was open somewhere behind the others
-setTimeout(canRing, 3000); // so that the sheet with the telephone knows it at once
+setTimeout(() => { canRing(); meet().then(() => { if (state.bare.length && state.screen === 'ticket') choose(state.who, state.n, false); }, () => {}); }, own ? 0 : 3000); // so that the sheet with the telephone knows it at once
 window.__seat = { state, view, now, stopEverything }; // for the browser test

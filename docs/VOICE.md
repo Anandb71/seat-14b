@@ -1,6 +1,6 @@
 # Does the voice really come down?
 
-The story lines are recorded three ways. This compares the chosen takes of the same sentences, before any volume matching. Made by `node scripts/measure.js ladder` on 2026-12-28.
+The story lines are recorded three ways. This compares the chosen takes of the same sentences, before any volume matching. Made by `node scripts/measure.js ladder` on 2026-12-29.
 
 | Passenger | Language | Mood | Lines | Loudness (dBFS) | Pitch (Hz) | Letters a second | Voiced |
 |---|---|---|---|---|---|---|---|
@@ -13,9 +13,9 @@ The story lines are recorded three ways. This compares the chosen takes of the s
 | Leela teacher | Malayalam | shaky | 14 | -14.4 | 213 | 16.9 | 66% |
 | Leela teacher | Malayalam | plain | 14 | -14.8 | 198 | 16.3 | 68% |
 | Leela teacher | Malayalam | hush | 14 | -21.1 | 189 | 12.4 | 29% |
-| Naina | English | shaky | 14 | -13.6 | 250 | 13.8 | 58% |
-| Naina | English | plain | 14 | -15.8 | 230 | 13.1 | 65% |
-| Naina | English | hush | 14 | -25.3 | 207 | 9.9 | 27% |
+| Naina | English | shaky | 14 | -13.9 | 252 | 14.1 | 58% |
+| Naina | English | plain | 14 | -15.6 | 236 | 13.5 | 67% |
+| Naina | English | hush | 14 | -24.9 | 207 | 10.3 | 29% |
 
 Medians. 56 of the 56 hushed takes are whispers, counted as a clear pitch in less than 40 percent of the clip. Out of 112 steps down (shaky to plain, plain to hushed, same sentence, same voice), loudness fell in 107.
 

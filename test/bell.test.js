@@ -51,10 +51,18 @@ test('we only knock at doors that a maker of browsers has given out', () => {
 });
 
 test('without a key nobody offers to ring, and with one the browser gets the open half and never the other', async () => {
-  assert.deepEqual((await outside({}, 201, () => ask(bell, {}))).out, { status: 200 });
+  assert.equal((await outside({}, 201, () => ask(bell, {}))).out.key, undefined);
   const { out } = await outside({ BELL_KEY: D }, 201, () => ask(bell, {}));
   assert.equal(out.key, halves(D).open);
   assert.ok(!JSON.stringify(out).includes(D));
+});
+
+test('a copy says what it has no key for, and with all of them it says nothing about that', async () => {
+  const all = { BELL_KEY: D, SARVAM_API_KEY: 'k', SARVAM_COWORK_AGENT_ID: 'a', SARVAM_COWORK_KEY: 'k', SARVAM_VOICE_AGENTS_KEY: 'k', SARVAM_ORG_ID: 'o', SARVAM_WORKSPACE_ID: 'w', SARVAM_VOICE_AGENT_MURUGAN: 'm' };
+  const none = async (gone) => (await outside({ ...all, ...Object.fromEntries(gone.map((k) => [k, ''])) }, 201, () => ask(bell, {}))).out.bare;
+  assert.equal(await none([]), undefined, 'on our own site');
+  assert.deepEqual(await none(['SARVAM_API_KEY', 'SARVAM_VOICE_AGENT_MURUGAN', 'SARVAM_COWORK_KEY']), ['answers', 'phone', 'agent']);
+  assert.deepEqual(await none(['SARVAM_COWORK_KEY']), ['agent']);
 });
 
 test('until its minute comes an address waits in the queue, with nothing about you next to it', async () => {

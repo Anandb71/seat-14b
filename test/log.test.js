@@ -469,6 +469,32 @@ test('the book knows what you ticked the last time and the first time, and which
   clearLog();
 });
 
+test('who says that they have been there and touches no box did all of it, and whoever touches one did what is ticked', () => {
+  const at = new Date(2026, 11, 28, 18).getTime(), later = at + 2 * 36e5, moves = [['march', 1, 90], ['squat', 2, 8], ['press', 2, 12]], ids = () => Object.keys(lastTime());
+  const plan = (more = {}) => { clearLog(); keepList({ where: 'gym', minutes: 20, easy: [], moves, done: [], ...more }, { at, hour: true }, 'murugan'); };
+  plan();
+  assert.deepEqual([ids(), theNext(later).plan.at], [[], at], 'nobody knows anything yet');
+  tick(at, true);
+  assert.deepEqual([ids(), workouts(later)[0].list.done, finished(theOneAt(at))], [['march', 'squat', 'press'], ['march', 'squat', 'press'], true], 'Done, on the ticket');
+  assert.equal(theNext(later).plan.at, at, 'and the plan stays in reach');
+  assert.deepEqual(theOneAt(at).plan.list.done, [], 'no box is ticked for you');
+  tick(at, false);
+  assert.deepEqual([ids(), theNext(later)], [[], undefined], 'Skipped after all');
+  plan({ done: ['squat'] });
+  tick(at, true);
+  assert.deepEqual([ids(), finished(theOneAt(at))], [['squat'], false], 'only what is ticked');
+  plan({ own: true });
+  tick(at, true);
+  assert.deepEqual(ids(), [], 'every tick was taken away again');
+  plan();
+  addFlight({ at: later, who: 'murugan', n: 2, seconds: 120, breaths: 14, said: 'yes, I went', round: 4, back: at, went: true });
+  assert.deepEqual(ids(), ['march', 'squat', 'press'], 'told on a flight');
+  plan();
+  cameFromIt(at + 36e5);
+  assert.deepEqual(ids(), ['march', 'squat', 'press'], 'straight from it');
+  clearLog();
+});
+
 test('when a plan is all ticked the next workout goes first, but the one you are looking at stays', () => {
   clearLog();
   const now = new Date(2026, 11, 28, 18, 30).getTime(), today = now - 18e5, later = now + 2 * 864e5;

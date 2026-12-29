@@ -5,6 +5,10 @@ const BOX = 'seat14b.voices'; // the same names as in sw.js
 const WORDS = 'seat14b.words';
 const box = async () => { try { return await caches.open(BOX); } catch { return null; } }; // private windows may say no
 
+let ours;
+/** sw.js opens the app without a network and rings when the page is closed. Asking for it once is enough. */
+export const worker = () => (ours ??= navigator.serviceWorker?.register('/sw.js').catch(() => { ours = undefined; }));
+
 /** On the first visit nobody is there yet to keep what the page fetches, and without its words a dub is silent next time. */
 export async function keepWords(url) {
   if (navigator.serviceWorker?.controller) return; // it keeps them itself
@@ -32,6 +36,7 @@ async function older(kept, url) {
 
 /** Every recording of everybody, about ten megabytes. names is who, see tapes() in cast.js. told(done, all) is called after each one. */
 export async function packEverybody(listOf, names, told) {
+  worker(); // recordings alone do not open a page
   const urls = [];
   for (const id of names) {
     const { clips } = await listOf(id);

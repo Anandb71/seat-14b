@@ -1,7 +1,7 @@
 {
   "name": "seat-14b",
   "version": "0.1.0",
-  "description": "A free web app for people who mean to go to the gym and then do not. It writes you a small workout, calls you before it, slows your breath down after it, and asks on the next evening how it went.",
+  "description": "A free web app for people who mean to go to the gym and then do not. It writes you a small workout, calls you before it, slows your breath down after it, and asks that evening how it went.",
   "type": "module",
   "license": "MIT",
   "author": "Anand Biju",

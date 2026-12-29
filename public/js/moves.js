@@ -55,6 +55,9 @@ export const MOVES = {
   slowdown: { for: 'calm', at: [OUT, GYM], unit: 's', usual: 180, not: [], name: 'Slow walk home', how: 'Get slower until your breath is quiet again.' },
 };
 
+/** Neither the first nor the last: what you have really come for. */
+export const between = (id) => !['warm', 'calm'].includes(MOVES[id].for);
+
 export const PLACES = [GYM, HOME, OUT];
 export const LENGTHS = [10, 20, 40]; // minutes
 /** Leg day, chest day, back day. Then most of the moves in the middle are for that, whoever has written the plan. One less after a workout that did not happen, because then the whole plan is smaller. */
@@ -104,7 +107,7 @@ export const ticked = (last) => (Array.isArray(last) ? last : []).filter((m) => 
 export function repeat(list, { where, minutes, focus, easy = [], last = [] }) {
   const all = ticked(list).map(([id, rounds, count]) => [id, Math.min(MOST, Math.max(1, rounds)), count]), out = all.filter(([id]) => MOVES[id].at.includes(where) && !MOVES[id].not.some((p) => easy.includes(p))).map(([id, rounds, count]) => [id, rounds, next(id, last) ?? count]);
   const has = (l, k) => l.some(([id]) => MOVES[id].for === k), gone = (k) => has(all, k) && !has(out, k);
-  if (gone('warm') || gone(focus) || long(out) < long(all) / 2 || !out.some(([id]) => !['warm', 'calm'].includes(MOVES[id].for))) return null;
+  if (gone('warm') || gone(focus) || long(out) < long(all) / 2 || !out.some(([id]) => between(id))) return null;
   return minutes && long(out) > minutes * 60 ? sound(out.map(([id, rounds, count]) => ({ id, rounds, count })), { where, minutes, easy, last, focus }) : out;
 }
 
@@ -113,10 +116,25 @@ const MANY = { 10: [3, 2], 20: [5, 4], 40: [7, 5] };
 /** Was the last one skipped? Then the next plan has fewer things in it, on purpose. before: your last few evenings, the newest first */
 export const smaller = (before) => before?.[0]?.went === false;
 
+/** "Write another one." Then the moves of the one that you have seen stay away, as long as there is something else for the same part of you, and for a gym enough with a weight. But two that you know from the last time
+ *  may come back, because you are getting better at them. seen: its moves. The ids that are gone. */
+export function others(seen, { where, minutes, easy, last, before, focus }) {
+  const all = allowed(where, easy, last), known = new Set(ticked(seen).map(([id]) => id).filter((id) => between(id) && last?.some((m) => m[0] === id)).slice(0, 2));
+  let left = all;
+  for (const [id] of ticked(seen)) {
+    const rest = left.filter((x) => x !== id), many = (right) => rest.filter(right).length;
+    if (!known.has(id) && many((x) => MOVES[x].for === MOVES[id].for) && (where !== GYM || many((x) => MOVES[x].kg) >= WEIGHTS[minutes]) && (MOVES[id].for !== focus || many((x) => MOVES[x].for === focus) >= about(minutes, before))) left = rest;
+  }
+  return all.filter((id) => !left.includes(id));
+}
+/** The moves for this wish: possible there, not hard on what hurts, and without those that you have just seen. */
+export const possible = ({ where, easy, last, gone = [] }) => allowed(where, easy, last).filter((id) => !gone.includes(id));
+
 /** What the agent has written, made safe: known moves only, each of them once, sensible numbers, a warm one first and a calm one last, inside the time you have.
+ *  spent: legs, push or pull, when the last workout was all about that and only a day or two before. Then there is one of those at most, without a third round.
  *  Null when nothing is left that deserves the name. */
-export function sound(list, { where, minutes, easy, last, said, before, focus }) {
-  const may = allowed(where, easy, last);
+export function sound(list, { where, minutes, easy, last, said, before, focus, spent, gone }) {
+  const may = possible({ where, easy, last, gone }), tired = (id) => Boolean(spent) && MOVES[id].for === spent;
   const room = minutes * 60;
   const [was, wasRounds] = [2, 1].map((i) => (id) => last?.find((m) => m[0] === id)?.[i] || 0);
   const half = (id) => Math.ceil(MOVES[id].usual / 2);
@@ -138,7 +156,8 @@ export function sound(list, { where, minutes, easy, last, said, before, focus })
   const kind = (m) => MOVES[m[0]].for;
   const first = out.find((m) => kind(m) === 'warm'), end = out.findLast((m) => kind(m) === 'calm');
   const few = MANY[minutes][+smaller(before)];
-  const middle = out.filter((m) => m !== first && m !== end && kind(m) !== 'warm' && kind(m) !== 'calm').slice(0, few);
+  const middle = out.filter((m) => m !== first && m !== end && kind(m) !== 'warm' && kind(m) !== 'calm').filter((m, i, all) => !tired(m[0]) || all.findIndex((x) => tired(x[0])) === i).slice(0, few);
+  for (const m of middle) if (tired(m[0])) m[1] = Math.min(2, m[1]);
   if (!middle.length) return null;
   /** A move that the agent did not think of, the way you know it, or the usual way. */
   const added = (id) => [id, far(id) ? 1 : Math.max(1, wasRounds(id)), again(id) ?? Math.min(cap(id), MOVES[id].usual)];
@@ -150,7 +169,7 @@ export function sound(list, { where, minutes, easy, last, said, before, focus })
     middle.splice(middle.length < few ? middle.length : middle.findLastIndex((x) => kind(x) !== focus), middle.length < few ? 0 : 1, m);
   }
   if (focus) middle.sort((a, b) => (kind(b) === focus) - (kind(a) === focus)); // and they come first, while you are fresh
-  const loads = new Set(out.flatMap(([id]) => MOVES[id].not)), fair = (id) => !said || MOVES[id].not.every((p) => loads.has(p)); // if you have said something, the agent may have a reason to leave your shoulders alone. So we do not bring them in either
+  const loads = new Set(out.flatMap(([id]) => MOVES[id].not)), fair = (id) => !(tired(id) && middle.some((m) => tired(m[0]))) && (!said || MOVES[id].not.every((p) => loads.has(p))); // if you have said something, the agent may have a reason to leave your shoulders alone. So we do not bring them in either
   const many = (id) => middle.filter((m) => kind(m) === MOVES[id].for).length;
   /** In a gym a move with a weight takes the place of one without: for the same part of the body first, and if that has none, something for your arms or your back instead of a walk
    *  or a plank. Never for something that you did the last time. */
@@ -169,9 +188,9 @@ export function sound(list, { where, minutes, easy, last, said, before, focus })
    *  least of, then a third round, then a little longer on your feet, and at the very end a fourth round. */
   const fill = () => {
     while (long(out) < room * 0.85) {
-      const thin = (n) => middle.filter((m) => m[1] < n && !far(m[0])).sort((a, b) => a[1] - b[1])[0];
+      const thin = (n) => middle.filter((m) => m[1] < (tired(m[0]) ? 2 : n) && !far(m[0])).sort((a, b) => a[1] - b[1])[0];
       const walks = (id) => where === OUT && far(id), known = (id) => Boolean(was(id)) && !far(id);
-      const more = middle.length < few && may.filter((id) => fair(id) && !out.some(([x]) => x === id) && !['warm', 'calm'].includes(MOVES[id].for)).sort((a, b) => many(a) - many(b) || walks(b) - walks(a) || (where === GYM && (known(b) - known(a) || Boolean(MOVES[b].kg) - Boolean(MOVES[a].kg))))[0];
+      const more = middle.length < few && may.filter((id) => fair(id) && !out.some(([x]) => x === id) && between(id)).sort((a, b) => many(a) - many(b) || walks(b) - walks(a) || (where === GYM && (known(b) - known(a) || Boolean(MOVES[b].kg) - Boolean(MOVES[a].kg))))[0];
       const walk = out.filter((m) => far(m[0]) && m[2] < cap(m[0])).sort((a, b) => (kind(b) === 'heart') - (kind(a) === 'heart'))[0];
       const round = thin(2) || (!more && (thin(3) || (!walk && thin(MOST))));
       if (round) round[1]++;
@@ -210,12 +229,12 @@ export function sound(list, { where, minutes, easy, last, said, before, focus })
 }
 
 /** The plan that is always there: when the agent is late, asleep, or has written nonsense. Every evening of the week it is a slightly different one. */
-export function plain({ where, minutes, easy, last, before, focus, day = new Date().getDay() }) {
-  const may = allowed(where, easy, last);
+export function plain({ where, minutes, easy, last, before, focus, spent, gone, day = new Date().getDay() }) {
+  const may = possible({ where, easy, last, gone });
   const pick = (k, i = 0) => { const all = may.filter((id) => MOVES[id].for === k); return all.length ? all[(day + i) % all.length] : null; };
   const kinds = minutes <= 10 ? ['warm', 'legs', 'push', 'calm'] : ['warm', ...(focus && minutes < 40 ? [] : ['heart']), 'legs', 'push', 'core', 'calm', ...(minutes > 20 ? ['pull'] : [])];
   const rounds = minutes <= 10 ? 1 : minutes <= 20 ? 2 : 3;
-  const ids = [...new Set([...kinds.map((k) => pick(k)), minutes > 20 && pick('legs', 1)].filter(Boolean))];
-  if (!ids.some((id) => !['warm', 'calm'].includes(MOVES[id].for))) { const x = may.find((id) => !['warm', 'calm'].includes(MOVES[id].for)); if (x) ids.splice(1, 0, x); }
-  return sound(ids.sort((a, b) => ORDER.indexOf(MOVES[a].for) - ORDER.indexOf(MOVES[b].for)).map((id) => ({ id, rounds, count: MOVES[id].usual })), { where, minutes, easy, last, before, focus });
+  const ids = [...new Set([...kinds.map((k) => pick(k)), minutes > 20 && spent !== 'legs' && pick('legs', 1)].filter(Boolean))];
+  if (!ids.some(between)) { const x = may.find(between); if (x) ids.splice(1, 0, x); }
+  return sound(ids.sort((a, b) => ORDER.indexOf(MOVES[a].for) - ORDER.indexOf(MOVES[b].for)).map((id) => ({ id, rounds, count: MOVES[id].usual })), { where, minutes, easy, last, before, focus, spent, gone });
 }

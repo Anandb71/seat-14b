@@ -54,6 +54,8 @@ export function take({ plan, list, week, calendar }, who) {
   if (!plan.hour && here?.hour) plan = { at: here.at, hour: true }; // the link only knows the day, and this phone the hour as well, or nobody would ring any more
   else if (!plan.hour && !here && Number.isInteger(w?.h) && w.days.includes(new Date(plan.at).getDay())) plan = { at: new Date(plan.at).setHours(w.h, w.m, 0, 0), hour: true };
   if (here && here.at !== plan.at) moveList(here.at, plan); // you had told this phone another hour for the same day
+  const twin = !here && !calendar && workouts().find((w) => w.ahead && w.list && !w.list.done.length && JSON.stringify(w.list.moves) === JSON.stringify(list.moves));
+  if (twin) moveList(twin.at, plan); // the very same plan, only on another day by now, because you have moved it on the other screen
   const there = theOneAt(plan.at)?.plan.list;
   if (!there || !(calendar || there.done.length || Object.keys(there.kg || {}).length)) keepList(list, plan, who);
   if (week.length && !w && (!plan.hour || new Date(plan.at).getHours() > 3)) goWeekly(week, plan); // a link can be made by hand, and nobody should be rung at three in the morning

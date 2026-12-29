@@ -38,7 +38,10 @@ export async function fetchWords(tongue) {
 /** From now on everybody speaks this. '' is each in their own language. */
 export function speak(tongue, { keep = false } = {}) {
   state.tongue = tongue;
-  if (keep) try { localStorage.setItem(KEY, tongue); } catch {}
+  if (!keep) return;
+  try { localStorage.setItem(KEY, tongue); } catch {}
+  const q = new URLSearchParams(location.search); // what you pick yourself counts more than the link that you came with
+  if (q.has('speak')) { q.delete('speak'); history.replaceState(history.state, '', `${location.pathname}${String(q) && `?${q}`}${location.hash}`); }
 }
 
 const make = (tag_, text, lang) => { const x = document.createElement(tag_); x.textContent = text; if (lang) x.lang = lang; return x; };
@@ -55,8 +58,14 @@ const fill = (text, numbers) => String(text ?? '').replace(/\{(\w)\}/g, (_, k) =
 export const pageLang = () => (TONGUES[state.tongue] ? tag(TONGUES[state.tongue].lang) : 'en-IN');
 /** The words for a place on the page in the chosen language, or nothing when that is English. numbers: { a, b, c } */
 export const words = (key, numbers = {}) => fill(onPage(state.tongue, key), numbers);
-/** 10:00 pm, or 22:00 in the other ten, whose words for the time of day no browser gets right. */
-export const clock = (at, english = !words('cal')) => new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: english });
+/** 10:00 pm, and in the other ten languages the time of day comes first, the way people say it. Our own words for it, because no browser gets all of them right. */
+export function clock(at, english = !words('cal')) {
+  const d = new Date(at), parts = english ? [] : words('dayparts').split(', ').map((x) => [parseInt(x, 10), x.slice(x.indexOf(' ') + 1)]);
+  const [, part] = parts.findLast(([from]) => from <= d.getHours()) || parts.at(-1) || []; // long after midnight it is still the night
+  return part ? `${part} ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}` : d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: english });
+}
+/** The same on a small button, without the zeros of a whole hour. */
+export const hourOf = (at) => clock(at).replace(/:00(?= |$)/, '');
 /** The day of your next workout, and the hour if you named one. */
 export const onThatDay = ({ at, hour }) => `${words('cal') ? longDay(at, pageLang()) : asCalled(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}${hour ? `, ${clock(at)}` : ''}`;
 /** The seven days as chips and in lists, from Monday on. 0 is a Sunday */

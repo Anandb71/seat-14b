@@ -2,13 +2,13 @@
 // see api/plan.js. You tick it off while you are there, and after the last box somebody has kept the seat next to them for you. What you have ticked
 // comes back the next time with a little more, and the sheet says what it was before.
 import { DAYS, LENGTHS, MOVES, PARTS, PLACES, daysAt, long, repeat } from './moves.js';
-import { asCalled, evening, everyWeek, fillWeek, finished, goWeekly, isWeekly, keepList, lastTime, lately, moveList, pretending, saidOf, theDay, theNext, theOneAt, workouts } from './log.js';
+import { asCalled, did, evening, everyWeek, fillWeek, finished, goWeekly, isWeekly, keepList, lastTime, lately, moveList, pretending, saidOf, theDay, theNext, theOneAt, workouts } from './log.js';
 import { linkTo } from './carry.js';
 import { count } from './count.js';
 import { drawnBox } from './went.js';
 import { dayName } from './nights.js';
 import { kept, stopEverything } from './talk.js';
-import { clock, fixedDays, home, moveWords, nameOf, nameOfDay, onThatDay, pageLang, stop, word, words, WEEKDAYS } from './tongue.js';
+import { clock, fixedDays, home, hourOf, moveWords, nameOf, nameOfDay, onThatDay, pageLang, stop, word, words, WEEKDAYS } from './tongue.js';
 import { $, post, state, still } from './state.js';
 
 const KEY = 'seat14b.gym'; // where you work out, how long, and what hurts, so that nobody has to say it twice. It stays in this browser
@@ -22,7 +22,7 @@ const ENGLISH = {
   plan_by: 'Written by an agent in Sarvam Cowork, only from our list of {a} moves. We check it, and fill it up when it is too short.', plan_late: 'The agent did not answer in time, so this is the plain plan from the same list.',
   plan_stop: 'Stop when something hurts. This is not medical advice.', plan_rest: 'Everything on our list would be hard on what hurts. So this one is a rest day, and that is a good plan too.', plan_off: 'That did not work. Please try once more.',
   plan_spared: 'Nothing here is hard on what hurts: {a}', plan_doctor: 'Chest pain, fainting or dizziness belongs to a doctor first. So there is no plan today. If it is bad right now, call 112.',
-  last_time: 'Last time: {a}', plan_kg: 'Weight',
+  last_time: 'Last time: {a}', plan_easy: 'So this one goes easy there.', plan_kg: 'Weight',
   plan_sets: '{a} × {b} means: {b} times, then a minute of rest, and {a} sets like that.', plan_first: 'First time at a machine? Set the seat to your height, begin with the lightest weight, and ask a trainer there to show you once.',
   carry: 'Take it to your phone', carry_how: 'Scan this with the camera of your phone. The whole plan is in the code itself, and nothing of it goes through our server.', carry_copy: 'Or copy the link', carry_here: 'Here is your plan. What you tick now stays on this phone.', plan_mine: 'My workout plan',
   plan_again: 'The same again, a little more', plan_same: 'The same moves as the last time, with a little more. We made this with a simple rule, and no agent wrote it.',
@@ -74,18 +74,37 @@ const KINDS = {
   pull: /\b(back day|pull(?:[- ]?ups?| day)|chin[- ]?ups?|rows|rowing|deadlifts?|lats|biceps)\b/i,
 };
 const ACHES = /\b(hurt|pain|sore|ache|aching|injur|sprain|strain|pulled)/i;
+/** The same in the other languages, and only for what lies behind you: "pair ki kasrat" was a leg day, whether something hurts now or not. */
+const start = '(?<![\\p{L}\\p{M}])';
+const THEIRS = {
+  legs: new RegExp(`${start}(लेग|पैर|टांग|टाँग|जाँघ|स्क्व|पाया|पायां|லெக்|கால்|தொடை|ஸ்குவா|లెగ్|కాళ్ల|కాలి|స్క్వా|ಲೆಗ್|ಕಾಲಿ|ಕಾಲು|ಸ್ಕ್ವಾ|ലെഗ്|കാല്|കാൽ|കാലിന|സ്ക്വാ|লেগ|পায়ের|পায়ের|স্কোয়া|લેગ|પગ(?!ાર|લ)|સ્ક્વ|ਲੈੱਗ|ਲੱਤ|ਪੈਰ|ਸਕੁਐ|ଲେଗ୍|ଗୋଡ଼)|\\b(pair|pairon|paon|taang)\\s+(ki|ke|ka|kiya|kiye|kari)\\b`, 'iu'),
+  push: new RegExp(`${start}(चेस्ट|छाती|செஸ்ட்|நெஞ்சு|மார்பு|చెస్ట్|ఛాతీ|ఛాతి|ಚೆಸ್ಟ್|ಎದೆ|ചെസ്റ്റ്|നെഞ്ച|চেস্ট|বুকের|ચેસ્ટ|છાતી|ਚੈਸਟ|ਛਾਤੀ|ଚେଷ୍ଟ୍|ଛାତି)|\\bchhaa?ti\\s+(ki|ke|ka)\\b`, 'iu'),
+  pull: new RegExp(`${start}(बैक डे|बॅक डे|पीठ की|பேக் டே|முதுகு|బ్యాక్ డే|వీపు|ಬ್ಯಾಕ್ ಡೇ|ಬೆನ್ನಿನ|ബാക്ക് ഡേ|ব্যাক ডে|পিঠের|બેક ડે|પીઠની|ਬੈਕ ਡੇ|ਪਿੱਠ ਦੀ|ବ୍ୟାକ୍ ଡେ|ପିଠି)`, 'iu'),
+};
+/** "Tomorrow at seven, at home." Then that is where, unless you have chosen a place before. On the way home from the gym is something else. */
+const AT_HOME = new RegExp(`\\b(?:at|from) home\\b|\\bghar\\s?(?:pe|par|mein|me|se)\\b|${start}(?:(?:घर|ਘਰ)\\s?(?:पर|पे|में|ही|से|ਵਿੱਚ|ਵਿਚ|ਹੀ|ਤੇ)|घरी|घरच्या|ਘਰੇ|বাড়িতে|বাড়িতে|ঘরে|ઘરે|ઘરમાં|ଘରେ|ఇంట్లో|ఇంటి దగ్గర|ಮನೆಯಲ್ಲ|ಮನೆಲ|வீட்டுல|வீட்ல|வீட்டில|വീട്ടില|വീട്ടിൽ)`, 'iu');
 const noon = (at) => evening(at).setHours(12, 0, 0, 0);
 /** How many days from today, or from tonight as long as the night lasts. */
 export const daysUntil = (at) => Math.round((noon(at) - noon(Date.now())) / 864e5);
 const two = (n) => String(n).padStart(2, '0');
 const desk = matchMedia('(hover: hover) and (pointer: fine)').matches; // nobody takes a laptop to the gym
 
-/** The sheet. changed: called when there is something new on it, so that whatever lies underneath can show it. small: ten easy minutes at home, for whoever says that they do not go to any gym. brought: the moment of a plan that has just come here from another screen, see carry.js. */
-export function openPlan(changed = () => {}, small = false, brought = 0) {
+/** What your last workout was for, when it is only a day or two before the one at that moment: a leg day that you have ticked off, or that you have told somebody about. Those muscles still have a rest. */
+function spentOn(at) {
+  const w = workouts().findLast((x) => x.went && x.at < at), said = w?.said || '';
+  if (!w || Math.round((noon(at) - noon(w.at)) / 864e5) > 2) return '';
+  return (w.list?.done.length && w.list.focus) || DAYS.find((d) => KINDS[d].test(said) || THEIRS[d].test(said)) || '';
+}
+
+let under = null; // the sheet whose plan is being written just now. Whoever closes it and opens it again finds it like that, and not a second one that knows nothing about the first
+/** The sheet. changed: called when there is something new on it, so that whatever lies underneath can show it. small: ten easy minutes at home, for whoever says that they do not go to any gym. brought: the moment of a plan that has just come here from another screen, see carry.js. about: the one on the card that you come from, which may not be the next one in the book. */
+export function openPlan(changed = () => {}, small = false, brought = 0, about = 0) {
+  if (under && !brought) return under();
   const dialog = $('plan'), inside = dialog.querySelector('.inside');
-  let entry = (brought && theOneAt(brought)) || theNext(); // the workout it is for, if you have told anybody about one
+  let entry = (brought && theOneAt(brought)) || (about && theOneAt(about)) || theNext(); // the workout it is for, if you have told anybody about one
   const c = choice();
   if (small || (state.said?.home && !entry && !c.kept)) Object.assign(c, { where: 'home', minutes: LENGTHS[0] }); // "I do not go to any gym"
+  if (!c.kept && AT_HOME.test(entry?.said || '')) c.where = 'home';
   let days = workouts().some((w) => w.went && daysUntil(w.at) === 0) ? 2 : 1; // a day in between is a good idea
   const shown = new Set(); // the moves that somebody has shown you already
   let oclock = null, busy = false, editing = false, ill = false, away = false; // away: it is just on its way to your phone. oclock: 18.5 is half past six
@@ -107,8 +126,11 @@ export function openPlan(changed = () => {}, small = false, brought = 0) {
     return more ? [box] : [el('p', { className: 'tiny', textContent: say(key) + end, ariaHidden: 'true' }), box];
   };
 
+  let since = noon(Date.now());
+  /** The sheet has been open since yesterday? Then the day after tomorrow is tomorrow by now. */
+  const turned = () => { const n = Math.round((noon(Date.now()) - since) / 864e5); since = noon(Date.now()); if (n && days !== NOW) days = Math.max(0, days - n); };
   /** The day you have picked here, as a moment. days: 0 is today. */
-  const picked = () => (days !== NOW && theDay({ days, ...(oclock !== null && { time: `${two(Math.floor(oclock))}:${two(Math.round((oclock % 1) * 60))}` }) })) || { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true };
+  const picked = () => (turned(), days !== NOW && theDay({ days, ...(oclock !== null && { time: `${two(Math.floor(oclock))}:${two(Math.round((oclock % 1) * 60))}` }) })) || { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true };
   const pickDay = (d) => { days = d; const all = hoursOn(d), yours = oclock; if (d === 0 && (oclock === null || oclock < all[0])) oclock = all.find((h) => h >= 17) ?? all[0]; moved(oclock === yours); }; // an hour that you have not picked yourself is only for today
   const hours = () => [...new Set([...hoursOn(days), ...(oclock === null ? [] : [oclock, ...(entry?.plan.either ? [(oclock + 12) % 24] : [])])])].sort((a, b) => a - b); // "at nine" can be both
   /** Any other hour, for whoever goes at half past five. It is over for today? Then it is the one of tomorrow. */
@@ -138,6 +160,7 @@ export function openPlan(changed = () => {}, small = false, brought = 0) {
   /** You want to change the day, so the one that it has now stands there first. */
   function edit() {
     const { at, hour } = entry.plan, d = new Date(at), morning = Math.max(at, new Date(at).setHours(5, 0, 0, 0)); // half past four belongs to the day that begins, not to the night before
+    if (entry.plan.list?.easy?.length) c.easy = PARTS.filter((p) => c.easy.includes(p) || entry.plan.list.easy.includes(p)); // you had only said it, and now it stands there
     [editing, days, oclock] = [true, Math.min(7, Math.max(0, daysUntil(morning))), hour ? d.getHours() + d.getMinutes() / 60 : null];
     draw();
   }
@@ -166,6 +189,7 @@ export function openPlan(changed = () => {}, small = false, brought = 0) {
   }
 
   function questions() {
+    turned();
     const mine = own(), next = [1, 2, 3, 4], kinds = daysAt(c.where, c.easy), by = weeklyBy();
     if (new Date().getHours() >= 5 && hoursOn(0).length) next.splice(0, 4, 0, 1, 2, 3); // before that the night still belongs to yesterday, and its tomorrow is today
     if (days !== NOW && !next.includes(days)) next.push(days);
@@ -175,7 +199,7 @@ export function openPlan(changed = () => {}, small = false, brought = 0) {
       over && !entry && theOneAt(over) ? el('p', { className: 'links' }, el('button', { type: 'button', className: 'link', id: 'f-mine', textContent: `\u2713 ${say('plan_mine')}`, onclick: () => { entry = theOneAt(over); draw(); } })) : '',
       ...(mine ? [
         ...chips('when', [NOW, ...next], (d) => d === days, pickDay, (d) => (d === NOW ? say('now') : dayName(d ? theDay({ days: d }).at : Date.now(), pageLang(), innerWidth <= 430))),
-        ...(days !== NOW ? chips('hours', hours(), (h) => h === oclock, (h) => { oclock = h === oclock && days ? null : h; moved(); }, (h) => clock(new Date().setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0)).replace(/:00(?= )/, ''), 'when') : []),
+        ...(days !== NOW ? chips('hours', hours(), (h) => h === oclock, (h) => { oclock = h === oclock && days ? null : h; moved(); }, (h) => hourOf(new Date().setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0)), 'when') : []),
         ...(days !== NOW ? [otherHour()] : []),
       ] : [el('p', { className: 'links' }, el('b', { textContent: onThatDay(entry.plan) }), el('button', { type: 'button', className: 'link', id: 'f-day', textContent: say('plan_edit'), onclick: edit }))]),
       ...(by ? chips('weekly', WEEKDAYS, (d) => every.includes(d), everyWeekOn, nameOfDay, '', every.length && by.hour ? `, ${clock(by.at)}` : '') : []),
@@ -224,7 +248,7 @@ export function openPlan(changed = () => {}, small = false, brought = 0) {
   /** What comes after the list. Nothing on it is ticked yet? Then it may become another one. From the first tick or the first weight on it is what you have done, and that stays in the book. */
   function onwards() {
     const link = (key, id, onclick) => el('button', { type: 'button', className: 'link', id, textContent: say(key), onclick });
-    return el('p', { className: 'links' }, ...(begun(entry.plan.list) ? [link('plan_next', 'f-next', another)] : [link('plan_new', 'f-new', () => write()), link('plan_edit', 'f-edit', edit)]));
+    return el('p', { className: 'links' }, ...(begun(entry.plan.list) || finished(entry) ? [link('plan_next', 'f-next', another)] : [link('plan_new', 'f-new', () => write(undefined, entry.plan.list.moves)), link('plan_edit', 'f-edit', edit)]));
   }
 
   /** Nothing was ever ticked before this one? Then somebody has to say what the numbers mean, and what to do at a machine that you have never sat at: each of them once, where you need it first. */
@@ -234,7 +258,7 @@ export function openPlan(changed = () => {}, small = false, brought = 0) {
   }
 
   function written() {
-    const { plan } = entry, { list } = plan, done = new Set(list.done), hurts = PARTS.filter((p) => list.easy?.includes?.(p)), last = lastTime(plan.at), help = Object.keys(last).length ? () => [] : tips(list.moves);
+    const { plan } = entry, { list } = plan, done = new Set(did(entry)), hurts = PARTS.filter((p) => list.easy?.includes?.(p)), last = lastTime(plan.at), help = Object.keys(last).length ? () => [] : tips(list.moves);
     const row = (m, i) => {
       const [id] = m, [name, how] = moveWords(id);
       const b = el('button', { type: 'button', className: 'mark', onclick: () => tickOff(id) }, drawnBox(done.has(id) ? 'yes' : ''), el('b', { textContent: name }), el('span', { textContent: amount(m) }));
@@ -248,27 +272,38 @@ export function openPlan(changed = () => {}, small = false, brought = 0) {
       brought === plan.at && !desk ? el('p', { className: 'hand', role: 'status', textContent: say('carry_here') }) : '',
       el('p', {}, `${onThatDay(plan)}${stop()} ${[...(list.focus ? [say(`day_${list.focus}`), say(list.where).toLowerCase()] : [say(list.where)]), lasting(list)].join(', ')}${stop()}`),
       isWeekly(plan) ? el('p', { className: 'tiny', id: 'f-week', textContent: fixedDays() }) : '',
-      list.why ? el('p', { className: 'hand', textContent: list.why }) : '',
+      list.why && (list.spoken ?? state.tongue ?? '') === (state.tongue || '') ? el('p', { className: 'hand', textContent: list.why }) : '', // one sentence, in the language that you had picked by then
+      DAYS.includes(list.spent) ? el('p', { className: 'tiny', id: 'f-spent', textContent: `${say('last_time', { a: say(`day_${list.spent}`).toLowerCase() })}${stop()} ${say('plan_easy')}` }) : '',
       hurts.length ? el('p', { className: 'tiny', id: 'f-spared', textContent: say('plan_spared', { a: hurts.map((p) => say(p).toLowerCase()).join(', ') }) }) : '',
       el('ol', { className: 'moves' }, ...list.moves.map(row)),
       all ? el('p', { className: 'hand done', role: 'status', textContent: say('plan_done') }) : '',
       onwards(),
-      el('p', { className: 'fine', textContent: `${list.by ? say('plan_by', { a: Object.keys(MOVES).length }) : (list.same ? plainly('plan_same', list.more) : say('plan_late'))} ${say('plan_stop')}` }),
+      el('p', { className: 'fine', textContent: `${list.by ? say('plan_by', { a: Object.keys(MOVES).length }) : (list.same ? plainly('plan_same', list.more) : state.bare.includes('agent') ? 'There is no agent in this copy of the app, so this plan comes from our list by a simple rule.' : say('plan_late'))} ${say('plan_stop')}` }),
     ];
   }
 
-  /** You were there. Was it going to be on another day? Then it was today, and the day it had is free again. */
+  /** You were there. Was it going to be on another day? Then it was today, and the day it had is free again. day: that one, until it is over, because one tick may have been too many. */
   function wasToday() {
-    if (entry.plan.at <= Date.now() || sameEvening(entry.plan.at)) return;
+    const { at, hour, list } = entry.plan;
+    if (at <= Date.now() || sameEvening(at)) return;
     const to = { at: Math.floor(Date.now() / 6e4) * 6e4, hour: true };
-    moveList(entry.plan.at, to, true);
+    keepList({ ...list, day: { at, hour } }, entry.plan, state.who);
+    moveList(at, to, true);
     fillWeek(state.who);
     entry = theOneAt(to.at);
+  }
+  /** Then it is still ahead of you, on the day that it had. */
+  function notYet() {
+    const { at, list: { day, ...list } } = entry.plan;
+    moveList(at, day, true);
+    entry = theOneAt(day.at);
+    keepList(list, { ...entry.plan, went: undefined }, state.who);
+    entry = theOneAt(day.at);
   }
 
   /** This one is done, all of it or as far as you came, so on to the next. A day in between is a good idea. */
   function another() {
-    if (!finished(entry)) { again(); const { list } = entry.plan; wasToday(); save(list, { ...entry.plan, went: true }); }
+    if (!finished(entry)) { again(); wasToday(); save(entry.plan.list, { ...entry.plan, went: true }); }
     fillWeek(state.who);
     const to = theNext(), then = Math.max(0, daysUntil(entry.plan.at)); // whoever wants to see how this works ticks off tomorrow's already today
     entry = to && !finished(to) ? to : undefined; // or the one that you have already told somebody about
@@ -295,7 +330,7 @@ export function openPlan(changed = () => {}, small = false, brought = 0) {
   function todo() {
     if (busy || ill) return '';
     if (!entry?.plan.list || editing) return el('button', { type: 'button', className: 'go', id: 'f-go', textContent: say('plan_go'), onclick: () => write() });
-    const { moves, done } = entry.plan.list, turn = (to) => () => { away = to; draw(); inside.scrollTop = 0; $('f-do').firstChild.focus({ preventScroll: true }); };
+    const { moves } = entry.plan.list, done = did(entry), turn = (to) => () => { away = to; draw(); inside.scrollTop = 0; $('f-do').firstChild.focus({ preventScroll: true }); };
     if (away) return el('button', { type: 'button', className: 'go', id: 'f-back', textContent: say('plan_mine'), onclick: turn(false) });
     if (desk && !done.length && !pretending()) return el('button', { type: 'button', className: 'go', id: 'f-carry', textContent: say('carry'), onclick: turn(true) });
     return moves.every(([id]) => done.includes(id)) ? el('button', { type: 'button', className: 'go', id: 'f-cool', textContent: say('plan_cool', { a: nameOf(state.who).split(' ')[0] }), onclick: () => { dialog.close(); dialog.dispatchEvent(new Event('cool')); } }) : '';
@@ -322,13 +357,15 @@ export function openPlan(changed = () => {}, small = false, brought = 0) {
 
   function tickOff(id) {
     again();
-    const { list } = entry.plan;
-    const done = list.done.includes(id) ? list.done.filter((x) => x !== id) : [...list.done, id];
-    const all = list.moves.every(([m]) => done.includes(m)), next = list.moves.find(([m]) => !done.includes(m));
+    const full = finished(entry) && entry.plan.list.done.length > 0; // you have ticked all of them yourself
+    if (full && entry.plan.list.day?.at > Date.now()) notYet();
+    const had = did(entry), done = had.includes(id) ? had.filter((x) => x !== id) : [...had, id];
+    const all = entry.plan.list.moves.every(([m]) => done.includes(m)), next = entry.plan.list.moves.find(([m]) => !done.includes(m));
     if (next && done.includes(id)) shown.delete(next[0]);
-    if (all && !list.counted) count('plan-done');
+    if (all && !entry.plan.list.counted) count('plan-done');
     if (all) wasToday();
-    save({ ...list, done, counted: list.counted || all || undefined }, all && sameEvening(entry.plan.at) ? { ...entry.plan, went: true } : finished(entry) ? { ...entry.plan, went: undefined } : entry.plan); // or one tick was too many
+    const { list } = entry.plan;
+    save({ ...list, done, own: true, counted: list.counted || all || undefined }, all && sameEvening(entry.plan.at) ? { ...entry.plan, went: true } : full ? { ...entry.plan, went: undefined } : entry.plan); // or one tick was too many
     draw();
     inside.querySelectorAll('.moves button')[list.moves.findIndex(([m]) => m === id)]?.focus({ preventScroll: true });
     if (all) inside.querySelector('.done').scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
@@ -340,8 +377,9 @@ export function openPlan(changed = () => {}, small = false, brought = 0) {
     changed();
   }
 
-  /** same: the list that you want once more, and then no agent is asked. But whatever hurts by now counts all the same. */
-  async function write(same) {
+  const show = () => { if (!dialog.open) dialog.showModal(); goesOn(); };
+  /** same: the list that you want once more, and then no agent is asked. But whatever hurts by now counts all the same. seen: the moves in front of you, when you want another plan than this one. */
+  async function write(same, seen) {
     if (busy) return;
     entry ||= { plan: picked() };
     busy = same || true;
@@ -350,22 +388,24 @@ export function openPlan(changed = () => {}, small = false, brought = 0) {
     editing = false;
     remember(c);
     draw();
+    under = () => { draw(); show(); };
     const tonight = kept().filter((x) => sameEvening(x.at)); // you may have got up before they landed, and then it is in no flight
     const { plan } = entry, said = saidOf(entry) || tonight.findLast((x) => x.round === 5)?.you.text;
-    const also = [...new Set([...[entry, lately()].flatMap((f) => [f?.said, f?.also?.[0]]), ...tonight.map((x) => x.you.text)])].filter((x) => x && x !== said).join(' / ') || undefined; // and the rest is only read for what hurts
-    const t0 = performance.now();
+    const also = [...new Set([...[entry, lately()].flatMap((f) => [f?.said, f?.also?.[0], ...(f?.more || []).map(([x]) => x)]), ...tonight.map((x) => x.you.text)])].filter((x) => x && x !== said).join(' / ') || undefined; // and the rest is only read for what hurts
+    const t0 = performance.now(), last = same ? '' : spentOn(plan.at), spent = last !== kind && last;
     let j = {}, ok = false;
     try {
-      const r = await post('/api/plan', { when: dayAndHour(plan), where: c.where, minutes: c.minutes, easy: c.easy, focus: kind, said, also, before: history(), last: before(plan.at), again: same?.moves, tongue: state.tongue });
+      const r = await post('/api/plan', { when: dayAndHour(plan), where: c.where, minutes: c.minutes, easy: c.easy, focus: kind, ...(spent && { spent }), said, also, before: history(), last: before(plan.at), again: same?.moves, seen, tongue: state.tongue });
       j = await r.json();
       ok = r.ok;
     } catch {}
     busy = false;
+    under = null;
     if (j.mood === 'distress') { dialog.close(); stopEverything(said); return; }
     if (ok && j.moves) {
       state.calls.push(j.same ? { what: 'Your last flight plan once more, with a little more of what you had ticked. That is a rule of ours, and no agent was asked', ms: performance.now() - t0 } : { what: j.by ? 'An agent in Sarvam Cowork wrote your flight plan' : 'The agent for your flight plan did not answer, so it is the plain one from the list', ms: j.by ? performance.now() - t0 : 0 });
       if (j.by || j.same) count(j.same ? 'plan-again' : 'plan');
-      save({ where: c.where, minutes: c.minutes, ...(kind && { focus: kind }), easy: j.easy || c.easy, moves: j.moves, ...(j.why && { why: j.why }), ...(j.by && { by: j.by }), ...(j.same && { same: true, more: grew(same.moves, j.moves) }), done: [] }, plan);
+      save({ where: c.where, minutes: c.minutes, ...(kind && { focus: kind }), ...(spent && { spent }), easy: j.easy || c.easy, moves: j.moves, ...(j.why && { why: j.why, spoken: state.tongue || '' }), ...(j.by && { by: j.by }), ...(j.same && { same: true, more: grew(same.moves, j.moves) }), done: [] }, plan);
       draw();
       return;
     }
@@ -376,6 +416,5 @@ export function openPlan(changed = () => {}, small = false, brought = 0) {
   }
 
   if (over) another(); else draw();
-  if (!dialog.open) dialog.showModal();
-  goesOn();
+  show();
 }
