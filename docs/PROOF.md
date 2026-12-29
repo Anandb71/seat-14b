@@ -19,6 +19,8 @@ The app is written in ten Indian languages, in hand lettered fonts, and nobody h
 
 On 28 December the words for the plan, the telephone, the film and that evening went through the same: 1,044 new lines, 1,015 letter for letter, the other 29 with nine letters of ten or better. One of them had come back worse at first. The font drew a stacked Malayalam letter correctly, but so small that hardly anybody would have read it, so that line now says the same with an easier word.
 
+On 29 December the words for weights and machines, fixed days, typed calls and the code for your phone followed: 246 new lines, 227 letter for letter and 18 nearly. In one Tamil line it read "always" where the picture says "when".
+
 ## What it read differently
 
 A reader makes mistakes too, so the worst lines were not taken for broken ones. The 30 lines in the last column were drawn again, large, and looked at letter by letter, by a second model that can see and not by a person. **Nothing is missing in any of them.** What trips the reader:
