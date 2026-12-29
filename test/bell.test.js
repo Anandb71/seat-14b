@@ -65,6 +65,18 @@ test('a copy says what it has no key for, and with all of them it says nothing a
   assert.deepEqual(await none(['SARVAM_COWORK_KEY']), ['agent']);
 });
 
+test('a whole office behind one address may open the page at once, and only setting bells has a small limit', async () => {
+  const from = { 'x-forwarded-for': '203.0.113.77' }, at = Date.now() + 90 * MINUTE, times = [[at, at + 30 * MINUTE]];
+  const { out } = await outside({ BELL_KEY: D, VERCEL: '1', VERCEL_REGION: 'bom1', VERCEL_DEPLOYMENT_ID: 'dpl_1' }, 201, async () => {
+    const visits = [], bells = [];
+    for (let i = 0; i < 120; i++) visits.push((await ask(bell, {}, from)).status);
+    for (let i = 0; i < 40; i++) bells.push((await ask(bell, { to: HOME, times }, from)).status);
+    return { visits, bells };
+  });
+  assert.ok(out.visits.every((s) => s === 200));
+  assert.deepEqual([out.bells.filter((s) => s === 200).length, out.bells.at(-1)], [30, 429]);
+});
+
 test('until its minute comes an address waits in the queue, with nothing about you next to it', async () => {
   const at = Date.now() + 90 * MINUTE, times = [[at, at + 30 * MINUTE], [at + 240 * MINUTE, at + 420 * MINUTE]];
   const { out, sent } = await outside({ BELL_KEY: D, VERCEL: '1', VERCEL_REGION: 'bom1', VERCEL_DEPLOYMENT_ID: 'dpl_1' }, 201, () => ask(bell, { to: HOME, times, name: 'somebody', said: 'leg day' }));

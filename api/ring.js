@@ -44,6 +44,6 @@ export default route({ name: 'ring', perMinute: 240, perDay: 4000, max: 5000 }, 
   const speaks = Object.hasOwn(TONGUES, tongue) ? TONGUES[tongue] : TONGUES.en; // on the plane there is English below their own language, on the phone there is not. They follow you into any other one
   return json(res, 200, {
     url: await address(who),
-    start: start(who, speaks, { workout: line(when, 60), place: { home: 'at home', gym: 'at the gym', outside: 'outside' }[PLACES.includes(where) ? where : ''], plan: knows(todo, minutes, PARTS.filter((p) => Array.isArray(easy) && easy.includes(p)), tongue), said: calm(said), last: went, flew: flew !== false }),
+    start: start(who, speaks, { workout: line(when, 60), place: { home: 'at home', gym: 'at the gym', outside: 'outside' }[PLACES.includes(where) ? where : ''], plan: knows(todo, minutes, PARTS.filter((p) => Array.isArray(easy) && easy.includes(p)), tongue, Boolean(line(when)) && !/^(in |right now|today)/.test(line(when)), PLACES.includes(where) ? where : undefined), said: calm(said), last: went, flew: flew !== false }),
   });
 });

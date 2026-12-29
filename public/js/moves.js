@@ -92,11 +92,11 @@ export function allowed(where, easy = [], last = []) {
 
 const LONG_AGO = 14; // days. After that a move comes back the way it was
 /** How often this time? A little more than when you last ticked it, however far the agent would like to jump. Null when you never have.
- *  last: [[id, rounds, count, how many days ago], ...], see lastTime in log.js. Nobody has to get better at warming up. */
-export function next(id, last = []) {
+ *  last: [[id, rounds, count, how many days ago], ...], see lastTime in log.js. Nobody has to get better at warming up. missed: you did not go the last time. Then it is as much as before, and that is enough. */
+export function next(id, last = [], missed = false) {
   const [, , count, days] = last.find((m) => m[0] === id) || [], { for: kind, unit, usual, most: far } = MOVES[id];
   if (!count || kind === 'warm' || kind === 'calm') return null;
-  const step = days > LONG_AGO ? 0 : far ? Math.max(30, usual / 10) : unit === 's' ? (usual < 60 ? 5 : 10) : 1;
+  const step = missed || days > LONG_AGO ? 0 : far ? Math.max(30, usual / 10) : unit === 's' ? (usual < 60 ? 5 : 10) : 1;
   return Math.min(most(id), count + step);
 }
 /** The same from a browser that anybody can edit: only moves and numbers that a plan of ours could have had. */
@@ -115,6 +115,8 @@ export function repeat(list, { where, minutes, focus, easy = [], last = [] }) {
 const MANY = { 10: [3, 2], 20: [5, 4], 40: [7, 5] };
 /** Was the last one skipped? Then the next plan has fewer things in it, on purpose. before: your last few evenings, the newest first */
 export const smaller = (before) => before?.[0]?.went === false;
+/** How many of them need a machine or a dumbbell, in a gym. One less in the smaller plan, or there is no room for anything else. */
+export const heavy = (minutes, before) => WEIGHTS[minutes] - (minutes > 20 && smaller(before) ? 1 : 0);
 
 /** "Write another one." Then the moves of the one that you have seen stay away, as long as there is something else for the same part of you, and for a gym enough with a weight. But two that you know from the last time
  *  may come back, because you are getting better at them. seen: its moves. The ids that are gone. */
@@ -123,7 +125,7 @@ export function others(seen, { where, minutes, easy, last, before, focus }) {
   let left = all;
   for (const [id] of ticked(seen)) {
     const rest = left.filter((x) => x !== id), many = (right) => rest.filter(right).length;
-    if (!known.has(id) && many((x) => MOVES[x].for === MOVES[id].for) && (where !== GYM || many((x) => MOVES[x].kg) >= WEIGHTS[minutes]) && (MOVES[id].for !== focus || many((x) => MOVES[x].for === focus) >= about(minutes, before))) left = rest;
+    if (!known.has(id) && many((x) => MOVES[x].for === MOVES[id].for) && (where !== GYM || many((x) => MOVES[x].kg) >= heavy(minutes, before)) && (MOVES[id].for !== focus || many((x) => MOVES[x].for === focus) >= about(minutes, before))) left = rest;
   }
   return all.filter((id) => !left.includes(id));
 }
@@ -135,14 +137,14 @@ export const possible = ({ where, easy, last, gone = [] }) => allowed(where, eas
  *  Null when nothing is left that deserves the name. */
 export function sound(list, { where, minutes, easy, last, said, before, focus, spent, gone }) {
   const may = possible({ where, easy, last, gone }), tired = (id) => Boolean(spent) && MOVES[id].for === spent;
-  const room = minutes * 60;
+  const room = minutes * 60 * (smaller(before) ? 0.7 : 1); // whoever did not go the last time gets a plan that is over sooner than they expect
   const [was, wasRounds] = [2, 1].map((i) => (id) => last?.find((m) => m[0] === id)?.[i] || 0);
   const half = (id) => Math.ceil(MOVES[id].usual / 2);
   /** How far you walk at most: outside that is what you have come for, and between four walls it is one thing of many. To warm up nobody needs ten minutes. */
   const whole = (s) => Math.floor(s / 60) * 60; // nobody cycles for seven and a half minutes to get warm
   const share = (id) => whole(room * (MOVES[id].for === 'warm' ? 0.25 : MOVES[id].for === 'calm' || where === OUT ? 0.6 : 0.3));
   const far = (id) => Boolean(MOVES[id].most), cap = (id) => Math.min(most(id), far(id) ? share(id) : Infinity, MOVES[id].for === 'warm' ? Math.max(MOVES[id].usual, whole(MOVES[id].usual * 1.5)) : Infinity);
-  const again = (id, n = next(id, last)) => n && Math.min(n, far(id) ? Math.max(cap(id), Math.min(was(id), room * 0.75)) : n); // but whoever has walked further than that does not have to turn round
+  const again = (id, n = next(id, last, smaller(before))) => n && Math.min(n, far(id) ? Math.max(cap(id), Math.min(was(id), room * 0.75)) : n); // but whoever has walked further than that does not have to turn round
   const seen = new Set();
   let out = (Array.isArray(list) ? list : []).flatMap((m) => {
     const id = String(m?.id ?? ''), usual = MOVES[id]?.usual;
@@ -174,7 +176,7 @@ export function sound(list, { where, minutes, easy, last, said, before, focus, s
   /** In a gym a move with a weight takes the place of one without: for the same part of the body first, and if that has none, something for your arms or your back instead of a walk
    *  or a plank. Never for something that you did the last time. */
   if (where === GYM) {
-    const enough = () => middle.filter(([id]) => MOVES[id].kg).length >= WEIGHTS[minutes], free = (m) => !MOVES[m[0]].kg && !was(m[0]);
+    const enough = () => middle.filter(([id]) => MOVES[id].kg).length >= heavy(minutes, before), free = (m) => !MOVES[m[0]].kg && !was(m[0]);
     const swap = (m, right) => {
       const id = may.filter((x) => MOVES[x].kg && right(x) && fair(x) && !middle.some(([y]) => y === x)).sort((a, b) => Boolean(was(b)) - Boolean(was(a)) || many(a) - many(b))[0];
       if (id) middle.splice(middle.indexOf(m), 1, [id, m[1], added(id)[2]]);
@@ -185,14 +187,14 @@ export function sound(list, { where, minutes, easy, last, said, before, focus, s
   const any = (k) => { const all = may.filter((x) => MOVES[x].for === k), id = all.find(fair) || all[0]; return id && [id, 1, Math.min(cap(id), MOVES[id].usual)]; };
   out = [first || any('warm'), ...middle, end || any('calm')].filter(Boolean);
   /** A plan for forty minutes should not be over after twelve, and it is more than one long walk: two rounds of everything, then one move more, of a kind that there is
-   *  least of, then a third round, then a little longer on your feet, and at the very end a fourth round. */
+   *  least of, then a third round, then a little longer on your feet, and at the very end a fourth round, but not after a workout that did not happen. */
   const fill = () => {
     while (long(out) < room * 0.85) {
       const thin = (n) => middle.filter((m) => m[1] < (tired(m[0]) ? 2 : n) && !far(m[0])).sort((a, b) => a[1] - b[1])[0];
       const walks = (id) => where === OUT && far(id), known = (id) => Boolean(was(id)) && !far(id);
       const more = middle.length < few && may.filter((id) => fair(id) && !out.some(([x]) => x === id) && between(id)).sort((a, b) => many(a) - many(b) || walks(b) - walks(a) || (where === GYM && (known(b) - known(a) || Boolean(MOVES[b].kg) - Boolean(MOVES[a].kg))))[0];
       const walk = out.filter((m) => far(m[0]) && m[2] < cap(m[0])).sort((a, b) => (kind(b) === 'heart') - (kind(a) === 'heart'))[0];
-      const round = thin(2) || (!more && (thin(3) || (!walk && thin(MOST))));
+      const round = thin(2) || (!more && (thin(3) || (!walk && !smaller(before) && thin(MOST))));
       if (round) round[1]++;
       else if (more) {
         const m = added(more), first = middle.filter((x) => kind(x) === focus).length;

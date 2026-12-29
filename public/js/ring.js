@@ -7,7 +7,7 @@ import { inTrouble } from './care.js';
 import { count } from './count.js';
 import { beQuiet, canRing, letRing, ringing as allowed } from './bell.js';
 import { Line, samples } from './line.js';
-import { asCalled, book, everyWeek, googleRinging, goWeekly, isWeekly, keepList, moveList, pretending, rang, readLog, ringingCall, saidOf, theNext, theOneAt, toCome, upcoming, workouts } from './log.js';
+import { asCalled, book, everyWeek, googleRinging, goWeekly, isWeekly, keepList, midway, moveList, pretending, rang, readLog, ringingCall, saidOf, theNext, theOneAt, toCome, upcoming, workouts } from './log.js';
 import { linkTo } from './carry.js';
 import { openPlan, dayAndHour, daysUntil, hoursOn } from './plan.js';
 import { long } from './moves.js';
@@ -103,6 +103,8 @@ const busy = () => state.screen === 'flight' || (state.screen === 'landed' && pe
 export function ringInTime(now = Date.now()) {
   const next = pretending() ? null : upcoming(now), left = next?.plan.hour ? next.plan.at - now : 0;
   if (left <= 0 || left > EARLY || next.plan.rang || !caller() || !Line.ok() || busy()) return;
+  rang(next.plan.at);
+  if (midway(now)) return; // some of the boxes are ticked, so nobody rings about the shoes, not even ten minutes later
   if (sheet) sheet(); else openRing({ ringing: true, loud: true });
 }
 
@@ -138,7 +140,7 @@ export function openRing({ ringing = false, loud = false, about = 0 } = {}) {
       !can && inTime() ? el('p', { className: 'fine', textContent: say('ring_open') }) : '',
       el('p', { className: 'fine', textContent: say('ring_fine') }),
     ],
-    ringing: () => [el('div', { className: 'two' }, button('ring_yes', () => answer(), 'go yes'), button('ring_no', () => { stopBell(); dialog.close(); }, 'go no')), el('p', {}, button('ring_type', () => answer(true), 'link')), el('p', { className: 'fine', textContent: say('ring_fine') })],
+    ringing: () => [readLog().length ? '' : el('p', { className: 'hand', textContent: say('ring_what', { a: name }) }), el('div', { className: 'two' }, button('ring_yes', () => answer(), 'go yes'), button('ring_no', () => { stopBell(); dialog.close(); }, 'go no')), el('p', {}, button('ring_type', () => answer(true), 'link')), el('p', { className: 'fine', textContent: say('ring_fine') })],
     wait: () => [el('p', { className: 'hand', role: 'status', textContent: say('ring_wait') }), instead ? el('p', {}, button('ring_type', instead, 'link')) : '', button('ring_off', hangUp, 'go off')],
     line: () => [el('p', { className: 'tiny', textContent: typing ? say('ring_mic') : say('ring_on') }), talk, form, button('ring_off', hangUp, 'go off')],
     after: () => [
@@ -150,7 +152,7 @@ export function openRing({ ringing = false, loud = false, about = 0 } = {}) {
       ...(spoken && !heavy && can && inTime() && (!allowed() || agreed) ? [el('p', { textContent: `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}${stop()}` }), byItself()] : []),
       spoken && !heavy && !byYou && talk.lastElementChild?.className === 'you' ? button('ring_now', () => ring(), 'go light') : '', // he had hung up before he heard your last sentence
       kept ? el('p', { textContent: `${words('workout') || 'Your next workout'}: ${onThatDay(entry.plan)}${stop()} ${words(`asks_${CAST[who].they}`, { a: name }) || say('asks', { a: name })}` }) : '',
-      entry && !heavy ? button(entry.plan.list ? 'plan_mine' : 'plan_next', () => { dialog.close(); openPlan(); }) : '',
+      !heavy && (entry || !pretending()) ? button(entry?.plan.list ? 'plan_mine' : 'plan_next', () => { dialog.close(); openPlan(); }, entry ? 'go' : 'go light') : '', // he may just have told you to press it
     ],
   };
   const inTime = () => entry?.plan.hour && entry.plan.at - Date.now() > EARLY;
@@ -206,7 +208,7 @@ export function openRing({ ringing = false, loud = false, about = 0 } = {}) {
   /** Half an hour before it, in your own calendar, with a link that lets the telephone ring. */
   function calendar() {
     const inThere = () => book(entry.plan.at, 'call');
-    const here = `${location.origin}/?call${state.tongue ? `&speak=${state.tongue}` : ''}`, link = entry.plan.list ? linkTo(entry.plan, here, true) : here; // he should know what is on the plan, also when it is another phone that he rings
+    const here = `${location.origin}/?call&cal${state.tongue ? `&speak=${state.tongue}` : ''}`, link = entry.plan.list ? linkTo(entry.plan, here, true) : here; // he should know what is on the plan, also when it is another phone that he rings
     const text = [`Seat 14B. ${say('ring_in', { a: name })}`, say('ring_title', { a: name })];
     const file = el('button', { type: 'button', className: 'link', textContent: say('cal_other'), title: 'call.ics', onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([ringingCall(entry.plan, link, text)], { type: 'text/calendar' })), download: 'call.ics' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); inThere(); } });
     return el('p', { className: 'links' }, el('a', { className: 'link', target: '_blank', rel: 'noopener', href: googleRinging(entry.plan, link, text), textContent: say('ring_then'), onclick: inThere }), file);

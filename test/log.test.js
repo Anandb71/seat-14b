@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, ahead, asAlways, asCalled, askingCall, backThen, beats, bells, boardingCall, book, calmAfter, cameFromIt, clearLog, comparable, eveningAfter, everyWeek, fillWeek, finished, forget, googleAsking, googleCall, googleWorkout, goWeekly, heardOf, howLongAgo, isWeekly, jot, keepJotted, keepList, km, knownTo, lastTime, lately, markLast, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paceWords, planned, pretend, pretending, rang, readLog, ringingCall, saidOf, thatEvening, theDay, theNext, theOneAt, tick, today, tonight, upcoming, workout, workoutEntry, workouts } = await import('../public/js/log.js');
+const { addFlight, ahead, asAlways, asCalled, askingCall, backThen, beats, bells, boardingCall, book, calmAfter, cameFromIt, clearLog, comparable, eveningAfter, everyWeek, fillWeek, finished, forget, googleAsking, googleCall, googleWorkout, goWeekly, heardOf, howLongAgo, isWeekly, jot, keepJotted, keepList, km, knownTo, lastTime, lately, markLast, midway, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paceWords, planned, pretend, pretending, rang, readLog, ringingCall, saidOf, thatEvening, theDay, theNext, theOneAt, tick, today, tonight, upcoming, workout, workoutEntry, workouts } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -301,6 +301,7 @@ test('last time is the last flight whose numbers can stand next to these', () =>
 test('on the ticket stands what you did, and nothing else that you have told anybody', () => {
   assert.equal(workout({ said: 'leg day!', round: 3 }), 'leg day');
   assert.equal(workout({ said: 'my mother is waiting', round: 2, also: ['ran 5 km', 3] }), 'ran 5 km');
+  assert.equal(workout({ said: 'Friday', round: 5, also: ['it went fine', 4], more: [['my knee is better', 2], ['leg day', 3]] }), 'leg day', 'three answers on one flight, and none of them is lost');
   assert.equal(workout({ said: '(shows a photo on their phone) A treadmill display.', round: 3, title: '5.2 km run' }), '5.2 km run');
   assert.equal(workout({ said: 'Leg day. I can hardly climb the stairs to my own flat.', round: 3 }), 'Leg day');
   assert.equal(workout({ said: 'my mother is waiting', round: 2 }), '');
@@ -939,8 +940,13 @@ test('one workout stays one line: whoever comes earlier than planned, later, or 
   tick(when(12, 29, 10), true);
   assert.deepEqual(workouts(when(12, 29, 21)).map((w) => w.went), [true, true], 'one tick is for the line, and eight hours apart they were two');
   clearLog();
-  keepList({ moves: [['march', 1, 60]], done: [] }, { at: when(12, 29, 18, 30), hour: true }, 'murugan');
-  addFlight({ ...said, at: when(12, 28, 20) });
+  const real = Date.now;
+  try { // the plan was there before, on that evening and not on the day on which somebody runs this
+    Date.now = () => when(12, 28, 19);
+    keepList({ moves: [['march', 1, 60]], done: [] }, { at: when(12, 29, 18, 30), hour: true }, 'murugan');
+    Date.now = () => when(12, 28, 20);
+    addFlight({ ...said, at: when(12, 28, 20) });
+  } finally { Date.now = real; }
   tick(six, true);
   assert.equal(workouts(when(12, 29, 21)).length, 1);
   clearLog();
@@ -998,5 +1004,57 @@ test('fixed days said straight from a workout begin after today, also when today
   goWeekly([2, 5], { at: when(12, 29, 18), hour: true }, noon);
   assert.equal(fillWeek('murugan', noon), true);
   assert.deepEqual(workouts(noon).map((w) => w.at), [when(12, 29, 18)], 'and whoever has not been there yet begins today');
+  clearLog();
+});
+
+test('in the middle of a workout is only who has ticked something just now, and the boxes that you try the evening before tick no workout', () => {
+  const six = when(12, 30, 18), moves = [['march', 1, 60], ['squat', 2, 10], ['bridge', 2, 12], ['legsup', 1, 60]];
+  const book = (last, done = ['march', 'squat'], plan = {}) => { clearLog(); addFlight({ at: when(12, 28, 20), who: 'murugan', n: 1, seconds: 120, said: 'Wednesday at six', round: 5, plan: { at: six, hour: true, list: { where: 'home', minutes: 20, moves, done, own: true, last }, ...plan } }); };
+  book(when(12, 29, 21));
+  for (const [h, m] of [[9, 0], [15, 30], [17, 35], [18, 20]]) assert.equal(midway(when(12, 30, h, m)), null, `ticked on the evening before, and now it is ${h}:${m}`);
+  book(when(12, 30, 17, 50));
+  assert.equal(midway(when(12, 30, 17, 55))?.at, six, 'whoever is ten minutes early is in the middle of it');
+  assert.equal(midway(when(12, 30, 18, 55))?.at, six, 'also when there was no box to tick for an hour');
+  assert.equal(midway(when(12, 30, 19, 30)), null, 'but later somebody asks how it went');
+  book(when(12, 30, 19, 20));
+  assert.equal(midway(when(12, 30, 19, 30))?.at, six, 'unless you have begun late and are still ticking');
+  assert.equal(midway(when(12, 30, 21, 5)), null);
+  book(when(12, 30, 15));
+  assert.equal(midway(when(12, 30, 15, 5)), null, 'three hours before the time somebody only tries the boxes');
+  book(when(12, 30, 18, 40), moves.map(([id]) => id));
+  assert.equal(midway(when(12, 30, 18, 45)), null, 'with every box ticked it is done');
+  book(when(12, 30, 18, 40));
+  addFlight({ at: when(12, 30, 18, 50), who: 'murugan', n: 2, seconds: 25, short: true });
+  assert.equal(midway(when(12, 30, 18, 51))?.at, six, 'three breaths are only in between');
+  addFlight({ at: when(12, 30, 18, 55), who: 'murugan', n: 2, seconds: 120 });
+  assert.equal(midway(when(12, 30, 18, 56)), null, 'but after a whole flight nobody offers you the same two minutes again');
+  book(when(12, 30, 17, 24));
+  const rung = (h, m) => bells(when(12, 30, h, m)).filter((b) => b.ring).map((b) => b.plan.at);
+  assert.deepEqual([rung(17, 25), rung(17, 10)], [[], [six]], 'nobody rings about the shoes of somebody who has begun early');
+  pretend(JSON.parse(store.get('seat14b.log')));
+  assert.equal(midway(when(12, 30, 17, 55)), null, 'an evening that is only looked at begins with the question of that evening, whatever you have ticked today');
+  clearLog();
+  clearLog();
+});
+
+test('"tonight at six", said after some boxes were ticked in the morning, is another workout', () => {
+  const now = when(12, 30, 10, 44), six = when(12, 30, 18), list = { where: 'home', minutes: 20, moves: [['march', 1, 60], ['squat', 2, 10], ['bridge', 2, 12]], done: ['march'], own: true, last: when(12, 30, 10, 38) };
+  clearLog();
+  addFlight({ at: when(12, 30, 10, 42), who: 'murugan', n: 1, seconds: 60, said: 'I go again tonight at six', round: 5, plan: { at: six, hour: true, list } });
+  cameFromIt(now);
+  assert.deepEqual(workouts(now).map((w) => w.at), [six]);
+  clearLog();
+});
+
+test('whoever goes hours before the time and does half of the plan was there, and nobody rings in the evening', () => {
+  const now = when(12, 30, 10, 40), six = when(12, 30, 18), moves = [['march', 1, 60], ['squat', 2, 10], ['bridge', 2, 12], ['legsup', 1, 60]];
+  const book = (last) => { clearLog(); addFlight({ at: when(12, 28, 20), who: 'murugan', n: 1, seconds: 120, said: 'Wednesday at six', round: 5, plan: { at: six, hour: true, list: { where: 'home', minutes: 20, moves, done: ['march', 'squat'], own: true, last } } }); };
+  book(when(12, 30, 10, 38));
+  cameFromIt(now);
+  assert.deepEqual(workouts(now).map((w) => [w.at, w.went, w.ahead]), [[now, true, false]], 'one workout, and it was now');
+  assert.equal(bells(now).filter((b) => b.ring).length, 0);
+  book(when(12, 29, 21));
+  cameFromIt(now);
+  assert.deepEqual(workouts(now).map((w) => [w.at, w.went, w.ahead]).at(-1), [six, undefined, true], 'but boxes from the evening before say nothing about this morning');
   clearLog();
 });

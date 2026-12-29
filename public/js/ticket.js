@@ -2,7 +2,7 @@
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, SKIPPED, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { ahead, calmAfter, comparable, evening, fillWeek, heardOf, isWeekly, keepList, knownTo, paces, readLog, theDay, theOneAt, toCome, tonight, upcoming, workout, workouts } from './log.js';
+import { ahead, calmAfter, comparable, evening, fillWeek, heardOf, isWeekly, keepList, knownTo, midway, paces, readLog, theDay, theOneAt, toCome, tonight, upcoming, workout, workouts } from './log.js';
 import { ALL, arc, arcWords, dayName, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { clock, dress, fetchWords, fixedDays, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, stop, tag, usual, theirs, wants, word, words, yours } from './tongue.js';
@@ -173,12 +173,13 @@ function gym(who) {
 }
 
 const doneSoFar = () => workouts().filter((w) => w.went).length;
+const thisEvening = () => evening(Date.now()).toDateString();
 /** You have just ticked it. Then the big words say what that means, and not what you could do tonight. [theirs, english] */
 function ticked({ went }) {
   const n = doneSoFar();
   if (went) return [words('done_nth', { a: n }), `Workout number ${n} is done!`];
   const next = upcoming()?.plan, mine = words('no_matter'), day = next && `${onThatDay(next)}${stop()}`;
-  if (next) return [mine && `${mine} ${day}`, mine ? 'It happens.' : `It happens. ${day}`];
+  if (next) return [mine && `${mine} ${words('workout')}: ${day}`, mine ? 'It happens.' : `It happens. Next: ${day}`];
   return [mine && `${mine} ${words('instead')}`, 'It happens. When do you go instead?'];
 }
 /** And here are the days for it. One tap, and it is in the book, at the hour that you had. w: the one you have skipped */
@@ -199,8 +200,10 @@ function otherDays({ at, hour }) {
 const DAY = { legs: 'leg day', push: 'chest day', pull: 'back day' };
 /** And whoever sits there says something to it: a laugh at once, and then a line of their own. w: the workout, see workouts() in log.js */
 async function hears(w) {
-  const { who, n } = state, mine = (state.ticked = { who, went: w.went, at: w.at, hour: w.hour });
+  const { who, n } = state, mine = (state.ticked = { who, went: w.went, at: w.at, hour: w.hour, on: thisEvening() });
   if (w.went) view.grin = view.ease = 1;
+  const next = !w.went && upcoming(), left = next && !next.plan.list && theOneAt(w.at)?.plan.list;
+  if (left && !left.done.length) keepList(left, next.plan, who); // you go on fixed days, and what was written for this evening is still good for the next one
   view.lookTo = [0.75, 0.05]; // at you
   if (!online()) return choose(who, n, false);
   state.cabin?.close();
@@ -224,7 +227,15 @@ function tally() {
   const n = doneSoFar(), next = upcoming()?.plan, mine = words('done_nth', { a: n });
   if (!n) return null;
   const day = (lang, english) => `${dayName(next.at, lang)}${next.hour ? `, ${clock(next.at, english)}` : ''}`;
-  return [mine && `${mine} ${words('workout')}: ${next ? day(pageLang()) : words('when')}`, `${n} workout${n > 1 ? 's' : ''} done! ${next ? `Next: ${day('en-IN', true).replace('Tomorrow', 'tomorrow')}` : 'When is the next one?'}`];
+  return [mine && `${mine} ${words('workout')}: ${next ? day(pageLang()) : words('when')}`, `${n > 1 ? `${n} workouts` : 'One workout'} done! ${next ? `Next: ${day('en-IN', true).replace('Tomorrow', 'tomorrow')}` : 'When is the next one?'}`];
+}
+
+/** Some boxes are ticked, so nobody asks about the shoes any more. Whoever is through, with all of it or without the last two, sits down now. [theirs, english], or nothing */
+function halfway() {
+  const plan = midway(), [a, name] = [nameOf(state.who), CAST[state.who].name].map((n) => n.split(' ')[0]);
+  if (!plan) return null;
+  const { list: { moves, done } } = plan;
+  return [words('plan_cool') && `${done.length}/${moves.length} \u2713 ${words('plan_cool', { a })}`, `${done.length} of ${moves.length} done. Now two slow minutes with ${name}?`];
 }
 
 const HOUR = 36e5;
@@ -236,8 +247,8 @@ function workday(due) {
   return plan.hour && left < HOUR ? [words('bell_shoes', { b: clock(plan.at) }), `Your workout is at ${clock(plan.at, true)}. Are the shoes on?`] : [words('workout') && `${words('workout')}: ${day(pageLang())}`, `Your next workout: ${day('en-IN', true).toLowerCase()}`];
 }
 
-/** Everything on the ticket that comes from the clock: which day it is, how long until your next workout, and which of them are over. */
-const theHour = (now) => { const left = (upcoming(now)?.plan.at ?? Infinity) - now; return [evening(now).toDateString(), left < HOUR, left < 3 * HOUR, ...workouts(now).map((w) => w.ahead)].join(); };
+/** Everything on the ticket that comes from the clock: which day it is, how long until your next workout, whether you are in the middle of it, and which of them are over. */
+const theHour = (now) => { const left = (upcoming(now)?.plan.at ?? Infinity) - now; return [evening(now).toDateString(), left < HOUR, left < 3 * HOUR, Boolean(midway(now)), ...workouts(now).map((w) => w.ahead)].join(); };
 /** Would the ticket say something else now than it did then, although nothing in the book has changed? */
 export const outdated = (then, now = Date.now()) => theHour(then) !== theHour(now);
 
@@ -298,7 +309,7 @@ function voiceList(id) {
 
 export async function choose(id, n = nextFlight(id), voices = true) {
   fillWeek(id);
-  if (state.ticked?.who !== id) state.ticked = null;
+  if (state.ticked?.who !== id || state.ticked.on !== thisEvening()) state.ticked = null; // on a page that stays open for days, the news of Tuesday is no news on Thursday
   state.who = id;
   state.n = n;
   const f = (state.tonight = flight(id, n, state.tongue));
@@ -319,24 +330,24 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   const goal = `Can you get ${f.they === 'he' ? 'him' : 'her'} to sleep before you land?`;
   const before = lastTime(f);
   const on = n > 1 && readLog().length > 0; // the story goes on, so the ticket begins with what is new
-  const due = wonders(f), just = state.ticked && ticked(state.ticked), day = !just && workday(due), count = !just && !due && !day && tally();
+  const due = wonders(f), mid = halfway(), just = !mid && state.ticked && ticked(state.ticked), day = !just && !mid && workday(due), count = !just && !due && !mid && !day && tally();
   $('ticket').classList.toggle('workday', Boolean(day));
-  $('ticket').classList.toggle('due', Boolean(due));
-  const fresh = !readLog().length && !due && !day && !just; // you have never been here, so the big words say what this is for, and the question comes after them
-  $('t-goal').classList.toggle('told', !count && (on || Boolean(due || day || just)));
+  $('ticket').classList.toggle('due', Boolean(due) && !mid && !day); // the buttons are only big right under their question
+  const fresh = !readLog().length && !due && !mid && !day && !just; // you have never been here, so the big words say what this is for, and the question comes after them
+  $('t-goal').classList.toggle('told', !count && (on || Boolean(due || mid || day || just)));
   $('t-goal').classList.toggle('deal', fresh || Boolean(count));
   gym(fresh && id);
   $('t-what').hidden = fresh || Boolean(count);
-  if (just || day || due) pair($('t-goal'), ...(just || day || due)); else if (count) { pair($('t-goal'), ...count); halves($('t-goal'), /(?<=!) /); } else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) deal($('t-goal'), f); else put($('t-goal'), `${id}.goal`, goal);
+  if (just || mid || day || due) pair($('t-goal'), ...(just || mid || day || due)); else if (count) { pair($('t-goal'), ...count); halves($('t-goal'), /(?<=!) /); } else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) deal($('t-goal'), f); else put($('t-goal'), `${id}.goal`, goal);
   if (just && !state.ticked.went && !upcoming()) $('t-goal').append(otherDays(state.ticked));
   $('t-lead').hidden = Boolean(day); // the fourth step says it already
   if (state.ticked?.line) said($('t-line'), state.ticked.line); else if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && [yours(note), fresh && (note === f.note ? goal : words(`${id}.goal`))].filter(Boolean).join(' '));
-  const story = on && !due && !day && !count ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
+  const story = on && !due && !mid && !day && !count ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
   put($('t-story'), `${id}.note${n}`, f.note, {}, story);
   boxes($('t-went'), { change: hears }); // one word is enough for whoever only wants to say that they went
   const next = upcoming();
   steps(f, { day, due, just, asks: Boolean(count) && !next });
-  $('t-calm').textContent = `${next && !day && !count ? `${words('workout') || 'Your next workout'}: ${onThatDay(next.plan)}. ` : ''}${welcome()}`;
+  $('t-calm').textContent = `${next && !mid && !day && !count ? `${words('workout') || 'Your next workout'}: ${onThatDay(next.plan)}. ` : ''}${welcome()}`;
   $('t-calm').lang = pageLang();
   place(f);
   $('t-n').replaceChildren(...Array.from({ length: FLIGHTS }, (_, i) => {
@@ -383,7 +394,8 @@ function steps(f, { day, due, just, asks }) {
   $('t-first').hidden = !day;
   $('b-plan').classList.toggle('go', Boolean(day)); // the black one
   const all = (day ? ['b-plan', 'b-ring', 'b-board', 'b-asks'] : ['b-board', 'b-plan', 'b-ring', 'b-asks']).filter((k) => !$(k).hidden);
-  const next = (just || asks || Object.values(done).some(Boolean)) && ['b-plan', 'b-ring'].find((k) => all.includes(k) && !done[k]);
+  const running = plan?.hour && plan.at <= Date.now() && !isWeekly(plan); // it has begun, so nobody has to ring before it any more
+  const next = (just || asks || Object.values(done).some(Boolean)) && ['b-plan', ...(running ? [] : ['b-ring'])].find((k) => all.includes(k) && !done[k]);
   all.forEach((k, i) => { $(k).dataset.step = i + 1; $(k).classList.toggle('done', Boolean(done[k])); $(k).classList.toggle('next', k === next); });
 }
 

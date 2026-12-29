@@ -201,7 +201,7 @@ function comes(id) {
 /** One plain line about what was live tonight, right under the words it made. The flight recorder has the rest. */
 function liveLine() {
   const took = (word) => { const all = state.calls.filter((c) => c.what.includes(word)).map((c) => c.ms); return all.length ? all.reduce((a, b) => a + b, 0) / all.length : 0; };
-  const s = (ms) => `${(ms / 1000).toFixed(1)} s`;
+  const s = (ms) => `${(ms / 1000).toFixed(1)}\u00a0s`;
   const spoken = state.calls.filter((c) => c.what.includes('performed')).length;
   const [saw, heard, wrote, read, said] = ['Gemma 4 looked', 'Saaras', 'Gemma wrote', 'Prism read them', 'performed'].map(took); // these words have to be in the labels in talk.js
   $('l-live').hidden = !spoken || Boolean(words('workout')); // it is written in English, and the flight recorder at the end of the card has all of it

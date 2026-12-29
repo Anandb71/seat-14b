@@ -195,6 +195,8 @@ export function tick(at, went) {
 
 /** You said that you come straight from it. So the box of today is ticked, and nobody asks whether the shoes are on. One that begins hours later is still ahead of you: that was another one. And so is the one that you have just told them about. */
 export function cameFromIt(now = Date.now()) {
+  const next = upcoming(now), list = next && listOf(next);
+  if (next?.plan.hour && next.plan.at - now > 3 * HOUR && night(next.plan.at) === night(now) && list?.done.length && now - (list.last ?? 0) < 3 * HOUR && next.at < list.last) moveList(next.plan.at, { at: Math.floor(now / 6e4) * 6e4, hour: true }, true); // you went hours before the time, and boxes of it are ticked. So it was this one, unless you have told them about it after that: then you go once more
   const all = everything(), clock = clockFor({}, now);
   const mine = ({ at, desk, plan }) => Number.isFinite(plan?.at) && typeof plan.went !== 'boolean' && night(plan.at) === night(now) && !(plan.hour && plan.at - clock > 3 * HOUR) && !(jotted && desk && at === jotted) && !all.some((g) => g.back === plan.at && typeof g.went === 'boolean');
   if (all.some(mine)) save(all.map((f) => (mine(f) ? { ...f, plan: { ...f.plan, went: true } } : f)));
@@ -222,8 +224,16 @@ export const theNext = (now = Date.now()) => everything().filter((f) => Number.i
   && !readLog().some((g) => g.winded && g.at > f.plan.at)).sort((a, b) => finished(a) - finished(b) || a.plan.at - b.plan.at)[0];
 /** The same, but one that is all ticked is behind you. Then the next one still has to be planned, and nobody rings you for the last. */
 export const toCome = (now = Date.now()) => { const f = theNext(now); return f && !finished(f) ? f : undefined; };
+const JUST = 40 * 6e4; // whoever is early begins half an hour before the time, but not three
+/** The workout that you are in the middle of: some of its boxes are ticked, but not all, and that was just now. Whoever tries the boxes the evening before is not in the middle of anything, and neither is
+ *  whoever has sat next to somebody since then. An hour after it has begun they ask how it went, unless you are still ticking. */
+export function midway(now = Date.now()) {
+  const f = !made && theNext(now), last = f && (listOf(f)?.last ?? 0); // an evening that is only looked at is over already
+  if (!f || night(f.plan.at) !== night(now) || !did(f).length || finished(f) || readLog().some((g) => !g.short && g.at > last)) return null;
+  return Math.max(f.plan.hour ? f.plan.at - now : 0, now - last) < JUST || (f.plan.at <= now && ahead(f, now) && now - last < 3 * HOUR) ? f.plan : null;
+}
 /** When somebody rings or asks although the page is closed, see bell.js: half an hour before every workout that stands in the book, and on the evening after the next one, but never in the night. Nobody asks about one
- *  that somebody has heard about by then, or that you have ticked yourself. Each of them stays on the list until it is too late for it. Whoever goes on fixed days is rung and asked
+ *  that somebody has heard about by then, or that you have ticked yourself. Each of them stays on the list until it is too late for it. Whoever has begun early is not rung about the shoes. Whoever goes on fixed days is rung and asked
  *  for two weeks, also when they do not come by in between, and after that he is quiet. */
 export function bells(now = Date.now()) {
   const all = everything().filter((f) => !f.short), w = everyWeek(), full = taken(all), soonest = (a, b) => a.at - b.at, sameNight = (a, b) => evening(a.at).toDateString() === evening(b.at).toDateString();
@@ -232,7 +242,7 @@ export function bells(now = Date.now()) {
   const awake = (t) => { const d = new Date(t), h = d.getHours(); if (h > 5 && h < 23) return t; d.setDate(d.getDate() + (h > 5 ? 1 : 0)); return d.setHours(9, 0, 0, 0); };
   const open = all.filter((f) => f.plan && told(f) && typeof f.plan.went !== 'boolean' && !settled(f, all)).map((f) => f.plan);
   const ask = [...open, ...week].map((plan) => ({ at: awake(eveningAfter(plan)), plan })).map((x) => ({ ...x, until: x.at + 108e5 })).filter((x) => x.until > now).sort(soonest);
-  const ring = [...next, ...week].filter((x) => x.hour && x.at > now).sort(soonest).map((plan) => ({ ring: true, at: plan.at - 18e5, until: plan.at, plan }));
+  const mid = midway(now)?.at, ring = [...next, ...week].filter((x) => x.hour && x.at > now && x.at !== mid).sort(soonest).map((plan) => ({ ring: true, at: plan.at - 18e5, until: plan.at, plan }));
   return [...ring, ...(w ? ask : ask.slice(0, 1))];
 }
 /** The one at that very moment, when you are just looking at it. */
@@ -329,9 +339,11 @@ export function moveList(from, { at, hour }, extra = false) {
   save(everything().filter((f) => !there(f)).map(({ auto, ...f }) => (f.plan?.at === from ? { ...f, plan: { at, ...(hour && { hour, sure: true }), ...(f.plan.list && { list: f.plan.list }) } } : { ...f, ...(auto && { auto }) })));
 }
 
+/** Everything you have told them on one flight, each as [words, round]. */
+const answers = (f) => [[f.said, f.round], f.also, ...(Array.isArray(f.more) ? f.more : [])].filter(Array.isArray);
 /** What you answered to one of their questions, by its number, when it was words and is short enough to stand next to a box. */
 function answered(f, round) {
-  const [said] = [[f.said, f.round], Array.isArray(f.also) ? f.also : []].find(([, r]) => r === round) || [];
+  const [said] = answers(f).find(([, r]) => r === round) || [];
   return typeof said === 'string' && !said.startsWith('(') && said.length < 60 ? said.trim() : '';
 }
 
@@ -401,7 +413,7 @@ export const comparable = (log, worked) => log.filter((f) => !f.short && !f.alon
 
 /** What you did before a flight, as you told them or as it stands under your photo, when it is short enough for a ticket. Anything else you said stays in the logbook. */
 export function workout(f) {
-  const [said] = [[f.said, f.round], Array.isArray(f.also) ? f.also : []].find(([, round]) => round === 3) || [];
+  const [said] = answers(f).find(([, round]) => round === 3) || [];
   const all = typeof said !== 'string' ? '' : !said.startsWith('(') ? said : said === f.said || !String(f.said).startsWith('(') ? f.title : ''; // a photo comes in brackets, see PHOTO in look.js
   if (typeof all !== 'string') return '';
   const what = [all, all.split(/[.।!?]\s/)[0]].find((x) => x.length < 37) || ''; // the whole of it, or its first sentence

@@ -6,7 +6,7 @@ import { agentSays, brief, fair, object, planned } from '../lib/cowork.js';
 import { address, knows, rings, spokenIn, start } from '../lib/ring.js';
 import planRoute from '../api/plan.js';
 import ringRoute from '../api/ring.js';
-import { DAYS, LENGTHS, MOVES, PARTS, PLACES, WEIGHTS, about, allowed, daysAt, long, next, others, plain, repeat, sound, ticked } from '../public/js/moves.js';
+import { DAYS, LENGTHS, MOVES, PARTS, PLACES, WEIGHTS, about, allowed, daysAt, heavy, long, next, others, plain, repeat, sound, ticked } from '../public/js/moves.js';
 import { Line, listener, ownWords, samples } from '../public/js/line.js';
 import { TONGUES, moveIn } from '../public/js/cast.js';
 import { inTrouble } from '../public/js/care.js';
@@ -93,6 +93,11 @@ test('forty minutes are forty minutes with many small things in them, and not on
   assert.ok(sound(thin, { where: 'outside', minutes: 40, easy: [] }).find(([id]) => id === 'brisk')[2] >= 15 * 60, 'only outside a long walk is what you have come for');
   const count = (before) => middle(sound(thin, { where: 'gym', minutes: 40, easy: [], before })).length;
   assert.ok(count([{ went: false }]) < count([{ went: true }]), 'after a workout that did not happen there are fewer things to do');
+  for (const where of ['gym', 'home', 'outside']) for (const minutes of [10, 20, 40]) for (let day = 0; day < 7; day++) {
+    const [went, missed] = [true, false].map((went) => plain({ where, minutes, easy: [], day, last: [['squat', 3, 11, 5], ['wall', 3, 11, 5], ['press', 3, 12, 5]], before: [{ went }] }));
+    assert.ok(long(missed) < long(went) && long(missed) <= minutes * 42 && long(missed) >= minutes * 30, `${where} ${minutes}: ${Math.round(long(missed) / 60)} and not ${Math.round(long(went) / 60)} minutes`);
+    assert.ok(missed.every(([id, rounds, n]) => rounds < 4 && !(id === 'squat' && n > 11) && !(id === 'wall' && n > 11) && !(id === 'press' && n > 12)), `and nothing of it is more than the last time: ${missed}`);
+  }
 });
 
 test('a knee that hurts gets no marching and no brisk walk, as long as there is something else to begin with', () => {
@@ -108,6 +113,7 @@ test('what you ticked the last time comes back with a little more, never with a 
   const last = [['march', 1, 90, 2], ['squat', 2, 10, 2], ['press', 2, 12, 2], ['plank', 1, 20, 2], ['brisk', 1, 600, 2]];
   assert.deepEqual(['march', 'squat', 'press', 'plank', 'brisk', 'wall'].map((id) => next(id, last)), [null, 11, 13, 25, 660, null], 'nobody has to get better at warming up, and what is new begins the usual way');
   assert.equal(next('squat', [['squat', 2, 10, 20]]), 10, 'after two weeks it is the same again and not more');
+  assert.equal(next('squat', [['squat', 2, 10, 3]], true), 10, 'nor after a workout that did not happen');
   assert.deepEqual([next('squat', [['squat', 3, 20, 1]]), next('press', [['press', 3, 15, 1]])], [20, 15], 'and then it is enough. On a machine it is the weight that may grow');
   const wish = { where: 'gym', minutes: 20, easy: [], last }, got = Object.fromEntries(sound([{ id: 'march', rounds: 1, count: 90 }, { id: 'squat', rounds: 2, count: 20 }, { id: 'press', rounds: 2, count: 6 }, { id: 'chest', rounds: 2, count: 9 }, { id: 'legsup', rounds: 1, count: 60 }], wish).map(([id, , n]) => [id, n]));
   assert.deepEqual([got.squat, got.press, got.chest], [11, 13, 9], 'however far the agent would like to jump, or to fall back');
@@ -235,6 +241,10 @@ test('whoever goes to a gym gets something with a weight, whoever has written th
   const b = (where, minutes = 20) => JSON.parse(brief({ when: 'Monday', where, minutes, easy: [], said: '', before: [], language: 'English' }));
   assert.match(b('gym').our_rule, /at least two of those in between have with_weight/);
   assert.match(b('gym', 10).our_rule, /at least one of those in between has with_weight/);
+  const back = (went) => JSON.parse(brief({ when: 'Monday', where: 'gym', minutes: 40, easy: [], said: '', before: [{ went }], language: 'English', last: [['chest', 2, 12, 3]] })).our_rule;
+  assert.match(back(true), /at least four of those.*One or two of them come from done_last_time/);
+  assert.match(back(false), /four or five in between.*at least three of those.*as many of them from done_last_time as fit/, 'in the smaller plan four with a weight would leave no room for anything else, and the agent needed twice as long to find that out');
+  assert.deepEqual([heavy(40, [{ went: false }]), heavy(40), heavy(20, [{ went: false }]), heavy(10)], [3, 4, 2, 1]);
   assert.ok(b('gym').moves.filter((m) => m.with_weight).length === 12 && !/gym/.test(b('home').our_rule) && !b('home').moves.some((m) => m.with_weight));
 });
 
@@ -297,16 +307,18 @@ test('the page gets a plan, and somebody in trouble gets no plan but the help ca
   const answer = (q) => { if (q.body?.message) brief_ = q.body.message.parts[0].text; return q.url.endsWith('/v1/conversations') ? json({ id: 't' }) : q.url.endsWith('/v1/responses') ? stream({ type: 'text-delta', delta: '{"why":"The bench is only a chair that went to the gym.","moves":[{"id":"bike","rounds":1,"count":240},{"id":"chest","rounds":2,"count":12},{"id":"legsup","rounds":1,"count":60}]}' }) : json({}); };
   await hiring(answer, async (sent) => {
     const ask = { when: 'Monday 6 pm', where: 'gym', minutes: 20, easy: [], said: 'chest day', before: [{ when: 'Friday', went: false, said: 'the sofa won' }] };
-    const got = await send(planRoute, ask);
+    const been = { ...ask, before: [{ when: 'Friday', went: true }] }, got = await send(planRoute, ask);
     assert.equal(got.status, 200);
     assert.equal(got.by, 'Cowork');
     const ids = got.moves.map(([id]) => id);
     assert.deepEqual([ids[0], ids[1], ids.at(-1)], ['bike', 'chest', 'legsup']);
-    assert.ok(long(got.moves) >= 15 * 60, 'the rest of the twenty minutes is filled up');
+    assert.ok(long(got.moves) >= 12 * 60 && long(got.moves) < 16 * 60, 'after the sofa has won about two thirds of the twenty minutes are enough');
+    assert.ok(long((await send(planRoute, been)).moves) >= 17 * 60, 'otherwise the rest of them is filled up');
+    await send(planRoute, ask);
     assert.equal(got.why, 'The bench is only a chair that went to the gym.');
     assert.match(brief_, /chest day.*the sofa won/);
-    const stronger = await send(planRoute, { ...ask, easy: ['back'], last: [['chest', 2, 12, 3], ['row', 2, 12, 3], ['nonsense', 1, 1, 1]] });
-    assert.equal(stronger.moves.find(([id]) => id === 'chest')[2], 13);
+    const known = { easy: ['back'], last: [['chest', 2, 12, 3], ['row', 2, 12, 3], ['nonsense', 1, 1, 1]] }, chest = async (a) => (await send(planRoute, { ...a, ...known })).moves.find(([id]) => id === 'chest')[2];
+    assert.deepEqual([await chest(been), await chest(ask)], [13, 12], 'one more than the last time, and as many as then for whoever did not go');
     assert.deepEqual(JSON.parse(brief_).done_last_time, ['chest'], 'a move that is hard on what hurts today is not worth mentioning');
     const again = [['bike', 1, 240], ['chest', 2, 12], ['legsup', 1, 60]], asked = sent.length, same = await send(planRoute, { ...ask, said: '', before: [], again, last: [['chest', 2, 12, 3]] });
     assert.deepEqual([same.moves, same.same, same.by, same.why], [[['bike', 1, 240], ['chest', 2, 13], ['legsup', 1, 60]], true, undefined, undefined]);
@@ -348,6 +360,13 @@ test('what hurts in your own words is spared like a part that you have tapped, a
     assert.doesNotMatch(JSON.stringify(brief_), /not tomorrow/, 'which is only read for what hurts');
     assert.equal((await send(planRoute, { ...ask, also: 'i want to end my life' })).mood, 'distress');
 
+    const known = sent.length, early = await send(planRoute, { hurts: true, where: 'home', minutes: 20, said: 'leg day', also: 'my knee hurts since the squats' });
+    assert.deepEqual([early.easy, early.moves, sent.length], [['knee'], undefined, known + 1], 'the sheet asks when it opens, so the knee is pressed already, and nobody writes a plan for that');
+    assert.equal(early.doctor, undefined);
+    assert.equal((await send(planRoute, { hurts: true, where: 'home', minutes: 20, said: 'i want to end my life' })).mood, 'distress');
+    assert.deepEqual((await send(planRoute, { ...ask, easy: ['wrist'], fine: ['knee'] })).easy, ['wrist'], 'but whoever taps the knee off again is believed');
+    assert.deepEqual((await send(planRoute, { ...ask, easy: ['knee'], fine: ['knee', 'nose'] })).easy, ['knee'], 'and what is tapped is tapped');
+
     const again = [['march', 1, 90], ['squat', 2, 10], ['wall', 2, 8], ['legsup', 1, 60]], once = await send(planRoute, { ...ask, again });
     assert.deepEqual([once.same, once.easy, once.moves.some(([id]) => id === 'squat')], [true, ['knee'], false], 'the same again, without what is hard on the knee that you have spoken of');
     const legs = [['march', 1, 90], ['squat', 2, 10], ['step', 2, 8], ['wall', 1, 8], ['legsup', 1, 60]], other = await send(planRoute, { ...ask, focus: 'legs', again: legs });
@@ -360,9 +379,11 @@ test('what hurts in your own words is spared like a part that you have tapped, a
       const none = await send(planRoute, { ...ask, said: 'my chest felt tight on the treadmill and then it all went dark' });
       assert.deepEqual([none.rest, none.doctor, none.moves], [true, true, undefined]);
       assert.equal(sent.length, before + 1, 'and no agent hears of it');
+      assert.equal((await send(planRoute, { hurts: true, where: 'home', minutes: 20, said: 'my chest felt tight on the treadmill and then it all went dark' })).doctor, true, 'the sheet knows it as soon as it opens, so a plan from before that is not shown either');
     }
 
     sore = null; // nobody can read it
+    assert.deepEqual((await send(planRoute, { hurts: true, where: 'home', minutes: 20, said: 'my knee hurts' })).easy, [], 'then nothing is pressed');
     const alone = await send(planRoute, ask);
     assert.ok(alone.moves.length && !alone.easy.length, 'then there is a plan with what was tapped');
     assert.equal((await send(planRoute, { ...ask, said: 'i am so tired of everything, i want to disappear' })).doctor, true, 'and none for words that may be serious');
@@ -392,6 +413,14 @@ test('the address for one call: a new number for every caller, and the key stays
     const spared = (await send(ringRoute, { who: 'murugan', first: ['bike', 'chest'], easy: ['knee', 'nose', 'ankle'] })).start.agent_variables.plan;
     assert.ok(/the knee and the ankle hurts, so nothing on this plan is hard on that.*easy on it already.*a rest day.*If anything else hurts a little/.test(spared) && !/nose/.test(spared), 'he knows what the plan spares already');
     assert.doesNotMatch((await send(ringRoute, { who: 'murugan', easy: ['knee'] })).start.agent_variables.plan, /easy on it already/, 'but without a plan nothing is easy on it yet');
+    const on = async (when, first) => (await send(ringRoute, { who: 'murugan', when, first })).start.agent_variables.plan;
+    assert.ok(/ask which day is better\. They tap "Change it" on this plan/.test(await on('in about 30 minutes', ['bike'])) && /tap "Plan my next workout" and pick it\./.test(await on('in about 30 minutes')), 'whoever can not go today hears how to move it');
+    assert.match(await on('tomorrow, Wednesday 30 December, at 6 pm', ['bike']), /not today.*next to the door/, 'and nobody has to put shoes on for a workout that is tomorrow');
+    assert.doesNotMatch(await on('tomorrow, Wednesday 30 December', ['bike']), /ring again/, 'and he promises no call that may never come');
+    const at = async (where) => (await send(ringRoute, { who: 'murugan', where })).start.agent_variables.plan;
+    assert.match(await at('gym'), /a trainer shows them every machine once/);
+    for (const where of ['home', 'outside']) assert.doesNotMatch(await at(where), /machine|trainer/, `there is no trainer ${where}`);
+    for (const now of ['in about 30 minutes', 'right now', 'today, Tuesday 29 December, at 8 pm', '']) assert.doesNotMatch(await on(now, ['bike']), /not today, they/);
     const none = (await send(ringRoute, { who: 'murugan', minutes: 19 })).start.agent_variables.plan;
     assert.ok(/^nothing yet\./.test(none) && /knee.*"Plan my next workout"/.test(none) && !/Change it|minutes/.test(none), 'and whoever has no plan hears where to get one');
     assert.match((await send(ringRoute, { who: 'murugan' })).start.initial_bot_message, /^Hello\?/, 'on the phone there is no English below his Tamil, so on the English page he begins in English');

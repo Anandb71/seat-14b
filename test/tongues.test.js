@@ -74,7 +74,7 @@ test('every dub is complete, in its own letters, short enough for one breath, an
       const t = onPage(tongue, k);
       assert.ok(new RegExp(`\\p{Script=${LETTERS[tongue]}}`, 'u').test(t), `${tongue} page ${k} is missing: ${t}`);
       assert.ok(!alien(tongue).test(bare(t)), `${tongue} page ${k} has a letter of another script: ${t}`);
-      assert.ok(!/[—–"“”‘’«»()[\]<>]/u.test(t), `${tongue} page ${k} has a dash or a quote: ${t}`);
+      assert.ok(!/[—–"“”‘’«»()[\]<>]/u.test(t.replace(/(?<=\p{Script=Oriya})’(?=\p{Script=Oriya})/gu, '')), `${tongue} page ${k} has a dash or a quote: ${t}`); // in Odia it is part of the word for what
       assert.ok(!/(?![0-9])\p{N}/u.test(t), `${tongue} page ${k} has digits that nobody dials: ${t}`);
     }
     for (const k of ON_PAGE) assert.equal([...onPage(tongue, k).matchAll(/\{(\w)\}/g)].map((m) => m[1]).sort().join(''), FILLED[k] || '', `${tongue} ${k} has other gaps than the English`);

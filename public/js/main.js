@@ -17,7 +17,7 @@ import { canTilt, feelBelly } from './tilt.js';
 import { seen, take, unpacked } from './carry.js';
 import { count } from './count.js';
 import { worker } from './pack.js';
-import { ahead, cameFromIt, evening, everyWeek, fillWeek, goWeekly, heardOf, isWeekly, keepJotted, knownTo, moveList, otherHalf, planned, pretend, pretending, readLog, thatEvening, tick, workouts } from './log.js';
+import { ahead, cameFromIt, evening, everyWeek, fillWeek, goWeekly, heardOf, isWeekly, keepJotted, knownTo, midway, moveList, otherHalf, planned, pretend, pretending, readLog, thatEvening, tick, upcoming, workouts } from './log.js';
 import { sample } from './sample.js';
 import { drawWay } from './way.js';
 import { both, clock, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
@@ -443,7 +443,7 @@ function soFar() {
 $('b-leave').onclick = () => toGate(state.n, soFar());
 $('b-other').onclick = () => { clearCabin(); show('ticket'); choose(somebodyNew(state.who) || CAST_IDS[(CAST_IDS.indexOf(state.who) + 1) % CAST_IDS.length]); };
 const takeSeat = ({ short = false, winded = false } = {}) => { stayAwake(true); state.long = !short && $('s-long').checked; Object.assign(state, { short, winded, begun: false, lying: false }); board(); };
-$('b-board').onclick = () => takeSeat();
+$('b-board').onclick = () => takeSeat({ winded: Boolean(midway()) }); // with half of your plan ticked you come straight from it, whichever button you take
 $('b-three').onclick = () => takeSeat({ short: true });
 $('b-worked').onclick = () => takeSeat({ winded: true });
 const nextFlight = async (long) => {
@@ -490,6 +490,10 @@ $('b-ways').onclick = moreWays;
 $('b-notes').onclick = () => $('notes').showModal();
 for (const b of ['b-log', 'b-log2']) $(b).onclick = () => openLogbook($('logbook'));
 $('logbook').addEventListener('wiped', () => { state.ticked = null; toGate(1); });
+$('logbook').addEventListener('close', () => { // you may have ticked something in it, or taken a tick away again, and then what the ticket said about that is no news any more
+  if (state.ticked && workouts().find((w) => w.at === state.ticked.at)?.went !== state.ticked.went) state.ticked = null;
+  if (state.screen === 'ticket') choose(state.who, state.n, false);
+});
 $('b-plan').onclick = () => openPlan();
 $('plan').addEventListener('close', () => { if (state.screen === 'ticket') choose(state.who, state.n, false); }); // there is a plan now, or it is done, and then the ticket says something else
 $('b-ring').onclick = () => openRing();
@@ -757,10 +761,13 @@ document.addEventListener('screen', fitAll);
 fitAll();
 requestAnimationFrame(frame);
 const own = /^(localhost|127\.)/.test(location.hostname), known = own && meet().catch(() => {}); // a copy on your own computer may have no key, and then the page offers only what is there
-const belled = once('bell'); // you have come because somebody has rung
+const belled = once('bell'), dated = once('cal'); // you have come because somebody has rung, or from the entry in your calendar
 if (belled) count('bell-tap');
-/** You touch the call only in the evening, and the workout was at six. Then nobody asks about shoes, and the ticket asks how it went. */
-const tooLate = () => Boolean(belled || carried) && !planned() && workouts().some((w) => w.open && evening(w.at).toDateString() === evening(Date.now()).toDateString());
+const HOUR = 36e5;
+/** The next one is this evening, or in half an hour, which at five in the morning is another day in the book. */
+const soon = (at) => evening(at).toDateString() === evening(Date.now()).toDateString() || at - Date.now() < HOUR;
+/** You touch the call only in the evening, or the next morning, and the workout was at six. Or you are in the middle of it. Then nobody asks about shoes, and the ticket knows what comes now. */
+const tooLate = () => Boolean(belled || dated || carried) && (Boolean(midway()) || (!soon(upcoming()?.plan.at ?? Infinity) && workouts().some((w) => w.open && !w.ahead && Date.now() - w.at < 16 * HOUR)));
 const opens = [['plan', () => openPlan()], ['call', () => { if (!tooLate()) openRing({ ringing: true }); }]].filter(([k]) => once(k)); // from your calendar, or because somebody has sent you here to see it
 if (brought) opens.push(['', () => openPlan(undefined, false, brought)]); // but the telephone goes first
 Promise.race([Promise.all([dressed, known]), pause(4000)]).then(() => { // in your language, and that may still be on its way

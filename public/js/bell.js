@@ -14,8 +14,8 @@ const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 const keep = (more) => { try { localStorage.setItem(KEY, JSON.stringify({ ...read(), ...more })); } catch {} };
 
 let met;
-/** What our server has a key for. */
-export const meet = () => (met ??= post('/api/bell', {}).then((r) => r.json()).then((j) => { if (Array.isArray(j.bare)) state.bare = j.bare; return j; }).catch((e) => { met = undefined; throw e; }));
+/** What our server has a key for. It was too busy to answer? Then whoever needs to know it next asks once more. */
+export const meet = () => (met ??= post('/api/bell', {}).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error); if (Array.isArray(j.bare)) state.bare = j.bare; return j; }).catch((e) => { met = undefined; throw e; }));
 
 let open, able = false; // the open half of our server's key, and whether there is one
 /** Can this browser be woken, and has our server a key? On an iPhone only when this page lives on the home screen. */
@@ -58,7 +58,7 @@ function note({ ring, trial, at, until, plan }) {
   const who = ring || trial ? caller() : waiting() || caller();
   if (ring || trial) {
     const a = nameOf(who).split(' ')[0];
-    return { who, at, until, trial, ring: true, title: say('ring_in', { a }), text: plan?.hour ? say('bell_shoes', { b: clock(plan.at) }) : say('ring_what', { a }), yes: say('ring_yes'), no: say('ring_no'), go: '/?call&bell', lang: pageLang() };
+    return { who, at, until, trial, ring: true, title: say('ring_in', { a }), text: plan?.hour ? say('bell_shoes', { b: clock(plan.at) }) : say('ring_what', { a }), yes: say('ring_yes'), no: say('ring_no'), go: trial ? '/?call' : '/?call&bell', lang: pageLang() }; // a trial rings whatever the hour is, see tooLate in main.js
   }
   const [theirs, english] = wants(who, plan, at);
   return { who, at, until, title: nameOf(who), text: theirs || english, go: '/?bell', lang: theirs ? pageLang() : 'en' };
