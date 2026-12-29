@@ -30,7 +30,9 @@ https://github.com/user-attachments/assets/1cc3ab9b-38c5-48b6-bdcf-ac33c08e5e0e
 
 Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 
-## Three minutes that show most of it
+## Ten minutes that show all of it
+
+The first three steps are one flight and take about three minutes.
 
 1. Do twenty squats and take *I just worked out*. Hold the space bar or the screen to breathe in, let go to breathe out. The water starts as fast as you do and slows down with you.
 2. He asks what you did today. Speak, type or hold up a photo, in English or any of the 22 Indian languages that Saaras knows. Try `leg day. the stairs won`.
@@ -50,7 +52,7 @@ Built for the Sarvam Year End Hackathon, **Hit the Gym** track.
 
 *The page is closed, and he rings anyway. Filmed on the live site, only the series is made up.* A queue waits for the right minute and then wakes your browser with an empty message. Who rings and why is written in your own browser, so nobody on the way learns about your workout ([bell.js](lib/bell.js), [sw.js](public/sw.js)).
 
-<img src="docs/phone-call.webp" width="760" alt="Three phone screens. First: Murugan is calling, with the buttons Answer and Not now, and below them that this is an AI voice and that Sarvam records the call and deletes it after one day. Second, on the line, the visitor says: Not yet. Honestly, the sofa is very comfortable today. Murugan: Hmm, I know that feeling. Like when my conductor would nap during the break. So, what is in the way? Third, the visitor has gone on in Hindi: All right, all right, I am putting my shoes on. Murugan answers in Hindi: Well, that is the spirit. Now put the shoes on, and then walk straight to the door.">
+<img src="docs/phone-call.webp" width="760" alt="Three phone screens. First: Murugan is calling, with the buttons Answer and Not now, and Answer and type for whoever has no microphone. Below them stands that this is an AI voice, that Sarvam records the call, and that we have set it to be deleted after one day but it can take longer. Second, on the line, the visitor says: Not yet. Honestly, the sofa is very comfortable today. Murugan: Hmm, I know that feeling. Like when my conductor would nap during the break. So, what is in the way? Third, the visitor has gone on in Hindi: All right, all right, I am putting my shoes on. Murugan answers in Hindi: Well, that is the spirit. Now put the shoes on, and then walk straight to the door.">
 
 *A real call. He began in English, the visitor went on in Hindi, and so did he. (The visitor is a recording that a test played into the microphone.) [Hear another one, in Tamil, 37 seconds](https://seat-14b.vercel.app/film/call.mp4).*
 
