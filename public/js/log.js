@@ -156,34 +156,48 @@ const told = (f) => Boolean(f.said || (f.tapped && f.plan));
  *  back to, or 0. Whoever has heard of one does not ask about those before it any more. A flight from before 27 December 2026 has no back. There it counts when you had told the same passenger something new by then. */
 const settled = (f, all) => all.some((g) => (g.plan?.heard && g.plan.at >= f.plan.at) || (g.at > f.at && !g.desk && (Number.isFinite(g.back) ? g.back >= f.plan.at : g.who === f.who && told(g) && !ahead(f, g.at, g.winded))));
 
+/** One evening is one workout, so it has one line. Only what is over stands apart from another one on that day: you came from the gym at noon and go again at six, or seven did not happen and it is going to be six.
+ *  Which line something belongs to. at: its moment. went: what is known about it. Nothing means that you came straight from one at that moment. That can have been the one that was planned for two hours later,
+ *  but not one that you have planned only after that. */
+const HOUR = 36e5, night = (at) => evening(at).toDateString();
+function lines(all) {
+  const hours = all.filter((f) => f.plan?.hour && Number.isFinite(f.plan.at));
+  const another = (at, went) => ({ at: written, plan: p }) => Math.abs(p.at - at) < 24 * HOUR && night(p.at) === night(at) && (p.at - at > 3 * HOUR || (went === undefined ? written >= at : p.at > at && (written >= at || p.went !== went)));
+  const over = (at, went) => night(at) + (hours.some(another(at, went)) ? ', before' : '');
+  const planned = ({ at, went = all.find((g) => g.back === at && typeof g.went === 'boolean')?.went }) => (typeof went === 'boolean' ? over(at, went) : night(at));
+  return { over, planned };
+}
+
 /** Your workouts, one for each evening, the oldest first: { at, hour, went, ahead, open, said, list }. went is true when you came straight from it or told them so, false when you told
  *  somebody that you had not gone, and undefined as long as nobody knows. A box you have ticked yourself counts more than anything they have understood. open: only you can tell.
  *  said: your own words about it. list: the plan for it. worked: you come straight from one. */
 export function workouts(now = Date.now(), worked = false) {
-  const days = {};
-  const on = (at) => (days[evening(at).toDateString()] ??= { at });
-  for (const f of everything()) {
+  const days = {}, all = everything(), { over, planned: line } = lines(all), came = worked && all.findLast((f) => f.winded && night(f.at) === night(now))?.at;
+  const on = (key, at) => (days[key] ??= { at });
+  for (const f of all) {
     if (Number.isFinite(f.plan?.at)) {
-      const d = Object.assign(on(f.plan.at), { at: f.plan.at, hour: f.plan.hour, ahead: ahead(f, now, worked), told: true });
+      const d = Object.assign(on(line(f.plan), f.plan.at), { at: f.plan.at, hour: f.plan.hour, ahead: ahead(f, now, worked && !(f.plan.hour && (f.plan.at - now > 3 * HOUR || f.at >= came))), told: true });
       if (listOf(f)) d.list = f.plan.list;
       if (typeof f.plan.went === 'boolean') d.sure = f.plan.went;
     }
-    if (f.winded) Object.assign(on(f.at), { went: true, said: workout(f) || undefined });
-    if (f.back && typeof f.went === 'boolean') { const d = on(f.back); d.went ||= f.went; d.said = answered(f, 4) || d.said; }
+    const it = f.back && all.find((g) => g.plan?.at === f.back)?.plan; // the one that they have asked you about
+    if (f.winded) Object.assign(on(it && f.went === true ? line(it) : over(f.moved === undefined ? clockFor(f, f.at) : f.at), f.at), { went: true, said: workout(f) || undefined }); // you have told them that it was that one, so it does not matter how early you went
+    if (f.back && typeof f.went === 'boolean') { const d = on(it ? line(it) : over(f.back, f.went), f.back); d.went ||= f.went; d.said = answered(f, 4) || d.said; }
   }
   return Object.values(days).map(({ sure, told: by, ...d }) => { const went = sure ?? d.went; return { ...d, went, ahead: Boolean(d.ahead) && went === undefined, open: Boolean(by) }; }).sort((x, y) => x.at - y.at);
 }
 
 /** You tick a box yourself, or take the tick away again. */
 export function tick(at, went) {
-  const day = evening(at).toDateString();
-  return save(everything().map((f) => (Number.isFinite(f.plan?.at) && evening(f.plan.at).toDateString() === day ? { ...f, plan: { ...f.plan, went } } : f)));
+  const all = everything(), { planned: line } = lines(all), mine = line(all.find((f) => f.plan?.at === at)?.plan || { at });
+  return save(all.map((f) => (Number.isFinite(f.plan?.at) && line(f.plan) === mine ? { ...f, plan: { ...f.plan, went } } : f)));
 }
 
-/** You said that you come straight from it. So the box of today is ticked, and nobody asks whether the shoes are on. One that begins hours later is still ahead of you: that was another one. */
+/** You said that you come straight from it. So the box of today is ticked, and nobody asks whether the shoes are on. One that begins hours later is still ahead of you: that was another one. And so is the one that you have just told them about. */
 export function cameFromIt(now = Date.now()) {
-  const today = workouts(now, true).find((w) => w.open && w.went === undefined && evening(w.at).toDateString() === evening(now).toDateString() && !(w.hour && w.at - now > 3 * HOUR));
-  if (today) tick(today.at, true);
+  const all = everything(), clock = clockFor({}, now);
+  const mine = ({ at, desk, plan }) => Number.isFinite(plan?.at) && typeof plan.went !== 'boolean' && night(plan.at) === night(now) && !(plan.hour && plan.at - clock > 3 * HOUR) && !(jotted && desk && at === jotted) && !all.some((g) => g.back === plan.at && typeof g.went === 'boolean');
+  if (all.some(mine)) save(all.map((f) => (mine(f) ? { ...f, plan: { ...f.plan, went: true } } : f)));
 }
 
 /** Something about the workout at that very moment. */
@@ -253,11 +267,14 @@ function keepWeek(w) {
   days = w;
   try { if (w) localStorage.setItem(WEEK, JSON.stringify(w)); else localStorage.removeItem(WEEK); } catch {}
 }
-/** From now on you go on these days, at the hour of that workout if it has one. No days: only this once. What had come into the book by itself and does not fit any more goes out again. */
-export function goWeekly(list, by, now = Date.now()) {
+/** The next morning, when the evening that goes on now is over. */
+const morning = (now) => { const d = evening(now); d.setDate(d.getDate() + 1); return d.setHours(5, 0, 0, 0); };
+/** From now on you go on these days, at the hour of that workout if it has one. No days: only this once. What had come into the book by itself and does not fit any more goes out again.
+ *  worked: you come straight from a workout, so the first of them is not today. */
+export function goWeekly(list, by, now = Date.now(), worked = false) {
   const { at, hour } = by || {};
   const d = new Date(at), old = everyWeek(), when = hour ? { h: d.getHours(), m: d.getMinutes() } : {}, same = old && old.h === when.h && old.m === when.m;
-  keepWeek(list.length ? { days: [...new Set(list)].sort(), ...when, since: now, ...(same && { off: old.off.filter((t) => t !== at) }) } : null);
+  keepWeek(list.length ? { days: [...new Set(list)].sort(), ...when, since: worked ? morning(now) : now, ...(same && { off: old.off.filter((t) => t !== at) }) } : null);
   const w = everyWeek();
   save(everything().filter((f) => !f.auto || f.plan.list || f.plan.at <= now || (w && slots(w, f.plan.at, f.plan.at + 1).length)));
 }
@@ -277,7 +294,7 @@ const fixed = (at) => { const w = everyWeek(); return Boolean(w) && slots(w, at,
 export const isWeekly = (plan) => Boolean(plan) && fixed(plan.at) && Boolean(plan.hour) === (everyWeek().h != null);
 /** Evenings that have a workout in the book already. */
 const taken = (all) => { const full = new Set(all.flatMap((f) => [f.plan?.at, f.winded && f.at]).filter(Number.isFinite).map((t) => evening(t).toDateString())); return (at) => full.has(evening(at).toDateString()); };
-const HOUR = 36e5, SOON = 8 * 864e5, TWO_WEEKS = 15 * 864e5;
+const SOON = 8 * 864e5, TWO_WEEKS = 15 * 864e5;
 /** Whoever goes on fixed days has nothing to enter. The last one that is over comes into the book by itself, so that somebody asks about it, and so does the next one.
  *  who: whoever sits at the gate with you. True when there is something new. */
 export function fillWeek(who, now = Date.now()) {

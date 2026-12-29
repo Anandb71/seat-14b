@@ -49,7 +49,7 @@ export function unpacked(hash, now = Date.now()) {
  *  An entry in a calendar can be older than the plan that stands here for that evening. Then it only opens that one. */
 export function take({ plan, list, week, calendar }, who) {
   if (pretending()) return 0;
-  const night = evening(plan.at).toDateString(), same = workouts().find((w) => evening(w.at).toDateString() === night), here = same?.ahead ? same : undefined, w = everyWeek();
+  const night = evening(plan.at).toDateString(), same = workouts().findLast((w) => evening(w.at).toDateString() === night), here = same?.ahead ? same : undefined, w = everyWeek();
   if (calendar && same?.list) return same.at; // also in the middle of it, or when it is over
   if (!plan.hour && here?.hour) plan = { at: here.at, hour: true }; // the link only knows the day, and this phone the hour as well, or nobody would ring any more
   else if (!plan.hour && !here && Number.isInteger(w?.h) && w.days.includes(new Date(plan.at).getDay())) plan = { at: new Date(plan.at).setHours(w.h, w.m, 0, 0), hour: true };

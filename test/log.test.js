@@ -870,3 +870,107 @@ test('another day for a workout takes the place of the one that had come into th
   assert.deepEqual(bells(now).filter((b) => b.ring).slice(0, 1).map((b) => b.plan.at), [day(2, 20)], 'and he rings before that one');
   clearLog();
 });
+
+test('two workouts on one day: the one you come from at noon does not tick the one at six, and on that evening somebody wants to know about it', () => {
+  clearLog();
+  const noon = when(12, 29, 11, 50), six = when(12, 29, 18), rows = (now, worked) => workouts(now, worked).map((w) => [w.at, w.went, w.ahead, w.open]);
+  cameFromIt(noon);
+  addFlight({ at: noon, who: 'murugan', n: 1, seconds: 120, winded: true, said: 'today at six', round: 5, plan: { at: six, hour: true }, back: 0 });
+  assert.deepEqual(rows(noon, true), [[noon, true, false, false], [six, undefined, true, true]], 'on the card right after it');
+  assert.deepEqual(rows(when(12, 29, 21)), [[noon, true, false, false], [six, undefined, false, true]], 'and that evening it has a question mark');
+  tick(six, false);
+  assert.deepEqual(rows(when(12, 29, 21)), [[noon, true, false, false], [six, false, false, true]], 'skipped, and noon still counts');
+  tick(six, true);
+  assert.deepEqual(workouts(when(12, 29, 21)).filter((w) => w.went).length, 2);
+  clearLog();
+});
+
+test('one workout stays one line: whoever comes earlier than planned, later, or twice', () => {
+  const six = when(12, 29, 18), said = { who: 'murugan', n: 1, seconds: 120, said: 'tomorrow at six', round: 5, plan: { at: six, hour: true } }, rows = (now) => workouts(now).map((w) => [w.at, w.went]);
+  for (const [h, m] of [[15, 0], [17, 30], [18, 50], [20, 0]]) {
+    clearLog();
+    addFlight({ ...said, at: when(12, 28, 20) });
+    cameFromIt(when(12, 29, h, m));
+    addFlight({ at: when(12, 29, h, m), who: 'iqbal', n: 1, seconds: 120, winded: true, back: 0 });
+    assert.deepEqual(rows(when(12, 29, 21)), [[six, true]], `at ${h}:${m}`);
+  }
+  clearLog();
+  addFlight({ ...said, at: when(12, 28, 20) });
+  addFlight({ at: when(12, 29, 11, 50), who: 'murugan', n: 2, seconds: 120, winded: true, back: six, went: true, said: 'I went at noon instead', round: 4 });
+  assert.deepEqual(rows(when(12, 29, 21)), [[six, true]], 'six hours early, and you have told them that this was it');
+  clearLog();
+  addFlight({ ...said, at: when(12, 28, 20) });
+  addFlight({ at: when(12, 29, 11, 50), who: 'murugan', n: 2, seconds: 120, winded: true, back: six, said: 'not yet, that was only a walk', round: 4 });
+  assert.deepEqual(rows(when(12, 29, 21)), [[when(12, 29, 11, 50), true], [six, undefined]], 'and this was not');
+  clearLog();
+  addFlight({ ...said, at: when(12, 28, 20), said: 'tomorrow at ten', plan: { at: when(12, 29, 10), hour: true } });
+  addFlight({ at: when(12, 29, 11), who: 'murugan', n: 2, seconds: 120, winded: true, back: when(12, 29, 10), went: true, said: 'today at six again', round: 5, also: ['it was good', 4], plan: { at: six, hour: true } });
+  assert.deepEqual(rows(when(12, 29, 21)), [[when(12, 29, 10), true], [six, undefined]], 'ten o\'clock is what you came from, and six is the next one');
+  clearLog();
+  addFlight({ ...said, at: when(12, 28, 20) });
+  addFlight({ ...said, at: when(12, 28, 21), who: 'iqbal', said: 'at ten in the morning', plan: { at: when(12, 29, 10), hour: true } });
+  assert.equal(workouts(when(12, 28, 22)).length, 1, 'two hours for one day, and nothing has happened yet');
+  tick(when(12, 29, 10), true);
+  assert.deepEqual(workouts(when(12, 29, 21)).map((w) => w.went), [true, true], 'one tick is for the line, and eight hours apart they were two');
+  clearLog();
+  keepList({ moves: [['march', 1, 60]], done: [] }, { at: when(12, 29, 18, 30), hour: true }, 'murugan');
+  addFlight({ ...said, at: when(12, 28, 20) });
+  tick(six, true);
+  assert.equal(workouts(when(12, 29, 21)).length, 1);
+  clearLog();
+});
+
+test('whatever you plan after you came from one is another one, also when it begins soon', () => {
+  const half = when(12, 29, 17, 30), eight = when(12, 29, 20), rows = (now, worked) => workouts(now, worked).map((w) => [w.at, w.went, w.ahead]);
+  clearLog();
+  jot({ at: eight, hour: true }, 'murugan', half - 6e4, { said: 'tonight at eight, once more', round: 5 }); // said on the flight, so it is in the book before they land
+  cameFromIt(half);
+  assert.deepEqual(rows(half), [[eight, undefined, true]], 'nobody ticks what you have just told them');
+  addFlight({ at: half, who: 'murugan', n: 1, seconds: 120, winded: true, said: 'tonight at eight, once more', round: 5, plan: { at: eight, hour: true }, back: 0 });
+  assert.deepEqual(rows(half + 5000, true), [[half, true, false], [eight, undefined, true]], 'on the card');
+  assert.deepEqual(rows(when(12, 29, 22, 30)), [[half, true, false], [eight, undefined, false]]);
+  clearLog();
+  // "Now", in the same minute in which they have landed
+  const real = Date.now, landed = half + 40_000;
+  addFlight({ at: landed, who: 'murugan', n: 1, seconds: 120, winded: true, back: 0 });
+  try { Date.now = () => landed + 15_000; keepList({ moves: [['squat', 2, 8]], done: [] }, { at: half, hour: true }, 'murugan'); } finally { Date.now = real; }
+  assert.deepEqual(rows(when(12, 29, 21)).map(([, went]) => went), [undefined, true], 'that evening somebody asks about it');
+  tick(half, false);
+  assert.deepEqual(rows(when(12, 29, 21)).map(([, went]) => went), [false, true]);
+  clearLog();
+});
+
+test('seven in the morning did not happen, and it is going to be six in the evening', () => {
+  clearLog();
+  const seven = when(12, 29, 7), six = when(12, 29, 18);
+  addFlight({ at: when(12, 28, 20), who: 'murugan', n: 1, seconds: 120, said: 'tomorrow at seven', round: 5, plan: { at: seven, hour: true } });
+  tick(seven, false);
+  keepList(undefined, { at: six, hour: true }, 'murugan');
+  assert.deepEqual(workouts(when(12, 29, 9)).map((w) => [w.at, w.went, w.ahead]), [[seven, false, false], [six, undefined, true]]);
+  tick(six, true);
+  assert.deepEqual(workouts(when(12, 29, 21)).map((w) => [w.at, w.went]), [[seven, false], [six, true]], 'the morning stays as it was');
+  tick(seven, true);
+  assert.deepEqual(workouts(when(12, 29, 21)).map((w) => [w.at, w.went]), [[seven, true], [six, true]]);
+  clearLog();
+  // the same, only that you have told a passenger and not tapped
+  addFlight({ at: when(12, 28, 20), who: 'murugan', n: 1, seconds: 120, said: 'tomorrow at seven', round: 5, plan: { at: seven, hour: true } });
+  addFlight({ at: when(12, 29, 9), who: 'murugan', n: 2, seconds: 120, back: seven, went: false, said: 'today at six', round: 5, also: ['no, the bed won', 4], plan: { at: six, hour: true } });
+  assert.deepEqual(workouts(when(12, 29, 21)).map((w) => [w.at, w.went, w.said]), [[seven, false, 'no, the bed won'], [six, undefined, undefined]]);
+  clearLog();
+});
+
+test('fixed days said straight from a workout begin after today, also when today is one of them and the hour is still to come', () => {
+  clearLog();
+  const noon = when(12, 29, 11, 50), friday = when(1, 1, 18); // a Tuesday
+  goWeekly([2, 5], { at: friday, hour: true }, noon, true);
+  jot({ at: friday, hour: true }, 'murugan', noon, { said: 'every Tuesday and Friday at six', round: 5 });
+  assert.equal(fillWeek('murugan', noon), false, 'whoever gets up before they land finds Friday in the book, and nothing else');
+  assert.deepEqual(workouts(noon).map((w) => w.at), [friday]);
+  assert.deepEqual(bells(noon).filter((b) => b.ring).slice(0, 2).map((b) => b.plan.at), [friday, when(1, 5, 18)], 'nobody rings today');
+  assert.ok(isWeekly({ at: friday, hour: true }));
+  clearLog();
+  goWeekly([2, 5], { at: when(12, 29, 18), hour: true }, noon);
+  assert.equal(fillWeek('murugan', noon), true);
+  assert.deepEqual(workouts(noon).map((w) => w.at), [when(12, 29, 18)], 'and whoever has not been there yet begins today');
+  clearLog();
+});

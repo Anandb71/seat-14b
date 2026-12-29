@@ -97,7 +97,7 @@ export default route({ name: 'reply', perMinute: 60, max: 4000 }, async ({ who, 
   const [thisHour, thisDay] = Array.isArray(now) ? now : [];
   const sure = rich && !again && Number.isInteger(thisHour) && thisHour >= 0 && thisHour < 24 && Number.isInteger(thisDay) && thisDay >= 0 && thisDay < 7;
   const at = { hour: thisHour, day: thisDay };
-  const reading = !sure ? null : asks === 5 ? async () => { const [next, week, sore] = await Promise.all([booked(clear, { ...at, heard: push }), always(clear, at).catch(() => null), spared(clear).catch(() => true)]); return { next: week || next, sore }; } : which(round) === 4 ? () => reported(clear, earlier, at) : null;
+  const reading = !sure ? null : asks === 5 ? async () => { const [next, week, sore] = await Promise.all([booked(clear, { ...at, heard: push }), always(clear, { ...at, worked: worked === true }).catch(() => null), spared(clear).catch(() => true)]); return { next: week || next, sore }; } : which(round) === 4 ? () => reported(clear, earlier, at) : null;
   const slot = reading && (async () => { const took = clock(); const it = await reading().catch(() => null); ms.booked = took(); return it; })();
   const writing = rich ? (async () => { const took = clock(); const tries = await write().catch(() => []); ms.written = took(); return tries; })() : null;
   const took = clock();

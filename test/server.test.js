@@ -620,6 +620,9 @@ test('"every Tuesday and Friday at six" is read once more, and only when somebod
   assert.deepEqual(await read(four(both)), { days: 1, time: '18:00', every: [2, 5] }, 'on a Monday the next one is tomorrow');
   assert.deepEqual(await read(four(both), { hour: 9, day: 2 }), { days: 0, time: '18:00', every: [2, 5] }, 'on a Tuesday morning it is today');
   assert.deepEqual(await read(four(both), { hour: 19, day: 2 }), { days: 3, time: '18:00', every: [2, 5] }, 'and in the evening it is Friday');
+  assert.deepEqual(await read(four(both), { hour: 9, day: 2, worked: true }), { days: 3, time: '18:00', every: [2, 5] }, 'and so it is for somebody who has just worked out, because that was the one of today');
+  assert.deepEqual(await read(four(both), { hour: 9, day: 1, worked: true }), { days: 1, time: '18:00', every: [2, 5] }, 'tomorrow is another day');
+  assert.deepEqual(await read(four(['Tuesday', '18:00', 'after noon']), { hour: 9, day: 2, worked: true }), { days: 7, time: '18:00', every: [2] });
   assert.deepEqual(await read(four(['Tuesday, Friday', '06:00']), { hour: 9, day: 2 }), { days: 0, time: '06:00', either: true, every: [2, 5] }, 'at six can still be this evening');
   assert.deepEqual(await read(four(['Monday to Friday', '07:00', 'before noon']), { hour: 21, day: 5 }), { days: 3, time: '07:00', every: [1, 2, 3, 4, 5] });
   assert.deepEqual(await read(four(['Monday, Wednesday, Friday', '07:00', 'before noon']), { hour: 0, day: 1 }), { days: 2, time: '07:00', every: [1, 3, 5] }, 'an hour after midnight it is still Monday evening, so the next one is Wednesday and not the morning that has just begun');
