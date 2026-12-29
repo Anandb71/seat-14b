@@ -2,7 +2,7 @@
 import { Pen } from './ink.js';
 import { drawPassenger, LOOKS } from './passenger.js';
 import { CAST, CAST_IDS, FLIGHTS, TONGUES, clipList, flight, tape, tapes } from './cast.js';
-import { ahead, calmAfter, comparable, evening, fillWeek, heardOf, isWeekly, keepList, knownTo, paces, readLog, theDay, theNext, tonight, upcoming, workout, workouts } from './log.js';
+import { ahead, calmAfter, comparable, evening, fillWeek, heardOf, isWeekly, keepList, knownTo, paces, readLog, theDay, toCome, tonight, upcoming, workout, workouts } from './log.js';
 import { ALL, arc, arcWords, dayName, longDay, shortDay, twelve, unflown } from './nights.js';
 import { keepWords, packEverybody, packed, packedNow, recordingOf } from './pack.js';
 import { clock, dress, fetchWords, fixedDays, nameOf, news, onThatDay, pageLang, pair, phone, put, speak, stop, tag, usual, theirs, wants, word, words, yours } from './tongue.js';
@@ -148,8 +148,12 @@ export const knows = ({ id, they }) => [words(`${id}.knows`) || words(`knows_${t
 function deal(el, { id, they }) {
   const [him, he] = they === 'he' ? ['him', 'He'] : ['her', 'She'];
   pair(el, words(`${id}.deal`) || words(`deal_${they}`), `You calm ${him} down. ${he} gets you to the gym.`);
+  halves(el);
+}
+/** Each half of it on a line of its own, if it fits. */
+function halves(el, end = /(?<=[,.]) /) {
   const big = el.querySelector('.theirs') || el;
-  big.replaceChildren(...big.textContent.split(/(?<=[,.]) /).flatMap((half) => [Object.assign(document.createElement('span'), { className: 'half', textContent: half }), ' ']));
+  big.replaceChildren(...big.textContent.split(end).flatMap((half) => [Object.assign(document.createElement('span'), { className: 'half', textContent: half }), ' ']));
 }
 
 /** Your workout is over, and whoever sits next to you tonight has heard of it. Then that is the first thing on the ticket, until you have ticked it. [theirs, english], or nothing */
@@ -214,6 +218,14 @@ async function hears(w) {
   if (w.went) view.grin = 1;
   if (state.sound) cabin.speak(mine.line.buffer);
   setTimeout(() => { if (state.cabin === cabin && state.screen === 'ticket') cabin.ctx.suspend(); }, (mine.line.seconds + 1) * 1000); // a phone need not keep its loudspeaker awake for the rest of the evening
+}
+
+/** Whoever has been to the gym reads that first: how many times it is by now, and when it goes on. One half on each line, like the deal that they have read before it. [theirs, english], or nothing */
+function tally() {
+  const n = doneSoFar(), next = upcoming()?.plan, mine = words('done_nth', { a: n });
+  if (!n) return null;
+  const day = (lang, english) => `${dayName(next.at, lang)}${next.hour ? `, ${clock(next.at, english)}` : ''}`;
+  return [mine && `${mine} ${words('workout')}: ${next ? day(pageLang()) : words('when')}`, `${n} workout${n > 1 ? 's' : ''} done! ${next ? `Next: ${day('en-IN', true).replace('Tomorrow', 'tomorrow')}` : 'When is the next one?'}`];
 }
 
 const HOUR = 36e5;
@@ -302,24 +314,24 @@ export async function choose(id, n = nextFlight(id), voices = true) {
   const goal = `Can you get ${f.they === 'he' ? 'him' : 'her'} to sleep before you land?`;
   const before = lastTime(f);
   const on = n > 1 && readLog().length > 0; // the story goes on, so the ticket begins with what is new
-  const due = wonders(f), just = state.ticked && ticked(state.ticked), day = !just && workday(due);
+  const due = wonders(f), just = state.ticked && ticked(state.ticked), day = !just && workday(due), count = !just && !due && !day && tally();
   $('ticket').classList.toggle('workday', Boolean(day));
   $('ticket').classList.toggle('due', Boolean(due));
   const fresh = !readLog().length && !due && !day && !just; // you have never been here, so the big words say what this is for, and the question comes after them
-  $('t-goal').classList.toggle('told', on || Boolean(due || day || just));
-  $('t-goal').classList.toggle('deal', fresh);
+  $('t-goal').classList.toggle('told', !count && (on || Boolean(due || day || just)));
+  $('t-goal').classList.toggle('deal', fresh || Boolean(count));
   gym(fresh && id);
-  $('t-what').hidden = fresh;
-  if (just || day || due) pair($('t-goal'), ...(just || day || due)); else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) deal($('t-goal'), f); else put($('t-goal'), `${id}.goal`, goal);
+  $('t-what').hidden = fresh || Boolean(count);
+  if (just || day || due) pair($('t-goal'), ...(just || day || due)); else if (count) { pair($('t-goal'), ...count); halves($('t-goal'), /(?<=!) /); } else if (on) put($('t-goal'), `${id}.note${n}`, f.note, {}, news); else if (fresh) deal($('t-goal'), f); else put($('t-goal'), `${id}.goal`, goal);
   if (just && !state.ticked.went && !upcoming()) $('t-goal').append(otherDays(state.ticked));
   $('t-lead').hidden = Boolean(day); // the fourth step says it already
   if (state.ticked?.line) said($('t-line'), state.ticked.line); else if (before) pair($('t-line'), ...before); else put($('t-line'), `${id}.note${n}`, f.note, {}, (note) => note && [yours(note), fresh && (note === f.note ? goal : words(`${id}.goal`))].filter(Boolean).join(' '));
-  const story = on && !due && !day ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
+  const story = on && !due && !day && !count ? (note) => [theirs(note).slice(news(note).length), yours(note)].join(' ').trim() : before ? (note) => note : theirs;
   put($('t-story'), `${id}.note${n}`, f.note, {}, story);
   boxes($('t-went'), { change: hears }); // one word is enough for whoever only wants to say that they went
-  steps(f, { day, due, just });
   const next = upcoming();
-  $('t-calm').textContent = `${next && !day ? `${words('workout') || 'Your next workout'}: ${onThatDay(next.plan)}. ` : ''}${welcome()}`;
+  steps(f, { day, due, just, asks: Boolean(count) && !next });
+  $('t-calm').textContent = `${next && !day && !count ? `${words('workout') || 'Your next workout'}: ${onThatDay(next.plan)}. ` : ''}${welcome()}`;
   $('t-calm').lang = pageLang();
   place(f);
   $('t-n').replaceChildren(...Array.from({ length: FLIGHTS }, (_, i) => {
@@ -347,9 +359,9 @@ export function nextSteps({ id, they }, plan) {
 }
 
 /** They stand in the order in which they happen, and the seat is the first of the four. On the day of a workout the plan and the call come first, and the seat waits until afterwards.
- *  A step that is done has a tick, and the next one is red. */
-function steps(f, { day, due, just }) {
-  const plan = theNext()?.plan, three = nextSteps(f, plan);
+ *  A step that is done has a tick, and the next one is red. asks: the big words want to know when you go again, so the plan is next. */
+function steps(f, { day, due, just, asks }) {
+  const plan = toCome()?.plan, three = nextSteps(f, plan);
   if (plan && !day && !isWeekly(plan)) three[0][2] = `${dayName(plan.at, pageLang(), true)}${plan.hour ? `, ${clock(plan.at)}` : ''}`; // on the day itself the big words say when
   const done = { 'b-board': readLog().some((x) => !x.short && evening(x.at).toDateString() === evening(Date.now()).toDateString()) };
   ['b-plan', 'b-ring', 'b-asks'].forEach((k, i) => {
@@ -366,7 +378,7 @@ function steps(f, { day, due, just }) {
   $('t-first').hidden = !day;
   $('b-plan').classList.toggle('go', Boolean(day)); // the black one
   const all = (day ? ['b-plan', 'b-ring', 'b-board', 'b-asks'] : ['b-board', 'b-plan', 'b-ring', 'b-asks']).filter((k) => !$(k).hidden);
-  const next = (just || Object.values(done).some(Boolean)) && ['b-plan', 'b-ring'].find((k) => all.includes(k) && !done[k]);
+  const next = (just || asks || Object.values(done).some(Boolean)) && ['b-plan', 'b-ring'].find((k) => all.includes(k) && !done[k]);
   all.forEach((k, i) => { $(k).dataset.step = i + 1; $(k).classList.toggle('done', Boolean(done[k])); $(k).classList.toggle('next', k === next); });
 }
 

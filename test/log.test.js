@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (store.full) throw new Error('quota'); store.set(k, v); }, removeItem: (k) => store.delete(k) };
-const { addFlight, ahead, asCalled, askingCall, backThen, beats, bells, boardingCall, book, calmAfter, cameFromIt, clearLog, comparable, eveningAfter, everyWeek, fillWeek, finished, forget, googleAsking, googleCall, googleWorkout, goWeekly, heardOf, howLongAgo, isWeekly, jot, keepJotted, keepList, km, knownTo, lastTime, lately, markLast, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paceWords, planned, pretend, pretending, rang, readLog, ringingCall, saidOf, thatEvening, theDay, theNext, theOneAt, tick, today, tonight, upcoming, workout, workoutEntry, workouts } = await import('../public/js/log.js');
+const { addFlight, ahead, asAlways, asCalled, askingCall, backThen, beats, bells, boardingCall, book, calmAfter, cameFromIt, clearLog, comparable, eveningAfter, everyWeek, fillWeek, finished, forget, googleAsking, googleCall, googleWorkout, goWeekly, heardOf, howLongAgo, isWeekly, jot, keepJotted, keepList, km, knownTo, lastTime, lately, markLast, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paceWords, planned, pretend, pretending, rang, readLog, ringingCall, saidOf, thatEvening, theDay, theNext, theOneAt, tick, today, tonight, upcoming, workout, workoutEntry, workouts } = await import('../public/js/log.js');
 
 test('flights are kept, notes and feelings are attached, nights only count once', () => {
   clearLog();
@@ -214,14 +214,14 @@ test('whoever goes every Tuesday and looks at that evening sees a Tuesday, and t
   clearLog();
   const now = +new Date(2026, 11, 28, 22), tuesday = +new Date(2026, 11, 29, 18); // a Monday
   addFlight({ at: now, who: 'murugan', n: 1, seconds: 120, said: 'every Tuesday and Friday at six', round: 5, plan: { at: tuesday, hour: true } });
-  goWeekly([2, 5], tuesday, now);
+  goWeekly([2, 5], { at: tuesday, hour: true }, now);
   assert.equal(isWeekly(upcoming(now).plan), true);
   thatEvening(now);
   const [{ plan }] = readLog(), friday = { at: +new Date(2026, 11, 31, 18), hour: true };
   assert.deepEqual([asCalled(plan.at).getDay(), isWeekly(plan)], [2, true], 'on your clock it is Monday, and on the page it is that Tuesday');
   assert.deepEqual([asCalled(friday.at).getDay(), isWeekly(friday), isWeekly({ at: +new Date(2027, 0, 1, 18), hour: true })], [5, true, false], 'and Friday is three days after it');
   assert.deepEqual(today(+asCalled(now)), [22, 2], 'our server counts from there when you say another day');
-  goWeekly([], tuesday, now);
+  goWeekly([], undefined, now);
   clearLog();
   assert.deepEqual(everyWeek().days, [2, 5], 'nothing that you do there is kept');
   clearLog();
@@ -523,7 +523,7 @@ test('fixed days: said once, and after that the next workout and the last one co
   const now = when(12, 28, 18, 10);
   assert.equal(everyWeek(), null);
   assert.equal(fillWeek('murugan', now), false, 'nobody has said anything');
-  goWeekly([5, 2, 2], when(12, 29, 18), now);
+  goWeekly([5, 2, 2], { at: when(12, 29, 18), hour: true }, now);
   assert.deepEqual([everyWeek().days, everyWeek().h, everyWeek().m], [[2, 5], 18, 0]);
   assert.equal(fillWeek('murugan', now), true);
   assert.equal(fillWeek('murugan', now), false, 'only once');
@@ -544,11 +544,11 @@ test('fixed days: said once, and after that the next workout and the last one co
 
 test('fixed days: a workout that has begun is still the one of today, and one that you have done an hour earlier counts for that evening', () => {
   clearLog();
-  goWeekly([1, 4], when(12, 28, 18), when(12, 28, 9));
+  goWeekly([1, 4], { at: when(12, 28, 18), hour: true }, when(12, 28, 9));
   assert.equal(fillWeek('murugan', when(12, 28, 18, 20)), true);
   assert.equal(upcoming(when(12, 28, 18, 20)).plan.at, when(12, 28, 18));
   clearLog();
-  goWeekly([1, 4], when(12, 28, 18), when(12, 28, 9));
+  goWeekly([1, 4], { at: when(12, 28, 18), hour: true }, when(12, 28, 9));
   addFlight({ at: when(12, 28, 17), who: 'murugan', n: 1, seconds: 100, winded: true });
   fillWeek('murugan', when(12, 28, 17, 30));
   assert.equal(upcoming(when(12, 28, 17, 30)).plan.at, when(12, 31, 18), 'nobody has to go twice on one day');
@@ -558,7 +558,7 @@ test('fixed days: a workout that has begun is still the one of today, and one th
 test('fixed days: whoever says it in the hour after six has not missed that one', () => {
   clearLog();
   const now = when(12, 29, 18, 40), friday = when(1, 1, 18); // a Tuesday
-  goWeekly([2, 5], friday, now);
+  goWeekly([2, 5], { at: friday, hour: true }, now);
   assert.equal(fillWeek('murugan', now), true);
   assert.deepEqual(workouts(now).map((w) => w.at), [friday], 'nobody had planned the one of today');
   assert.deepEqual([bells(now).find((b) => b.ring), bells(now).find((b) => !b.ring)].map((b) => b.plan.at), [friday, friday], 'so nobody asks about it tonight either');
@@ -566,10 +566,51 @@ test('fixed days: whoever says it in the hour after six has not missed that one'
   clearLog();
 });
 
+test('fixed days without an hour are kept as well: nobody can ring, but they ask on each of these evenings', () => {
+  clearLog();
+  const monday = when(12, 28, 15), wed = when(12, 30, 12), fri = when(1, 1, 12), mon = when(1, 4, 12);
+  goWeekly([1, 3, 5], { at: wed }, monday);
+  assert.deepEqual([everyWeek().days, everyWeek().h, everyWeek().m], [[1, 3, 5], undefined, undefined]);
+  assert.equal(fillWeek('murugan', monday), true);
+  assert.equal(fillWeek('murugan', monday), false, 'only once');
+  assert.deepEqual(workouts(monday).map((w) => [w.at, w.hour, w.ahead]), [[wed, undefined, true]], 'Wednesday, and not this Monday, because half of it was over');
+  assert.deepEqual([isWeekly(upcoming(monday).plan), isWeekly({ at: wed, hour: true }), isWeekly({ at: when(12, 31, 12) })], [true, false, false]);
+  assert.deepEqual([bells(monday).filter((b) => b.ring).length, bells(monday).slice(0, 3).map((b) => b.at)], [0, [when(12, 30, 21), when(1, 1, 21), when(1, 4, 21)]]);
+  assert.equal(upcoming(when(12, 30, 18)).plan.at, wed, 'there is time for it until the evening');
+  assert.equal(fillWeek('murugan', when(12, 30, 18)), false);
+  assert.equal(fillWeek('leela', when(1, 2, 10)), true);
+  assert.deepEqual(workouts(when(1, 2, 10)).map((w) => [w.at, w.ahead]), [[wed, false], [fri, false], [mon, true]], 'and on Saturday Friday is in the book, too');
+  assert.match(googleWorkout(upcoming(when(1, 2, 10)).plan, 'https://a/', ['Workout', '']), /dates=20270104%2F20270105.*RRULE%3AFREQ%3DWEEKLY%3BBYDAY%3DMO%2CWE%2CFR/);
+  clearLog();
+});
+
+test('fixed days without an hour: one tap on an hour is for all of them, and nothing stands twice in the book', () => {
+  clearLog();
+  const tuesday = when(12, 29, 15), wed = when(12, 30, 12), seven = when(12, 30, 19);
+  addFlight({ at: tuesday, who: 'murugan', n: 1, seconds: 120, said: 'mon wed fri evening after office', round: 5, plan: { at: wed } });
+  goWeekly([1, 3, 5], { at: wed }, tuesday);
+  assert.equal(fillWeek('murugan', tuesday), false, 'you have told him about Wednesday yourself');
+  goWeekly([1, 3, 5], { at: seven, hour: true }, tuesday);
+  moveList(wed, { at: seven, hour: true });
+  fillWeek('murugan', tuesday);
+  assert.deepEqual([workouts(tuesday).map((w) => w.at), everyWeek().h, everyWeek().off], [[seven], 19, []]);
+  assert.deepEqual(bells(tuesday).filter((b) => b.ring).map((b) => b.plan.at).slice(0, 3), [seven, when(1, 1, 19), when(1, 4, 19)]);
+  clearLog();
+  goWeekly([1, 3, 5], { at: seven, hour: true }, when(12, 28, 15));
+  fillWeek('murugan', when(12, 28, 15));
+  assert.equal(upcoming(when(12, 28, 15)).plan.at, when(12, 28, 19), 'on a Monday afternoon the first one is this evening');
+  clearLog();
+  goWeekly([3], { at: wed }, tuesday);
+  fillWeek('murugan', tuesday);
+  notThisTime(wed);
+  assert.deepEqual([everyWeek().off, isWeekly({ at: wed })], [[wed], false], 'and one of them may be on another day');
+  clearLog();
+});
+
 test('whoever comes straight from it and gets up before the landing has the box of today ticked, and no other', () => {
   clearLog();
   const now = when(12, 29, 18, 40), six = when(12, 29, 18), friday = when(1, 1, 18);
-  goWeekly([2, 5], six, when(12, 27, 20));
+  goWeekly([2, 5], { at: six, hour: true }, when(12, 27, 20));
   fillWeek('murugan', now);
   assert.equal(upcoming(now).plan.at, six, 'without that he would ask whether the shoes are on');
   cameFromIt(now);
@@ -583,17 +624,23 @@ test('whoever comes straight from it and gets up before the landing has the box 
   cameFromIt(now);
   assert.equal(workouts(now)[0].went, false, 'what you have ticked yourself counts more');
   clearLog();
+  keepList(undefined, { at: six, hour: true }, 'murugan');
+  cameFromIt(when(12, 29, 13));
+  assert.equal(upcoming(when(12, 29, 13)).plan.at, six, 'at one you come from another one, and he still rings before the one at six');
+  cameFromIt(when(12, 29, 17));
+  assert.equal(upcoming(when(12, 29, 17)), undefined, 'an hour early is this one');
+  clearLog();
 });
 
 test('fixed days: whoever puts one of them on another day and then back again has it back', () => {
   clearLog();
   const now = when(12, 28, 9), tue = when(12, 29, 18);
-  goWeekly([2, 5], tue, now);
+  goWeekly([2, 5], { at: tue, hour: true }, now);
   notThisTime(when(12, 30, 18));
   assert.deepEqual(everyWeek().off, [], 'a Wednesday is none of them');
   notThisTime(tue);
   assert.equal(isWeekly({ at: tue, hour: true }), false);
-  goWeekly([2, 5], tue, now);
+  goWeekly([2, 5], { at: tue, hour: true }, now);
   assert.equal(isWeekly({ at: tue, hour: true }), true);
   clearLog();
 });
@@ -601,7 +648,7 @@ test('fixed days: whoever puts one of them on another day and then back again ha
 test('fixed days: another day for one of them, another hour for all of them, and none at all', () => {
   clearLog();
   const now = when(12, 28, 9);
-  goWeekly([2, 5], when(12, 29, 18), now);
+  goWeekly([2, 5], { at: when(12, 29, 18), hour: true }, now);
   fillWeek('murugan', now);
   moveList(when(12, 29, 18), { at: when(12, 30, 7), hour: true });
   fillWeek('murugan', now);
@@ -612,12 +659,12 @@ test('fixed days: another day for one of them, another hour for all of them, and
   tick(when(12, 30, 7), true);
   fillWeek('murugan', thursday);
   assert.equal(upcoming(thursday).plan.at, when(1, 1, 18));
-  goWeekly([2, 5], when(1, 1, 19), thursday);
+  goWeekly([2, 5], { at: when(1, 1, 19), hour: true }, thursday);
   assert.equal(upcoming(thursday), undefined, 'what had come by itself goes with its hour');
   fillWeek('murugan', thursday);
   assert.equal(upcoming(thursday).plan.at, when(1, 1, 19));
   keepList({ moves: [['squat', 2, 8]], done: [] }, { at: when(1, 1, 19), hour: true }, 'murugan');
-  goWeekly([], 0, thursday);
+  goWeekly([], undefined, thursday);
   assert.equal(everyWeek(), null);
   assert.equal(upcoming(thursday).plan.at, when(1, 1, 19), 'but one that you have a plan for stays');
   clearLog();
@@ -627,7 +674,7 @@ test('fixed days: whoever does the whole plan before its day has done one more, 
   clearLog();
   const now = when(12, 28, 21), tue = when(12, 29, 18), list = { moves: [['squat', 2, 8]], done: ['squat'] };
   addFlight({ at: now - 6e5, who: 'murugan', n: 1, seconds: 120, said: 'every Tuesday and Friday at six', round: 5, plan: { at: tue, hour: true, list } });
-  goWeekly([2, 5], tue, now - 6e5);
+  goWeekly([2, 5], { at: tue, hour: true }, now - 6e5);
   moveList(tue, { at: now, hour: true }, true);
   tick(now, true);
   fillWeek('murugan', now);
@@ -680,7 +727,7 @@ test('"not tomorrow, my knee hurts" has no day in it, and it reaches the plan al
 test('fixed days: he rings and asks for two weeks, also when you do not come by, and in your calendar it is one entry that comes back', () => {
   clearLog();
   const now = when(12, 28, 9), link = 'https://x.y/', words = ['Workout.', 'why'];
-  goWeekly([1, 3, 5], when(12, 28, 18), now);
+  goWeekly([1, 3, 5], { at: when(12, 28, 18), hour: true }, now);
   fillWeek('murugan', now);
   const all = bells(now), rings = all.filter((b) => b.ring), asks = all.filter((b) => !b.ring);
   assert.deepEqual(rings.map((b) => b.at), [when(12, 28, 17, 30), when(12, 30, 17, 30), when(1, 1, 17, 30), when(1, 4, 17, 30), when(1, 6, 17, 30), when(1, 8, 17, 30), when(1, 11, 17, 30)]);
@@ -694,7 +741,7 @@ test('fixed days: he rings and asks for two weeks, also when you do not come by,
   assert.doesNotMatch(workoutEntry({ at: when(12, 31, 18), hour: true }, link, words), /RRULE/, 'one on another day is only that one');
   book(when(12, 30, 18), 'google');
   assert.equal(everyWeek().booked, 'google', 'all of them are in there');
-  goWeekly([5], when(1, 1, 23), now);
+  goWeekly([5], { at: when(1, 1, 23), hour: true }, now);
   assert.match(askingCall({ at: when(1, 1, 23), hour: true }, link, words), /DTSTART:20270102T010000[\s\S]*BYDAY=SA/, 'after midnight it is the next day');
   clearLog();
 });
@@ -706,6 +753,10 @@ test('a workout that you have ticked is over, so the plan is about the next one'
   assert.equal(theNext(now).plan.at, when(12, 28, 18), 'in the middle of it the plan stays in reach');
   tick(when(12, 28, 18), true);
   assert.equal(theNext(now), undefined);
+  clearLog();
+  keepList({ moves, done: ['march'] }, { at: when(12, 28, 18), hour: true }, 'murugan');
+  addFlight({ at: when(12, 28, 20), who: 'murugan', n: 1, seconds: 100, breaths: 12, said: 'good', round: 4, back: when(12, 28, 18), went: true });
+  assert.equal(theNext(when(12, 28, 20, 5)), undefined, 'you have told them how it went, so it is over as well');
   clearLog();
 });
 
@@ -764,5 +815,58 @@ test('a day without an hour stands at noon in the book, and twelve o\'clock is a
   keepJotted();
   moveList(noon, { at: noon, hour: true });
   assert.deepEqual([theOneAt(noon).plan.hour, theOneAt(noon).plan.sure], [true, true]);
+  clearLog();
+});
+
+test('one evening, one workout: what you tell them takes over the list, and the hour when you name none', () => {
+  clearLog();
+  const now = Date.now(), day = (n, h) => new Date(now + n * 864e5).setHours(h, 0, 0, 0), noon = { at: day(2, 12) }, seven = { at: day(2, 19), hour: true };
+  const list = { where: 'gym', minutes: 20, easy: [], moves: [['squat', 2, 8]], by: '', done: [] }, flown = (more) => ({ at: now + 6e4, who: 'murugan', n: 1, seconds: 100, breaths: 12, ...more });
+  const book = () => workouts(now + 7e4).map((w) => [w.at, w.hour, w.list?.moves.length]), rings = () => bells(now + 7e4).filter((b) => b.ring).map((b) => b.plan.at);
+  keepList(list, { at: day(2, 18), hour: true }, 'murugan'); // from the sheet
+  jot(noon, 'murugan', now, { said: 'the day after tomorrow again', round: 4 });
+  assert.deepEqual([book(), upcoming(now + 1).said], [[[day(2, 18), true, 1]], 'the day after tomorrow again'], 'they have named the day only, so it is still at six');
+  jot(seven, 'murugan', now + 1, { said: 'at seven this time', round: 5 });
+  assert.deepEqual(book(), [[day(2, 19), true, 1]], 'and now it is at seven, with the list');
+  jot({ at: day(3, 12) }, 'murugan', now + 2, { said: 'no, one day later', round: 5 });
+  assert.deepEqual(book(), [[day(2, 18), true, 1], [day(3, 12), undefined, undefined]], 'another day takes nothing away');
+  jot(null);
+  assert.deepEqual(book(), [[day(2, 18), true, 1]], 'you have changed your mind, and what was there before is back');
+  jot(seven, 'murugan', now + 3, { said: 'at seven', round: 5 });
+  addFlight(flown({ plan: seven, said: 'at seven', round: 5 }));
+  assert.deepEqual([book(), rings()], [[[day(2, 19), true, 1]], [day(2, 19)]], 'they have landed, and the list is still there');
+  keepList(list, { at: day(4, 18), hour: true }, 'murugan');
+  assert.deepEqual(rings(), [day(2, 19), day(4, 18)], 'he rings before both of them, also when you do not open the page in between');
+  markLast({ plan: { at: day(4, 12) } });
+  assert.deepEqual(book(), [[day(4, 18), true, 1]], 'another day on the card, and the one that stood there comes together with it');
+  clearLog();
+});
+
+test('fixed days without an hour: a day that you name with an hour is the one he rings on', () => {
+  clearLog();
+  const now = Date.now(), day = (n, h) => new Date(now + n * 864e5).setHours(h, 0, 0, 0), weekday = (n) => new Date(day(n, 12)).getDay();
+  goWeekly([weekday(1), weekday(3)], { at: day(1, 12) }, now);
+  fillWeek('murugan', now);
+  assert.equal(upcoming(now).plan.hour, undefined);
+  jot({ at: day(1, 19), hour: true }, 'murugan', now, { said: 'tomorrow at seven', round: 5 });
+  addFlight({ at: now + 6e4, who: 'murugan', n: 1, seconds: 100, breaths: 12, said: 'tomorrow at seven', round: 5, plan: { at: day(1, 19), hour: true } });
+  assert.deepEqual(bells(now + 7e4).filter((b) => b.ring).map((b) => b.plan.at), [day(1, 19)]);
+  assert.equal(upcoming(now + 7e4).plan.at, day(1, 19));
+  clearLog();
+  goWeekly([weekday(1), weekday(3)], { at: day(1, 18), hour: true }, now);
+  assert.deepEqual(asAlways({ at: day(3, 12) }), { at: day(3, 18), hour: true }, 'as always is at six');
+  assert.deepEqual(asAlways({ at: day(3, 7), hour: true }), { at: day(3, 7), hour: true });
+  clearLog();
+});
+
+test('another day for a workout takes the place of the one that had come into the book by itself', () => {
+  clearLog();
+  const now = Date.now(), day = (n, h) => new Date(now + n * 864e5).setHours(h, 0, 0, 0);
+  goWeekly([new Date(day(2, 12)).getDay()], { at: day(2, 18), hour: true }, now);
+  fillWeek('murugan', now);
+  keepList(undefined, { at: day(1, 20), hour: true }, 'murugan');
+  moveList(day(1, 20), { at: day(2, 20), hour: true });
+  assert.deepEqual([upcoming(now).plan.at, workouts(now).length], [day(2, 20), 1]);
+  assert.deepEqual(bells(now).filter((b) => b.ring).slice(0, 1).map((b) => b.plan.at), [day(2, 20)], 'and he rings before that one');
   clearLog();
 });

@@ -12,11 +12,11 @@ A workout has an app, a plan and a playlist. The evening you skip has nobody who
 
 No login, nothing to install, everything is switched on. Laptop or phone, sound on. **[Or watch the film first](https://seat-14b.vercel.app/film/)**, under three minutes, in eleven languages.
 
-https://github.com/user-attachments/assets/1cc3ab9b-38c5-48b6-bdcf-ac33c08e5e0e
+https://github.com/user-attachments/assets/a32db975-ac9c-42c6-994b-b8fbea786975
 
 | | What happens | See it now |
 |---|---|---|
-| **Before your workout** | You say where, how long and what hurts, and **an agent writes you a small plan**. Whoever sits next to you shows every move on it, and you tick them off while you are there. What you ticked comes back the next time with a little more. Half an hour before you go **Murugan rings, also when the page is closed**: one minute, only about getting your shoes on. Say `every Tuesday and Friday at six` once, or tap the days, and he rings every Tuesday and every Friday. Whoever says that they do not go to any gym is offered ten easy minutes at home. | [Get a plan](https://seat-14b.vercel.app/?plan) · [Let it ring](https://seat-14b.vercel.app/?call) |
+| **Before your workout** | You say where, how long and what hurts, and **an agent writes you a small plan**. Whoever sits next to you shows every move on it, and you tick them off while you are there. The next time one tap brings the same plan back, with a little more of what you ticked, or the agent writes a new one. Planned on a laptop, it goes to your phone as a QR code. Half an hour before you go **Murugan rings, also when the page is closed**: one minute, only about getting your shoes on. It is your browser that rings, so nobody needs your number. Say `every Tuesday and Friday at six` once, or tap the days, and he rings every Tuesday and every Friday. Whoever says that they do not go to any gym is offered ten easy minutes at home. | [Get a plan](https://seat-14b.vercel.app/?plan) · [Let it ring](https://seat-14b.vercel.app/?call) |
 | **Right after it** | You sit down, still out of breath, next to somebody on their first flight. **They copy your breath.** Slow down and their voice comes down with you, from panic to a whisper, until they sleep. Two minutes. On the way they ask when you go again, and what you say is in the book at once. An excuse gets one friendly question back: "The sofa will not run away. Tomorrow or Thursday?" | [Take the seat](https://seat-14b.vercel.app) |
 | **That evening** | They ask how it went. One tap on *Done* or *Skipped* is enough, and **they answer you aloud, with a line written for that moment**. To a leg day Murugan said: "My legs only knew the brake pedal." If the sofa won, they ask when you will go instead, and one tap on a day is enough. | [Make it that evening](https://seat-14b.vercel.app/?tomorrow) |
 
@@ -37,10 +37,10 @@ The first three steps are one flight and take about three minutes.
 1. Do twenty squats and take *I just worked out*. Hold the space bar or the screen to breathe in, let go to breathe out. The water starts as fast as you do and slows down with you.
 2. He asks what you did today. Speak, type or hold up a photo, in English or any of the 22 Indian languages that Saaras knows. Try `leg day. the stairs won`.
 3. He asks when you go again. Make an excuse, and he asks once more. Then say `every Tuesday and Friday at six`. When he sleeps, the card has both days, and the next of the four steps is the dark button.
-4. That is *Plan my next workout*. Pick a place and a length, and an agent writes the plan, mostly in under ten seconds. Murugan shows you every move on it.
+4. That is *Plan my next workout*. Pick a place and a length, and an agent writes the plan, mostly in under ten seconds. Murugan shows you every move on it. On a laptop there is *Take it to your phone*: point the camera at the code, and the same plan opens there. All of it is in the code, so nothing goes through our server.
 5. Then *Let Murugan ring me before it*. Let it ring, and tell him that the sofa is winning, or ask what to do about a sore knee. No microphone? Type, and a voice says it for you. After that take *Try it* and close the page: in one minute he rings anyway.
 6. Then *That evening he asks how it went*. Tap *Skipped*. He takes it well, says something about it, and the ticket asks when you go instead. Nothing of that evening is kept, and *Back to today* takes you back.
-7. Open your plan again, tick everything, plan the one after it, and see what it remembers.
+7. Open your plan again, tick everything and plan the one after it. *The same again, a little more* brings the same moves back at once. Or let the agent write a new plan, and see what it remembers.
 
 **Then be difficult.** Say nothing at all. Ask whether he is real. Tell him that your knee hurts and look at the next plan. Lie down and put the phone on your belly, an [experiment](docs/BELLY.md): it feels you breathe. Interrupt him on the phone, and go on in Hindi in the middle of the call. Or let everybody speak [Bengali](https://seat-14b.vercel.app/?speak=bn), [Marathi](https://seat-14b.vercel.app/?speak=mr) or [Telugu](https://seat-14b.vercel.app/?speak=te).
 
@@ -66,7 +66,7 @@ The first three steps are one flight and take about three minutes.
 
 *Two evenings with Murugan in the running app. After the first question, every line he says here was written live. A script did the breathing, and the next night came early. [Hear it, 34 seconds](https://seat-14b.vercel.app/film/next.mp4).*
 
-In a review of 13 randomised trials, planning when and where to exercise got people moving more in the trials where somebody came back to the plan. Over all trials together it was not clear [1]. Those were real people on a phone. Mine is a bus driver who does not exist, so this is a hope and not a proof.
+In a review of 13 randomised trials, planning when and where to exercise got people moving more in the seven trials where somebody came back to the plan. Over all trials together it was not clear [1]. In four of those seven somebody rang them up, and that was a real person. Mine is a bus driver who does not exist, so this is a hope and not a proof.
 
 The two minutes after a workout are the best moment to ask, because your phone is in your hand and you are sitting down anyway. The breathing is there so that you want to come back. In a study of 93 mental health apps, the ones built around breathing exercises had a median of 0.0 percent of their users left on day thirty [2]. A stranger who falls asleep on your breath, and has one more thing to tell you tomorrow, is my answer to that.
 

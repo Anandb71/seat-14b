@@ -336,6 +336,9 @@ body.nowords #caption { opacity: 0; }
 }
 @media (max-width: 380px) { #l-plan #p-google + #p-file.link { display: none; } } /* no room for a second way into the same calendar */
 .pick button:hover { background: var(--paper2); }
+.other { display: flex; align-items: center; gap: 9px; width: fit-content; margin-top: 7px; font: 12.5px/1.2 var(--print); }
+.other[hidden] { display: none; }
+.other input { min-height: 34px; box-sizing: border-box; padding: 3px 7px; font: 16px/1.2 var(--print); color: var(--ink); background: #fffaf0; border: 2px solid #85755a; border-radius: 6px 8px 5px 7px; }
 #l-plan.open .pick button { font-weight: 700; border-color: var(--ink); } /* the one thing to do now, and there are five of them */
 /* your workouts: a tick, a cross, a question mark, or an empty box for the one that is still ahead */
 .went { display: flex; flex-wrap: wrap; gap: 2px 11px; margin: 0 0 11px; padding: 0; list-style: none; font: 12px/1.2 var(--print); }
@@ -383,6 +386,12 @@ button.mark:hover svg { background: var(--paper2); }
 #plan .pick[data-q=kind] { grid-template-columns: minmax(0, 1.55fr); } /* a bit of everything takes a bit of room */
 #plan .pick + .pick { margin-top: 6px; }
 #plan .pick button, #ring .pick button { min-height: 40px; font-size: 14px; }
+#plan .other { font-size: 14px; }
+#plan .same { display: block; width: 100%; margin: 14px 0 2px; padding: 9px 12px 10px; font: 13px/1.4 var(--print); text-align: left; color: var(--ink); background: #fffaf0; border: 2.5px solid var(--ink); border-radius: 8px 5px 9px 6px; cursor: pointer; }
+#plan .same:hover { background: var(--paper2); }
+#plan .same b { display: block; font-size: 15.5px; }
+#plan .same small { display: block; margin-top: 2px; font-size: 12px; color: #5e5344; }
+#f-square { display: block; height: auto; margin: 12px auto 14px; border: 3px solid var(--ink); border-radius: 12px 9px 13px 10px; image-rendering: pixelated; }
 #plan .hand { font-size: 18px; line-height: 1.3; }
 #plan h2.hand { font-size: 26px; }
 #plan form { display: flex; flex-wrap: wrap; gap: 8px; }

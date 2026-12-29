@@ -4,7 +4,7 @@ Murugan was really called 32 times on 2026-12-29, by [calls.js](../scripts/calls
 
 * **He answered in the language of the visitor 63 of 64 times.** Nothing came back once, to a visitor who spoke Malayalam: he had begun too early, stopped again, and only answered what they said next. The agent wrote down the right language 63 of 64 times.
 * **He takes 0.8 to 1.6 seconds to answer**, counted from your last word to his first sound. Half of the time it is 1.2 or less. In 3 of 64 he had already begun, in the short pause in the middle of what they said.
-* **A knee that hurts a little gets an answer.** In 11 of 11 calls he named both ways, a rest day or an easier plan, and in 11 of 11 he waited for what they choose. Until the night of December 29 he called it a rest day and hung up.
+* **A knee that hurts a little gets an answer.** In 11 of 11 calls he named both ways, a rest day or an easier plan, and in 11 of 11 he waited for what they choose. Until the night of December 29 he called it a rest day and hung up. In these calls the plan did not know about the knee. If it does, he says that it is easy on it already. He did that in the four calls that we made later that morning, two in English and two in Hindi, and they are not in the tables here.
 * 32 of 32 calls were ended by him, as they should be. Nobody needs a long call before a workout.
 
 What this does not show: how he does with a real person, a child in the background, or a bus. The voices are clean and synthetic. Which language it is was decided by the letters, and Hindi and Marathi share theirs. The English in italics was written by Sarvam 105B, and nobody has corrected it.

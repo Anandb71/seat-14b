@@ -3,16 +3,17 @@ import { CAST, FLIGHTS, flight } from './cast.js';
 import { chart, stubImage } from './stub.js';
 import { inTrouble, maybeTrouble } from './care.js';
 import { CALM } from './breath.js';
-import { addFlight, asCalled, askingCall, beats, boardingCall, book, calmAfter, comparable, count as many, eveningAfter, googleAsking, googleCall, googleWorkout, goWeekly, isWeekly, keepList, looking, markLast, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
+import { addFlight, asCalled, askingCall, beats, boardingCall, book, calmAfter, cameFromIt, comparable, count as many, eveningAfter, everyWeek, fillWeek, googleAsking, googleCall, googleWorkout, goWeekly, isWeekly, keepList, looking, markLast, minutes, moveList, nextEvening, nights, notThisTime, otherHalf, paces, paceWords, planned, pretending, readLog, theDay, upcoming, workoutEntry } from './log.js';
 import { count } from './count.js';
 import { FELT, feltPicker } from './felt.js';
 import { ALL, arc, dayName, nightsBlock, unflown } from './nights.js';
 import { Mic, toBase64 } from './mic.js';
 import { fetchVoices, knows, nextFlight, nextSteps, pastWith, somebodyNew } from './ticket.js';
+import { linkTo } from './carry.js';
 import { inShort, openPlan } from './plan.js';
 import { polaroid } from './print.js';
 import { firstWords, rehearse, stopEverything } from './talk.js';
-import { clock, fixedDays, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
+import { clock, fixedDays, home, nameOf, onThatDay, pageLang, pair, put, tag, whole, word, words } from './tongue.js';
 import { couldRing, ringing } from './bell.js';
 import { openRing, caller } from './ring.js';
 import { boxes } from './went.js';
@@ -93,6 +94,7 @@ export function land() {
   const held = state.talk.filter((x) => x.keep && x.you.small).at(-1)?.you;
   Object.assign(sum, { was: sum.paceStart ? comparable(readLog(), sum.worked) : undefined, beats: beats(sum.cycles) });
   sum.calm = Math.round(sum.paceEnd) < 12 ? calmAfter(sum.beats) : null;
+  if (sum.worked) { cameFromIt(); fillWeek(who.id); } // today's is behind you, so everything from here on is about the next one
   const log = addFlight({ at: Date.now(), beats: sum.paceStart && !sum.listened ? sum.beats : undefined, belly: sum.belly || undefined, winded: sum.worked || undefined, who: who.id, n: who.n, seconds: sum.seconds, breaths: sum.breaths, start: sum.paceStart, end: sum.paceEnd, asleep: sum.passengerAsleep, listened: sum.listened, alone: sum.alone, said: said || null, round: state.said?.round, plan: state.said?.plan, also: firstWords(said), asked: state.talk.find((x) => x.keep && x.asked)?.asked, back: state.recalled?.back || 0, went: state.went, print: held?.small, title: held?.title });
   count(sum.alone ? 'watched' : sum.belly ? 'landed-belly' : sum.worked ? 'landed-worked' : 'landed');
   secondNight(log);
@@ -268,6 +270,20 @@ const saidNo = () => Boolean(!state.care && state.said?.none && !planned(Date.no
 /** What stands in your calendar on the evening when somebody wants to know how it went. */
 const asking = (id) => { const { name, they } = CAST[id]; return words('call') ? [`Seat 14B. ${words(`asks_${they}`, { a: nameOf(id) })}`, words('call_why')] : [`Seat 14B. ${name} will ask how it went.`, 'Two slow minutes next to somebody who is afraid of flying.']; };
 
+/** Any other hour, for whoever goes at half past five. Nothing folds away while you type, so the box stays where it is. */
+function anyHour(plan, wanted, take) {
+  const box = $('p-time'), input = box.querySelector('input'), d = plan && new Date(plan.at);
+  box.hidden = !wanted;
+  if (!wanted) return;
+  if (document.activeElement !== input) input.value = plan.hour && !(HOURS.includes(d.getHours()) && !d.getMinutes()) ? `${d.getHours()}:${d.getMinutes()}`.replace(/\b\d\b/g, '0$&') : '';
+  input.onchange = () => {
+    const [h, m] = input.value.split(':').map(Number);
+    if (!Number.isInteger(m)) return;
+    state.choosing = true;
+    take({ at: d.setHours(h, m, 0, 0), hour: true });
+  };
+}
+
 /** Your next workout, and it is the first thing on the card. The day and the hour were read out of one sentence, so you see both, and nothing is saved before you do it yourself.
  *  When nobody has asked you, the card does, in their words. A tap on it is an answer like any other. told: the flight on which you spoke of it. Only tonight's can still be changed.
  *  asks: who wants to know how it went. from: who tells them about it. again: draws the card's end once more. */
@@ -282,7 +298,8 @@ function nextWorkout(told, asks, from, again) {
     if (done) { state.choosing = false; state.foldedAt = performance.now(); }
     const theirs = mine && !tapped; // you said the day, and only the hour changes. Else the card has asked, and what you said tonight stays as it is
     if (theirs) {
-      if (said.every?.includes(asCalled(next.at).getDay()) && next.hour) goWeekly(said.every, next.at); // "every Tuesday and Friday", so the hour is for all of them
+      const all = said.every?.includes(asCalled(next.at).getDay()) ? said.every : isWeekly(plan) && (!plan.hour || said.pick) && day(next) === day(plan) && everyWeek().days; // pick: you are still choosing the hour here
+      if (all) goWeekly(all, next); // "every Tuesday and Friday", so the hour is for all of them
       else notThisTime(plan.at);
       Object.assign(said, { plan: next, pick: said.pick || !plan.hour });
     } else state.said = { text: onThatDay(next), round: 5, plan: next, tapped: true };
@@ -305,13 +322,15 @@ function nextWorkout(told, asks, from, again) {
   $('p-edit').onclick = () => { state.choosing = true; again(); $('l-plan').querySelector('.pick [aria-pressed=true]')?.focus({ preventScroll: true }); };
   const day = (x) => new Date(x.at).toDateString();
   const q = state.tonight.lines.next;
-  $('p-ask').textContent = plan ? '' : no ? words('easy') || 'If you ever feel like it: ten easy minutes at home count, too.' : state.tongue ? q.text : q.en || q.text;
+  const rings = mine && !tapped && !plan.hour && caller(); // you have only said the day, so the hour is what is missing
+  $('p-ask').textContent = plan ? (rings ? words('which_hour', { a: nameOf(rings).split(' ')[0] }) || `At what time? Then ${nameOf(rings).split(' ')[0]} can ring before it.` : '') : no ? words('easy') || 'If you ever feel like it: ten easy minutes at home count, too.' : state.tongue ? q.text : q.en || q.text;
   $('p-ask').lang = state.tongue ? lang : 'en';
-  const sameHour = (x) => (plan?.hour ? { at: new Date(x.at).setHours(new Date(plan.at).getHours(), 0, 0, 0), hour: true } : x);
+  const sameHour = (x) => (plan?.hour ? { at: new Date(x.at).setHours(new Date(plan.at).getHours(), new Date(plan.at).getMinutes(), 0, 0), hour: true } : x);
   row('p-days', (open || tapped) && !folded ? [1, 2, 3, 4, 5].map((days) => theDay({ days })).filter(Boolean).map(sameHour) : [], (x) => Boolean(plan) && day(x) === day(plan), (at) => dayName(at, lang, narrow()));
   row('p-hours', mine && (tapped || said.pick || !plan.hour) && !folded ? HOURS.map((h) => ({ at: new Date(plan.at).setHours(h, 0, 0, 0), hour: true })) : [], (x) => Boolean(plan.hour) && x.at === plan.at, (at) => clock(at).replace(/:00(?= )/, ''), true);
+  anyHour(plan, $('p-hours').hasChildNodes(), take);
   $('p-when').textContent = plan ? onThatDay(plan) : '';
-  $('p-week').textContent = !plan ? '' : isWeekly(plan) ? fixedDays() : mine && said.every && !plan.hour ? fixedDays(said.every) : '';
+  $('p-week').textContent = isWeekly(plan) ? fixedDays() : '';
   $('p-week').lang = lang;
   $('p-when').lang = lang;
   const other = mine && plan.either && otherHalf(plan); // "at six" can be both
@@ -350,10 +369,11 @@ function nextWorkout(told, asks, from, again) {
   const theirs = words('workout');
   const listed = plan.list ? `${inShort(plan.list)}.` : '';
   const entry = theirs ? [theirs, [listed, quote, asks && words(`asks_${CAST[asks].they}`, { a: nameOf(asks) })].filter(Boolean).join(' ')] : [`Workout.${asks ? ` ${CAST[asks].name} will ask how it went.` : ''}`, [listed, quote ? `You said: ${quote}` : 'Two slow minutes afterwards:'].filter(Boolean).join(' ')];
-  $('p-google').href = googleWorkout(plan, home(), entry);
+  const link = plan.list ? linkTo(plan, home(), true) : home(); // the moves stand in it, so the plan opens on whatever screen has your calendar
+  $('p-google').href = googleWorkout(plan, link, entry);
   const booked = (how) => { count('booked'); book(plan.at, how); setTimeout(again); }; // after the click has done what it is there for
   $('p-google').onclick = () => booked('google');
-  $('p-file').onclick = () => { download(new Blob([workoutEntry(plan, home(), entry, asks && asking(asks))], { type: 'text/calendar' }), 'workout.ics'); booked('file'); }; // with the evening after it, too
+  $('p-file').onclick = () => { download(new Blob([workoutEntry(plan, link, entry, asks && asking(asks))], { type: 'text/calendar' }), 'workout.ics'); booked('file'); }; // with the evening after it, too
   const first = step === 'book' ? 'go' : step ? 'link' : 'tear';
   $(APPLE ? 'p-file' : 'p-google').className = first;
   if (APPLE) { // there the file opens by itself, so it goes first
@@ -518,7 +538,6 @@ async function speakNote() {
 }
 
 /** This page, in the language of tonight. */
-const home = () => `${location.origin}/${state.tongue ? `?speak=${state.tongue}` : ''}`;
 /** A phone can hand the picture to WhatsApp. A laptop saves it. */
 const CAN_SEND = matchMedia('(pointer: coarse)').matches && Boolean(navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }));
 const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent); // a calendar file opens by itself there

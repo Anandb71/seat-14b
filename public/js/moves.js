@@ -99,6 +99,15 @@ export function next(id, last = []) {
 /** The same from a browser that anybody can edit: only moves and numbers that a plan of ours could have had. */
 export const ticked = (last) => (Array.isArray(last) ? last : []).filter((m) => Array.isArray(m) && Object.hasOwn(MOVES, m[0]) && m.slice(1, 4).every((n) => Number.isInteger(n) && n >= 0) && m[2] > 0 && m[2] <= most(m[0])).slice(0, Object.keys(MOVES).length).map((m) => m.slice(0, 4));
 
+/** The same once more: a little more of what you have ticked, and what you left out as it was, inside the time that you have. What hurts by now is gone. But when the warm start goes with it, or all that the day
+ *  was about, or half of the plan, then it is not the same any more. Null, and you get a new one. */
+export function repeat(list, { where, minutes, focus, easy = [], last = [] }) {
+  const all = ticked(list).map(([id, rounds, count]) => [id, Math.min(MOST, Math.max(1, rounds)), count]), out = all.filter(([id]) => MOVES[id].at.includes(where) && !MOVES[id].not.some((p) => easy.includes(p))).map(([id, rounds, count]) => [id, rounds, next(id, last) ?? count]);
+  const has = (l, k) => l.some(([id]) => MOVES[id].for === k), gone = (k) => has(all, k) && !has(out, k);
+  if (gone('warm') || gone(focus) || long(out) < long(all) / 2 || !out.some(([id]) => !['warm', 'calm'].includes(MOVES[id].for))) return null;
+  return minutes && long(out) > minutes * 60 ? sound(out.map(([id, rounds, count]) => ({ id, rounds, count })), { where, minutes, easy, last, focus }) : out;
+}
+
 /** How many different moves between the first and the last one. The second number is for the time after a workout that did not happen. */
 const MANY = { 10: [3, 2], 20: [5, 4], 40: [7, 5] };
 /** Was the last one skipped? Then the next plan has fewer things in it, on purpose. before: your last few evenings, the newest first */

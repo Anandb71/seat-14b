@@ -1,8 +1,8 @@
-// POST { who, tongue, when, where, first, said, last } -> { url, start }: the address for one telephone call, and what the passenger knows when they ring you before your workout
+// POST { who, tongue, when, where, first, minutes, easy, said, last } -> { url, start }: the address for one telephone call, and what the passenger knows when they ring you before your workout
 // POST { heard, asked } -> { mood, gentle }: every sentence that you say on the phone is read with the same care as an answer on a flight. mood 'distress' hangs up and opens the help card
 // POST { speak, tongue } -> { audio }: for whoever types instead of talking. It is said by a voice, a wav with 16,000 samples a second, and your browser sends it up the line, see line.js
 //   asked: what they had said before it. "I am at the door" is good news here, and in another place it may be a goodbye
-//   flew: false when the two of them have never sat next to each other. when "today, Tuesday 29 December, at 6 pm", in English. where: home, gym or outside. first: the moves of your flight plan, by their ids, and minutes: how long they take together. said: what you said about that workout
+//   flew: false when the two of them have never sat next to each other. when "today, Tuesday 29 December, at 6 pm", in English. where: home, gym or outside. first: the moves of your flight plan, by their ids, and minutes: how long they take together. easy: what hurts, so that he knows that the plan spares it already. said: what you said about that workout
 //   last: { when, went, said }, how the one before it went
 import { allow, json, route, spend, stillCares } from '../lib/guard.js';
 import { SarvamError } from '../lib/sarvam.js';
@@ -10,7 +10,7 @@ import { hurting } from '../lib/reply.js';
 import { address, aloud, knows, onThePhone, rings, start } from '../lib/ring.js';
 import { CAST, TONGUES, moveIn } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
-import { MOVES, PLACES } from '../public/js/moves.js';
+import { MOVES, PARTS, PLACES } from '../public/js/moves.js';
 
 const line = (s, most = 160) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, most);
 /** Only calm words go to the agent. */
@@ -33,7 +33,7 @@ export default route({ name: 'ring', perMinute: 240, perDay: 4000, max: 5000 }, 
     spend();
     return json(res, 200, { audio: (await aloud(text, Object.hasOwn(TONGUES, ask.tongue) ? TONGUES[ask.tongue].lang : undefined)).toString('base64') });
   }
-  const { who, tongue, when, where, first, minutes, said, last, flew } = ask;
+  const { who, tongue, when, where, first, minutes, easy, said, last, flew } = ask;
   if (!Object.hasOwn(CAST, who) || !rings(who)) throw new SarvamError(404, 'This passenger has no phone');
   if ([said, last?.said].some((s) => inTrouble(line(s)))) return json(res, 200, { mood: 'distress' });
   if (!allow(req, 'dial', 6) || !allow(req, 'dial today', 60, 864e5)) return json(res, 429, { error: 'Too many calls at once' });
@@ -44,6 +44,6 @@ export default route({ name: 'ring', perMinute: 240, perDay: 4000, max: 5000 }, 
   const speaks = Object.hasOwn(TONGUES, tongue) ? TONGUES[tongue] : TONGUES.en; // on the plane there is English below their own language, on the phone there is not. They follow you into any other one
   return json(res, 200, {
     url: await address(who),
-    start: start(who, speaks, { workout: line(when, 60), place: { home: 'at home', gym: 'at the gym', outside: 'outside' }[PLACES.includes(where) ? where : ''], plan: knows(todo, minutes), said: calm(said), last: went, flew: flew !== false }),
+    start: start(who, speaks, { workout: line(when, 60), place: { home: 'at home', gym: 'at the gym', outside: 'outside' }[PLACES.includes(where) ? where : ''], plan: knows(todo, minutes, PARTS.filter((p) => Array.isArray(easy) && easy.includes(p))), said: calm(said), last: went, flew: flew !== false }),
   });
 });

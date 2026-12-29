@@ -53,31 +53,42 @@ export function clearLog() {
   spare = null;
   if (made) { made = false; later = hour = 0; return; } // then only that one is torn up
   days = null;
-  try { for (const key of [KEY, WEEK, 'seat14b.gym']) localStorage.removeItem(key); } catch {} // also what you told the agent about your knee, see plan.js
+  try { for (const key of [KEY, WEEK, 'seat14b.gym', 'seat14b.links']) localStorage.removeItem(key); } catch {} // also what you told the agent about your knee, see plan.js
 }
 
-let jotted = 0; // the line in the book that waits for them to land
-const others = () => everything().filter((f) => !(jotted && f.desk && f.at === jotted));
+let jotted = 0, aside = null; // the line in the book that waits for them to land, and the one that it stands in for until then
+const others = () => [...everything().filter((f) => !(jotted && f.desk && f.at === jotted)), ...(aside ? [aside] : [])];
+/** That evening may stand in the book already, because you always go on that day or have planned it on the sheet. Then this is the one you are talking about: its list comes along, and its hour as well when you have named none.
+ *  Two lines for one evening, and he would go by the wrong one. The other lines, the plan, and the line that is not needed any more. */
+function room(lines, plan) {
+  const old = plan && lines.find((f) => f.desk && !f.said && ahead(f) && typeof f.plan.went !== 'boolean' && evening(f.plan.at).toDateString() === evening(plan.at).toDateString());
+  if (!old) return [lines, plan, null];
+  const { at, hour, list, booked } = old.plan, now = plan.hour || !hour ? plan : { ...plan, at, hour };
+  return [lines.filter((f) => f !== old), { ...now, ...(list && { list }), ...(booked && now.at === at && { booked }) }, old];
+}
 /** You have just told them when you go next. It is in the book at once, so it is not lost when you leave in the middle. Once they have landed it stands with that flight. No plan: you have changed your mind.
  *  words: { said, round, also } as on a flight. Whoever writes the plan and whoever asks that evening should know that it was leg day and that your knee hurts, also when you got up before they landed. */
-export function jot(plan, who, now = Date.now(), words = {}) {
-  const rest = others(), add = Boolean(plan) && !rest.some((f) => f.plan?.at === plan.at);
+export function jot(told, who, now = Date.now(), words = {}) {
+  const [rest, plan, old] = room(others(), told), add = Boolean(plan) && !rest.some((f) => f.plan?.at === plan.at);
   jotted = add ? now : 0;
-  return save(add ? [...rest, { at: now, who, n: 0, desk: true, seconds: 0, breaths: 0, ...(words.said ? words : { tapped: true }), plan }] : rest);
+  aside = add ? old : null; // you may still change your mind
+  return save(add ? [...rest, { at: now, who, n: 0, desk: true, seconds: 0, breaths: 0, ...(words.said ? words : { tapped: true }), plan }] : [...rest, ...(old ? [old] : [])]);
 }
 /** They will not land any more, or they have, and then it stays as it is. */
-export const keepJotted = () => { jotted = 0; };
+export const keepJotted = () => { jotted = 0; aside = null; };
 
 export function addFlight(f) {
-  const rest = f.plan ? others() : everything();
+  const [rest, plan] = f.plan ? room(others(), f.plan) : [everything()];
   keepJotted();
-  return save([...rest, f]);
+  return save([...rest, plan ? { ...f, plan } : f]);
 }
 
 /** Things you add after landing: how you feel, and the one line you leave for yourself. */
 export function markLast(more) {
   const last = readLog().at(-1);
-  return last ? save(everything().map((f) => (f === last || (f.at === last.at && !f.desk) ? { ...f, ...more } : f))) : [];
+  if (!last) return [];
+  const [rest, plan] = room(everything(), more.plan);
+  return save(rest.map((f) => (f.at === last.at && !f.desk ? { ...f, ...more, ...(plan && { plan }) } : f)));
 }
 
 /** The last flight, when it was this evening. "Not tomorrow, my knee hurts" has no day in it, so it stands next to no workout, and a plan has to know it all the same. */
@@ -169,9 +180,9 @@ export function tick(at, went) {
   return save(everything().map((f) => (Number.isFinite(f.plan?.at) && evening(f.plan.at).toDateString() === day ? { ...f, plan: { ...f.plan, went } } : f)));
 }
 
-/** You said that you come straight from it, and got up before the landing. The box of today is ticked all the same, so nobody asks whether the shoes are on. */
+/** You said that you come straight from it. So the box of today is ticked, and nobody asks whether the shoes are on. One that begins hours later is still ahead of you: that was another one. */
 export function cameFromIt(now = Date.now()) {
-  const today = workouts(now, true).find((w) => w.open && w.went === undefined && evening(w.at).toDateString() === evening(now).toDateString());
+  const today = workouts(now, true).find((w) => w.open && w.went === undefined && evening(w.at).toDateString() === evening(now).toDateString() && !(w.hour && w.at - now > 3 * HOUR));
   if (today) tick(today.at, true);
 }
 
@@ -182,25 +193,28 @@ export const heardOf = ({ at }) => about(at, { heard: true });
 /** The telephone has rung for that workout, so it does not ring by itself again. */
 export const rang = (at) => about(at, { rang: true });
 /** You have put it into a calendar. how: 'google' or 'file'. With a fixed day all of them are in there now. */
-export const book = (at, how) => { if (isWeekly({ at, hour: true })) keepWeek({ ...everyWeek(), booked: how }); return about(at, { booked: how }); };
+export const book = (at, how) => { if (fixed(at)) keepWeek({ ...everyWeek(), booked: how }); return about(at, { booked: how }); };
 
 const listOf = (f) => f.plan?.list || null;
 /** Is every box of it ticked? */
 export const finished = (f) => Boolean(listOf(f)) && f.plan.list.moves.every(([id]) => f.plan.list.done.includes(id));
 /** The line in the book that your flight plan belongs to: the next workout that is not over. In the middle of it the plan has to stay in reach, so it is over
  *  after three hours, or when you have sat down next to somebody afterwards, or when you have said yourself that it is. One that is all ticked lets the one after it go first. */
-export const theNext = (now = Date.now()) => everything().filter((f) => Number.isFinite(f.plan?.at) && f.plan.at + (f.plan.hour ? 3 : 14) * 36e5 > clockFor(f, now) && (typeof f.plan.went !== 'boolean' || finished(f))
+export const theNext = (now = Date.now()) => everything().filter((f) => Number.isFinite(f.plan?.at) && f.plan.at + (f.plan.hour ? 3 : 14) * 36e5 > clockFor(f, now) && ((typeof f.plan.went !== 'boolean' && !readLog().some((g) => g.back === f.plan.at && typeof g.went === 'boolean')) || finished(f))
   && !readLog().some((g) => g.winded && g.at > f.plan.at)).sort((a, b) => finished(a) - finished(b) || a.plan.at - b.plan.at)[0];
-/** When somebody rings or asks although the page is closed, see bell.js: half an hour before your next workout, and on the evening after it, but never in the night. Nobody asks about one
+/** The same, but one that is all ticked is behind you. Then the next one still has to be planned, and nobody rings you for the last. */
+export const toCome = (now = Date.now()) => { const f = theNext(now); return f && !finished(f) ? f : undefined; };
+/** When somebody rings or asks although the page is closed, see bell.js: half an hour before every workout that stands in the book, and on the evening after the next one, but never in the night. Nobody asks about one
  *  that somebody has heard about by then, or that you have ticked yourself. Each of them stays on the list until it is too late for it. Whoever goes on fixed days is rung and asked
  *  for two weeks, also when they do not come by in between, and after that he is quiet. */
 export function bells(now = Date.now()) {
-  const all = everything().filter((f) => !f.short), next = upcoming(now), w = everyWeek(), full = taken(all), soonest = (a, b) => a.at - b.at;
-  const week = w ? slots(w, begun(w, now), now + TWO_WEEKS).filter((at) => !full(at)).map((at) => ({ at, hour: true })) : [];
+  const all = everything().filter((f) => !f.short), w = everyWeek(), full = taken(all), soonest = (a, b) => a.at - b.at, sameNight = (a, b) => evening(a.at).toDateString() === evening(b.at).toDateString();
+  const next = all.filter((f) => ahead(f, now) && typeof f.plan.went !== 'boolean').map((f) => f.plan).sort(soonest).filter((x, i, them) => !i || !sameNight(x, them[i - 1])); // the page may stay closed until after the second one
+  const week = w ? slots(w, begun(w, now), now + TWO_WEEKS).filter((at) => !full(at)).map((at) => ({ at, ...timed(w) })) : [];
   const awake = (t) => { const d = new Date(t), h = d.getHours(); if (h > 5 && h < 23) return t; d.setDate(d.getDate() + (h > 5 ? 1 : 0)); return d.setHours(9, 0, 0, 0); };
   const open = all.filter((f) => f.plan && told(f) && typeof f.plan.went !== 'boolean' && !settled(f, all)).map((f) => f.plan);
   const ask = [...open, ...week].map((plan) => ({ at: awake(eveningAfter(plan)), plan })).map((x) => ({ ...x, until: x.at + 108e5 })).filter((x) => x.until > now).sort(soonest);
-  const ring = [...(next?.plan.hour ? [next.plan] : []), ...week].filter(({ at }) => at > now).sort(soonest).map((plan) => ({ ring: true, at: plan.at - 18e5, until: plan.at, plan }));
+  const ring = [...next, ...week].filter((x) => x.hour && x.at > now).sort(soonest).map((plan) => ({ ring: true, at: plan.at - 18e5, until: plan.at, plan }));
   return [...ring, ...(w ? ask : ask.slice(0, 1))];
 }
 /** The one at that very moment, when you are just looking at it. */
@@ -225,37 +239,42 @@ export function keepList(list, plan, who) {
 const WEEK = 'seat14b.week';
 let days = null; // for private windows
 /** The days of the week on which you always go: { days: [2, 5], h: 18, m: 0, since, off, booked }, and 0 is a Sunday. Null as long as you have not said so.
+ *  h and m are missing when you have named no hour. Then nobody can ring, but they ask on each of these evenings all the same.
  *  off: single ones that you have moved to another day. booked: they are in your calendar, see book */
 export function everyWeek() {
   if (made === true) return null;
   let w = days;
   try { w = JSON.parse(localStorage.getItem(WEEK)) ?? days; } catch {}
   const whole = (x, top) => Number.isInteger(x) && x >= 0 && x <= top;
-  return Array.isArray(w?.days) && w.days.length && w.days.every((d) => whole(d, 6)) && whole(w.h, 23) && whole(w.m, 59) && Number.isFinite(w.since) ? { ...w, off: (Array.isArray(w.off) ? w.off : []).map((t) => t - later * 864e5) } : null;
+  return Array.isArray(w?.days) && w.days.length && w.days.every((d) => whole(d, 6)) && ((whole(w.h, 23) && whole(w.m, 59)) || (w.h ?? w.m) == null) && Number.isFinite(w.since) ? { ...w, off: (Array.isArray(w.off) ? w.off : []).map((t) => t - later * 864e5) } : null;
 }
 function keepWeek(w) {
   if (made) return;
   days = w;
   try { if (w) localStorage.setItem(WEEK, JSON.stringify(w)); else localStorage.removeItem(WEEK); } catch {}
 }
-/** From now on you go on these days, at the hour of that workout. No days: only this once. What had come into the book by itself and does not fit any more goes out again. */
-export function goWeekly(list, at, now = Date.now()) {
-  const d = new Date(at), old = everyWeek(), same = old && old.h === d.getHours() && old.m === d.getMinutes();
-  keepWeek(list.length ? { days: [...new Set(list)].sort(), h: d.getHours(), m: d.getMinutes(), since: now, ...(same && { off: old.off.filter((t) => t !== at) }) } : null);
+/** From now on you go on these days, at the hour of that workout if it has one. No days: only this once. What had come into the book by itself and does not fit any more goes out again. */
+export function goWeekly(list, by, now = Date.now()) {
+  const { at, hour } = by || {};
+  const d = new Date(at), old = everyWeek(), when = hour ? { h: d.getHours(), m: d.getMinutes() } : {}, same = old && old.h === when.h && old.m === when.m;
+  keepWeek(list.length ? { days: [...new Set(list)].sort(), ...when, since: now, ...(same && { off: old.off.filter((t) => t !== at) }) } : null);
   const w = everyWeek();
   save(everything().filter((f) => !f.auto || f.plan.list || f.plan.at <= now || (w && slots(w, f.plan.at, f.plan.at + 1).length)));
 }
 /** All of them from one moment until just before another. */
 function slots(w, from, to) {
   const out = [], d = new Date(from);
-  d.setHours(w.h, w.m, 0, 0);
+  d.setHours(w.h ?? 12, w.m ?? 0, 0, 0); // without an hour noon stands for the whole day, as in theDay
   for (; d < to; d.setDate(d.getDate() + 1)) if (d >= from && w.days.includes(asCalled(d).getDay()) && !w.off.includes(+d)) out.push(+d);
   return out;
 }
-/** A workout that began less than an hour ago is still the one of today. But not when you said only after that on which days you go. */
-const begun = (w, now) => Math.max(w.since, now - HOUR);
+const timed = (w) => (w.h == null ? {} : { hour: true }), lasting = (w) => (w.h == null ? 7 : 1) * HOUR; // as in ahead
+/** A workout that began less than an hour ago is still the one of today, and one without an hour until the evening. But not when you said only after that on which days you go. */
+const begun = (w, now) => Math.max(w.since, now - lasting(w));
+/** Is that moment one of yours? */
+const fixed = (at) => { const w = everyWeek(); return Boolean(w) && slots(w, at, at + 1).length > 0; };
 /** Is this workout one of those that you do every week? */
-export const isWeekly = (plan) => { const w = plan?.hour && everyWeek(); return Boolean(w) && slots(w, plan.at, plan.at + 1).length > 0; };
+export const isWeekly = (plan) => Boolean(plan) && fixed(plan.at) && Boolean(plan.hour) === (everyWeek().h != null);
 /** Evenings that have a workout in the book already. */
 const taken = (all) => { const full = new Set(all.flatMap((f) => [f.plan?.at, f.winded && f.at]).filter(Number.isFinite).map((t) => evening(t).toDateString())); return (at) => full.has(evening(at).toDateString()); };
 const HOUR = 36e5, SOON = 8 * 864e5, TWO_WEEKS = 15 * 864e5;
@@ -265,24 +284,28 @@ export function fillWeek(who, now = Date.now()) {
   const w = !made && everyWeek();
   if (!w) return false;
   const all = everything(), full = taken(all), first = upcoming(now)?.plan.at ?? Infinity;
-  const last = slots(w, Math.max(w.since, now - SOON), now - HOUR).at(-1);
+  const last = slots(w, Math.max(w.since, now - SOON), now - lasting(w)).at(-1);
   const next = slots(w, begun(w, now), now + SOON).find((at) => !full(at) && at < first);
   const fresh = [last && !full(last) && !all.some((f) => f.plan?.at > last && f.plan.at < now) ? last : 0, next].filter(Boolean);
-  if (fresh.length) save([...all, ...fresh.map((at) => ({ at: Math.min(now, at - 864e5), who, n: 0, desk: true, auto: true, seconds: 0, breaths: 0, tapped: true, plan: { at, hour: true, ...(w.booked && { booked: w.booked }) } }))]);
+  if (fresh.length) save([...all, ...fresh.map((at) => ({ at: Math.min(now, at - 864e5), who, n: 0, desk: true, auto: true, seconds: 0, breaths: 0, tapped: true, plan: { at, ...timed(w), ...(w.booked && { booked: w.booked }) } }))]);
   return fresh.length > 0;
 }
 
+/** "Tuesday and Friday, as always." You have named no hour, but your days have one. */
+export const asAlways = (plan) => { const w = everyWeek(); return plan.hour || w?.h == null ? plan : { ...plan, at: new Date(plan.at).setHours(w.h, w.m, 0, 0), hour: true }; };
+
 /** This one time you go on another day than always. */
 export function notThisTime(at) {
-  if (isWeekly({ at, hour: true })) { const w = everyWeek(); keepWeek({ ...w, off: [...w.off, at].slice(-9) }); }
+  if (fixed(at)) { const w = everyWeek(); keepWeek({ ...w, off: [...w.off, at].slice(-9) }); }
 }
 
 /** Another day or another hour for a workout. What you have told somebody on a flight stays as you said it, and only the moment is a new one. No calendar knows about that yet.
  *  extra: you have done it before its day. Whoever goes on fixed days goes on that day all the same. */
 export function moveList(from, { at, hour }, extra = false) {
-  if (at === from && hour && theOneAt(from)?.plan.hour) return; // a whole day stands at noon, and twelve o'clock is an hour
+  if (at === from && Boolean(hour) === Boolean(theOneAt(from)?.plan.hour)) return; // a whole day stands at noon, and twelve o'clock is an hour
   if (!extra) notThisTime(from);
-  save(everything().map(({ auto, ...f }) => (f.plan?.at === from ? { ...f, plan: { at, ...(hour && { hour, sure: true }), ...(f.plan.list && { list: f.plan.list }) } } : { ...f, ...(auto && { auto }) })));
+  const there = (f) => f.auto && f.plan.at !== from && !f.plan.list && typeof f.plan.went !== 'boolean' && evening(f.plan.at).toDateString() === evening(at).toDateString(); // that evening had come into the book by itself
+  save(everything().filter((f) => !there(f)).map(({ auto, ...f }) => (f.plan?.at === from ? { ...f, plan: { at, ...(hour && { hour, sure: true }), ...(f.plan.list && { list: f.plan.list }) } } : { ...f, ...(auto && { auto }) })));
 }
 
 /** What you answered to one of their questions, by its number, when it was words and is short enough to stand next to a box. */

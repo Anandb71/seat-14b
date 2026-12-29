@@ -15,7 +15,7 @@ export const COUNTED = [
   'rehearsed', // how they are going to ask about it
   'sample', // the evening that is made up, see sample.js
   'looked', // that evening with your own next workout, see thatEvening in log.js
-  'plan', 'plan-done', // a flight plan was written, and every box of one was ticked
+  'plan', 'plan-again', 'plan-came', 'plan-done', // a flight plan was written, the last one was wanted once more, one has come from another screen, and every box of one was ticked
   'ring', 'ring-done', // somebody has picked up the telephone, and has heard it to the end
   'bell', 'bell-try', 'bell-tap', // it may ring although the page is closed, it was tried out, and somebody has come because of it
 ];

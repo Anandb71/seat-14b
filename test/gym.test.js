@@ -6,7 +6,7 @@ import { agentSays, brief, fair, object, planned } from '../lib/cowork.js';
 import { address, knows, rings, spokenIn, start } from '../lib/ring.js';
 import planRoute from '../api/plan.js';
 import ringRoute from '../api/ring.js';
-import { DAYS, LENGTHS, MOVES, PARTS, PLACES, WEIGHTS, about, allowed, daysAt, long, next, plain, sound, ticked } from '../public/js/moves.js';
+import { DAYS, LENGTHS, MOVES, PARTS, PLACES, WEIGHTS, about, allowed, daysAt, long, next, plain, repeat, sound, ticked } from '../public/js/moves.js';
 import { Line, listener, ownWords, samples } from '../public/js/line.js';
 import { TONGUES, moveIn } from '../public/js/cast.js';
 import { inTrouble } from '../public/js/care.js';
@@ -126,6 +126,27 @@ test('what you ticked the last time comes back with a little more, never with a 
   assert.match(b.our_rule, /done_last_time/);
 });
 
+test('the same again is the same plan with a little more of what you ticked, and what hurts by now is gone', () => {
+  const list = [['bike', 1, 300], ['press', 2, 12], ['row', 3, 10], ['plank', 2, 20], ['legsup', 1, 90]], last = [['bike', 1, 300, 2], ['press', 2, 12, 2], ['row', 3, 10, 2]];
+  assert.deepEqual(repeat(list, { where: 'gym', last }), [['bike', 1, 300], ['press', 2, 13], ['row', 3, 11], ['plank', 2, 20], ['legsup', 1, 90]], 'what you left out waits for you as it was');
+  assert.deepEqual(repeat(list, { where: 'gym', last: last.map((m) => [...m.slice(0, 3), 20]) }), list, 'after two weeks it is the same again and not more');
+  assert.deepEqual(repeat(list, { where: 'gym', last, easy: ['shoulder'] }).map(([id]) => id), list.map(([id]) => id).filter((id) => !MOVES[id].not.includes('shoulder')));
+  assert.equal(repeat(list, { where: 'outside', last }), null, 'no machines out there, so there is nothing left to do again');
+  assert.equal(repeat([['bike', 1, 300], ['legsup', 1, 90]], { where: 'gym' }), null, 'to get warm and to calm down is no workout');
+  for (const odd of [undefined, null, 'no', {}, [], [['burpees', 2, 8]], [['squat', 2, 900]], [['squat', -1, 8]]]) assert.equal(repeat(odd, { where: 'home' }), null, JSON.stringify(odd));
+  assert.deepEqual(repeat([['squat', 90, 8]], { where: 'home' }), [['squat', 4, 8]], 'and nobody does ninety rounds, whatever a browser sends');
+  const legs = [['bike', 1, 300], ['press', 2, 12], ['goblet', 2, 10], ['curl', 2, 12], ['chest', 2, 12], ['legsup', 1, 90]];
+  assert.equal(repeat(legs, { where: 'gym', focus: 'legs', easy: ['knee'] }), null, 'no warm start, nothing for the legs and a third of the time: that would not be the same');
+  assert.equal(repeat(legs.slice(1), { where: 'gym', focus: 'legs', easy: ['knee'] }), null, 'a leg day has something for the legs in it');
+  assert.equal(repeat(legs, { where: 'gym', focus: 'legs', easy: ['shoulder'] }).length, 5, 'one move less is still the same');
+  for (const [minutes, where] of [[10, 'outside'], [20, 'gym'], [40, 'home']]) {
+    let plan = plain({ where, minutes, easy: [], last: [], day: 2 });
+    const first = plan.map(([id]) => id);
+    for (let i = 0; i < 30; i++) { plan = repeat(plan, { where, minutes, last: plan.map((m) => [...m, 2]) }); assert.ok(long(plan) <= minutes * 60, `${where} ${minutes}, the ${i + 1}th time: ${plan}`); }
+    assert.deepEqual(plan.map(([id]) => id), first, 'thirty times the same, and still inside the time that you have');
+  }
+});
+
 test('on a leg day the legs have something to do, whoever has written the plan, and the same goes for the chest and the back', () => {
   const kinds = (list) => list.map(([id]) => MOVES[id].for).filter((k) => !['warm', 'calm'].includes(k)), many = (list, k) => kinds(list).filter((x) => x === k).length;
   const forgot = ['bike', 'jog', 'table', 'plank', 'row', 'legsup'].map((id) => ({ id, rounds: 2, count: MOVES[id].usual }));
@@ -146,7 +167,7 @@ test('on a leg day the legs have something to do, whoever has written the plan, 
   assert.match(rule({ focus: 'push' }), /It is their chest day, so three of those in between are for push/);
   assert.match(rule({ said: 'tomorrow, leg day' }), /If "said" speaks of a leg day, a chest day or a back day, three of/);
   assert.match(rule({ focus: 'push', before: [{ went: false }] }), /so two of those in between are for push/, 'the plan after a workout that did not happen is a smaller one');
-  assert.match(rule({ focus: 'legs', easy: ['knee', 'back'] }), /leg day, so one of those/, 'and nobody asks the agent for more than the list has');
+  assert.match(rule({ focus: 'legs', easy: ['knee', 'back'] }), /leg day, but .* so only one of those/, 'and nobody asks the agent for more than the list has');
   assert.doesNotMatch(rule({ focus: 'push', easy: ['shoulder'] }), /It is their/);
   assert.doesNotMatch(rule(), /leg day, so|"said"/);
 });
@@ -209,6 +230,9 @@ test('the agent sees what it needs and nothing else, and a move that would hurt 
   const after = (went) => JSON.parse(brief(wish({ minutes: 40, before: [{ when: 'Tuesday', went, said: '' }] })));
   assert.match(after(false).our_rule, /four or five in between, fewer than usual on purpose/, 'after an evening that did not happen it is smaller');
   assert.ok(after(true).our_rule.includes('six or seven in between') && !after(true).our_rule.includes('on purpose') && after(true).moves.every((m) => !m.not_with), 'and nobody has to check what nobody has said');
+  const legs = (easy) => JSON.parse(brief(wish({ minutes: 40, where: 'gym', focus: 'legs', easy }))).our_rule;
+  assert.match(legs(['knee']), /It is their leg day, but most of what is good for legs is hard on the knee, so only (one|two|three) of those in between are for legs.*why says so in a kind way: this time there is less for legs, because the knee hurts/, 'so that nobody hears that the legs lead today');
+  assert.ok(legs([]).includes('leg day, so five of those') && !legs([]).includes('kind way') && !legs(['wrist']).includes('kind way'));
   assert.ok(b.moves.length > 8 && b.moves.every(({ id }) => !MOVES[id].not.includes('knee') && MOVES[id].at.includes('home')));
   assert.deepEqual(object('Here you are:\n```json\n{"why":"x","moves":[]}\n```'), { why: 'x', moves: [] });
   assert.equal(object('no plan today'), null);
@@ -253,6 +277,11 @@ test('the page gets a plan, and somebody in trouble gets no plan but the help ca
     const stronger = await send(planRoute, { ...ask, easy: ['back'], last: [['chest', 2, 12, 3], ['row', 2, 12, 3], ['nonsense', 1, 1, 1]] });
     assert.equal(stronger.moves.find(([id]) => id === 'chest')[2], 13);
     assert.deepEqual(JSON.parse(brief_).done_last_time, ['chest'], 'a move that is hard on what hurts today is not worth mentioning');
+    const again = [['bike', 1, 240], ['chest', 2, 12], ['legsup', 1, 60]], asked = sent.length, same = await send(planRoute, { ...ask, said: '', before: [], again, last: [['chest', 2, 12, 3]] });
+    assert.deepEqual([same.moves, same.same, same.by, same.why], [[['bike', 1, 240], ['chest', 2, 13], ['legsup', 1, 60]], true, undefined, undefined]);
+    assert.equal(sent.length, asked, 'the same again needs no agent');
+    assert.equal((await send(planRoute, { ...ask, again, said: 'i want to end my life' })).mood, 'distress', 'but what you say is read all the same');
+    assert.equal((await send(planRoute, { ...ask, again: [['burpees', 1, 1]] })).by, 'Cowork', 'and when nothing of it can be done again, the agent writes a new one');
     const before = sent.length;
     assert.equal((await send(planRoute, { ...ask, said: 'i want to end my life' })).mood, 'distress');
     assert.equal((await send(planRoute, { ...ask, before: [{ said: 'i want to kill myself' }] })).mood, 'distress');
@@ -288,8 +317,14 @@ test('what hurts in your own words is spared like a part that you have tapped, a
     assert.doesNotMatch(JSON.stringify(brief_), /not tomorrow/, 'which is only read for what hurts');
     assert.equal((await send(planRoute, { ...ask, also: 'i want to end my life' })).mood, 'distress');
 
+    const again = [['march', 1, 90], ['squat', 2, 10], ['wall', 2, 8], ['legsup', 1, 60]], once = await send(planRoute, { ...ask, again });
+    assert.deepEqual([once.same, once.easy, once.moves.some(([id]) => id === 'squat')], [true, ['knee'], false], 'the same again, without what is hard on the knee that you have spoken of');
+    const legs = [['march', 1, 90], ['squat', 2, 10], ['step', 2, 8], ['wall', 1, 8], ['legsup', 1, 60]], other = await send(planRoute, { ...ask, focus: 'legs', again: legs });
+    assert.deepEqual([other.same, other.by, other.moves.some(([id]) => MOVES[id].not.includes('knee'))], [undefined, 'Cowork', false], 'a leg day without anything for the legs is not the same any more, so the agent writes a new one');
+
     for (const k of ['chest', 'faint']) {
       sore = { [k]: 0.8 };
+      assert.equal((await send(planRoute, { ...ask, again, said: 'my chest felt tight on the treadmill and then it all went dark' })).doctor, true, 'and the same again is not on offer either');
       const before = sent.length;
       const none = await send(planRoute, { ...ask, said: 'my chest felt tight on the treadmill and then it all went dark' });
       assert.deepEqual([none.rest, none.doctor, none.moves], [true, true, undefined]);
@@ -323,6 +358,9 @@ test('the address for one call: a new number for every caller, and the key stays
     const plan = async (minutes) => (await send(ringRoute, { who: 'murugan', first: ['bike', 'chest'], minutes })).start.agent_variables.plan;
     assert.match(await plan(19), /, light\. All of it takes about 19 minutes\. If they ask/, 'whoever asks him how long it takes gets an answer');
     for (const odd of [0, 61, 7.5, '19', undefined]) assert.doesNotMatch(await plan(odd), /minutes/);
+    const spared = (await send(ringRoute, { who: 'murugan', first: ['bike', 'chest'], easy: ['knee', 'nose', 'ankle'] })).start.agent_variables.plan;
+    assert.ok(/the knee and the ankle hurts, so nothing on this plan is hard on that.*easy on it already.*a rest day.*If anything else hurts a little/.test(spared) && !/nose/.test(spared), 'he knows what the plan spares already');
+    assert.doesNotMatch((await send(ringRoute, { who: 'murugan', easy: ['knee'] })).start.agent_variables.plan, /easy on it already/, 'but without a plan nothing is easy on it yet');
     const none = (await send(ringRoute, { who: 'murugan', minutes: 19 })).start.agent_variables.plan;
     assert.ok(/^nothing yet\./.test(none) && /knee.*"Plan my next workout"/.test(none) && !/Change it|minutes/.test(none), 'and whoever has no plan hears where to get one');
     assert.match((await send(ringRoute, { who: 'murugan' })).start.initial_bot_message, /^Hello\?/, 'on the phone there is no English below his Tamil, so on the English page he begins in English');

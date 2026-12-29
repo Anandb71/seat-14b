@@ -14,6 +14,7 @@ import { openPlan } from './plan.js';
 import { canRing, tellBell } from './bell.js';
 import { openRing, ringInTime } from './ring.js';
 import { canTilt, feelBelly } from './tilt.js';
+import { seen, take, unpacked } from './carry.js';
 import { count } from './count.js';
 import { ahead, cameFromIt, everyWeek, fillWeek, goWeekly, isWeekly, keepJotted, knownTo, moveList, otherHalf, planned, pretend, pretending, readLog, thatEvening } from './log.js';
 import { sample } from './sample.js';
@@ -88,7 +89,7 @@ async function board(cabin = new Cabin(), awake = cabin.wake(), feel = null) {
     long: state.long && !state.short ? 320 : 0, // five minutes of breathing, and a little small talk before it
     talks: navigator.onLine !== false,
     did: state.winded && navigator.onLine !== false, // the answers to that one are all written live
-    goes: !planned(Date.now(), state.winded) && navigator.onLine !== false, // when is your next workout? That is what this is for, so everybody is asked, unless they know already
+    goes: !planned(Date.now(), state.winded) && !everyWeek() && navigator.onLine !== false, // when is your next workout? That is what this is for, so everybody is asked, unless they know already
     on: { say, hint, ask, bump, stage: onStage },
   }));
   later(() => cabin.bump(0.7), 700);
@@ -412,7 +413,7 @@ function promised(plan) {
   if (!other) return;
   const b = Object.assign(document.createElement('button'), { type: 'button', lang: pageLang(), textContent: `${clock(other.at)}?` });
   b.onclick = () => {
-    if (isWeekly(plan)) goWeekly(everyWeek().days, other.at);
+    if (isWeekly(plan)) goWeekly(everyWeek().days, other);
     moveList(plan.at, other);
     choose(state.who, state.n);
     promised(other);
@@ -723,6 +724,9 @@ if (once('evening') || link) { // the fourth step, from the card after a flight,
   Object.assign($('t-moved'), { hidden: false, textContent: yours ? 'It is that evening now, only to have a look. Nothing of it is kept.' : MADE_UP }).dataset.w = yours ? 'is_evening' : 'sample';
   Object.assign($('b-own'), { hidden: false, textContent: yours ? 'Back to today' : 'Begin your own' }).dataset.w = yours ? 'back_today' : 'own';
 }
+const carried = !pretending() && unpacked(location.hash), brought = carried && (seen(location.hash) ? carried.plan.at : take(carried, waiting() || 'murugan')); // the plan from your laptop
+if (carried) { history.replaceState(null, '', location.pathname + location.search); count('plan-came'); }
+addEventListener('hashchange', () => { if (state.screen !== 'flight' && unpacked(location.hash)) location.reload(); }); // the same, into a page that is open already
 const wanted = params.get('with');
 const nth = Math.trunc(Number(params.get('flight')));
 const spoken = (navigator.language || '').slice(0, 2);
@@ -741,7 +745,8 @@ addEventListener('resize', fitAll);
 document.addEventListener('screen', fitAll);
 fitAll();
 requestAnimationFrame(frame);
-const opens = [['plan', openPlan], ['call', () => openRing({ ringing: true })]].filter(([k]) => once(k)); // from your calendar, or because somebody has sent you here to see it
+const opens = [['plan', () => openPlan()], ['call', () => openRing({ ringing: true })]].filter(([k]) => once(k)); // from your calendar, or because somebody has sent you here to see it
+if (brought) opens.push(['', () => openPlan(undefined, false, brought)]); // but the telephone goes first
 if (opens.length) Promise.race([dressed, pause(4000)]).then(() => { if (state.screen === 'ticket' && !document.querySelector('dialog[open]')) opens[0][1](); }); // in your language, and that may still be on its way
 if (once('bell')) count('bell-tap'); // you have come because somebody has rung
 navigator.serviceWorker?.register('/sw.js').catch(() => {}); // it still works without, only not in airplane mode

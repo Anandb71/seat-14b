@@ -7,7 +7,8 @@ import { inTrouble } from './care.js';
 import { count } from './count.js';
 import { beQuiet, canRing, letRing, ringing as allowed } from './bell.js';
 import { Line, samples } from './line.js';
-import { asCalled, googleRinging, keepList, moveList, pretending, rang, readLog, ringingCall, saidOf, theNext, theOneAt, upcoming, workouts } from './log.js';
+import { asCalled, everyWeek, googleRinging, goWeekly, isWeekly, keepList, moveList, pretending, rang, readLog, ringingCall, saidOf, theNext, theOneAt, toCome, upcoming, workouts } from './log.js';
+import { linkTo } from './carry.js';
 import { openPlan, dayAndHour, daysUntil, hoursOn } from './plan.js';
 import { long } from './moves.js';
 import { stopEverything } from './talk.js';
@@ -109,7 +110,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
   if ($('ring').open || !caller()) return;
   const dialog = $('ring'), inside = dialog.querySelector('.inside');
   const who = caller(), name = nameOf(who).split(' ')[0];
-  let entry = theNext();
+  let entry = toCome();
   let phase = ringing ? 'ringing' : 'before', line = null, quiet = null, note = '', heavy = false, late = 0, asked = '', title = '', kept = false;
   let unread = [], reading = false, helped = false, spoken = false; // your sentences that nobody has read yet
   let can = false, answered = ''; // may somebody ring although this page is closed, and what came of it when you tried
@@ -130,7 +131,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
       answered ? el('p', { className: 'hand', role: 'status', textContent: answered }) : can ? el('p', {}, button('bell_try', () => allow(true), 'link', { a: name })) : '', // also when the browser has just said no, and then there is no button any more
       button('ring_now', () => ring(), can && inTime() && !allowed() ? 'go light' : 'go'),
       entry || pretending() ? '' : el('p', {}, button('plan_next', () => { dialog.close(); openPlan(); }, 'link')),
-      entry?.plan.hour && !(can && allowed()) ? calendar() : '',
+      entry?.plan.hour && !pretending() && !(can && allowed()) ? calendar() : '', // on the evening that is only looked at, the day would be a wrong one
       !can && inTime() ? el('p', { className: 'fine', textContent: say('ring_open') }) : '',
       el('p', { className: 'fine', textContent: say('ring_fine') }),
     ],
@@ -152,7 +153,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
   function hours() {
     if (!entry || entry.plan.hour || pretending()) return [];
     const { at } = entry.plan, all = hoursOn(daysUntil(at)).map((h) => new Date(at).setHours(h, 0, 0, 0));
-    const pick = (to) => { moveList(at, { at: to, hour: true }); entry = theOneAt(to) || theNext(); draw(); inside.querySelector('button')?.focus({ preventScroll: true }); };
+    const pick = (to) => { const all = isWeekly(entry.plan); moveList(at, { at: to, hour: true }); if (all) goWeekly(everyWeek().days, { at: to, hour: true }); entry = theOneAt(to) || theNext(); draw(); inside.querySelector('button')?.focus({ preventScroll: true }); };
     return all.length ? [el('p', { className: 'tiny', textContent: say('when') }), el('div', { className: 'pick', role: 'group', ariaLabel: say('when') }, ...all.map((to) => el('button', { type: 'button', textContent: clock(to).replace(/:00(?= )/, ''), onclick: () => pick(to) })))] : [];
   }
   /** He rings by himself, also when this page is closed. That needs one yes from you, and it is easy to take back. */
@@ -193,7 +194,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
 
   /** Half an hour before it, in your own calendar, with a link that lets the telephone ring. */
   function calendar() {
-    const link = `${location.origin}/?call${state.tongue ? `&speak=${state.tongue}` : ''}`;
+    const here = `${location.origin}/?call${state.tongue ? `&speak=${state.tongue}` : ''}`, link = entry.plan.list ? linkTo(entry.plan, here, true) : here; // he should know what is on the plan, also when it is another phone that he rings
     const text = [`Seat 14B. ${say('ring_in', { a: name })}`, say('ring_title', { a: name })];
     const file = el('button', { type: 'button', className: 'link', textContent: say('cal_other'), title: 'call.ics', onclick: () => { const a = el('a', { href: URL.createObjectURL(new Blob([ringingCall(entry.plan, link, text)], { type: 'text/calendar' })), download: 'call.ics' }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } });
     return el('p', { className: 'links' }, el('a', { className: 'link', target: '_blank', rel: 'noopener', href: googleRinging(entry.plan, link, text), textContent: say('ring_then') }), file);
@@ -228,7 +229,7 @@ export function openRing({ ringing = false, loud = false } = {}) {
       const type = () => { typing = true; instead = null; return mine.listen(false); };
       const mic = silent ? type() : new Promise((ok, no) => { mine.listen().catch(type).then(ok, no); setTimeout(() => { if (phase !== 'wait' || typing || mine.stream) return; instead = () => { type().then(ok, no); draw(); }; draw(); }, 2500); }); // no microphone, or it may not be used? Then you type. And the browser may still be asking you
       const asked = post('/api/ring', {
-        who, tongue: state.tongue, flew: readLog().some((f) => f.who === who && !f.short), when: entry ? when(entry.plan) : 'in twenty minutes', where: entry?.plan.list?.where, first: entry?.plan.list?.moves.map(([id]) => id), ...(entry?.plan.list && { minutes: Math.max(1, Math.round(long(entry.plan.list.moves) / 60)) }), said: saidOf(entry),
+        who, tongue: state.tongue, flew: readLog().some((f) => f.who === who && !f.short), when: entry ? when(entry.plan) : 'in twenty minutes', where: entry?.plan.list?.where, first: entry?.plan.list?.moves.map(([id]) => id), ...(entry?.plan.list && { minutes: Math.max(1, Math.round(long(entry.plan.list.moves) / 60)), easy: entry.plan.list.easy }), said: saidOf(entry),
         ...(past && { last: { when: dayAndHour(past), went: past.went, said: past.said } }),
       }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error), { busy: r.status === 429 }); return j; });
       const [j] = await Promise.all([asked, mic]);

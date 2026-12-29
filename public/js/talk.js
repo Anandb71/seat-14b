@@ -2,7 +2,7 @@
 import { inTrouble, maybeTrouble } from './care.js';
 import { EAR, LEVEL, TONGUES } from './cast.js';
 import { count } from './count.js';
-import { ahead, asCalled, backThen, eveningAfter, forget, goWeekly, isWeekly, jot, theDay, today } from './log.js';
+import { ahead, asAlways, asCalled, backThen, eveningAfter, forget, goWeekly, isWeekly, jot, theDay, today } from './log.js';
 import { Mic, toBase64 } from './mic.js';
 import { bodily } from './doctor.js';
 import { develop } from './print.js';
@@ -212,7 +212,7 @@ export async function tell(words, lang, en, seen, heavy = false) {
     else if (j.ms?.checked) calls.push(picked(j));
     if (j.gentle) state.care = true; // it sounded heavy, but nobody was sure. The story goes on without jokes about it, and the card has a number to call
     // only plain, calm words are kept for the boarding pass and for the next flight
-    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else { state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, every: j.plan?.every, none: j.plan?.none && !j.asks, home: Boolean(j.plan?.none) }; if (state.said.plan) { if (state.said.every && state.said.plan.hour) goWeekly(state.said.every, state.said.plan.at); jot(state.said.plan, state.who, undefined, { said: words, round, title: seen?.title, also: firstWords(words) }); bubble(seen ? '' : words, lang, state.said.plan); } else if (state.said.none) jot(null); if (round === 4) { state.went = j.went; d.told = Boolean(state.said.plan); } if (!seen) follow(d, words, round, j.answer); } talk.keep = true; } // "are you real?" is nothing that they have to remember
+    if (j.mood === 'ok' && !doubtful && !heavy && !j.gentle && (j.ours || (j.feel?.distress ?? 1) < 0.2)) { if (j.honest) talk.honest = true; else { state.said = { text: words, en, round, ...seen, plan: (j.plan && theDay(j.plan)) || undefined, every: j.plan?.every, none: j.plan?.none && !j.asks, home: Boolean(j.plan?.none) }; if (state.said.plan) { if (state.said.every) { state.said.plan = asAlways(state.said.plan); goWeekly(state.said.every, state.said.plan); } jot(state.said.plan, state.who, undefined, { said: words, round, title: seen?.title, also: firstWords(words) }); bubble(seen ? '' : words, lang, state.said.plan); } else if (state.said.none) jot(null); if (round === 4) { state.went = j.went; d.told = Boolean(state.said.plan); } if (!seen) follow(d, words, round, j.answer); } talk.keep = true; } // "are you real?" is nothing that they have to remember
     if (j.mood !== 'ok') {
       reply.line = j.mood; // rude, alarm or what: there is a recorded answer for each
       d.soothed(j.mood === 'what' ? 0 : -1, now());
