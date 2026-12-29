@@ -9,7 +9,7 @@ It is the same Murugan who sits in 14A, only this time he is the calm one. On th
 | Voice | Aravind, a Tamil voice of Bulbul v4, a little lower than he usually speaks |
 | Languages | all eleven of the app. The call begins in the one you have picked, otherwise in English, and he follows when you change it |
 | Longest call | two minutes |
-| Interrupting | allowed, eagerness balanced. He stops in the middle of the word. Only while he says hello he hears nothing, and many people say "Hello? Who is this?" right into that. So the page keeps your words and plays them to him as soon as he has finished |
+| Interrupting | allowed, eagerness balanced. He stops in the middle of the word. Only while he says hello he hears nothing, and many people say "Hello? Who is this?" right into that. So the page keeps your words and plays them to him as soon as he has finished. A sentence that you type always waits for that. It goes up the line all at once, and in the middle of his own he heard only the end of it, "Ers de den" instead of "Okay. A rest day then", or nothing |
 | Silence | after eight seconds he asks whether you are still there. After nine more he says "I hear nothing, so I let you go. Only the shoes first, then we will see. Bye bye." and hangs up. Whoever answers in between is heard |
 | Recording | Sarvam records every call. We found no way around it: four calls that asked for no recording were recorded as well. The data policy is set to one day, the shortest there is. It takes longer than that: our own test calls were still there after 28 hours |
 | What he knows | `workout` with its day and date, `place`, `plan`, `said`, `last_time`, and nothing that sounded like trouble. No name, no number |

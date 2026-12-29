@@ -45,6 +45,7 @@ export class Line {
     this.on = on;
     this.playing = new Set();
     this.kept = []; // what you say while they do not listen
+    this.typed = []; // what you have typed while they were talking
     this.free = 0; // when the last piece of their voice will be over
     this.next = ''; // what they are about to say
     phoneIsFor('play-and-record');
@@ -71,12 +72,18 @@ export class Line {
     if (!stream) from.start();
   }
 
-  /** What you have typed, said by a voice, see aloud in lib/ring.js. It goes up faster than anybody can talk, and half a second of silence after it says that this was all. */
+  /** What you have typed, said by a voice, see aloud in lib/ring.js. It goes up faster than anybody can talk, and half a second of silence after it says that this was all.
+   *  Whoever reads is faster than whoever talks. A sentence that comes all at once in the middle of theirs is cut off or never heard, so it waits until they have finished. */
   tell(x) {
     const all = new Int16Array(Math.ceil(x.length / PIECE + 12) * PIECE);
     x.forEach((v, i) => { all[i] = v * 32767; });
     if (this.deaf) this.talked = true;
-    for (let i = 0; i < all.length; i += PIECE) { const piece = all.slice(i, i + PIECE); if (this.deaf) this.kept.push(piece); else this.up(piece); }
+    this.typed.push(all);
+    this.yourTurn();
+  }
+  yourTurn() {
+    if (this.speaks || this.deaf) return;
+    for (const all of this.typed.splice(0)) for (let i = 0; i < all.length; i += PIECE) this.up(all.slice(i, i + PIECE));
   }
 
   up(piece) { this.send({ type: 'client.media.audio_chunk', audio_base64: packed(piece), format: 'audio/wav', sample_rate: UP }); }
@@ -84,17 +91,19 @@ export class Line {
   /** What your microphone hears. While they say hello, or ask whether you are still there, the agent throws away whatever comes from you, and "Hello?" is what everybody
    *  says when they pick up a phone. So your words wait here, and go up all at once as soon as somebody listens. */
   mic(piece) {
-    if (!this.deaf) { this.up(piece); return; }
+    if (!this.deaf || !this.stream) { this.up(piece); return; } // without a microphone it is only silence
     this.kept.push(piece);
     if (this.deaf(piece)) this.talked = true;
     if (!this.talked) this.kept.splice(0, this.kept.length - BEFORE);
     this.up(new Int16Array(piece.length)); // the line wants to hear something all the time
   }
   listens() {
-    if (!this.deaf) return;
-    this.deaf = null;
-    this.talked = false;
-    this.kept.splice(0).forEach((piece) => this.up(piece));
+    if (this.deaf) {
+      this.deaf = null;
+      this.talked = false;
+      this.kept.splice(0).forEach((piece) => this.up(piece));
+    }
+    this.yourTurn();
   }
 
   send(message) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ origin: 'client', timestamp: Date.now() / 1000, ...message })); }
@@ -128,8 +137,10 @@ export class Line {
         if (!this.speaks && this.spoke && !this.next && now - this.quiet > 4000) this.deaf ??= listener(); // no words were announced, so this is "Are you still there?"
         this.quiet = now;
         this.play(samples(m.audio_base64));
-      } else if (this.speaks) this.listens();
+      }
+      const over = this.speaks && !voice;
       this.speaks = voice;
+      if (over) this.listens();
     }
     if (m.type === 'server.event.user_interrupt') { this.hush(); this.next = ''; this.until = 0; } // you were faster, so they never said it
     if (m.type === 'server.event.transcription' && m.content) {

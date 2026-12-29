@@ -1,5 +1,5 @@
 // Your workouts as a row of small boxes: done, skipped, still to come, and the ones nobody knows about. What you tell a passenger fills them in, and so does your finger.
-import { evening, tick, workouts } from './log.js';
+import { tick, workouts } from './log.js';
 import { dayName } from './nights.js';
 import { clock, onThatDay, pageLang, words } from './tongue.js';
 import { cap } from './state.js';
@@ -30,8 +30,9 @@ function box(w, name, again) {
   return b;
 }
 
-/** The day is enough, except when there are two of them on it. */
-const name = (w, all) => `${dayName(w.at, pageLang(), true)}${w.hour && all.some((x) => x !== w && evening(x.at).toDateString() === evening(w.at).toDateString()) ? `, ${clock(w.at)}` : ''}`;
+const day = (w) => dayName(w.at, pageLang(), true);
+/** The day is enough, except when two of them stand on it. After midnight "today" is this night and the evening that comes. */
+const name = (w, all) => `${day(w)}${w.hour && all.some((x) => x !== w && Math.abs(x.at - w.at) < 864e5 && day(x) === day(w)) ? `, ${clock(w.at)}` : ''}`;
 /** The last one that nobody knows about. One word is enough for that, and here are the two that there are. */
 const tell = (w, again) => el('li', { className: 'tell' }, ...[[true, 'yes'], [false, 'no']].map(([went, is]) => {
   const [, key, english] = KINDS[is], it = cap(words(key) || english);

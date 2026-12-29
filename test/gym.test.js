@@ -397,14 +397,29 @@ test('whoever has no microphone types, and a public voice says it in the languag
   });
 });
 
-test('a typed sentence goes up the line in pieces like a spoken one, and waits while he says hello', () => {
+test('a typed sentence goes up the line in pieces like a spoken one, and waits while he talks', () => {
   const x = Float32Array.from({ length: 1000 }, (_, i) => Math.sin(i / 5) / 2);
-  const run = (deaf) => { const up = [], line = { deaf, kept: [], up: (p) => up.push(p) }; Line.prototype.tell.call(line, x); return { up, line }; };
-  const now = run(null), later = run(() => false);
-  assert.ok(now.up.length === 14 && now.up.every((p) => p instanceof Int16Array && p.length === 640), 'forty thousandths of a second each, and then half a second of silence');
-  assert.deepEqual([...now.up[0].slice(0, 3)], [0, 1, 2].map((i) => Math.trunc(x[i] * 32767)));
-  assert.ok(now.up.at(-1).every((v) => v === 0));
-  assert.ok(!later.up.length && later.line.kept.length === 14 && later.line.talked);
+  const call = (more) => Object.assign(Object.create(Line.prototype), { kept: [], typed: [], sent: [], on: {}, up(p) { this.sent.push(p); }, play() {} }, more);
+  const chunk = (rate) => ({ type: 'server.media.audio_chunk', audio_base64: 'AAAAAA==', sample_rate: rate }), talks = chunk(22050), quiet = chunk(8000);
+  const now = call(); now.tell(x);
+  assert.ok(now.sent.length === 14 && now.sent.every((p) => p instanceof Int16Array && p.length === 640), 'forty thousandths of a second each, and then half a second of silence');
+  assert.deepEqual([...now.sent[0].slice(0, 3)], [0, 1, 2].map((i) => Math.trunc(x[i] * 32767)));
+  assert.ok(now.sent.at(-1).every((v) => v === 0));
+
+  const hello = call({ deaf: () => false }); hello.hear(talks); hello.tell(x);
+  assert.ok(!hello.sent.length && hello.talked, 'nobody hears it while he says hello');
+  hello.mic(new Int16Array(640)); assert.equal(hello.sent.splice(0).length, 1, 'and meanwhile the line gets its silence');
+  hello.hear(quiet); assert.ok(hello.sent.length === 14 && !hello.talked && !hello.kept.length);
+
+  const busy = call({ spoke: true, next: 'x' }); busy.hear(talks); busy.tell(x); busy.tell(x);
+  busy.hear({ type: 'server.event.transcription', role: 'bot', content: 'Which one would you like?' }); busy.hear(talks);
+  assert.equal(busy.sent.length, 0, 'his words come a moment after his voice, and he is still talking');
+  busy.hear(quiet); assert.equal(busy.sent.length, 28, 'when he has finished it is your turn, with all that you have typed');
+  busy.hear(quiet); assert.equal(busy.sent.length, 28, 'once');
+  busy.tell(x); assert.equal(busy.sent.length, 42, 'and now he listens');
+
+  const loud = call({ stream: {}, spoke: true, next: 'x' }); loud.hear(talks); loud.mic(new Int16Array(640).fill(9000));
+  assert.equal(loud.sent.length, 1, 'with a microphone you may still interrupt him');
 });
 
 test('he says hello in every language of the page, and nothing that he says first is trouble', () => {
