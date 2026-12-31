@@ -288,8 +288,8 @@ export function openRing({ ringing = false, loud = false, about = 0 } = {}) {
     if (reading) return;
     reading = true;
     while (unread.length && !helped) {
-      const { heard, asked, whole } = unread.shift(); // what you type is complete, and what they hear of you may go on
-      const care = await careful({ heard, asked, ...(!whole && { grows: true }) });
+      const { heard, asked } = unread.shift();
+      const care = await careful({ heard, asked });
       if (care?.mood === 'distress') trouble(heard); // also when they have already hung up
       else if (!care || care.gentle) heavy = true;
       if (!care && phase === 'line') { note = say('ring_lost'); line?.end('failed'); } else if (heavy && phase === 'after') draw();
@@ -311,7 +311,7 @@ export function openRing({ ringing = false, loud = false, about = 0 } = {}) {
     spoken = true;
     if (inTrouble(text)) { trouble(text); return; }
     const p = talk.lastElementChild;
-    unread = [...unread.filter((s) => s.p !== p), { p, heard: text.slice(-400), asked: asked.slice(-300), whole: fresh }];
+    unread = [...unread.filter((s) => s.p !== p), { p, heard: text.slice(-400), asked: asked.slice(-300) }];
     readOn();
   }
 

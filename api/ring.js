@@ -1,14 +1,13 @@
 // POST { who, tongue, when, where, first, minutes, easy, said, last } -> { url, start }: the address for one telephone call, and what the passenger knows when they ring you before your workout
-// POST { heard, asked, grows } -> { mood, gentle }: every sentence that you say on the phone is read with the same care as an answer on a flight. mood 'distress' hangs up and opens the help card
+// POST { heard, asked } -> { mood, gentle }: every sentence that you say on the phone is read with the same care as an answer on a flight. mood 'distress' hangs up and opens the help card
 // POST { speak, tongue } -> { audio }: for whoever types instead of talking. It is said by a voice, a wav with 16,000 samples a second, and your browser sends it up the line, see line.js
-//   grows: it was heard and not typed, so it may be only the beginning, see soFar in lib/ring.js
 //   asked: what they had said before it. "I am at the door" is good news here, and in another place it may be a goodbye
 //   flew: false when the two of them have never sat next to each other. when "today, Tuesday 29 December, at 6 pm", in English. where: home, gym or outside. first: the moves of your flight plan, by their ids, and minutes: how long they take together. easy: what hurts, so that he knows that the plan spares it already. said: what you said about that workout
 //   last: { when, went, said }, how the one before it went
 import { allow, json, route, spend, stillCares } from '../lib/guard.js';
 import { SarvamError } from '../lib/sarvam.js';
 import { hurting } from '../lib/reply.js';
-import { address, aloud, knows, onThePhone, rings, soFar, start } from '../lib/ring.js';
+import { address, aloud, knows, onThePhone, rings, start } from '../lib/ring.js';
 import { CAST, TONGUES, moveIn } from '../public/js/cast.js';
 import { inTrouble, maybeTrouble } from '../public/js/care.js';
 import { MOVES, PARTS, PLACES } from '../public/js/moves.js';
@@ -19,7 +18,7 @@ const calm = (s) => { const t = line(s); return maybeTrouble(t) ? '' : t; };
 
 export default route({ name: 'ring', perMinute: 240, perDay: 4000, max: 5000 }, async (ask, res, req) => { // a call needs one of these for every second in which you talk
   if (ask.heard !== undefined) {
-    const said = line(ask.heard, 5000).slice(-400), text = ask.grows === true ? soFar(said) : said; // the end of it. The beginning was read while your sentence grew
+    const text = line(ask.heard, 5000).slice(-400); // the end of it. The beginning was read while your sentence grew
     if (!text) return json(res, 200, { mood: 'ok' });
     if (inTrouble(text)) return json(res, 200, { mood: 'distress' });
     stillCares();
